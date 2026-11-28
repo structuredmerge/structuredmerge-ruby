@@ -1268,6 +1268,133 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
     end
   end
 
+  it "does not overwrite the README KLOC badge with 0.000 when changelog coverage reports 0/0 lines" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-readme-kloc-zero-guard", tmp_root) do |root|
+      write_tree(root, {
+        "example.gemspec" => <<~RUBY,
+          gem_version = Module.new.tap { |mod| Kernel.load("\#{__dir__}/lib/example/version.rb", mod) }::Example::Version::VERSION
+
+          Gem::Specification.new do |spec|
+            spec.name = "example"
+            spec.summary = "Example gem"
+            spec.version = gem_version
+            spec.required_ruby_version = ">= 3.2"
+          end
+        RUBY
+        "lib/example/version.rb" => <<~RUBY,
+          module Example
+            module Version
+              VERSION = "1.2.3"
+            end
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML,
+          templates:
+            root: template
+            profile: full
+            apply: true
+            entries:
+              - README.md
+          files:
+            README.md:
+              strategy: accept_template
+        YAML
+        "CHANGELOG.md" => <<~MARKDOWN,
+          # Changelog
+
+          ## [1.2.3] - 2026-08-31
+
+          - COVERAGE: 0.00% -- 0/0 lines in 0 files
+        MARKDOWN
+        "README.md" => <<~MARKDOWN,
+          # Example
+
+          [🧮kloc-img]: https://img.shields.io/badge/KLOC-4.550-FFDD67.svg?style=for-the-badge&logo=YouTube&logoColor=blue
+        MARKDOWN
+        "template/README.md.example" => <<~MARKDOWN
+          # {KJ|GEM_NAME}
+
+          [🧮kloc-img]: https://img.shields.io/badge/KLOC-5.053-FFDD67.svg?style=for-the-badge&logo=YouTube&logoColor=blue
+        MARKDOWN
+      })
+
+      apply = described_class.apply_project(root, env: {}, run_options: {skip_commit: true})
+      readme = apply.fetch(:recipe_reports).find do |report|
+        report.fetch(:recipe_name) == "template_source_application_README_md"
+      end.fetch(:final_content)
+
+      expect(readme).to include("KLOC-4.550-FFDD67.svg")
+      expect(readme).not_to include("KLOC-0.000-FFDD67.svg")
+    end
+  end
+
+  it "updates a monorepo member README KLOC badge from the enclosing family coverage.json when no member CHANGELOG.md exists" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-readme-kloc-monorepo", tmp_root) do |monorepo|
+      member = File.join(monorepo, "gems", "ast-merge")
+      sibling = File.join(monorepo, "gems", "ast-merge-git")
+      write_tree(monorepo, {
+        ".kettle-family.yml" => "family:\n  name: example-family\n",
+        "coverage/coverage.json" => JSON.generate({
+          "coverage" => {
+            File.join(member, "lib", "ast_merge.rb") => {"lines" => Array.new(2345, 1)},
+            File.join(sibling, "lib", "ast_merge_git.rb") => {"lines" => Array.new(9000, 1)}
+          }
+        }),
+        "gems/ast-merge/ast-merge.gemspec" => <<~RUBY,
+          gem_version = Module.new.tap { |mod| Kernel.load("\#{__dir__}/lib/ast_merge/version.rb", mod) }::AstMerge::Version::VERSION
+
+          Gem::Specification.new do |spec|
+            spec.name = "ast-merge"
+            spec.summary = "AST merge gem"
+            spec.version = gem_version
+            spec.required_ruby_version = ">= 3.2"
+          end
+        RUBY
+        "gems/ast-merge/lib/ast_merge/version.rb" => <<~RUBY,
+          module AstMerge
+            module Version
+              VERSION = "7.1.20"
+            end
+          end
+        RUBY
+        "gems/ast-merge/.kettle-jem.yml" => <<~YAML,
+          templates:
+            root: template
+            profile: full
+            apply: true
+            entries:
+              - README.md
+          files:
+            README.md:
+              strategy: accept_template
+        YAML
+        "gems/ast-merge/README.md" => <<~MARKDOWN,
+          # ast-merge
+
+          [🧮kloc-img]: https://img.shields.io/badge/KLOC-0.000-FFDD67.svg?style=for-the-badge&logo=YouTube&logoColor=blue
+        MARKDOWN
+        "gems/ast-merge/template/README.md.example" => <<~MARKDOWN
+          # {KJ|GEM_NAME}
+
+          [🧮kloc-img]: https://img.shields.io/badge/KLOC-5.053-FFDD67.svg?style=for-the-badge&logo=YouTube&logoColor=blue
+        MARKDOWN
+      })
+
+      apply = described_class.apply_project(member, env: {}, run_options: {skip_commit: true})
+      readme = apply.fetch(:recipe_reports).find do |report|
+        report.fetch(:recipe_name) == "template_source_application_README_md"
+      end.fetch(:final_content)
+
+      expect(readme).to include("KLOC-2.345-FFDD67.svg")
+      expect(readme).not_to include("KLOC-0.000-FFDD67.svg")
+      expect(File.read(File.join(member, "README.md"))).to eq(readme)
+    end
+  end
+
   it "keeps shim-only template files out of full profile inventory" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
