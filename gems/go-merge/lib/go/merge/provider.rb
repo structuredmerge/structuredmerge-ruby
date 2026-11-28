@@ -181,14 +181,15 @@ module Go
       end
 
       def safe_range?(source, wrapper)
-        return false if wrapper.start_byte.negative? || wrapper.end_byte > source.bytesize
+        bytes = source.b
+        return false if wrapper.start_byte.negative? || wrapper.end_byte > bytes.bytesize
         return false if wrapper.end_byte < wrapper.start_byte
 
-        line_start = source.rindex("\n", [wrapper.start_byte - 1, 0].max)
+        line_start = bytes.rindex("\n", [wrapper.start_byte - 1, 0].max)
         line_start = line_start ? line_start + 1 : 0
-        line_end = source.index("\n", wrapper.end_byte) || source.bytesize
-        horizontal_whitespace?(source.byteslice(line_start...wrapper.start_byte).to_s) &&
-          horizontal_whitespace?(source.byteslice(wrapper.end_byte...line_end).to_s)
+        line_end = bytes.index("\n", wrapper.end_byte) || bytes.bytesize
+        horizontal_whitespace?(bytes.byteslice(line_start...wrapper.start_byte).to_s) &&
+          horizontal_whitespace?(bytes.byteslice(wrapper.end_byte...line_end).to_s)
       end
 
       def horizontal_whitespace?(value)
