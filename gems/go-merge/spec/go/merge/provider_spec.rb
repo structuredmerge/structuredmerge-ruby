@@ -521,6 +521,48 @@ RSpec.describe Go::Merge::Provider do
     )
     expect { JSON.generate(Ast::Merge.json_ready(result)) }.not_to raise_error
   end
+
+  it 'keeps declaration range checks byte aligned when multi-byte UTF-8 precedes a declaration' do
+    skip_for(
+      engine: 'ruby',
+      versions: 'head',
+      reason: 'Ruby head is permanently unsupported by ' \
+        "tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+    utf8_base = "package main\n// é\nfunc f() { println(1) }\nfunc g() { println(1) }\n"
+    merged = provider.merge3(
+      base_source: utf8_base,
+      ours_source: utf8_base.sub('func f() { println(1) }', 'func f() { println(2) }'),
+      theirs_source: utf8_base.sub('func g() { println(1) }', 'func g() { println(3) }')
+    )
+    expect(merged).to include(
+      ok: true,
+      output: "package main\n// é\nfunc f() { println(2) }\nfunc g() { println(3) }\n"
+    )
+
+    conflicted = provider.merge3(
+      base_source: utf8_base,
+      ours_source: utf8_base.sub('func f() { println(1) }', 'func f() { println(2) }'),
+      theirs_source: utf8_base.sub('func f() { println(1) }', 'func f() { println(3) }')
+    )
+    expect(conflicted).to include(ok: false)
+    expect(conflicted.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
+    expect(conflicted.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
+    expect(conflicted.fetch(:conflicted_output)).to eq(<<~GO)
+      package main
+      <<<<<<< ours
+      // é
+      func f() { println(2) }
+      ||||||| base
+      // é
+      func f() { println(1) }
+      =======
+      // é
+      func f() { println(3) }
+      >>>>>>> theirs
+      func g() { println(1) }
+    GO
+  end
 end
 
 RSpec.describe 'Go::Merge provider conformance' do

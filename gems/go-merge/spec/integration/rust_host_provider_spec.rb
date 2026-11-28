@@ -299,7 +299,7 @@ RSpec.describe 'Go native parser doc ownership fixture' do
 end
 
 RSpec.describe 'Go shared conflict fixture' do
-  it 'matches fail-closed status while exposing the remaining diagnostic-category gap' do
+  it 'matches fail-closed status, localized conflict output, and diagnostic category' do
     skip 'compiled typed core is unavailable' unless Go::Merge::RustHostProvider.available?
     fixture_path = File.expand_path('../../../../../fixtures/polyglot/typed-core/go_merge3_conflict.json', __dir__)
     fixture = JSON.parse(File.read(fixture_path))
@@ -316,12 +316,12 @@ RSpec.describe 'Go shared conflict fixture' do
     expect(native.fetch(:conflicts).length).to eq(fixture.dig('assertions', 2, 'value'))
     expect(rust.fetch(:conflicts).length).to eq(fixture.dig('assertions', 2, 'value'))
     expect(native.fetch(:conflicted_output)).to eq(
-      fixture.dig('expected_conflicted_output', 'ruby_native')
+      fixture.dig('expected_conflicted_output', 'rust_host')
     )
     expect(rust.fetch(:conflicted_output)).to eq(
       fixture.dig('expected_conflicted_output', 'rust_host')
     )
-    expect(native.fetch(:diagnostics).first).to include(category: :unsafe_source_range, blocking: true)
+    expect(native.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
     expect(rust.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
   end
 end
