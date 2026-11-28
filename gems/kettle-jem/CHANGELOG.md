@@ -31,7 +31,7 @@ Please file a bug if you notice a violation of semantic versioning.
   - kettle-changelog (>= 1.0.21 -> >= 1.0.22)
   - kettle-dev (>= 3.1.31 -> >= 3.1.34)
   - kettle-drift (>= 1.0.19 -> >= 1.0.20)
-  - kettle-family (>= 1.3.49 -> >= 1.3.53)
+  - kettle-family (>= 1.3.49 -> >= 1.3.54)
   - kettle-soup-cover (>= 3.0.16 -> >= 3.0.18)
   - kettle-test (>= 2.0.30 -> >= 2.0.31)
   - nomono (>= 1.1.18 -> >= 1.1.19)
