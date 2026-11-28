@@ -16607,7 +16607,12 @@ module Kettle
         nomono_activation_requirements = #{nomono_floor_requirements}
         nomono_requirement = Gem::Requirement.new(nomono_activation_requirements)
         nomono_already_activated = Gem.loaded_specs["nomono"]
-        nomono_lockfile = File.expand_path(#{lockfile_path.inspect}, __dir__)
+        nomono_active_gemfile = ENV.fetch("BUNDLE_GEMFILE", "").strip
+        nomono_lockfile = if nomono_active_gemfile.empty?
+          File.expand_path(#{lockfile_path.inspect}, __dir__)
+        else
+          "\#{File.expand_path(nomono_active_gemfile)}.lock"
+        end
         nomono_locked_spec = nil
         if File.file?(nomono_lockfile)
           require "bundler"

@@ -563,6 +563,25 @@ RSpec.describe Go::Merge::Provider do
       func g() { println(1) }
     GO
   end
+
+  it 'fails closed with unsafe_source_range when two declarations share a single line' do
+    skip_for(
+      engine: 'ruby',
+      versions: 'head',
+      reason: 'Ruby head is permanently unsupported by ' \
+        "tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+    shared_line = "package main\nfunc alpha() { println(1) }; func beta() { println(2) }\n"
+    result = provider.merge3(
+      base_source: shared_line,
+      ours_source: shared_line.sub('1', '10'),
+      theirs_source: shared_line.sub('2', '20')
+    )
+
+    expect(result).to include(ok: false, source_role: :base)
+    expect(result.fetch(:diagnostics).first).to include(category: :unsafe_source_range, blocking: true)
+    expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
+  end
 end
 
 RSpec.describe 'Go::Merge provider conformance' do

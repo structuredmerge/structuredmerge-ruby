@@ -320,6 +320,25 @@ RSpec.describe Rust::Merge::Provider do
     expect(conflicted.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
     expect(conflicted.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
   end
+
+  it 'fails closed with unsafe_source_range when two declarations share a single line' do
+    skip_for(
+      engine: 'ruby',
+      versions: 'head',
+      reason: 'Ruby head is permanently unsupported by ' \
+        "tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+    shared_line = "fn alpha() { 1 } fn beta() { 2 }\n"
+    result = provider.merge3(
+      base_source: shared_line,
+      ours_source: shared_line.sub('1', '10'),
+      theirs_source: shared_line.sub('2', '20')
+    )
+
+    expect(result).to include(ok: false, source_role: :base)
+    expect(result.fetch(:diagnostics).first).to include(category: :unsafe_source_range, blocking: true)
+    expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
+  end
 end
 
 RSpec.describe 'Rust provider conformance' do

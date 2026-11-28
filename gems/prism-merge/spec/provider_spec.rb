@@ -273,6 +273,22 @@ RSpec.describe Prism::Merge::Provider do
       ]
     )
     expect(insert_result).to include(ok: true, source: "# é\nclass Demo\n  def added\n    :ok\n  end\nend\n")
+
+    first_line_delete = Prism::Merge.apply_edit_projection(
+      provider_id: 'prism',
+      backend_ref: { id: 'prism', family: 'native' },
+      language: 'ruby',
+      source: "class First\nend\nclass Keep\nend\n",
+      operations: [
+        {
+          operation: 'delete_node',
+          target_node_id: 'prism:class:0',
+          target_node_path: 'statements.body[0]',
+          replacement_source: ''
+        }
+      ]
+    )
+    expect(first_line_delete).to include(ok: true, source: "class Keep\nend\n")
   end
 end
 
