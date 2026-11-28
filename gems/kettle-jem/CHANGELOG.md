@@ -52,6 +52,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- README KLOC badge post-processing guards against `0/0` changelog coverage denominators (never overwriting badges with `0.000`) and falls back to member-scoped `coverage/coverage.json` (local or enclosing `.kettle-family.yml` monorepo root) when no local `CHANGELOG.md` is present
+
 ### Security
 
 ## [7.1.44] - 2026-11-25

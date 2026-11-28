@@ -7468,7 +7468,8 @@ module Kettle
     end
 
     def apply_readme_kloc_badge(content, facts, project_root, destination_content: nil)
-      kloc = readme_kloc_from_changelog(project_root, facts.dig(:project_runtime, :version))
+      kloc = readme_kloc_from_changelog(project_root, facts.dig(:project_runtime, :version)) ||
+        readme_kloc_from_coverage_json(project_root)
       return preserve_destination_readme_kloc_badge(content, destination_content) if kloc.to_s.empty?
 
       content.to_s.gsub(
@@ -7493,6 +7494,85 @@ module Kettle
       return unless File.file?(changelog_path)
 
       changelog_coverage_kloc(current_changelog_version_section(File.read(changelog_path), version))
+    end
+
+    def readme_kloc_from_coverage_json(project_root)
+      return if project_root.to_s.empty?
+
+      scoped_root = canonical_kloc_path(project_root)
+      kloc_coverage_json_candidates(scoped_root).each do |coverage_path|
+        kloc = coverage_json_kloc(coverage_path, scope_root: scoped_root)
+        return kloc if kloc
+      end
+      nil
+    end
+
+    def kloc_coverage_json_candidates(scoped_root)
+      candidates = [File.join(scoped_root, "coverage", "coverage.json")]
+      current = File.dirname(scoped_root)
+      loop do
+        break if current.empty? || current == scoped_root
+
+        if File.file?(File.join(current, ".kettle-family.yml")) ||
+            File.file?(File.join(current, ".structuredmerge", "kettle-family.yml"))
+          candidates << File.join(current, "coverage", "coverage.json")
+          break
+        end
+        parent = File.dirname(current)
+        break if parent == current
+
+        current = parent
+      end
+      candidates.uniq
+    end
+
+    def coverage_json_kloc(coverage_path, scope_root:)
+      return unless File.file?(coverage_path)
+
+      data = JSON.parse(File.read(coverage_path))
+      files = data.is_a?(Hash) ? data["coverage"] : nil
+      return unless files.is_a?(Hash)
+
+      coverage_root = File.dirname(File.expand_path(coverage_path), 2)
+      scope_parts = kloc_path_parts(scope_root)
+      total_lines = 0
+      files.each do |file_path, entry|
+        next unless entry.is_a?(Hash)
+
+        candidate_parts = kloc_path_parts(canonical_kloc_path(file_path.to_s, base: coverage_root))
+        next unless candidate_parts[0, scope_parts.length] == scope_parts
+
+        lines = entry["lines"]
+        next unless lines.is_a?(Array)
+
+        total_lines += lines.count { |value| value.is_a?(Integer) }
+      end
+      return unless total_lines.positive?
+
+      format("%.3f", total_lines.to_f / 1000.0)
+    rescue JSON::ParserError, SystemCallError
+      nil
+    end
+
+    def canonical_kloc_path(path, base: nil)
+      expanded = File.expand_path(path, base)
+      existing = expanded
+      suffix = []
+      until File.exist?(existing) || File.symlink?(existing)
+        parent = File.dirname(existing)
+        return expanded if parent == existing
+
+        suffix.unshift(File.basename(existing))
+        existing = parent
+      end
+      suffix.reduce(File.realpath(existing)) { |resolved, part| File.join(resolved, part) }
+    rescue SystemCallError
+      expanded
+    end
+
+    def kloc_path_parts(path)
+      parts = path.tr("\\", "/").split("/").reject(&:empty?)
+      Gem.win_platform? ? parts.map(&:downcase) : parts
     end
 
     def current_changelog_version_section(content, version)
@@ -7522,7 +7602,10 @@ module Kettle
       match = section.to_s.match(CHANGELOG_COVERAGE_KLOC_PATTERN)
       return unless match
 
-      format("%.3f", match[1].to_i.to_f / 1000.0)
+      denom = match[1].to_i
+      return unless denom.positive?
+
+      format("%.3f", denom.to_f / 1000.0)
     end
 
     def apply_readme_conditional_blocks(content, facts)
