@@ -248,12 +248,13 @@ module Rust
 
     def import_text(source, span) = "#{slice_span(source, span)}\n"
     def declaration_text(source, span) = "#{line_anchored_slice(source, span)}\n"
-    def slice_span(source, span) = source[span.start_byte...span.end_byte].strip
+    def slice_span(source, span) = source.byteslice(span.start_byte...span.end_byte).to_s.strip
 
     def line_anchored_slice(source, span)
-      line_start = source.rindex("\n", [span.start_byte - 1, 0].max)
+      bytes = source.b
+      line_start = bytes.rindex("\n", [span.start_byte - 1, 0].max)
       line_start = line_start ? line_start + 1 : 0
-      source[line_start...span.end_byte].strip
+      source.byteslice(line_start...span.end_byte).to_s.strip
     end
     private_class_method :import_text, :declaration_text, :slice_span, :line_anchored_slice
   end

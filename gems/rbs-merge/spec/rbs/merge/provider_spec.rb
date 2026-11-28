@@ -412,6 +412,41 @@ RSpec.describe Rbs::Merge::Provider do
         hash_including(category: :parse_error, blocking: true)
       )
     end
+
+    it 'keeps declaration range checks byte aligned when multi-byte UTF-8 precedes a declaration' do
+      skip_for(
+        engine: 'ruby',
+        versions: 'head',
+        reason: 'Ruby head is permanently unsupported by ' \
+          "tree_sitter_language_pack's released-ABI-only native gem policy"
+      )
+      utf8_base = "# é\nclass Alpha\n  def a: () -> String\nend\nclass Beta\n  def b: () -> Integer\nend\n"
+      merged = provider.merge3(
+        base_source: utf8_base,
+        ours_source: utf8_base.sub('String', 'bool'),
+        theirs_source: utf8_base.sub('Integer', 'Float'),
+        backend: :tslp
+      )
+
+      expect(merged).to include(
+        ok: true,
+        output: "# é\nclass Alpha\n  def a: () -> bool\nend\nclass Beta\n  def b: () -> Float\nend\n"
+      )
+    end
+  end
+
+  it 'keeps RBS character range checks aligned when multi-byte UTF-8 precedes a declaration' do
+    utf8_base = "# é\nclass Alpha\n  def a: () -> String\nend\nclass Beta\n  def b: () -> Integer\nend\n"
+    merged = provider.merge3(
+      base_source: utf8_base,
+      ours_source: utf8_base.sub('String', 'bool'),
+      theirs_source: utf8_base.sub('Integer', 'Float')
+    )
+
+    expect(merged).to include(
+      ok: true,
+      output: "# é\nclass Alpha\n  def a: () -> bool\nend\nclass Beta\n  def b: () -> Float\nend\n"
+    )
   end
 end
 

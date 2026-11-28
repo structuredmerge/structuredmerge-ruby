@@ -392,6 +392,31 @@ RSpec.describe Bash::Merge::Provider do
     legacy = Bash::Merge::SmartMerger.new("added() { :; }\n", base, add_template_only_nodes: true).merge
     expect(legacy).to include('shared()', 'added()')
   end
+
+  it 'keeps declaration range checks byte aligned when multi-byte UTF-8 precedes a declaration' do
+    skip_for(
+      engine: 'ruby',
+      versions: 'head',
+      reason: 'Ruby head is permanently unsupported by ' \
+        "tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+    utf8_base = "# é\nalpha() { echo 1; }\nbeta() { echo 1; }\n"
+    merged = provider.merge3(
+      base_source: utf8_base,
+      ours_source: utf8_base.sub('echo 1', 'echo 2'),
+      theirs_source: utf8_base.sub('beta() { echo 1; }', 'beta() { echo 3; }')
+    )
+    expect(merged).to include(ok: true, output: "# é\nalpha() { echo 2; }\nbeta() { echo 3; }\n")
+
+    conflicted = provider.merge3(
+      base_source: utf8_base,
+      ours_source: utf8_base.sub('alpha() { echo 1; }', 'alpha() { echo 2; }'),
+      theirs_source: utf8_base.sub('alpha() { echo 1; }', 'alpha() { echo 3; }')
+    )
+    expect(conflicted).to include(ok: false)
+    expect(conflicted.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
+    expect(conflicted.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
+  end
 end
 
 RSpec.describe 'Bash provider conformance' do

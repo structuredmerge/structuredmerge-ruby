@@ -182,17 +182,18 @@ module Html
       end
 
       def expanded_range(source, start_byte, end_byte)
-        line_start = source.rindex("\n", [start_byte - 1, 0].max)
+        bytes = source.b
+        line_start = bytes.rindex("\n", [start_byte - 1, 0].max)
         line_start = line_start ? line_start + 1 : 0
-        if end_byte.positive? && source.getbyte(end_byte - 1) == 10 &&
-           whitespace?(source.byteslice(line_start...start_byte).to_s)
+        if end_byte.positive? && bytes.getbyte(end_byte - 1) == 10 &&
+           whitespace?(bytes.byteslice(line_start...start_byte).to_s)
           return [line_start, end_byte]
         end
 
-        line_end = source.index("\n", end_byte)
-        if whitespace?(source.byteslice(line_start...start_byte).to_s) &&
-           whitespace?(source.byteslice(end_byte...(line_end || source.bytesize)).to_s)
-          [line_start, line_end ? line_end + 1 : source.bytesize]
+        line_end = bytes.index("\n", end_byte)
+        if whitespace?(bytes.byteslice(line_start...start_byte).to_s) &&
+           whitespace?(bytes.byteslice(end_byte...(line_end || bytes.bytesize)).to_s)
+          [line_start, line_end ? line_end + 1 : bytes.bytesize]
         else
           [start_byte, end_byte]
         end
@@ -207,9 +208,9 @@ module Html
       end
 
       def unmanaged_fingerprint(source, owners)
-        output = source.dup
+        output = source.b
         owners.reverse_each { |owner| output[owner.start_byte...owner.end_byte] = "" }
-        fingerprint(output)
+        fingerprint(output.force_encoding(source.encoding))
       end
 
       def parent_key(wrapper)
@@ -493,11 +494,11 @@ module Html
       end
 
       def apply_edits(source, edits)
-        output = source.dup
+        output = source.b
         edits.sort_by { |edit| [edit.fetch(:start_byte), edit.fetch(:end_byte)] }.reverse_each do |edit|
-          output[edit.fetch(:start_byte)...edit.fetch(:end_byte)] = edit.fetch(:content)
+          output[edit.fetch(:start_byte)...edit.fetch(:end_byte)] = edit.fetch(:content).b
         end
-        output
+        output.force_encoding(source.encoding)
       end
 
       def expected_owner_states(documents, decision)

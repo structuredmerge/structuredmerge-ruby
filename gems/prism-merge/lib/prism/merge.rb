@@ -1115,17 +1115,20 @@ module Prism
     end
 
     def line_deletion_range(source, range)
+      bytes = source.b
       start_byte = range.fetch(:start_byte)
       end_byte = range.fetch(:end_byte)
-      line_start = source.rindex("\n", start_byte - 1)&.+(1) || 0
-      next_newline = source.index("\n", end_byte)
+      line_start = start_byte.positive? ? (bytes.rindex("\n", start_byte - 1)&.+(1) || 0) : 0
+      next_newline = bytes.index("\n", end_byte)
       line_end = next_newline ? next_newline + 1 : end_byte
       { start_byte: line_start, end_byte: line_end }
     end
 
     def class_body_insertion_byte(source, range)
       end_byte = range.fetch(:end_byte)
-      source.rindex("\n", end_byte - 1)&.+(1) || end_byte
+      return end_byte unless end_byte.positive?
+
+      source.b.rindex("\n", end_byte - 1)&.+(1) || end_byte
     end
 
     def ruby_normalized_backend_capability(dialect)

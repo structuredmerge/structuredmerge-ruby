@@ -182,7 +182,7 @@ module TreeHaver
       def text
         return '' unless source
 
-        source[start_byte...end_byte] || ''
+        source.byteslice(start_byte...end_byte) || ''
       end
 
       # Get a child by field name
