@@ -375,6 +375,34 @@ RSpec.describe TypeScript::Merge::Provider do
     )
     expect { JSON.generate(Ast::Merge.json_ready(result)) }.not_to raise_error
   end
+
+  it 'keeps declaration range checks byte aligned when multi-byte UTF-8 precedes a declaration' do
+    skip_for(
+      engine: 'ruby',
+      versions: 'head',
+      reason: 'Ruby head is permanently unsupported by ' \
+        "tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+    utf8_base = "// é\nexport function alpha(): number { return 1; }\nexport function beta(): number { return 1; }\n"
+    merged = provider.merge3(
+      base_source: utf8_base,
+      ours_source: utf8_base.sub('alpha(): number { return 1; }', 'alpha(): number { return 2; }'),
+      theirs_source: utf8_base.sub('beta(): number { return 1; }', 'beta(): number { return 3; }')
+    )
+    expect(merged).to include(
+      ok: true,
+      output: "// é\nexport function alpha(): number { return 2; }\nexport function beta(): number { return 3; }\n"
+    )
+
+    conflicted = provider.merge3(
+      base_source: utf8_base,
+      ours_source: utf8_base.sub('alpha(): number { return 1; }', 'alpha(): number { return 2; }'),
+      theirs_source: utf8_base.sub('alpha(): number { return 1; }', 'alpha(): number { return 3; }')
+    )
+    expect(conflicted).to include(ok: false)
+    expect(conflicted.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
+    expect(conflicted.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
+  end
 end
 
 RSpec.describe 'TypeScript provider conformance' do

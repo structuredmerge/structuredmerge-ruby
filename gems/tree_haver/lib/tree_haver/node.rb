@@ -242,13 +242,13 @@ module TreeHaver
           @inner_node.text(@source)
         elsif @source
           # Fallback to byte extraction
-          @source[start_byte...end_byte] || ''
+          @source.byteslice(start_byte...end_byte) || ''
         else
           raise TreeHaver::Error, 'Cannot extract text: backend requires source but none provided'
         end
       elsif @source
         # Fallback: extract from source using byte positions
-        @source[start_byte...end_byte] || ''
+        @source.byteslice(start_byte...end_byte) || ''
       else
         raise TreeHaver::Error, 'Cannot extract text: node has no text method and no source provided'
       end

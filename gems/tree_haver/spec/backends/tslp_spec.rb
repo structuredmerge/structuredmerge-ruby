@@ -413,5 +413,18 @@ RSpec.describe TreeHaver::Backends::Tslp do
       expect(tree.root_node).not_to have_error
     end
   end
+
+  it 'extracts node text using byte offsets when multi-byte UTF-8 precedes a node' do
+    source = "# é\nfoo\n"
+    raw_node = instance_double(
+      'TreeSitterLanguagePack::Node',
+      kind: 'identifier',
+      start_byte: 5,
+      end_byte: 8
+    )
+    node = described_class::Node.new(raw_node, source: source, language: :ruby)
+
+    expect(node.text).to eq('foo')
+  end
 end
 # rubocop:enable Metrics/BlockLength

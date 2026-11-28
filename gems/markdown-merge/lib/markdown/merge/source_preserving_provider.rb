@@ -691,13 +691,13 @@ module Markdown
         ours = documents.fetch(:ours)
         return unless decision.conflicts.all? { |conflict| ours.by_id.key?(conflict.fetch(:owner_id)) }
 
-        output = ours.source.dup
+        output = ours.source.b
         edits = decision.conflicts.map do |conflict|
           owner = ours.by_id.fetch(conflict.fetch(:owner_id))
           [owner.start_byte, owner.end_byte, conflict_text(request, documents, conflict)]
         end
-        edits.sort_by(&:first).reverse_each { |start_byte, end_byte, text| output[start_byte...end_byte] = text }
-        output
+        edits.sort_by(&:first).reverse_each { |start_byte, end_byte, text| output[start_byte...end_byte] = text.b }
+        output.force_encoding(ours.source.encoding)
       end
 
       def conflict_text(request, documents, conflict)

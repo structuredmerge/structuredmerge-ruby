@@ -239,10 +239,10 @@ module Rbs
         return false unless location
         return false unless location.start_line.positive? && location.end_line >= location.start_line
         return false unless location.start_column.zero?
-        return false if location.start_pos.negative? || location.end_pos > source.bytesize
+        return false if location.start_pos.negative? || location.end_pos > source.length
 
-        line_end = source.index("\n", location.end_pos) || source.bytesize
-        source.byteslice(location.end_pos...line_end).to_s.each_byte.all? { |byte| [9, 13, 32].include?(byte) }
+        line_end = source.index("\n", location.end_pos) || source.length
+        source[location.end_pos...line_end].to_s.each_byte.all? { |byte| [9, 13, 32].include?(byte) }
       end
 
       def safe_declaration_range?(source, declaration, wrapper, backend)
@@ -250,13 +250,14 @@ module Rbs
         return false unless wrapper.start_line&.positive? && wrapper.end_line.to_i >= wrapper.start_line
         return false unless declaration.respond_to?(:start_byte) && declaration.respond_to?(:end_byte)
 
+        bytes = source.b
         start_byte = declaration.start_byte
         end_byte = declaration.end_byte
-        return false unless start_byte && end_byte && start_byte >= 0 && end_byte <= source.bytesize
+        return false unless start_byte && end_byte && start_byte >= 0 && end_byte <= bytes.bytesize
         return false unless point_column(declaration.start_point) == 0
 
-        line_end = source.index("\n", end_byte) || source.bytesize
-        source.byteslice(end_byte...line_end).to_s.each_byte.all? { |byte| [9, 13, 32].include?(byte) }
+        line_end = bytes.index("\n", end_byte) || bytes.bytesize
+        bytes.byteslice(end_byte...line_end).to_s.each_byte.all? { |byte| [9, 13, 32].include?(byte) }
       end
 
       def point_column(point)

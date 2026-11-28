@@ -292,6 +292,34 @@ RSpec.describe Rust::Merge::Provider do
     expect(result.fetch(:conflicts)).to include(hash_including(category: :unmanaged_source_change))
     expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
   end
+
+  it 'keeps declaration range checks byte aligned when multi-byte UTF-8 precedes a declaration' do
+    skip_for(
+      engine: 'ruby',
+      versions: 'head',
+      reason: 'Ruby head is permanently unsupported by ' \
+        "tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+    utf8_base = "use std::fmt;\n// é\nfn f() -> i32 { 1 }\nfn g() -> i32 { 1 }\n"
+    merged = provider.merge3(
+      base_source: utf8_base,
+      ours_source: utf8_base.sub('fn f() -> i32 { 1 }', 'fn f() -> i32 { 2 }'),
+      theirs_source: utf8_base.sub('fn g() -> i32 { 1 }', 'fn g() -> i32 { 3 }')
+    )
+    expect(merged).to include(
+      ok: true,
+      output: "use std::fmt;\n// é\nfn f() -> i32 { 2 }\nfn g() -> i32 { 3 }\n"
+    )
+
+    conflicted = provider.merge3(
+      base_source: utf8_base,
+      ours_source: utf8_base.sub('fn f() -> i32 { 1 }', 'fn f() -> i32 { 2 }'),
+      theirs_source: utf8_base.sub('fn f() -> i32 { 1 }', 'fn f() -> i32 { 3 }')
+    )
+    expect(conflicted).to include(ok: false)
+    expect(conflicted.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
+    expect(conflicted.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
+  end
 end
 
 RSpec.describe 'Rust provider conformance' do

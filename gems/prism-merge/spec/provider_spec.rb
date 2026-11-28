@@ -240,6 +240,40 @@ RSpec.describe Prism::Merge::Provider do
       hash_including(category: :parse_error, message: /ours parse error/)
     )
   end
+
+  it 'keeps edit projection delete and insert offsets byte aligned with multi-byte UTF-8' do
+    delete_result = Prism::Merge.apply_edit_projection(
+      provider_id: 'prism',
+      backend_ref: { id: 'prism', family: 'native' },
+      language: 'ruby',
+      source: "# é\nclass Demo\n  def call\n    :old\n  end\nend\n",
+      operations: [
+        {
+          operation: 'delete_node',
+          target_node_id: 'prism:def:0',
+          target_node_path: 'statements.body[0].body.body[0]',
+          replacement_source: ''
+        }
+      ]
+    )
+    expect(delete_result).to include(ok: true, source: "# é\nclass Demo\nend\n")
+
+    insert_result = Prism::Merge.apply_edit_projection(
+      provider_id: 'prism',
+      backend_ref: { id: 'prism', family: 'native' },
+      language: 'ruby',
+      source: "# é\nclass Demo\nend\n",
+      operations: [
+        {
+          operation: 'insert_child',
+          target_node_id: 'prism:class:0',
+          target_node_path: 'statements.body[0]',
+          replacement_source: "  def added\n    :ok\n  end"
+        }
+      ]
+    )
+    expect(insert_result).to include(ok: true, source: "# é\nclass Demo\n  def added\n    :ok\n  end\nend\n")
+  end
 end
 
 RSpec.describe 'Prism::Merge provider conformance' do

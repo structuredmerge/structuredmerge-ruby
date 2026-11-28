@@ -234,6 +234,25 @@ RSpec.describe Html::Merge::Provider do
     expect(Html::Merge.document_context(content: base)).to be_a(Ast::Crispr::DocumentContext)
     expect(Html::Merge.ensure_yard_content_wrapper("<h1>Documentation by YARD</h1>")).to include("id=\"content\"")
   end
+
+  it "keeps expanded line ranges byte aligned when multi-byte UTF-8 precedes an element" do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by " \
+        "tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+    utf8_base = "<!-- é -->\n<section id=\"a\">one</section>\n<section id=\"b\">two</section>\n"
+    merged = provider.merge3(
+      base_source: utf8_base,
+      ours_source: utf8_base.sub("one", "ours"),
+      theirs_source: utf8_base.sub("two", "theirs")
+    )
+    expect(merged).to include(
+      ok: true,
+      output: "<!-- é -->\n<section id=\"a\">ours</section>\n<section id=\"b\">theirs</section>\n"
+    )
+  end
 end
 
 RSpec.describe "HTML provider conformance" do

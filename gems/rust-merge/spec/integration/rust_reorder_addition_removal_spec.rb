@@ -109,7 +109,7 @@ RSpec.describe 'Rust reorder, addition, and removal merge' do
     end
   end
 
-  it 'preserves CRLF bytes with syn while recording Ruby native range refusal' do
+  it 'preserves CRLF bytes and Unicode identifiers across native and Rust host providers' do
     skip 'compiled native syn registration is unavailable' unless
       StructuredmergeCore.respond_to?(:register_rust_syn_parser)
 
@@ -126,10 +126,8 @@ RSpec.describe 'Rust reorder, addition, and removal merge' do
     }
 
     native = Rust::Merge::Provider.new.merge3(request)
-    native_expected = fixture.fetch('ruby_native_expected')
-    expect(native.fetch(:ok)).to eq(false), native.inspect
-    expect(native.dig(:conflicts, 0, :category).to_s).to eq(native_expected.fetch('conflict_category'))
-    expect(native.dig(:diagnostics, 0, :category).to_s).to eq(native_expected.fetch('diagnostic_category'))
+    expect(native.fetch(:ok)).to be(true), native.inspect
+    expect(native.fetch(:output)).to eq(fixture.dig('expected', 'output'))
 
     StructuredmergeCore.register_rust_syn_parser('rust.syn.ruby.crlf-unicode')
     %i[rust_syn rust_tslp].each do |backend|
