@@ -68,7 +68,7 @@ module Kettle
       {name: "kettle-dev", requirements: ["~> 3.1", ">= 3.1.34"], bootstrap: true},
       {
         name: "kettle-changelog",
-        requirements: ["~> 1.0", ">= 1.0.21"],
+        requirements: ["~> 1.0", ">= 1.0.22"],
         bootstrap: true,
         ruby_requirement: ">= 4.0.0"
       }
