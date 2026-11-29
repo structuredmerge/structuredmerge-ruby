@@ -350,35 +350,10 @@ workflows:
 readme:
   top_logos: org
   h2_synopsis_logos: related-org,ruby
-  # Optional corporate sponsor logos shown near the top of the generated README.
-  # These entries are template-managed and render a compact logo row that links
-  # down to the generated FLOSS Funding section. Configure project-specific
-  # sponsors here; configure family-wide sponsors in kettle-family's config.
-  #
-  # corporate_sponsors:
-  #   - name: Example Corp
-  #     target_href: https://example.com
-  #     image_src: https://example.com/logo.svg
-  #     # Legacy aliases remain accepted: url and img_src.
-  #     # Optional sponsorship window (ISO 8601 dates).
-  #     # `since` is the first day shown; `until` is the last day shown.
-  #     # Omit either bound for an open-ended period.
-  #     # since: 2026-01-01
-  #     # until: 2026-12-31
-  # An umbrella sponsor (an organization that itself is funded by companies,
-  # e.g. Alpha-Omega) may list its backers as members. The umbrella renders in
-  # the top logo row; members render as linked names in a "backed by" caption
-  # in the FLOSS Funding detail block. Members require name and target_href
-  # (legacy url is accepted), accept the same optional since/until window,
-  # and cannot themselves have members.
-  #
-  # corporate_sponsors:
-  #   - name: Alpha-Omega
-  #     target_href: https://alpha-omega.dev
-  #     image_src: https://alpha-omega.dev/logo.svg
-  #     members:
-  #       - name: Example Corp
-  #         target_href: https://example.com
+  # Corporate sponsor badges are managed independently in `.kettle/sponsors.yml`
+  # via the `kettle-sponsors` plugin (add `kettle-sponsors` under `plugins:`
+  # below). Legacy `corporate_sponsors` entries left here are migrated once into
+  # `.kettle/sponsors.yml` and pruned automatically by `kettle-sponsors`.
   # Optional package-family README block.
   # Supported values: structuredmerge
   # Leave unset for standalone kettle-rb gems and most projects.
