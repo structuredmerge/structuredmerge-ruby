@@ -28,8 +28,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- README templating keeps Compat badges (static Ruby/JRuby/TruffleRuby support images) as unlinked images when their workflow does not exist, instead of deleting them; live CI status badges for missing workflows are still removed
-
 ### Security
 
 ## [7.1.21] - 2026-11-29
