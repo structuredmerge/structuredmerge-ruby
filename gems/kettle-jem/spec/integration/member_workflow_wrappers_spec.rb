@@ -94,7 +94,7 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
         expect(manifest.fetch("paths")).to eq([".github/workflows/demo--heads.yml"])
         expect(manifest.fetch("removed")).to eq([".github/workflows/demo--gone.yml"])
         expect(Kettle::Jem.send(:apply_member_workflow_wrappers!, member)).to be_empty
-        expect(YAML.safe_load_file(File.join(member, ".kettle", "root_outputs.yml")).fetch("removed")).to eq([])
+        expect(YAML.safe_load_file(File.join(member, ".kettle", "root_outputs.yml")).fetch("removed")).to be_empty
       end
     end
 
