@@ -54,6 +54,10 @@ module Kettle
     LEGACY_KETTLE_CONFIG_PATH = ".kettle-jem.yml"
     KETTLE_LOCK_PATH = ".structuredmerge/kettle-jem.lock"
     LEGACY_KETTLE_LOCK_PATH = ".kettle-jem.lock"
+    KETTLE_FAMILY_CONFIG_PATH = ".kettle/family.yml"
+    LEGACY_KETTLE_FAMILY_CONFIG_PATHS = [".kettle-family.yml", ".structuredmerge/kettle-family.yml"].freeze
+    KETTLE_DRIFT_LOCK_PATH = ".kettle/drift.lock"
+    LEGACY_KETTLE_DRIFT_LOCK_PATH = ".kettle-drift.lock"
     MANAGED_BLOCK_OPEN = "# <<kettle-jem:generated>> do not edit below this line"
     MANAGED_BLOCK_CLOSE = "# <</kettle-jem:generated>>"
     GEMSPEC_DEPENDENCY_MINIMUM_REQUIREMENTS = {
@@ -4398,9 +4402,11 @@ module Kettle
 
     def apply_project(project_root, env: ENV, run_options: {})
       legacy_config_migration = apply_legacy_kettle_config_migration!(project_root)
+      kettle_dir_migrations = apply_legacy_kettle_dir_migrations!(project_root)
       events = event_stream_from_options(run_options)
       report = plan_project(project_root, env: env, run_options: run_options).merge(mode: "apply")
       report[:legacy_config_migration] = legacy_config_migration if legacy_config_migration
+      report[:kettle_dir_migrations] = kettle_dir_migrations unless kettle_dir_migrations.empty?
       file_work_workers = with_event_phase(events, "file_work_workers") { file_work_workers_for(env, run_options) }
       file_work_thread_workers = with_event_phase(events, "file_work_thread_workers") { file_work_thread_workers_for(env, run_options) }
       report[:file_work_workers] = file_work_workers
@@ -4434,6 +4440,10 @@ module Kettle
       end).uniq.sort
       if legacy_config_migration
         report[:changed_files] = (report.fetch(:changed_files, []) + [LEGACY_KETTLE_CONFIG_PATH, KETTLE_CONFIG_PATH]).uniq.sort
+      end
+      unless kettle_dir_migrations.empty?
+        migrated_paths = kettle_dir_migrations.flat_map { |entry| [entry[:from], entry[:to]] }.compact
+        report[:changed_files] = (report.fetch(:changed_files, []) + migrated_paths).uniq.sort
       end
       report[:duplicate_drift] = if DecisionPolicy.value_to_boolean((run_options || {})[:defer_drift_check])
         {available: false, skipped: true, reason: "deferred_until_postprocessing"}
@@ -5576,7 +5586,7 @@ module Kettle
         runner.run(
           project_root: project_root,
           template_dir: template_root,
-          lock_path: File.join(project_root.to_s, ".kettle-drift.lock"),
+          lock_path: File.join(project_root.to_s, KETTLE_DRIFT_LOCK_PATH),
           mode: :force_update,
           printer_class: nil
         )
@@ -7513,8 +7523,8 @@ module Kettle
       loop do
         break if current.empty? || current == scoped_root
 
-        if File.file?(File.join(current, ".kettle-family.yml")) ||
-            File.file?(File.join(current, ".structuredmerge", "kettle-family.yml"))
+        if File.file?(File.join(current, KETTLE_FAMILY_CONFIG_PATH)) ||
+            LEGACY_KETTLE_FAMILY_CONFIG_PATHS.any? { |rel| File.file?(File.join(current, rel)) }
           candidates << File.join(current, "coverage", "coverage.json")
           break
         end
@@ -14891,6 +14901,35 @@ module Kettle
       FileUtils.mkdir_p(File.dirname(canonical))
       FileUtils.mv(File.join(project_root, LEGACY_KETTLE_CONFIG_PATH), canonical)
       migration.merge(applied: true)
+    end
+
+    # One-time MOVE/prune migrations for .kettle/ tool configs:
+    # - .kettle-family.yml / .structuredmerge/kettle-family.yml -> .kettle/family.yml
+    # - .kettle-drift.lock -> .kettle/drift.lock
+    # Legacy files are always removed so stale configs never linger alongside canonical paths.
+    def apply_legacy_kettle_dir_migrations!(project_root)
+      applied = []
+      migrations = [
+        [LEGACY_KETTLE_FAMILY_CONFIG_PATHS, KETTLE_FAMILY_CONFIG_PATH],
+        [[LEGACY_KETTLE_DRIFT_LOCK_PATH], KETTLE_DRIFT_LOCK_PATH]
+      ]
+      migrations.each do |legacy_paths, canonical_rel|
+        canonical = File.join(project_root, canonical_rel)
+        legacy_paths.each do |legacy_rel|
+          legacy = File.join(project_root, legacy_rel)
+          next unless File.file?(legacy)
+
+          if File.file?(canonical)
+            File.delete(legacy)
+            applied << {from: legacy_rel, to: canonical_rel, action: :deleted_stale_legacy, applied: true}
+          else
+            FileUtils.mkdir_p(File.dirname(canonical))
+            FileUtils.mv(legacy, canonical)
+            applied << {from: legacy_rel, to: canonical_rel, action: :moved, applied: true}
+          end
+        end
+      end
+      applied
     end
 
     def kettle_jem_config_relative_path(project_root)
