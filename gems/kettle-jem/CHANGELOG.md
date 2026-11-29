@@ -61,6 +61,8 @@ Please file a bug if you notice a violation of semantic versioning.
   - documentation (1)
   - other (4)
 
+- Reverted the unreleased widening of the "(🚫CI)" no-workflow Compat treatment beyond EOL JRuby/TruffleRuby versions; missing-workflow pruning is unchanged from the 7.1.44 behavior. Unsupported Ruby versions are still removed by the required_ruby_version filter, never because a workflow is absent
+
 ### Deprecated
 
 ### Removed

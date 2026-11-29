@@ -1019,7 +1019,7 @@ module Kettle
         workflow_references(content).each do |label, workflow_path|
           next if existing.include?(workflow_path)
 
-          content = if versioned_compatibility_workflow?(workflow_path)
+          content = if EOL_ENGINE_WORKFLOWS.include?(File.basename(workflow_path, ".yml"))
             no_ci_badge(content, label)
           else
             remove_workflow_badge_occurrences(content, label)
@@ -1029,19 +1029,10 @@ module Kettle
         content
       end
 
-      # Versioned Ruby/JRuby/TruffleRuby Compat badges are static support declarations. When the workflow
-      # that would exercise them does not exist (EOL engines, or monorepo members whose CI lives at the
-      # monorepo root), keep the declaration but drop the dead link and mark it "(🚫CI)". Live status
-      # badges (CI Heads, Style, ...) have no meaning without their workflow and are removed.
-      def versioned_compatibility_workflow?(workflow_path)
-        name = File.basename(workflow_path, ".yml")
-        EOL_ENGINE_WORKFLOWS.include?(name) || name.match?(/\A(?:ruby|jruby|truffleruby)-\d+\.\d+\z/)
-      end
-
       # Declares support without CI: drop the workflow link from the badge and
       # mark its image "(🚫CI)" in neutral grey, like Ruby 2.0-2.3.
       def no_ci_badge(content, workflow_label)
-        match = workflow_label.match(/\A🚎(ruby|truby|jruby)-(\d+\.\d+)-wf\z/)
+        match = workflow_label.match(/\A🚎(truby|jruby)-(\d+\.\d+)-wf\z/)
         return remove_workflow_badge_occurrences(content, workflow_label) unless match
 
         image_label = "💎#{match[1]}-#{match[2]}i"
