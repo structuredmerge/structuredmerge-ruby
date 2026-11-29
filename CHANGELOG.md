@@ -22,11 +22,19 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Raised the nomono floor to >= 1.1.19 in Appraisal gemfiles (ast-merge-git, tree_haver), and raised the kettle-changelog, kettle-dev, kettle-drift, and kettle-family dependency floors to the latest releases
+
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+
+- bash-merge, go-merge, html-merge, prism-merge, rbs-merge, rust-merge, markdown-merge: UTF-8 source range checks and slicing (`safe_range?`, line deletion range, class-body insertion byte, source-preserving provider) now operate on a binary view of the source so byte offsets stay byte-aligned; previously multibyte sources could mis-slice or mis-detect line boundaries
+
+- tree_haver: `Node#text` (and `Base::Node#text`) fallback extraction now uses `byteslice` with the node's byte offsets instead of character-indexed `String#[]`, returning correct text for multibyte sources
+
+- ast-merge-git, tree_haver: the generated `templating_local.gemfile` now resolves the nomono lockfile from `BUNDLE_GEMFILE`, uses the Bundler DSL Gemfile stack, and falls back to `GEM_PATH` for nomono bootstrap, fixing CI boot failures
 
 ### Security
 
