@@ -3384,6 +3384,19 @@ module Kettle
       if facts[:kettle_config_bootstrap]
         recipes.unshift(kettle_config_bootstrap_recipe(facts.fetch(:kettle_config_bootstrap)))
       end
+      # Scaffold and retired workflows (main.yml, ...) are never wanted, including in monorepo members whose
+      # own .github/workflows would otherwise linger because the rest of workflow management is skipped there.
+      unless shim_template_profile?(facts)
+        facts.dig(:ci, :obsolete_workflows).to_a.each do |workflow_path|
+          recipes << recipe_entry(
+            "github_actions_obsolete_workflow_cleanup_#{workflow_recipe_slug(workflow_path)}",
+            workflow_path,
+            "file",
+            "supplied_obsolete_file_deletion",
+            facts: %w[ci]
+          )
+        end
+      end
       unless monorepo_template_profile?(facts) || shim_template_profile?(facts)
         facts.dig(:ci, :framework_matrix, :gemfiles).to_a.each do |gemfile|
           recipes << recipe_entry(
@@ -3391,15 +3404,6 @@ module Kettle
             gemfile.fetch(:path),
             "ruby",
             "supplied_framework_matrix_gemfile_generation",
-            facts: %w[ci]
-          )
-        end
-        facts.dig(:ci, :obsolete_workflows).to_a.each do |workflow_path|
-          recipes << recipe_entry(
-            "github_actions_obsolete_workflow_cleanup_#{workflow_recipe_slug(workflow_path)}",
-            workflow_path,
-            "file",
-            "supplied_obsolete_file_deletion",
             facts: %w[ci]
           )
         end

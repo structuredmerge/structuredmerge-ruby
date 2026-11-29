@@ -56,3 +56,24 @@ RSpec.describe Kettle::Jem, "README CI source for monorepo members" do
     expect(described_class.send(:readme_owns_ci?, {})).to be(false)
   end
 end
+
+RSpec.describe Kettle::Jem, "obsolete workflow cleanup in monorepo members" do
+  include_context "with isolated kettle-jem environment"
+  include_context "with kettle-jem fixture contracts"
+
+  it "plans deletion of scaffold workflows such as main.yml for the monorepo-subgem profile" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-monorepo-obsolete-workflow", tmp_root) do |root|
+      write_tree(root, {
+        "example.gemspec" => "Gem::Specification.new { |spec| spec.name = \"example\"; spec.summary = \"x\"; spec.required_ruby_version = \">= 3.2\" }\n",
+        ".github/workflows/main.yml" => "name: Ruby\n"
+      })
+
+      plan = described_class.plan_project(root, env: {"KETTLE_JEM_TEMPLATE_PROFILE" => "monorepo-subgem", "KJ_REPOSITORY_TOPOLOGY" => "monorepo-subproject"})
+
+      names = plan.fetch(:recipe_reports).map { |report| report.fetch(:recipe_name) }
+      expect(names).to include("github_actions_obsolete_workflow_cleanup_github_workflows_main_yml")
+    end
+  end
+end
