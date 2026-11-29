@@ -85,6 +85,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Obsolete-workflow cleanup (scaffold `main.yml`, `tests.yml`, `legacy.yml`, and similar) now also runs for monorepo-subgem members; it was skipped along with the rest of workflow management, so a stray `main.yml` could linger in a member forever
 
+- Monorepo member READMEs now keep the README-ending "Please give the project a star" section, so the sponsor-ask buttons appear at the bottom of every README; the thin member projection previously deleted that section
+
 ### Security
 
 ## [7.1.44] - 2026-11-25

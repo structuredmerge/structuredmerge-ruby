@@ -77,3 +77,14 @@ RSpec.describe Kettle::Jem, "obsolete workflow cleanup in monorepo members" do
     end
   end
 end
+
+RSpec.describe Kettle::Jem, "sponsor buttons in monorepo member READMEs" do
+  it "keeps the README-ending section that carries the sponsor-ask buttons when projecting thin member READMEs" do
+    template = File.read(File.expand_path("../../lib/kettle/jem/templates/README.md.example", __dir__))
+    heading = template[/^### (Please give the project a star.*)$/, 1]
+
+    expect(heading).not_to be_nil
+    expect(described_class::MONOREPO_SUBGEM_THIN_README_KEEP_HEADINGS).to include(heading.downcase)
+    expect(template[/#{Regexp.escape(heading)}.*\z/m]).to include("💌")
+  end
+end

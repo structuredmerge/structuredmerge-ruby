@@ -508,7 +508,9 @@ module Kettle
       "security",
       "contributing",
       "versioning",
-      "license"
+      "license",
+      # Ends every README, members included; carries the sponsor-ask buttons.
+      "please give the project a star ⭐ ♥."
     ].freeze
     LEGACY_DESTINATION_PATHS = {
       ".github/copilot_instructions.md" => ".github/COPILOT_INSTRUCTIONS.md"
