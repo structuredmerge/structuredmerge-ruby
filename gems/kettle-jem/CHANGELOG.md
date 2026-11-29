@@ -81,6 +81,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - README sponsor-ask buttons (Open Source Collective, GitHub Sponsors, Liberapay, PayPal, Buy Me a Coffee, Ko-fi) are no longer lost for projects whose FLOSS Funding section is omitted by license (for example AGPL/PolyForm gems): the button row moved out of the gated section to the end of the README, where every README gets it exactly once
 
+- Obsolete-workflow cleanup (scaffold `main.yml`, `tests.yml`, `legacy.yml`, and similar) now also runs for monorepo-subgem members; it was skipped along with the rest of workflow management, so a stray `main.yml` could linger in a member forever
+
 ### Security
 
 ## [7.1.44] - 2026-11-25
