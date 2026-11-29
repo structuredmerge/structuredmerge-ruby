@@ -286,6 +286,60 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
     end
   end
 
+  describe "workflow badge pruning" do
+    it "keeps Compat badges as unlinked images but removes live CI status badges for missing workflows" do
+      content = <<~MARKDOWN
+        | Works with MRI Ruby 3 | [![Ruby 3.0 Compat][💎ruby-3.0i]][🚎ruby-3.0-wf] [![Ruby current Compat][💎ruby-c-i]][🚎11-c-wf] |
+
+        [![CI Heads][🚎3-hd-wfi]][🚎3-hd-wf]
+
+        [🚎11-c-wf]: https://example.test/actions/workflows/current.yml
+        [💎ruby-3.0i]: https://img.example.test/3.0
+        [💎ruby-c-i]: https://img.example.test/c
+        [🚎3-hd-wfi]: https://example.test/actions/workflows/heads.yml/badge.svg
+      MARKDOWN
+
+      result = Kettle::Jem::ReadmePostProcessor.prune_orphaned_workflow_inline_references(content)
+
+      expect(result).to include("![Ruby 3.0 Compat][💎ruby-3.0i]", "[![Ruby current Compat][💎ruby-c-i]][🚎11-c-wf]")
+      expect(result).not_to include("[🚎ruby-3.0-wf]", "CI Heads")
+    end
+  end
+
+  it "shows explicitly enabled coverage services that the monorepo root does not run itself" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-readme-coverage-explicit", tmp_root) do |root|
+      write_tree(root, {
+        "example.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "example"
+            spec.summary = "Example gem"
+            spec.licenses = ["PolyForm-Noncommercial-1.0.0"]
+            spec.required_ruby_version = ">= 3.2"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML,
+          templates:
+            root: templates
+            apply: true
+            entries:
+              - README.md
+          readme:
+            integrations:
+              codecov: true
+              coveralls: false
+              qlty: false
+        YAML
+        "templates/README.md.example" => "# 💎 Example\n\n[![CodeCov Test Coverage][🏀codecovi]][🏀codecov]\n\n[🏀codecov]: https://codecov.io/gh/example\n[🏀codecovi]: https://codecov.io/gh/example/badge.svg\n",
+        "README.md" => "# 💎 Example\n"
+      })
+      plan = described_class.plan_project(root, env: {})
+      report = plan[:recipe_reports].find { |candidate| candidate.fetch(:recipe_name) == "template_source_application_README_md" }
+      expect(report.fetch(:final_content)).to include("CodeCov Test Coverage")
+    end
+  end
+
   it "creates a package README through the packaged README style API" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)

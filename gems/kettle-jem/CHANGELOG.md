@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - Added `<!-- kettle-sponsors:shields:start/end -->` and `<!-- kettle-sponsors:cards:start/end -->` AST comment slots to `README.md.example` for `kettle-sponsors` badge injection (#164).
 - Added one-time `.kettle/` legacy file migrations in `kettle-jem` moving `.kettle-family.yml` / `.structuredmerge/kettle-family.yml` to `.kettle/family.yml` and `.kettle-drift.lock` to `.kettle/drift.lock` (#164).
 
+- README integration badges can be force-enabled with `readme.integrations.<name>: true` (codecov, coveralls, qlty) for monorepos whose root does not run the service workflow itself
+
 ### Changed
 
 - Refactored `README.md.example` layout to move `## ✨ Installation` after Synopsis, consolidate funding under `## 🦷 FLOSS Funding` (removing duplicate `## 🤑 A request for help`), move `## 💡 Info you can shake a stick at` below funding, and move the Sep 2025 RubyGems note into `### Federated DVCS` (#164).
@@ -68,6 +70,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - README integration pruning now detects coverage services configured under `.github/.codecov.yml` (the paths in `COVERAGE_INTEGRATION_CONFIG_PATHS`), and for monorepo subprojects also checks the member itself, not just the monorepo root, so configured Codecov/Coveralls/QLTY badges are no longer silently removed
 
 - README templating omits the "Code Coverage" section when every coverage service is pruned, instead of leaving an empty "Coverage service badges" details block
+
+- README template restores the config-gated Tidelift block (`KJ:FUNDING_TIDELIFT`) in Enterprise Support
 
 ### Security
 

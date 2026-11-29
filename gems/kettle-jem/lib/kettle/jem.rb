@@ -1199,9 +1199,32 @@ module Kettle
           label.start_with?("🚎") && !defined_labels.include?(label)
         end
         processed = orphaned_labels.reduce(content.to_s) do |memo, label|
+          memo = unlink_compatibility_badge_references(memo, label)
           remove_markdown_inline_references(memo, label)
         end
         normalize_compatibility_rows(processed)
+      end
+
+      # A Compat badge is a static shields.io image (`💎` label) wrapped in a link to the workflow
+      # that exercises it. When that workflow does not exist (for example monorepo members, whose
+      # workflows live at the monorepo root), the badge is still true information about supported
+      # Rubies, so keep the image and drop only the dead link. Non-Compat workflow badges are
+      # left for removal because their image is a live status of the missing workflow.
+      def unlink_compatibility_badge_references(content, label)
+        lines = content.to_s.lines
+        wrapped = /\A\[(!\[[^\]]*\]\[💎[^\]]*\])\]\[#{Regexp.escape(label.to_s)}\]\z/
+        markdown_inline_reference_owners(content).select { |owner| owner.labels.include?(label.to_s) }
+          .group_by(&:line)
+          .each do |line_number, owners|
+            index = line_number - 1
+            line = lines[index].to_s
+            owners.sort_by(&:start_column).reverse_each do |owner|
+              match = wrapped.match(line[owner.start_column...owner.end_column].to_s)
+              line = "#{line[0...owner.start_column]}#{match[1]}#{line[owner.end_column..]}" if match
+            end
+            lines[index] = line
+          end
+        lines.join
       end
 
       def markdown_link_definition_owners(content)
@@ -19537,8 +19560,11 @@ module Kettle
       disabled_integrations = readme_disabled_integrations(readme, integration_disabled: disabled_integrations(config, license: license))
       integration_root = readme_integration_project_root(project_root, template_profile, repository)
       missing_integrations = README_DISCOVERED_INTEGRATIONS.reject do |integration|
-        disabled_integrations.include?(integration) ||
-          [integration_root, project_root].uniq.any? { |root| readme_integration_configured?(root, integration) }
+        next true if disabled_integrations.include?(integration)
+
+        # In a monorepo only the root's .github runs on the forge, so member-local config never counts.
+        # A family that runs its services some other way declares them with `readme.integrations.<name>: true`.
+        readme_integration_explicitly_enabled?(readme, integration) || readme_integration_configured?(integration_root, integration)
       end
       workflow_paths = readme_workflow_paths(integration_root)
       omitted_sections = []
@@ -19717,6 +19743,13 @@ module Kettle
       return SKYWALKING_EYES_INTEGRATION if %w[license-eye license-eyes skywalking-eye skywalking-eyes apache-skywalking-eyes].include?(normalized)
 
       normalized
+    end
+
+    def readme_integration_explicitly_enabled?(readme, integration)
+      integrations = readme["integrations"]
+      return false unless integrations.is_a?(Hash)
+
+      integrations.any? { |name, value| normalize_integration_name(name) == integration && truthy_config?(value) }
     end
 
     def readme_integration_configured?(project_root, integration)
