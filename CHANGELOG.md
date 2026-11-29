@@ -22,11 +22,24 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- Raised the nomono floor to >= 1.1.19 in Appraisal gemfiles (ast-merge-git, tree_haver), and raised the kettle-changelog, kettle-dev, kettle-drift, and kettle-family dependency floors to the latest releases
-
 ### Deprecated
 
 ### Removed
+
+### Fixed
+
+### Security
+
+## [7.1.21] - 2026-11-29
+
+- TAG: [v7.1.21][7.1.21t]
+- COVERAGE: 61.89% -- 37268/60215 lines in 565 files
+- BRANCH COVERAGE: 49.23% -- 13275/26966 branches in 565 files
+- 72.91% documented
+
+### Changed
+
+- Raised the nomono floor to >= 1.1.19 in Appraisal gemfiles (ast-merge-git, tree_haver), and raised the kettle-changelog, kettle-dev, kettle-drift, and kettle-family dependency floors to the latest releases
 
 ### Fixed
 
@@ -35,8 +48,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - tree_haver: `Node#text` (and `Base::Node#text`) fallback extraction now uses `byteslice` with the node's byte offsets instead of character-indexed `String#[]`, returning correct text for multibyte sources
 
 - ast-merge-git, tree_haver: the generated `templating_local.gemfile` now resolves the nomono lockfile from `BUNDLE_GEMFILE`, uses the Bundler DSL Gemfile stack, and falls back to `GEM_PATH` for nomono bootstrap, fixing CI boot failures
-
-### Security
 
 ## [7.1.20] - 2026-11-26
 
@@ -1047,7 +1058,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released the initial StructuredMerge Ruby gem set at version 7.0.0.
 - Published the parser-backed merge gems and kettle-jem templating tool from this monorepo.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.20...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.21...HEAD
+[7.1.21]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.20...v7.1.21
+[7.1.21t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v7.1.21
 [7.1.20]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.19...v7.1.20
 [7.1.20t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v7.1.20
 [7.1.19]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.18...v7.1.19
