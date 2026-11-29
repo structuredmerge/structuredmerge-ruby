@@ -20,7 +20,12 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Added `<!-- kettle-sponsors:shields:start/end -->` and `<!-- kettle-sponsors:cards:start/end -->` AST comment slots to `README.md.example` for `kettle-sponsors` badge injection (#164).
+- Added one-time `.kettle/` legacy file migrations in `kettle-jem` moving `.kettle-family.yml` / `.structuredmerge/kettle-family.yml` to `.kettle/family.yml` and `.kettle-drift.lock` to `.kettle/drift.lock` (#164).
+
 ### Changed
+
+- Refactored `README.md.example` layout to move `## ✨ Installation` after Synopsis, consolidate funding under `## 🦷 FLOSS Funding` (removing duplicate `## 🤑 A request for help`), move `## 💡 Info you can shake a stick at` below funding, and move the Sep 2025 RubyGems note into `### Federated DVCS` (#164).
 
 - Generated GitHub Actions workflows now pin setup-ruby-flash v2.15, whose nested actions are SHA-pinned so repositories that require full-length SHA pins can run it.
 
