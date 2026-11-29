@@ -20,6 +20,10 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Experimental and `*-head` CI workflow templates (`heads.yml`, `jruby.yml`, `jruby-10.0.yml`, `truffleruby-22.3.yml`, `truffleruby-23.1.yml`, and the `jruby` job in `dep-heads.yml`) now run their test step through SHA-pinned `Jitujoshi71/soft-fail` (registered in `github_actions_step_pins`) with `checks: write`, so failures surface as a neutral check run with the tail of the test output instead of a silent green `continue-on-error`.
+- `workflows.legacy_engines` entries with `mode: experimental` now also convert the generated workflow's test step to a soft-fail check run and grant `checks: write`, so opted-in EOL engines visibly report regressions.
+- `framework-ci.yml` now runs experimental / `*-head` matrix cells through `Jitujoshi71/soft-fail` while stable cells keep hard-failing, via mutually exclusive test steps.
+- New `workflows.soft_fail` config knob (list of `dep-heads` and/or `unlocked_deps`) converts those dependency-drift workflows' test steps to soft-fail neutral check runs at template-generation time, so upstream gem breakage warns without failing the workflow.
 - Added `<!-- kettle-sponsors:shields:start/end -->` and `<!-- kettle-sponsors:cards:start/end -->` AST comment slots to `README.md.example` for `kettle-sponsors` badge injection (#164).
 - Added one-time `.kettle/` legacy file migrations in `kettle-jem` moving `.kettle-family.yml` / `.structuredmerge/kettle-family.yml` to `.kettle/family.yml` and `.kettle-drift.lock` to `.kettle/drift.lock` (#164).
 

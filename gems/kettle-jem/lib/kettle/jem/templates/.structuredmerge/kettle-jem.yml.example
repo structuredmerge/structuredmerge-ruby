@@ -276,6 +276,15 @@ workflows:
   # off, kettle-jem neither writes nor removes .duel.rb, perf.yml, perf-comment.yml, or
   # duel.gemfile, so a project's own copies stay as they are.
   # duel: true
+  # Soft-fail dependency-drift workflows: their test step reports a neutral
+  # check run (via Jitujoshi71/soft-fail, with the tail of the test output)
+  # instead of failing the workflow, so upstream gem breakage warns visibly
+  # without turning unrelated PRs red. Accepts a list of workflow names;
+  # supported: dep-heads (ruby & truffleruby jobs; the jruby job is always
+  # soft-fail) and unlocked_deps.
+  # soft_fail:
+  #   - dep-heads
+  #   - unlocked_deps
   # preset: framework
   # framework_matrix:
   #   dimension: activerecord
