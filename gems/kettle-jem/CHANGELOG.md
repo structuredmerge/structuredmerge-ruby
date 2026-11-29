@@ -40,6 +40,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Members with `repository.ci: own` write `.kettle/root_outputs.yml` listing the repository-root workflow wrappers they generate (and any they removed), so kettle-family (>= the release that reads it) commits them with the member template run instead of leaving them untracked
 
+- gemspec template now declares `kettle-drift` (`~> 1.0`, `>= 1.0.21`, ruby >= 3.2.0) as a development dependency, so `kettle:drift:check` is installed in member bundles and the new default-rake registration makes template-drift duplication a gated check
+
 ### Changed
 
 - Refactored `README.md.example` layout to move `## ✨ Installation` after Synopsis, consolidate funding under `## 🦷 FLOSS Funding` (removing duplicate `## 🤑 A request for help`), move `## 💡 Info you can shake a stick at` below funding, and move the Sep 2025 RubyGems note into `### Federated DVCS` (#164).

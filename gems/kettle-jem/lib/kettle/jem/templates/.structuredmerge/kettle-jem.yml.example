@@ -119,6 +119,15 @@ dependency_conflicts:
       modular: gemfiles/modular/runtime_heads.gemfile
       action: keep_both
       reason: "The gemspec declares the released runtime contract while runtime_heads intentionally tests version_gem from main."
+    # Destinations templated before kettle-drift moved into the gemspec still
+    # carry the modular declaration; the gemspec now owns it so the
+    # default-rake drift check gates in every bundle, not just templating
+    # contexts.
+    - gem: kettle-drift
+      direct: "{KJ|GEMSPEC_PATH}"
+      modular: gemfiles/modular/templating.gemfile
+      action: remove_modular_gem
+      reason: "The gemspec declares kettle-drift as a development dependency so the default-rake drift check gates in every member bundle."
 
 # This project's identifying emoji.
 # Used as the leading emoji in the README H1 heading and in the gemspec
