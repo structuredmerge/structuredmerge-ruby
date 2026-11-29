@@ -1209,7 +1209,7 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
   it "matches local StructuredMerge templating dependencies to configured family members" do
     template = File.read(project_root.join("lib/kettle/jem/templates/gemfiles/modular/templating_local.gemfile.example"))
     gems = template[/structuredmerge_local_gems = %w\[(.*?)\]/m, 1].to_s.split
-    family_config = YAML.safe_load_file(project_root.join("..", "..", ".kettle-family.yml"))
+    family_config = YAML.safe_load_file(project_root.join("..", "..", ".kettle", "family.yml"))
     family_gems = family_config.dig("members", "roots").map { |path| File.basename(path) }
 
     expect(gems).to eq(family_gems)

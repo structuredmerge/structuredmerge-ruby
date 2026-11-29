@@ -10,7 +10,7 @@ RSpec.describe 'family root coverage tracking' do
   let(:root_simplecov) { File.join(family_root, '.simplecov') }
 
   it 'tracks every member lib directory from the family root' do
-    family_config = File.join(family_root, '.kettle-family.yml')
+    family_config = File.join(family_root, '.kettle', 'family.yml')
     skip 'not a monorepo family checkout' unless File.file?(family_config)
 
     expect(File.file?(root_simplecov)).to be(true), 'add a root .simplecov that covers gems/*/lib/**/*.rb'
@@ -18,7 +18,7 @@ RSpec.describe 'family root coverage tracking' do
   end
 
   it 'defines the enforced family coverage floor where CI and the release changelog both read it' do
-    family_config = File.join(family_root, '.kettle-family.yml')
+    family_config = File.join(family_root, '.kettle', 'family.yml')
     skip 'not a monorepo family checkout' unless File.file?(family_config)
 
     workflow = File.join(family_root, '.github', 'workflows', 'coverage.yml')
