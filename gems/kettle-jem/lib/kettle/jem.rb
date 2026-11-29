@@ -298,6 +298,8 @@ module Kettle
       "Rakefile",
       "SECURITY.md",
       ".github/FUNDING.yml",
+      ".github/workflows/auto-assign.yml",
+      ".github/workflows/dependency-review.yml",
       ".gitignore",
       ".structuredmerge/git-drivers.toml"
     ].freeze

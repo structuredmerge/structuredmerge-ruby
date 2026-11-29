@@ -34,7 +34,9 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - New `repository.ci: own` option for `monorepo-subproject` members that run their own workflows: README CI and coverage badges are then judged by the member's own `.github` instead of the monorepo root's
 
-- Root workflow wrappers for monorepo members that declare `repository.ci: own`: GitHub only runs workflows from the repository root, so every workflow in the member is wrapped as a generated `.github/workflows/<member>--<workflow>.yml` at the repository root with path-scoped triggers, a member working directory, and workspace-relative paths prefixed. Stale wrappers are removed, and the member README workflow badge URLs point at the wrappers
+- Root workflow wrappers for monorepo members that declare `repository.ci: own`: GitHub only runs workflows from the repository root, so every member workflow except the repository-level ones (`auto-assign`, `dependency-review`, `discord-notifier`, `opencollective`, `license-eye`, which exist once at the monorepo root) is wrapped as a generated `.github/workflows/<member>--<workflow>.yml` at the repository root with path-scoped triggers, a member working directory, and workspace-relative paths prefixed. Stale wrappers are removed, and the member README workflow badge URLs point at the wrappers
+
+- The `monorepo-root` template profile now templates the repository-level workflows `auto-assign.yml` and `dependency-review.yml` at the monorepo root, so they exist once for the whole monorepo instead of per member
 
 ### Changed
 

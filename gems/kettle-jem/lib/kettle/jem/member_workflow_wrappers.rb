@@ -11,8 +11,10 @@ module Kettle
     # named `<member>--<workflow>.yml`, which is also what the member README's badge URLs point at.
     module MemberWorkflowWrappers
       SEPARATOR = "--"
-      # Every member workflow is wrapped: the wrapper is the only place it can run.
       WORKFLOW_PATTERN = /\A[^\/]+\.ya?ml\z/
+      # Repository-level workflows (reacting to issues, or reviewing every pull request) make sense once for the
+      # whole monorepo, so they come from the monorepo-root template instead of from each member.
+      REPOSITORY_WORKFLOWS = %w[auto-assign dependency-review discord-notifier opencollective license-eye].freeze
       PATH_PARAM_KEYS = %w[path file files filename directory].freeze
       PATH_PARAM_ACTIONS = %r{\A(?:actions/(?:cache|upload-artifact)|coverallsapp/github-action|qltysh/qlty-action/coverage|codecov/codecov-action|irongut/CodeCoverageSummary|marocchino/sticky-pull-request-comment)@}
       SETUP_RUBY_ACTION = %r{\Aappraisal-rb/setup-ruby-flash@}
@@ -22,7 +24,7 @@ module Kettle
       module_function
 
       def wrapped_workflow?(basename)
-        WORKFLOW_PATTERN.match?(basename.to_s)
+        WORKFLOW_PATTERN.match?(basename.to_s) && !REPOSITORY_WORKFLOWS.include?(File.basename(basename.to_s, ".*"))
       end
 
       def wrapper_name(member, basename)

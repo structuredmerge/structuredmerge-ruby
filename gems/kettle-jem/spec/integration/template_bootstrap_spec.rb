@@ -1666,6 +1666,8 @@ RSpec.describe Kettle::Jem, "template selection and bootstrap behavior" do
         "Rakefile",
         "SECURITY.md",
         ".github/FUNDING.yml",
+        ".github/workflows/auto-assign.yml",
+        ".github/workflows/dependency-review.yml",
         ".structuredmerge/git-drivers.toml"
       )
       expect(config_yaml.dig("files", "CHANGELOG.md", "strategy")).to eq("keep_destination")

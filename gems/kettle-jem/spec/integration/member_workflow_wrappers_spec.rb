@@ -60,17 +60,19 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
     expect(steps[3].dig("with", "files")).to eq("gems/kettle-jem/coverage/lcov.info,gems/kettle-jem/coverage/coverage.xml")
   end
 
-  it "wraps every member workflow, named <member>--<workflow>.yml" do
+  it "wraps every member workflow except repository-level ones, named <member>--<workflow>.yml" do
     expect(described_class.wrapped_workflow?("heads.yml")).to be(true)
     expect(described_class.wrapped_workflow?("ruby-3.4.yml")).to be(true)
-    expect(described_class.wrapped_workflow?("auto-assign.yml")).to be(true)
+    expect(described_class.wrapped_workflow?("templating.yml")).to be(true)
+    expect(described_class.wrapped_workflow?("auto-assign.yml")).to be(false)
+    expect(described_class.wrapped_workflow?("dependency-review.yml")).to be(false)
     expect(described_class.wrapper_name("kettle-jem", "heads.yml")).to eq("kettle-jem--heads.yml")
   end
 
   describe "applying to a monorepo checkout" do
     include_context "with isolated kettle-jem environment"
 
-    it "writes a root wrapper for every workflow, removes stale ones, and points README badge URLs at them" do
+    it "writes root wrappers for member workflows, skips repository-level ones, removes stale ones, and points README badge URLs at them" do
       Dir.mktmpdir("kettle-jem-wrappers", File.expand_path("../tmp", __dir__)) do |root|
         member = File.join(root, "gems", "demo")
         FileUtils.mkdir_p(File.join(member, ".github", "workflows"))
@@ -84,10 +86,10 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
 
         changed = Kettle::Jem.send(:apply_member_workflow_wrappers!, member)
 
-        expect(changed).to contain_exactly(".github/workflows/demo--heads.yml", ".github/workflows/demo--auto-assign.yml", ".github/workflows/demo--gone.yml")
+        expect(changed).to contain_exactly(".github/workflows/demo--heads.yml", ".github/workflows/demo--gone.yml")
         expect(File).to exist(File.join(root, ".github", "workflows", "demo--heads.yml"))
         expect(File).not_to exist(File.join(root, ".github", "workflows", "demo--gone.yml"))
-        expect(File).to exist(File.join(root, ".github", "workflows", "demo--auto-assign.yml"))
+        expect(File).not_to exist(File.join(root, ".github", "workflows", "demo--auto-assign.yml"))
         expect(Kettle::Jem.send(:apply_member_workflow_wrappers!, member)).to eq([])
       end
     end
@@ -95,7 +97,7 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
     it "prefixes workflow URLs in README link definitions once" do
       content = "[a]: https://x/actions/workflows/heads.yml\n[b]: https://x/actions/workflows/heads.yml/badge.svg\n[c]: https://x/actions/workflows/auto-assign.yml\n[d]: https://x/actions/workflows/demo--heads.yml\n"
       result = Kettle::Jem.send(:rewrite_own_ci_workflow_urls, content, "demo")
-      expect(result).to eq("[a]: https://x/actions/workflows/demo--heads.yml\n[b]: https://x/actions/workflows/demo--heads.yml/badge.svg\n[c]: https://x/actions/workflows/demo--auto-assign.yml\n[d]: https://x/actions/workflows/demo--heads.yml\n")
+      expect(result).to eq("[a]: https://x/actions/workflows/demo--heads.yml\n[b]: https://x/actions/workflows/demo--heads.yml/badge.svg\n[c]: https://x/actions/workflows/auto-assign.yml\n[d]: https://x/actions/workflows/demo--heads.yml\n")
     end
   end
 end
