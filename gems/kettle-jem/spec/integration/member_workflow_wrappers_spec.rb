@@ -1,0 +1,101 @@
+# frozen_string_literal: true
+
+RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
+  let(:workflow) do
+    <<~YAML
+      name: Heads
+      on:
+        push:
+          branches: [main]
+        pull_request:
+          branches: ['*']
+        workflow_dispatch:
+      jobs:
+        test:
+          runs-on: ubuntu-latest
+          env:
+            BUNDLE_GEMFILE: ${{ github.workspace }}/Appraisal.root.gemfile
+          steps:
+            - uses: actions/checkout@v4
+            - uses: appraisal-rb/setup-ruby-flash@v2
+              with:
+                bundler-cache: true
+            - uses: actions/cache@v4
+              with:
+                path: .rspec_status
+                key: k-${{hashFiles('**/Gemfile.lock','Appraisal.root.gemfile','gemfiles/**/*.gemfile')}}
+            - uses: codecov/codecov-action@v7
+              with:
+                files: coverage/lcov.info,coverage/coverage.xml
+            - run: bundle exec kettle-test
+    YAML
+  end
+
+  let(:wrapped) { YAML.safe_load(described_class.wrap(workflow, member: "kettle-jem", member_dir: "gems/kettle-jem", wrapper: "kettle-jem--heads.yml"), aliases: false) }
+
+  it "scopes triggers to the member's paths and keeps manual dispatch" do
+    triggers = wrapped.fetch("on")
+    expect(triggers.fetch("push").fetch("paths")).to eq(["gems/kettle-jem/**", ".github/workflows/kettle-jem--heads.yml"])
+    expect(triggers.fetch("pull_request").fetch("paths")).to include("gems/kettle-jem/**")
+    expect(triggers).to have_key("workflow_dispatch")
+    expect(wrapped.fetch("name")).to eq("Heads [kettle-jem]")
+  end
+
+  it "scopes shorthand triggers (`on: pull_request`) and keeps a valid `on` key" do
+    out = described_class.wrap("name: Review\non: pull_request\njobs:\n  r:\n    runs-on: ubuntu-latest\n    steps:\n      - run: true\n", member: "kettle-jem", member_dir: "gems/kettle-jem", wrapper: "kettle-jem--dependency-review.yml")
+    expect(YAML.safe_load(out).fetch("on")).to eq("pull_request" => {"paths" => ["gems/kettle-jem/**", ".github/workflows/kettle-jem--dependency-review.yml"]})
+  end
+
+  it "runs from the member directory" do
+    expect(wrapped.dig("defaults", "run", "working-directory")).to eq("gems/kettle-jem")
+    steps = wrapped.dig("jobs", "test", "steps")
+    expect(steps[1].dig("with", "working-directory")).to eq("gems/kettle-jem")
+    expect(wrapped.dig("jobs", "test", "env", "BUNDLE_GEMFILE")).to eq("${{ github.workspace }}/gems/kettle-jem/Appraisal.root.gemfile")
+  end
+
+  it "prefixes workspace-relative cache, coverage and hashFiles paths but not recursive globs" do
+    steps = wrapped.dig("jobs", "test", "steps")
+    expect(steps[2].dig("with", "path")).to eq("gems/kettle-jem/.rspec_status")
+    expect(steps[2].dig("with", "key")).to eq("k-${{hashFiles('**/Gemfile.lock','gems/kettle-jem/Appraisal.root.gemfile','gems/kettle-jem/gemfiles/**/*.gemfile')}}")
+    expect(steps[3].dig("with", "files")).to eq("gems/kettle-jem/coverage/lcov.info,gems/kettle-jem/coverage/coverage.xml")
+  end
+
+  it "wraps every member workflow, named <member>--<workflow>.yml" do
+    expect(described_class.wrapped_workflow?("heads.yml")).to be(true)
+    expect(described_class.wrapped_workflow?("ruby-3.4.yml")).to be(true)
+    expect(described_class.wrapped_workflow?("auto-assign.yml")).to be(true)
+    expect(described_class.wrapper_name("kettle-jem", "heads.yml")).to eq("kettle-jem--heads.yml")
+  end
+
+  describe "applying to a monorepo checkout" do
+    include_context "with isolated kettle-jem environment"
+
+    it "writes a root wrapper for every workflow, removes stale ones, and points README badge URLs at them" do
+      Dir.mktmpdir("kettle-jem-wrappers", File.expand_path("../tmp", __dir__)) do |root|
+        member = File.join(root, "gems", "demo")
+        FileUtils.mkdir_p(File.join(member, ".github", "workflows"))
+        FileUtils.mkdir_p(File.join(member, ".structuredmerge"))
+        File.write(File.join(member, ".github", "workflows", "heads.yml"), workflow)
+        File.write(File.join(member, ".github", "workflows", "auto-assign.yml"), "name: x\non: push\njobs: {}\n")
+        File.write(File.join(member, ".structuredmerge", "kettle-jem.yml"), "repository:\n  topology: monorepo-subproject\n  ci: own\n")
+        FileUtils.mkdir_p(File.join(root, ".github", "workflows"))
+        File.write(File.join(root, ".github", "workflows", "demo--gone.yml"), "stale\n")
+        system("git", "init", "-q", root)
+
+        changed = Kettle::Jem.send(:apply_member_workflow_wrappers!, member)
+
+        expect(changed).to contain_exactly(".github/workflows/demo--heads.yml", ".github/workflows/demo--auto-assign.yml", ".github/workflows/demo--gone.yml")
+        expect(File).to exist(File.join(root, ".github", "workflows", "demo--heads.yml"))
+        expect(File).not_to exist(File.join(root, ".github", "workflows", "demo--gone.yml"))
+        expect(File).to exist(File.join(root, ".github", "workflows", "demo--auto-assign.yml"))
+        expect(Kettle::Jem.send(:apply_member_workflow_wrappers!, member)).to eq([])
+      end
+    end
+
+    it "prefixes workflow URLs in README link definitions once" do
+      content = "[a]: https://x/actions/workflows/heads.yml\n[b]: https://x/actions/workflows/heads.yml/badge.svg\n[c]: https://x/actions/workflows/auto-assign.yml\n[d]: https://x/actions/workflows/demo--heads.yml\n"
+      result = Kettle::Jem.send(:rewrite_own_ci_workflow_urls, content, "demo")
+      expect(result).to eq("[a]: https://x/actions/workflows/demo--heads.yml\n[b]: https://x/actions/workflows/demo--heads.yml/badge.svg\n[c]: https://x/actions/workflows/demo--auto-assign.yml\n[d]: https://x/actions/workflows/demo--heads.yml\n")
+    end
+  end
+end

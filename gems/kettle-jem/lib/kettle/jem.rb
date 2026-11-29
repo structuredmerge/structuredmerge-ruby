@@ -32,6 +32,7 @@ require_relative "jem/version"
 require_relative "jem/license_txt_migrator"
 require_relative "jem/maintenance_changelog"
 require_relative "jem/relative_paths"
+require_relative "jem/member_workflow_wrappers"
 
 begin
   require "kettle/drift"
@@ -4464,6 +4465,8 @@ module Kettle
         report[:post_apply_steps] = with_event_phase(events, "post_apply_steps") { post_apply_steps(project_root, report) }
         emit_step_events(events, "post_apply_step", report.fetch(:post_apply_steps), phase: "post_apply")
       end
+      member_wrappers = apply_member_workflow_wrappers!(project_root)
+      report[:member_workflow_wrappers] = member_wrappers unless member_wrappers.empty?
       report[:changed_files] = (report.fetch(:changed_files, []) + report.fetch(:post_apply_steps).flat_map do |step|
         reported_post_apply_changed_files(step)
       end).uniq.sort
@@ -7986,6 +7989,7 @@ module Kettle
           ReadmePostProcessor.prune_orphaned_workflow_inline_references(prepared)
         end
       end
+      prepared = rewrite_own_ci_workflow_urls(prepared, style[:own_ci_member]) if style[:own_ci_member]
       omitted_sections = Array(style[:omitted_sections]).map(&:to_s)
       omitted_sections << "security" if style.key?(:security_enabled) && !style[:security_enabled]
       omitted_sections << "floss_funding" if style.key?(:floss_funding_enabled) && !style[:floss_funding_enabled]
@@ -8008,6 +8012,18 @@ module Kettle
         end
       end
       ReadmePostProcessor.delete_markdown_link_definitions(pruned, labels).gsub(/[ \t]{2,}/, " ")
+    end
+
+    # Badge links for a member that owns its CI target the root wrappers (`<member>--<workflow>.yml`).
+    # Regex because this rewrites one URL path segment inside link definitions, after all AST pruning ran;
+    # a non-wrapped workflow is left untouched and a wrapped one is prefixed exactly once.
+    def rewrite_own_ci_workflow_urls(content, member)
+      prefix = "#{member}#{MemberWorkflowWrappers::SEPARATOR}"
+      content.gsub(%r{^(\[[^\]]+\]:\s+\S*/actions/workflows/)([^/\s?#]+\.ya?ml)}) do
+        head = Regexp.last_match(1)
+        file = Regexp.last_match(2)
+        (MemberWorkflowWrappers.wrapped_workflow?(file) && !file.start_with?(prefix)) ? "#{head}#{prefix}#{file}" : "#{head}#{file}"
+      end
     end
 
     def prune_missing_workflow_link_definitions(content, workflow_paths)
@@ -15075,6 +15091,36 @@ module Kettle
       []
     end
 
+    # GitHub only runs root workflows. A monorepo member that declares `repository.ci: own` therefore gets
+    # root wrappers of its CI workflows (see MemberWorkflowWrappers); stale wrappers are removed.
+    def apply_member_workflow_wrappers!(project_root)
+      return [] unless readme_owns_ci?(kettle_jem_config(project_root))
+
+      repo_root = git_worktree_root(project_root)
+      member_dir = Pathname.new(File.realpath(project_root)).relative_path_from(Pathname.new(File.realpath(repo_root))).to_s
+      return [] if member_dir == "."
+
+      member = File.basename(project_root)
+      wrappers = MemberWorkflowWrappers.generate(member: member, member_dir: member_dir, member_root: project_root)
+      changed = []
+      wrappers.each do |relative_path, content|
+        path = File.join(repo_root, relative_path)
+        next if File.file?(path) && File.read(path) == content
+
+        FileUtils.mkdir_p(File.dirname(path))
+        File.write(path, content)
+        changed << relative_path
+      end
+      Dir.glob(File.join(repo_root, ".github", "workflows", "#{member}#{MemberWorkflowWrappers::SEPARATOR}*.{yml,yaml}")).each do |path|
+        relative_path = path.delete_prefix("#{repo_root}/")
+        next if wrappers.key?(relative_path)
+
+        File.delete(path)
+        changed << relative_path
+      end
+      changed.sort
+    end
+
     def kettle_jem_config_relative_path(project_root)
       path = kettle_jem_config_path(project_root)
       File.expand_path(path).delete_prefix("#{File.expand_path(project_root.to_s)}/")
@@ -19592,6 +19638,7 @@ module Kettle
         profile: "slice-740-kettle-readme-style-profile",
         security_enabled: security_enabled,
         floss_funding_enabled: floss_funding_enabled,
+        own_ci_member: (readme_owns_ci?(config) && repository_monorepo_subproject?(repository)) ? File.basename(project_root.to_s) : nil,
         package_family: package_family,
         fossa_project: fossa_project,
         omitted_sections: omitted_sections,

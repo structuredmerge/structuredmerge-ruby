@@ -34,6 +34,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - New `repository.ci: own` option for `monorepo-subproject` members that run their own workflows: README CI and coverage badges are then judged by the member's own `.github` instead of the monorepo root's
 
+- Root workflow wrappers for monorepo members that declare `repository.ci: own`: GitHub only runs workflows from the repository root, so every workflow in the member is wrapped as a generated `.github/workflows/<member>--<workflow>.yml` at the repository root with path-scoped triggers, a member working directory, and workspace-relative paths prefixed. Stale wrappers are removed, and the member README workflow badge URLs point at the wrappers
+
 ### Changed
 
 - Refactored `README.md.example` layout to move `## ✨ Installation` after Synopsis, consolidate funding under `## 🦷 FLOSS Funding` (removing duplicate `## 🤑 A request for help`), move `## 💡 Info you can shake a stick at` below funding, and move the Sep 2025 RubyGems note into `### Federated DVCS` (#164).
