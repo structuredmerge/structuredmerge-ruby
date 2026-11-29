@@ -30,6 +30,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - README integration badges can be force-enabled with `readme.integrations.<name>: true` (codecov, coveralls, qlty) for monorepos whose root does not run the service workflow itself
 
+- kettle-sponsors is now a default plugin: a pre-flight step ensures `kettle-sponsors` is listed under `plugins:` in the destination `.structuredmerge/kettle-jem.yml` before templating plans (so it runs on the first templating run, not the one after the template merge adds it), the template config lists it by default, and the templating and monorepo-root Gemfiles declare the gem
+
 ### Changed
 
 - Refactored `README.md.example` layout to move `## ✨ Installation` after Synopsis, consolidate funding under `## 🦷 FLOSS Funding` (removing duplicate `## 🤑 A request for help`), move `## 💡 Info you can shake a stick at` below funding, and move the Sep 2025 RubyGems note into `### Federated DVCS` (#164).
@@ -72,6 +74,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - README templating omits the "Code Coverage" section when every coverage service is pruned, instead of leaving an empty "Coverage service badges" details block
 
 - README template restores the config-gated Tidelift block (`KJ:FUNDING_TIDELIFT`) in Enterprise Support
+
+- README templating now treats every versioned Ruby/JRuby/TruffleRuby Compat badge whose workflow is missing as a no-CI support declaration (link dropped, image marked "(🚫CI)", like Ruby 2.0-2.3) instead of deleting it; this generalizes the earlier EOL-engine-only behavior. Live CI status badges for missing workflows are still removed
 
 ### Security
 

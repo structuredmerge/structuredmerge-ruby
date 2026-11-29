@@ -338,7 +338,8 @@ RSpec.describe Kettle::Jem, "install and local orchestration behavior" do
 
       # MOVE semantics: content lands at the canonical path, legacy path is gone
       expect(File).not_to exist(File.join(root, ".kettle-jem.yml"))
-      expect(File.read(File.join(root, ".structuredmerge", "kettle-jem.yml"))).to eq(legacy_config)
+      # Content is preserved verbatim; the pre-flight only appends the default plugins list.
+      expect(File.read(File.join(root, ".structuredmerge", "kettle-jem.yml"))).to eq("#{legacy_config}\nplugins:\n  - kettle-sponsors\n")
       expect(apply.fetch(:legacy_config_migration)).to include(
         from: ".kettle-jem.yml",
         to: ".structuredmerge/kettle-jem.yml",

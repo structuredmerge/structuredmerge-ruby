@@ -287,21 +287,24 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
   end
 
   describe "workflow badge pruning" do
-    it "keeps Compat badges as unlinked images but removes live CI status badges for missing workflows" do
+    it "keeps versioned Compat badges as unlinked no-CI declarations but removes live CI status badges for missing workflows" do
       content = <<~MARKDOWN
         | Works with MRI Ruby 3 | [![Ruby 3.0 Compat][💎ruby-3.0i]][🚎ruby-3.0-wf] [![Ruby current Compat][💎ruby-c-i]][🚎11-c-wf] |
 
         [![CI Heads][🚎3-hd-wfi]][🚎3-hd-wf]
 
+        [🚎ruby-3.0-wf]: https://example.test/actions/workflows/ruby-3.0.yml
         [🚎11-c-wf]: https://example.test/actions/workflows/current.yml
-        [💎ruby-3.0i]: https://img.example.test/3.0
+        [🚎3-hd-wf]: https://example.test/actions/workflows/heads.yml
+        [💎ruby-3.0i]: https://img.shields.io/badge/Ruby-3.0-CC342D?style=for-the-badge&logo=ruby&logoColor=white
         [💎ruby-c-i]: https://img.example.test/c
         [🚎3-hd-wfi]: https://example.test/actions/workflows/heads.yml/badge.svg
       MARKDOWN
 
-      result = Kettle::Jem::ReadmePostProcessor.prune_orphaned_workflow_inline_references(content)
+      result = Kettle::Jem::ReadmePostProcessor.process(content: content, min_ruby: "0", workflow_paths: [".github/workflows/current.yml"])
 
-      expect(result).to include("![Ruby 3.0 Compat][💎ruby-3.0i]", "[![Ruby current Compat][💎ruby-c-i]][🚎11-c-wf]")
+      expect(result).to include("![Ruby 3.0 Compat][💎ruby-3.0i]", "Ruby-3.0_(%F0%9F%9A%ABCI)-AABBCC")
+      expect(result).to include("[![Ruby current Compat][💎ruby-c-i]][🚎11-c-wf]")
       expect(result).not_to include("[🚎ruby-3.0-wf]", "CI Heads")
     end
   end

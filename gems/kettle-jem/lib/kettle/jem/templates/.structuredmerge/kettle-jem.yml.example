@@ -360,8 +360,7 @@ readme:
   top_logos: org
   h2_synopsis_logos: related-org,ruby
   # Corporate sponsor badges are managed independently in `.kettle/sponsors.yml`
-  # via the `kettle-sponsors` plugin (add `kettle-sponsors` under `plugins:`
-  # below). Legacy `corporate_sponsors` entries left here are migrated once into
+  # via the `kettle-sponsors` plugin (listed under `plugins:` below by default). Legacy `corporate_sponsors` entries left here are migrated once into
   # `.kettle/sponsors.yml` and pruned automatically by `kettle-sponsors`.
   # Optional package-family README block.
   # Supported values: structuredmerge
@@ -536,6 +535,7 @@ git_drivers: semantic-diff
 #   - `duplicate_check` runs last, after all template writes are complete.
 plugins:
   - kettle-drift
+  - kettle-sponsors
 
 # Default merge options
 defaults:

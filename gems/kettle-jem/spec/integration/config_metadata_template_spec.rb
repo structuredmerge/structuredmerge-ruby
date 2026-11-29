@@ -2872,6 +2872,8 @@ RSpec.describe Kettle::Jem, "configuration and metadata templating" do
       end
     end
     stub_const("Example::Plugin", plugin_module)
+    # kettle-sponsors is a default plugin; its gem is not under test here.
+    allow(described_class::PluginLoader).to receive(:require).and_return(true)
     allow(described_class::PluginLoader).to receive(:require).with("example/plugin").and_return(true)
 
     tmp_root = File.expand_path("../tmp", __dir__)

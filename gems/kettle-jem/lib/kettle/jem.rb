@@ -163,6 +163,8 @@ module Kettle
     DEFAULT_OPENCOLLECTIVE_ORG = "galtzo-floss"
     # These tools remain active, but their dependency ownership belongs to the
     # generated modular Gemfiles rather than a destination gemspec.
+    # Plugins every kettle-jem destination runs; ensured in the destination config before templating.
+    DEFAULT_PLUGINS = %w[kettle-sponsors].freeze
     EXTERNALIZED_GEMSPEC_DEVELOPMENT_DEPENDENCIES = %w[kettle-drift kettle-soup-cover rubocop-rspec yard-junk].freeze
     # Gems superseded by a template-provided replacement, wrong everywhere
     # regardless of whether the template places a replacement anywhere for
@@ -1017,7 +1019,7 @@ module Kettle
         workflow_references(content).each do |label, workflow_path|
           next if existing.include?(workflow_path)
 
-          content = if EOL_ENGINE_WORKFLOWS.include?(File.basename(workflow_path, ".yml"))
+          content = if versioned_compatibility_workflow?(workflow_path)
             no_ci_badge(content, label)
           else
             remove_workflow_badge_occurrences(content, label)
@@ -1027,10 +1029,19 @@ module Kettle
         content
       end
 
+      # Versioned Ruby/JRuby/TruffleRuby Compat badges are static support declarations. When the workflow
+      # that would exercise them does not exist (EOL engines, or monorepo members whose CI lives at the
+      # monorepo root), keep the declaration but drop the dead link and mark it "(🚫CI)". Live status
+      # badges (CI Heads, Style, ...) have no meaning without their workflow and are removed.
+      def versioned_compatibility_workflow?(workflow_path)
+        name = File.basename(workflow_path, ".yml")
+        EOL_ENGINE_WORKFLOWS.include?(name) || name.match?(/\A(?:ruby|jruby|truffleruby)-\d+\.\d+\z/)
+      end
+
       # Declares support without CI: drop the workflow link from the badge and
       # mark its image "(🚫CI)" in neutral grey, like Ruby 2.0-2.3.
       def no_ci_badge(content, workflow_label)
-        match = workflow_label.match(/\A🚎(truby|jruby)-(\d+\.\d+)-wf\z/)
+        match = workflow_label.match(/\A🚎(ruby|truby|jruby)-(\d+\.\d+)-wf\z/)
         return remove_workflow_badge_occurrences(content, workflow_label) unless match
 
         image_label = "💎#{match[1]}-#{match[2]}i"
@@ -1199,32 +1210,9 @@ module Kettle
           label.start_with?("🚎") && !defined_labels.include?(label)
         end
         processed = orphaned_labels.reduce(content.to_s) do |memo, label|
-          memo = unlink_compatibility_badge_references(memo, label)
           remove_markdown_inline_references(memo, label)
         end
         normalize_compatibility_rows(processed)
-      end
-
-      # A Compat badge is a static shields.io image (`💎` label) wrapped in a link to the workflow
-      # that exercises it. When that workflow does not exist (for example monorepo members, whose
-      # workflows live at the monorepo root), the badge is still true information about supported
-      # Rubies, so keep the image and drop only the dead link. Non-Compat workflow badges are
-      # left for removal because their image is a live status of the missing workflow.
-      def unlink_compatibility_badge_references(content, label)
-        lines = content.to_s.lines
-        wrapped = /\A\[(!\[[^\]]*\]\[💎[^\]]*\])\]\[#{Regexp.escape(label.to_s)}\]\z/
-        markdown_inline_reference_owners(content).select { |owner| owner.labels.include?(label.to_s) }
-          .group_by(&:line)
-          .each do |line_number, owners|
-            index = line_number - 1
-            line = lines[index].to_s
-            owners.sort_by(&:start_column).reverse_each do |owner|
-              match = wrapped.match(line[owner.start_column...owner.end_column].to_s)
-              line = "#{line[0...owner.start_column]}#{match[1]}#{line[owner.end_column..]}" if match
-            end
-            lines[index] = line
-          end
-        lines.join
       end
 
       def markdown_link_definition_owners(content)
@@ -4447,10 +4435,12 @@ module Kettle
     def apply_project(project_root, env: ENV, run_options: {})
       legacy_config_migration = apply_legacy_kettle_config_migration!(project_root)
       kettle_dir_migrations = apply_legacy_kettle_dir_migrations!(project_root)
+      default_plugins_added = ensure_default_plugin_config!(project_root)
       events = event_stream_from_options(run_options)
       report = plan_project(project_root, env: env, run_options: run_options).merge(mode: "apply")
       report[:legacy_config_migration] = legacy_config_migration if legacy_config_migration
       report[:kettle_dir_migrations] = kettle_dir_migrations unless kettle_dir_migrations.empty?
+      report[:default_plugins_added] = default_plugins_added unless default_plugins_added.empty?
       file_work_workers = with_event_phase(events, "file_work_workers") { file_work_workers_for(env, run_options) }
       file_work_thread_workers = with_event_phase(events, "file_work_thread_workers") { file_work_thread_workers_for(env, run_options) }
       report[:file_work_workers] = file_work_workers
@@ -5281,6 +5271,7 @@ module Kettle
         {name: "kettle-dev", source: %(gem "kettle-dev", "~> 3.1", ">= 3.1.36"\n)},
         {name: "kettle-drift", source: %(gem "kettle-drift", "~> 1.0", ">= 1.0.21"\n)},
         {name: "kettle-family", source: %(gem "kettle-family", "~> 1.3", ">= 1.3.57"\n)},
+        {name: "kettle-sponsors", source: %(gem "kettle-sponsors", "~> 1.0", ">= 1.0.0"\n)},
         {name: PACKAGE_NAME, source: kettle_jem_dependency_source},
         {name: "kettle-test", source: %(gem "kettle-test", "~> 2.0", ">= 2.0.31"\n)},
         {name: "rake", source: %(gem "rake", "~> 13.0"\n)},
@@ -15061,6 +15052,32 @@ module Kettle
         end
       end
       applied
+    end
+
+    # Pre-flight: plugins are loaded from the destination config at the start of a run, so a plugin the
+    # template newly ships (kettle-sponsors) would otherwise only take effect one run after the template
+    # merge adds it to the config. Ensure the defaults are listed before planning so they run the first time.
+    def ensure_default_plugin_config!(project_root)
+      path = kettle_jem_config_path(project_root)
+      return [] unless File.file?(path)
+
+      original = File.read(path)
+      config = YAML.safe_load(original, aliases: false)
+      return [] unless config.is_a?(Hash)
+
+      configured = PluginLoader.normalize_plugin_names(plugin_names_from_config(config))
+      missing = DEFAULT_PLUGINS - configured
+      return [] if missing.empty?
+      # A mapping-style `plugins:` toggles by name; leave an explicit opt-out (false) alone.
+      return [] if config["plugins"].is_a?(Hash)
+
+      updated = ensure_yaml_top_level_sequence_items(original, "plugins", missing)
+      return [] if updated == original
+
+      File.write(path, updated)
+      missing
+    rescue Psych::SyntaxError
+      []
     end
 
     def kettle_jem_config_relative_path(project_root)
