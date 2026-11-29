@@ -112,6 +112,9 @@ module Kettle
       truffleruby-24.2
       truffleruby-25.0
     ].freeze
+    # Dependency-drift workflows whose hard test gate can be converted to a
+    # soft-fail neutral check run by opting in with `workflows.soft_fail`.
+    SOFT_FAIL_WORKFLOWS = %w[dep-heads unlocked_deps].freeze
     OPENCOLLECTIVE_DISABLED_FILES = %w[.opencollective.yml .github/workflows/opencollective.yml].freeze
     OPT_IN_GITHUB_WORKFLOWS = %w[.github/workflows/discord-notifier.yml].freeze
     # Templates that exist only for projects that set `workflows.duel: true`.
@@ -3265,6 +3268,8 @@ module Kettle
       # Only present when used, so projects without legacy engines keep identical facts.
       experimental_legacy_engines = legacy_engine_experimental_names(kettle_config)
       facts[:ci][:legacy_experimental_engines] = experimental_legacy_engines unless experimental_legacy_engines.empty?
+      soft_fail_workflows = soft_fail_workflow_names(kettle_config)
+      facts[:ci][:soft_fail_workflows] = soft_fail_workflows unless soft_fail_workflows.empty?
       standard_appraisal_gemfiles = github_actions_standard_appraisal_gemfiles(kettle_config)
       facts[:ci][:duel] = true if template_config["resolved_duel"]
       facts[:ci][:standard_appraisal_gemfiles] = standard_appraisal_gemfiles unless standard_appraisal_gemfiles.empty?
@@ -3957,6 +3962,12 @@ module Kettle
             report.dig(:request_envelope, :request, :runtime_context, "ci", "legacy_experimental_engines")
         ).map(&:to_s).sort
         payload[:github_workflow_legacy_experimental_engines] = experimental unless experimental.empty?
+        # Changes the generated output, so it must change the fingerprint.
+        soft_fail = Array(
+          report.dig(:request_envelope, :request, :runtime_context, :ci, :soft_fail_workflows) ||
+            report.dig(:request_envelope, :request, :runtime_context, "ci", "soft_fail_workflows")
+        ).map(&:to_s).sort
+        payload[:github_workflow_soft_fail_workflows] = soft_fail unless soft_fail.empty?
       end
       payload
     end
@@ -7066,7 +7077,7 @@ module Kettle
       return original if Ast::Template::Strategies.keep_destination?(strategy)
 
       content = recipe_template_content(project_root, recipe, template_contents: template_contents)
-      return finalize_github_workflow_template(content, facts) if strategy == "raw_copy" && github_workflow_template_recipe?(recipe)
+      return finalize_github_workflow_template(content, facts, workflow: github_workflow_recipe_name(recipe)) if strategy == "raw_copy" && github_workflow_template_recipe?(recipe)
       return finalize_template_source_content(recipe, content, facts: facts) if strategy == "raw_copy"
 
       resolved = recipe.fetch(:resolved_template_content) do
@@ -7118,7 +7129,7 @@ module Kettle
 
         if github_workflow_template_recipe?(recipe)
           merged = preserve_github_workflow_project_settings(recipe, merged, original, project_root: project_root)
-          merged = finalize_github_workflow_template(merged, facts)
+          merged = finalize_github_workflow_template(merged, facts, workflow: github_workflow_recipe_name(recipe))
           return preserve_newer_github_workflow_action_pins(merged, original)
         end
 
@@ -7130,7 +7141,7 @@ module Kettle
         accepted = sync_kettle_config_env_overrides(accepted, env, project_root: project_root) if recipe.fetch(:target_path) == KETTLE_CONFIG_PATH
         accepted = postprocess_funding_markdown_content(accepted, facts) if recipe.fetch(:target_path) == "FUNDING.md"
         if github_workflow_template_recipe?(recipe)
-          accepted = finalize_github_workflow_template(accepted, facts)
+          accepted = finalize_github_workflow_template(accepted, facts, workflow: github_workflow_recipe_name(recipe))
           accepted = preserve_newer_github_workflow_action_pins(accepted, original)
         end
         if recipe.fetch(:target_path) == "README.md"
@@ -7145,7 +7156,7 @@ module Kettle
         return finalize_template_source_content(recipe, accepted, facts: facts)
       end
 
-      resolved = finalize_github_workflow_template(resolved, facts) if github_workflow_template_recipe?(recipe)
+      resolved = finalize_github_workflow_template(resolved, facts, workflow: github_workflow_recipe_name(recipe)) if github_workflow_template_recipe?(recipe)
       resolved = postprocess_funding_markdown_content(resolved, facts) if recipe.fetch(:target_path) == "FUNDING.md"
       if recipe.fetch(:target_path) == "README.md"
         return postprocess_readme_content(
@@ -8023,7 +8034,7 @@ module Kettle
           return finalize_gemfile_template_source(recipe, template_content, destination_content, facts: facts, template_content: template_content)
         end
         return merge_appraisals_template_policy(template_content, facts: facts, target_path: recipe.fetch(:target_path)) if file_type == :appraisals
-        return finalize_github_workflow_template(prune_github_workflow_matrix_by_min_ruby(template_content, facts), facts) if github_workflow_template_recipe?(recipe)
+        return finalize_github_workflow_template(prune_github_workflow_matrix_by_min_ruby(template_content, facts), facts, workflow: github_workflow_recipe_name(recipe)) if github_workflow_template_recipe?(recipe)
 
         return template_content
       end
@@ -8086,7 +8097,7 @@ module Kettle
         end
         return merge_appraisals_template_policy(output, facts: facts, target_path: recipe.fetch(:target_path)) if file_type == :appraisals
 
-        output = finalize_github_workflow_template(prune_github_workflow_matrix_by_min_ruby(output, facts), facts) if github_workflow_template_recipe?(recipe)
+        output = finalize_github_workflow_template(prune_github_workflow_matrix_by_min_ruby(output, facts), facts, workflow: github_workflow_recipe_name(recipe)) if github_workflow_template_recipe?(recipe)
         output = normalize_simplecov_template_source(output) if recipe.fetch(:target_path).to_s == ".simplecov"
         output = normalize_spec_helper_simplecov_template_source(output) if recipe.fetch(:target_path).to_s == "spec/spec_helper.rb"
         output = normalize_spec_helper_block_bindings(output, template_content) if recipe.fetch(:target_path).to_s == "spec/spec_helper.rb"
@@ -9509,9 +9520,10 @@ module Kettle
       content
     end
 
-    def finalize_github_workflow_template(content, facts = nil)
+    def finalize_github_workflow_template(content, facts = nil, workflow: nil)
       output = apply_github_actions_engine_exec_cmd_overrides(content, facts)
       output = apply_legacy_engine_experimental(output, facts)
+      output = apply_soft_fail_workflows(output, facts, workflow: workflow)
       inject_framework_matrix_workflow_env(update_github_actions_pins(output), facts)
     end
 
@@ -9538,14 +9550,19 @@ module Kettle
     end
 
     # Adds `experimental: true` to the matrix entry of legacy engines configured
-    # with mode: experimental (the job's continue-on-error already honours it).
+    # with mode: experimental (the job's continue-on-error already honours it),
+    # and converts the workflow's test step to a soft-fail check run so failures
+    # surface as a neutral check run instead of a silent green.
     def apply_legacy_engine_experimental(content, facts)
       names = Array(facts.to_h.dig(:ci, :legacy_experimental_engines))
       return content if names.empty?
 
       lines = content.to_s.lines
+      matched = false
       yaml_mapping_nodes(content).sort_by { |mapping| -mapping.start_line }.each do |mapping|
         next unless names.include?(yaml_mapping_scalar_value(mapping, "ruby"))
+
+        matched = true
         next if yaml_mapping_scalar_node(mapping, "experimental")
 
         anchor = yaml_mapping_scalar_node(mapping, "exec_cmd")
@@ -9554,6 +9571,80 @@ module Kettle
         indent = lines.fetch(anchor.start_line).to_s.match(/\A(\s*)/)[1]
         lines.insert(anchor.start_line + 1, "#{indent}experimental: true\n")
       end
+      output = lines.join
+      return output unless matched
+
+      ensure_github_workflow_checks_write(convert_test_run_steps_to_soft_fail(output))
+    rescue Psych::Exception
+      content
+    end
+
+    # Opt-in via `workflows.soft_fail`: converts the test step of dependency-
+    # drift workflows (dep-heads, unlocked_deps) to a soft-fail check run so
+    # upstream gem breakage reports neutral instead of failing the workflow.
+    def apply_soft_fail_workflows(content, facts, workflow: nil)
+      names = Array(facts.to_h.dig(:ci, :soft_fail_workflows))
+      return content unless names.include?(workflow.to_s)
+
+      ensure_github_workflow_checks_write(convert_test_run_steps_to_soft_fail(content))
+    end
+
+    # Converts shell `run:` test steps into Jitujoshi71/soft-fail action steps
+    # so a failing test run reports a neutral check run (with the tail of the
+    # test output) instead of failing the job. Appraisal `[Attempt N]` retry
+    # steps use continue-on-error as control flow and are never converted.
+    def convert_test_run_steps_to_soft_fail(content)
+      lines = content.to_s.lines
+      converted = false
+      yaml_mapping_nodes(content).sort_by { |mapping| -mapping.start_line }.each do |mapping|
+        run_node = yaml_mapping_scalar_node(mapping, "run")
+        name_node = yaml_mapping_scalar_node(mapping, "name")
+        next unless run_node && name_node
+        next if yaml_mapping_scalar_node(mapping, "uses")
+        next if name_node.value.to_s.start_with?("[Attempt")
+        next unless run_node.value.to_s.start_with?("bundle exec")
+
+        indent = lines.fetch(run_node.start_line).to_s.match(/\A(\s*)/)[1]
+        lines[run_node.start_line] = "#{indent}uses: #{github_actions_step_pins.fetch("Jitujoshi71/soft-fail")}\n" \
+          "#{indent}with:\n" \
+          "#{indent}  run: #{run_node.value}\n" \
+          "#{indent}  check-name: #{name_node.value} (soft-fail)\n"
+        converted = true
+      end
+      converted ? lines.join : content
+    rescue Psych::Exception
+      content
+    end
+
+    # Adds `checks: write` to the workflow's top-level permissions block, which
+    # soft-fail test steps need to publish neutral check runs. No-op when the
+    # permission is already present or the block is missing or not a mapping.
+    def ensure_github_workflow_checks_write(content)
+      document = Psych.parse_stream(content.to_s).children.first
+      root = document&.root
+      return content unless root.is_a?(Psych::Nodes::Mapping)
+
+      permissions = nil
+      root.children.each_slice(2) do |key_node, value_node|
+        next unless key_node.is_a?(Psych::Nodes::Scalar) && key_node.value.to_s == "permissions"
+
+        permissions = value_node
+        break
+      end
+      return content unless permissions.is_a?(Psych::Nodes::Mapping)
+
+      has_checks = permissions.children.each_slice(2).any? do |key_node, _value_node|
+        key_node.is_a?(Psych::Nodes::Scalar) && key_node.value.to_s == "checks"
+      end
+      return content if has_checks
+
+      # A block mapping's end_line can trail past its last child onto blank
+      # lines, so anchor the insertion on the last child node instead.
+      anchor = permissions.children.last || permissions
+      lines = content.to_s.lines
+      indent = lines.fetch(anchor.end_line).to_s.match(/\A(\s*)/)[1]
+      indent = "  " if indent.empty?
+      lines.insert(anchor.end_line + 1, "#{indent}checks: write\n")
       lines.join
     rescue Psych::Exception
       content
@@ -9705,6 +9796,10 @@ module Kettle
 
     def github_workflow_template_recipe?(recipe)
       recipe.fetch(:target_path).to_s.start_with?(".github/workflows/")
+    end
+
+    def github_workflow_recipe_name(recipe)
+      File.basename(recipe.fetch(:target_path).to_s, ".yml")
     end
 
     def yaml_process_result_adapter_failure?(merge_result)
@@ -20956,6 +21051,26 @@ module Kettle
       legacy_engine_settings(config).select { |_name, setting| setting.fetch(:mode) == "experimental" }.keys
     end
 
+    # `workflows.soft_fail` opts dependency-drift workflows into soft-fail
+    # mode: their test step reports a neutral check run (via
+    # Jitujoshi71/soft-fail) instead of failing the workflow, so upstream gem
+    # breakage warns visibly without turning unrelated PRs red. Accepts a list
+    # (or map) of workflow names; unsupported names are ignored.
+    #
+    #   soft_fail:
+    #     - dep-heads
+    #     - unlocked_deps
+    def soft_fail_workflow_names(config)
+      workflows = config["workflows"]
+      return [] unless workflows.is_a?(Hash)
+
+      raw = workflows["soft_fail"]
+      names = raw.is_a?(Hash) ? raw.keys : Array(raw)
+      names.map { |name| name.to_s.strip.delete_suffix(".yml") }
+        .select { |name| SOFT_FAIL_WORKFLOWS.include?(name) }
+        .uniq
+    end
+
     # Template-run notes: workflows about to be deleted as EOL (so the change is
     # never silent), and opted-in engines whose revisit_by date has passed.
     def legacy_engine_warnings(config, removed_workflow_paths, today: Date.today)
@@ -22128,7 +22243,8 @@ module Kettle
         "github/codeql-action/analyze" => "github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5",
         "pozil/auto-assign-issue" => "pozil/auto-assign-issue@d6e511896e5f1d2408e74db74416647d8ff80c8c # v4.1.0",
         "apache/skywalking-eyes/dependency" => "apache/skywalking-eyes/dependency@a196742f472feaffafea537ce5a2a4c3c53a8de4 # v0.9.0",
-        "sarisia/actions-status-discord" => "sarisia/actions-status-discord@74e2ad0c4e57ca8b9ba6aee75d5a7841497bbb87 # v1.16.1"
+        "sarisia/actions-status-discord" => "sarisia/actions-status-discord@74e2ad0c4e57ca8b9ba6aee75d5a7841497bbb87 # v1.16.1",
+        "Jitujoshi71/soft-fail" => "Jitujoshi71/soft-fail@f7da29a0a0e5919c14e47b11370849a797a327e6 # v1.1.0"
       }
     end
 

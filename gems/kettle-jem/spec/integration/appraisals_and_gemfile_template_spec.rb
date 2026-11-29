@@ -984,6 +984,45 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
       expect(YAML.safe_load(once).dig("strategy", "matrix", "include", 0, "experimental")).to be(true)
     end
 
+    it "converts the test step to a soft-fail check run and grants checks: write" do
+      workflow_yaml = <<~YAML
+        name: TruffleRuby 24.2
+
+        permissions:
+          contents: read
+
+        jobs:
+          test:
+            continue-on-error: ${{ matrix.experimental || endsWith(matrix.ruby, 'head') }}
+            strategy:
+              matrix:
+                include:
+                  - ruby: "truffleruby-24.2"
+                    appraisal: "ruby-3-3"
+                    exec_cmd: "kettle-test"
+            steps:
+              - name: "[Attempt 1] Appraisal for ${{ matrix.ruby }}@${{ matrix.appraisal }}"
+                run: bundle exec appraisal ${{ matrix.appraisal }} install
+                continue-on-error: true
+              - name: Tests for ${{ matrix.ruby }} via ${{ matrix.exec_cmd }}
+                if: ${{ !env.ACT }}
+                run: bundle exec appraisal ${{ matrix.appraisal }} bundle exec ${{ matrix.exec_cmd }}
+      YAML
+      facts = {ci: {legacy_experimental_engines: ["truffleruby-24.2"]}}
+
+      once = described_class.send(:apply_legacy_engine_experimental, workflow_yaml, facts)
+      twice = described_class.send(:apply_legacy_engine_experimental, once, facts)
+
+      expect(once).to include("checks: write")
+      expect(once).to include("uses: Jitujoshi71/soft-fail@f7da29a0a0e5919c14e47b11370849a797a327e6 # v1.1.0")
+      expect(once).to include("run: bundle exec appraisal ${{ matrix.appraisal }} bundle exec ${{ matrix.exec_cmd }}")
+      expect(once).to include("check-name: Tests for ${{ matrix.ruby }} via ${{ matrix.exec_cmd }} (soft-fail)")
+      # Appraisal retry steps use continue-on-error as control flow; never converted.
+      expect(once).to include("run: bundle exec appraisal ${{ matrix.appraisal }} install")
+      expect(twice).to eq(once)
+      expect(YAML.safe_load(once).dig("permissions", "checks")).to eq("write")
+    end
+
     it "runs serial engines without the parallel worker pool, unless exec_cmd is explicitly overridden" do
       config = {"workflows" => {"legacy_engines" => {"truffleruby-24.2" => {"mode" => "serial"}, "jruby-9.4" => {"mode" => "experimental"}}}}
 
@@ -1024,6 +1063,81 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
 
       expect(described_class.template_input_fingerprint_payload(project_root, report))
         .to include(github_workflow_legacy_experimental_engines: ["truffleruby-24.2"])
+    end
+  end
+
+  describe "workflows.soft_fail" do
+    let(:dep_drift_yaml) do
+      <<~YAML
+        name: Deps Unlocked
+
+        permissions:
+          contents: read
+
+        jobs:
+          test:
+            steps:
+              - name: Checkout
+                uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              - name: "[Attempt 1] Appraisal for ${{ matrix.ruby }}@${{ matrix.appraisal }}"
+                run: bundle exec appraisal ${{ matrix.appraisal }} install
+                continue-on-error: true
+              - name: Run ${{ matrix.exec_cmd }} on ${{ matrix.ruby }}@${{ matrix.appraisal }}
+                run: bundle exec appraisal ${{ matrix.appraisal }} bundle exec ${{ matrix.exec_cmd }}
+      YAML
+    end
+
+    it "parses list and map forms, ignoring unsupported workflows" do
+      list_config = {"workflows" => {"soft_fail" => ["dep-heads", "unlocked_deps.yml", "current", ""]}}
+      expect(described_class.send(:soft_fail_workflow_names, list_config)).to eq(%w[dep-heads unlocked_deps])
+
+      map_config = {"workflows" => {"soft_fail" => {"dep-heads" => {}}}}
+      expect(described_class.send(:soft_fail_workflow_names, map_config)).to eq(%w[dep-heads])
+
+      expect(described_class.send(:soft_fail_workflow_names, {})).to be_empty
+      expect(described_class.send(:soft_fail_workflow_names, {"workflows" => {"soft_fail" => "dep-heads"}})).to eq(%w[dep-heads])
+    end
+
+    it "converts the test step only for opted-in workflows" do
+      facts = {ci: {soft_fail_workflows: %w[unlocked_deps]}}
+
+      unlocked = described_class.send(:apply_soft_fail_workflows, dep_drift_yaml, facts, workflow: "unlocked_deps")
+      expect(unlocked).to include("checks: write")
+        .and include("uses: Jitujoshi71/soft-fail@f7da29a0a0e5919c14e47b11370849a797a327e6 # v1.1.0")
+        .and include("check-name: Run ${{ matrix.exec_cmd }} on ${{ matrix.ruby }}@${{ matrix.appraisal }} (soft-fail)")
+      # Appraisal retry steps use continue-on-error as control flow; never converted.
+      expect(unlocked).to include("run: bundle exec appraisal ${{ matrix.appraisal }} install")
+      expect(YAML.safe_load(unlocked).dig("permissions", "checks")).to eq("write")
+
+      other = described_class.send(:apply_soft_fail_workflows, dep_drift_yaml, facts, workflow: "dep-heads")
+      expect(other).to eq(dep_drift_yaml)
+
+      no_facts = described_class.send(:apply_soft_fail_workflows, dep_drift_yaml, {}, workflow: "unlocked_deps")
+      expect(no_facts).to eq(dep_drift_yaml)
+    end
+
+    it "is idempotent" do
+      facts = {ci: {soft_fail_workflows: %w[unlocked_deps]}}
+      once = described_class.send(:apply_soft_fail_workflows, dep_drift_yaml, facts, workflow: "unlocked_deps")
+      twice = described_class.send(:apply_soft_fail_workflows, once, facts, workflow: "unlocked_deps")
+
+      expect(twice).to eq(once)
+    end
+
+    it "includes soft-fail workflows in the template checksum fingerprint" do
+      report = {
+        recipe_name: "template_source_application_github_workflows_unlocked_deps_yml",
+        relative_path: ".github/workflows/unlocked_deps.yml",
+        request_envelope: {request: {recipe_name: "supplied_template_source_application", recipe_version: "1",
+                                     runtime_context: {ci: {soft_fail_workflows: %w[dep-heads unlocked_deps]}}}},
+        metadata: {template_source_preference: {
+          source_root_path: project_root.to_s,
+          source_relative_path: "lib/kettle/jem/templates/.github/workflows/unlocked_deps.yml.example"
+        }}
+      }
+
+      expect(described_class.template_input_fingerprint_payload(project_root, report))
+        .to include(github_workflow_soft_fail_workflows: %w[dep-heads unlocked_deps])
     end
   end
 
