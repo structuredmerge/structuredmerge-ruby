@@ -115,6 +115,11 @@ module Kettle
     # Dependency-drift workflows whose hard test gate can be converted to a
     # soft-fail neutral check run by opting in with `workflows.soft_fail`.
     SOFT_FAIL_WORKFLOWS = %w[dep-heads unlocked_deps].freeze
+    # .kettle/forges.yml (written by kettle-dvcs) drives README forge badges
+    # and the Federated DVCS table; absent file => legacy promotion rendering.
+    KETTLE_FORGES_STATE_PATH = ".kettle/forges.yml"
+    FORGE_DVCS_FORGES = %w[github gitlab codeberg].freeze
+    FORGE_DVCS_STATES = %w[live pending off].freeze
     OPENCOLLECTIVE_DISABLED_FILES = %w[.opencollective.yml .github/workflows/opencollective.yml].freeze
     OPT_IN_GITHUB_WORKFLOWS = %w[.github/workflows/discord-notifier.yml].freeze
     # Templates that exist only for projects that set `workflows.duel: true`.
@@ -617,6 +622,7 @@ module Kettle
       KJ|README:CORPORATE_SPONSORS
       KJ|README:CORPORATE_SPONSORS_DETAIL
       KJ|README:FAMILY_INTRO_BACKEND_MATRIX
+      KJ|README:FORGE_COMING_SOON
       KJ|README:LICENSE_BADGE
       KJ|README:LICENSE_COMPAT_BADGE
       KJ|README:LICENSE_EYE_WORKFLOW_BADGE
@@ -2930,6 +2936,8 @@ module Kettle
       facts[:copyright] = copyright unless copyright.empty?
       forge = forge_facts(kettle_config, env, derived_github_user: nil)
       social = social_facts(kettle_config, env)
+      dvcs_states = kettle_forge_states(project_root)
+      forge[:dvcs] = dvcs_states if dvcs_states
       facts[:forge] = forge unless forge.empty?
       facts[:social] = social unless social.empty?
       facts[:license] = license unless license.empty?
@@ -3207,6 +3215,8 @@ module Kettle
       facts[:author] = author unless author.empty?
       facts[:copyright] = copyright unless copyright.empty?
       forge = forge_facts(kettle_config, env, derived_github_user: derived_github_user)
+      dvcs_states = kettle_forge_states(project_root)
+      forge[:dvcs] = dvcs_states if dvcs_states
       facts[:forge] = forge unless forge.empty?
       social = social_facts(kettle_config, env)
       facts[:social] = social unless social.empty?
@@ -15613,6 +15623,7 @@ module Kettle
       ).merge(
         readme_corporate_sponsor_template_tokens(facts.fetch(:readme_sponsors, {}))
       )
+      tokens.merge!(forge_state_template_tokens(facts.fetch(:forge, {}), tokens["KJ|README:REPO_SLUG"].to_s))
       org = funding[:open_collective_org].to_s
       tokens["KJ|OPENCOLLECTIVE_ORG"] = org
       tokens["KJ|README:FAMILY_INTRO_BACKEND_MATRIX"] =
@@ -16304,6 +16315,37 @@ module Kettle
       )
     end
 
+    # Per-forge federation state written by kettle-dvcs to .kettle/forges.yml.
+    # Returns {origin: "github", states: {"github" => "live", ...}} or nil when
+    # the file is absent or holds no usable states (legacy README rendering).
+    def kettle_forge_states(project_root)
+      path = File.join(project_root.to_s, KETTLE_FORGES_STATE_PATH)
+      return unless File.file?(path)
+
+      data = YAML.safe_load_file(path, permitted_classes: [], aliases: false)
+      return unless data.is_a?(Hash)
+
+      raw = data["forges"]
+      return unless raw.is_a?(Hash)
+
+      states = raw.each_with_object({}) do |(name, value), acc|
+        key = name.to_s
+        next unless FORGE_DVCS_FORGES.include?(key)
+
+        state = value.is_a?(Hash) ? value["state"] : value
+        state = "off" if state == false # YAML 1.1 parses bare `off` as false
+        state = state.to_s.strip
+        acc[key] = state if FORGE_DVCS_STATES.include?(state)
+      end
+      return if states.empty?
+
+      origin = data["origin"].to_s.strip
+      origin = "github" unless FORGE_DVCS_FORGES.include?(origin)
+      {origin: origin, states: states}
+    rescue Psych::Exception
+      nil
+    end
+
     def forge_user_value(forge_config, env, key, derived_value: nil)
       preferred_template_token_value(derived_value, forge_config[key.to_s], env, FORGE_USER_ENV_KEYS.fetch(key))
     end
@@ -16315,6 +16357,86 @@ module Kettle
         "KJ|CB:USER" => forge[:cb_user].to_s,
         "KJ|SH:USER" => forge[:sh_user].to_s
       }
+    end
+
+    # Renders the README federation tokens from kettle-dvcs forge state
+    # (.kettle/forges.yml via facts[:forge][:dvcs]). Without state the legacy
+    # promotion renders unchanged: all forges get badges and table rows, and
+    # the summary keeps "(Coming soon!)".
+    def forge_state_template_tokens(forge, repo_slug)
+      dvcs = forge[:dvcs]
+      return legacy_forge_dvcs_tokens(repo_slug) unless dvcs
+
+      states = dvcs[:states]
+      origin = dvcs[:origin]
+      {
+        "KJ|README:FORGE_SOURCE_BADGES" => forge_source_badges(states),
+        "KJ|README:FORGE_COMING_SOON" => (FORGE_DVCS_FORGES.any? { |name| states[name] != "live" && states[name] != "off" }) ? " (Coming soon!)" : "",
+        "KJ|README:FORGE_DVCS_ROWS" => forge_dvcs_rows(states, origin, repo_slug)
+      }
+    end
+
+    def legacy_forge_dvcs_tokens(repo_slug)
+      {
+        "KJ|README:FORGE_SOURCE_BADGES" =>
+          "[![Source on GitLab.com][📜src-gl-img]][📜src-gl] " \
+          "[![Source on CodeBerg.org][📜src-cb-img]][📜src-cb] " \
+          "[![Source on GitHub.com][📜src-gh-img]][📜src-gh]",
+        "KJ|README:FORGE_COMING_SOON" => " (Coming soon!)",
+        "KJ|README:FORGE_DVCS_ROWS" => [
+          "| 🧪 [#{repo_slug} on GitLab][📜src-gl]   | The Truth                                 | [💚][🤝gl-issues] | [💚][🤝gl-pulls] | [💚][📜gl-wiki] | 🐭 Tiny Matrix |",
+          "| 🧊 [#{repo_slug} on CodeBerg][📜src-cb] | An Ethical Mirror ([Donate][🤝cb-donate]) | [💚][🤝cb-issues] | [💚][🤝cb-pulls] | ➖               | ⭕️ No Matrix   |",
+          "| 🐙 [#{repo_slug} on GitHub][📜src-gh]   | Another Mirror                            | [💚][🤝gh-issues] | [💚][🤝gh-pulls] | [💚][📜gh-wiki] | 💯 Full Matrix |"
+        ].join("\n")
+      }
+    end
+
+    def forge_source_badges(states)
+      {
+        "gitlab" => ["[![Source on GitLab.com][📜src-gl-img]][📜src-gl]",
+          "[![GitLab mirror: setup pending](https://img.shields.io/badge/GitLab-setup_pending-lightgrey?style=for-the-badge&logo=Gitlab&logoColor=orange)](#federated-dvcs)"],
+        "codeberg" => ["[![Source on CodeBerg.org][📜src-cb-img]][📜src-cb]",
+          "[![CodeBerg mirror: setup pending](https://img.shields.io/badge/CodeBerg-setup_pending-lightgrey?style=for-the-badge&logo=CodeBerg&logoColor=blue)](#federated-dvcs)"],
+        "github" => ["[![Source on GitHub.com][📜src-gh-img]][📜src-gh]",
+          "[![GitHub mirror: setup pending](https://img.shields.io/badge/GitHub-setup_pending-lightgrey?style=for-the-badge&logo=GitHub&logoColor=green)](#federated-dvcs)"]
+      }.filter_map do |forge, (live_badge, pending_badge)|
+        case states[forge]
+        when "off" then nil
+        when "live" then live_badge
+        else pending_badge # nil (unlisted) => unverified => pending
+        end
+      end.join(" ")
+    end
+
+    def forge_dvcs_rows(states, origin, repo_slug)
+      {
+        "gitlab" => forge_dvcs_row(
+          states["gitlab"], origin == "gitlab",
+          live: "| 🧪 [#{repo_slug} on GitLab][📜src-gl] | %<status>s | [💚][🤝gl-issues] | [💚][🤝gl-pulls] | [💚][📜gl-wiki] | 🐭 Tiny Matrix |",
+          pending: "| 🧪 #{repo_slug} on GitLab | ⏳ Mirror setup pending | — | — | — | — |",
+          mirror_status: "A Mirror"
+        ),
+        "codeberg" => forge_dvcs_row(
+          states["codeberg"], origin == "codeberg",
+          live: "| 🧊 [#{repo_slug} on CodeBerg][📜src-cb] | %<status>s | [💚][🤝cb-issues] | [💚][🤝cb-pulls] | ➖ | ⭕️ No Matrix |",
+          pending: "| 🧊 #{repo_slug} on CodeBerg | ⏳ Mirror setup pending | — | — | — | — |",
+          mirror_status: "An Ethical Mirror ([Donate][🤝cb-donate])"
+        ),
+        "github" => forge_dvcs_row(
+          states["github"], origin == "github",
+          live: "| 🐙 [#{repo_slug} on GitHub][📜src-gh] | %<status>s | [💚][🤝gh-issues] | [💚][🤝gh-pulls] | [💚][📜gh-wiki] | 💯 Full Matrix |",
+          pending: "| 🐙 #{repo_slug} on GitHub | ⏳ Mirror setup pending | — | — | — | — |",
+          mirror_status: "Another Mirror"
+        )
+      }.values_at("gitlab", "codeberg", "github").compact.join("\n")
+    end
+
+    def forge_dvcs_row(state, is_origin, live:, pending:, mirror_status:)
+      case state
+      when "off" then nil
+      when "live" then format(live, status: is_origin ? "The Truth" : mirror_status)
+      else pending # nil (unlisted) => unverified => pending
+      end
     end
 
     def funding_platform_token_facts(config, env)

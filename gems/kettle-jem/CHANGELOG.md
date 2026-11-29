@@ -24,6 +24,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - `workflows.legacy_engines` entries with `mode: experimental` now also convert the generated workflow's test step to a soft-fail check run and grant `checks: write`, so opted-in EOL engines visibly report regressions.
 - `framework-ci.yml` now runs experimental / `*-head` matrix cells through `Jitujoshi71/soft-fail` while stable cells keep hard-failing, via mutually exclusive test steps.
 - New `workflows.soft_fail` config knob (list of `dep-heads` and/or `unlocked_deps`) converts those dependency-drift workflows' test steps to soft-fail neutral check runs at template-generation time, so upstream gem breakage warns without failing the workflow.
+- README forge badges and the Federated DVCS table now render from `.kettle/forges.yml` (written by `kettle-dvcs`): `live` forges get the usual badges and 💚 rows, `pending` forges get a muted "setup pending" badge and ⏳ row, `off` forges are omitted, and the origin forge is labeled "The Truth". The "(Coming soon!)" summary suffix drops once every forge is live. Without `.kettle/forges.yml` the legacy promotion renders unchanged.
 - Added `<!-- kettle-sponsors:shields:start/end -->` and `<!-- kettle-sponsors:cards:start/end -->` AST comment slots to `README.md.example` for `kettle-sponsors` badge injection (#164).
 - Added one-time `.kettle/` legacy file migrations in `kettle-jem` moving `.kettle-family.yml` / `.structuredmerge/kettle-family.yml` to `.kettle/family.yml` and `.kettle-drift.lock` to `.kettle/drift.lock` (#164).
 

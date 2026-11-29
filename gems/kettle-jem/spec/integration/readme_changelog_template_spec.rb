@@ -4,6 +4,135 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
   include_context "with isolated kettle-jem environment"
   include_context "with kettle-jem fixture contracts"
 
+  describe "forge federation state" do
+    it "reads .kettle/forges.yml, tolerating map form and junk entries" do
+      Dir.mktmpdir("kettle-jem-forge-states") do |root|
+        expect(described_class.send(:kettle_forge_states, root)).to be_nil
+
+        FileUtils.mkdir_p(File.join(root, ".kettle"))
+        File.write(File.join(root, ".kettle", "forges.yml"), <<~YAML)
+          origin: gitlab
+          forges:
+            github: live
+            gitlab:
+              state: pending
+            codeberg: bogus
+            sourcehut: live
+        YAML
+
+        expect(described_class.send(:kettle_forge_states, root)).to eq(
+          origin: "gitlab",
+          states: {"github" => "live", "gitlab" => "pending"}
+        )
+
+        # YAML 1.1 parses bare `off` as false; it still means opted out.
+        File.write(File.join(root, ".kettle", "forges.yml"), <<~YAML)
+          forges:
+            github: live
+            gitlab: live
+            codeberg: off
+        YAML
+
+        expect(described_class.send(:kettle_forge_states, root).fetch(:states)).to eq(
+          {"github" => "live", "gitlab" => "live", "codeberg" => "off"}
+        )
+
+        File.write(File.join(root, ".kettle", "forges.yml"), "not: [valid\n")
+        expect(described_class.send(:kettle_forge_states, root)).to be_nil
+      end
+    end
+
+    it "renders legacy promotion tokens when no state is present" do
+      tokens = described_class.send(:forge_state_template_tokens, {}, "org/example")
+
+      expect(tokens.fetch("KJ|README:FORGE_COMING_SOON")).to eq(" (Coming soon!)")
+      expect(tokens.fetch("KJ|README:FORGE_SOURCE_BADGES")).to include("[📜src-gl-img]][📜src-gl]")
+        .and include("[📜src-cb-img]][📜src-cb]")
+        .and include("[📜src-gh-img]][📜src-gh]")
+      rows = tokens.fetch("KJ|README:FORGE_DVCS_ROWS")
+      expect(rows).to include("[org/example on GitLab][📜src-gl]")
+        .and include("| The Truth")
+        .and include("[org/example on GitHub][📜src-gh]")
+        .and include("| Another Mirror")
+    end
+
+    it "renders state-driven badges, rows, and summary" do
+      forge = {dvcs: {origin: "github", states: {"github" => "live", "gitlab" => "pending", "codeberg" => "off"}}}
+      tokens = described_class.send(:forge_state_template_tokens, forge, "org/example")
+
+      badges = tokens.fetch("KJ|README:FORGE_SOURCE_BADGES")
+      expect(badges).to include("GitLab-setup_pending-lightgrey")
+        .and include("[📜src-gh-img]][📜src-gh]")
+      expect(badges).not_to include("src-cb")
+
+      expect(tokens.fetch("KJ|README:FORGE_COMING_SOON")).to eq(" (Coming soon!)")
+
+      rows = tokens.fetch("KJ|README:FORGE_DVCS_ROWS")
+      expect(rows).to include("| 🧪 org/example on GitLab | ⏳ Mirror setup pending |")
+        .and include("| 🐙 [org/example on GitHub][📜src-gh] | The Truth |")
+      expect(rows).not_to include("CodeBerg")
+    end
+
+    it "drops the coming-soon suffix and marks the origin forge as truth when all live" do
+      forge = {dvcs: {origin: "gitlab", states: {"github" => "live", "gitlab" => "live", "codeberg" => "live"}}}
+      tokens = described_class.send(:forge_state_template_tokens, forge, "org/example")
+
+      expect(tokens.fetch("KJ|README:FORGE_COMING_SOON")).to eq("")
+      rows = tokens.fetch("KJ|README:FORGE_DVCS_ROWS")
+      expect(rows).to include("| 🧪 [org/example on GitLab][📜src-gl] | The Truth |")
+        .and include("| 🐙 [org/example on GitHub][📜src-gh] | Another Mirror |")
+    end
+  end
+
+  it "renders the README forge sections from .kettle/forges.yml" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-forge-readme-slice", tmp_root) do |root|
+      write_tree(root, {
+        "example.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "example"
+            spec.summary = "Example gem"
+            spec.homepage = "https://github.com/structuredmerge/example"
+            spec.licenses = ["MIT"]
+            spec.required_ruby_version = ">= 3.2"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML,
+          templates:
+            root: template
+            apply: true
+            entries:
+              - README.md
+        YAML
+        ".kettle/forges.yml" => <<~YAML,
+          origin: github
+          forges:
+            github: live
+            gitlab: pending
+            codeberg: pending
+        YAML
+        "template/README.md.example" => <<~MARKDOWN
+          <summary>Find this repo on federated forges{KJ|README:FORGE_COMING_SOON}</summary>
+          {KJ|README:FORGE_SOURCE_BADGES}
+          {KJ|README:FORGE_DVCS_ROWS}
+        MARKDOWN
+      })
+
+      plan = described_class.plan_project(root, env: {})
+      report = plan[:recipe_reports].find { |candidate| candidate.fetch(:recipe_name) == "template_source_application_README_md" }
+      content = report.fetch(:final_content)
+
+      expect(content).to include("GitLab-setup_pending-lightgrey")
+      expect(content).to include("| 🧪 structuredmerge/example on GitLab | ⏳ Mirror setup pending |")
+      expect(content).to include("| 🐙 [structuredmerge/example on GitHub][📜src-gh] | The Truth |")
+      expect(content).to include("<summary>Find this repo on federated forges (Coming soon!)</summary>")
+      expect(content).not_to include("{KJ|README:FORGE_SOURCE_BADGES}")
+      expect(content).not_to include("{KJ|README:FORGE_DVCS_ROWS}")
+      expect(content).not_to include("{KJ|README:FORGE_COMING_SOON}")
+    end
+  end
+
   it "applies README style conditionals and reports missing integrations" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
