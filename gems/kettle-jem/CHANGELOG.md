@@ -38,6 +38,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - The `monorepo-root` template profile now templates the repository-level workflows `auto-assign.yml` and `dependency-review.yml` at the monorepo root, so they exist once for the whole monorepo instead of per member
 
+- Members with `repository.ci: own` write `.kettle/root_outputs.yml` listing the repository-root workflow wrappers they generate (and any they removed), so kettle-family (>= the release that reads it) commits them with the member template run instead of leaving them untracked
+
 ### Changed
 
 - Refactored `README.md.example` layout to move `## ✨ Installation` after Synopsis, consolidate funding under `## 🦷 FLOSS Funding` (removing duplicate `## 🤑 A request for help`), move `## 💡 Info you can shake a stick at` below funding, and move the Sep 2025 RubyGems note into `### Federated DVCS` (#164).

@@ -90,7 +90,11 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
         expect(File).to exist(File.join(root, ".github", "workflows", "demo--heads.yml"))
         expect(File).not_to exist(File.join(root, ".github", "workflows", "demo--gone.yml"))
         expect(File).not_to exist(File.join(root, ".github", "workflows", "demo--auto-assign.yml"))
+        manifest = YAML.safe_load_file(File.join(member, ".kettle", "root_outputs.yml"))
+        expect(manifest.fetch("paths")).to eq([".github/workflows/demo--heads.yml"])
+        expect(manifest.fetch("removed")).to eq([".github/workflows/demo--gone.yml"])
         expect(Kettle::Jem.send(:apply_member_workflow_wrappers!, member)).to be_empty
+        expect(YAML.safe_load_file(File.join(member, ".kettle", "root_outputs.yml")).fetch("removed")).to eq([])
       end
     end
 
