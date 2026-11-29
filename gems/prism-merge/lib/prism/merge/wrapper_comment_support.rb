@@ -260,6 +260,7 @@ module Prism
             result.add_line(line, decision: decision, template_line: line_num)
           else
             result.add_line(line, decision: decision, dest_line: line_num)
+            track_emitted_dest_trailing_comment(comment)
           end
 
           previous_line = line_num
@@ -355,6 +356,19 @@ module Prism
       end
 
       private
+
+      # Track an emitted destination trailing comment by text, so a later
+      # leading-comment emission of the same text can be deduplicated. Prism
+      # attaches interstitial comment blocks to the FOLLOWING node as leading
+      # comments even when a copy is also contiguous with the previous node
+      # (and thus emitted as that node's external trailing comment); without
+      # this record the leading emission re-emits the contiguous copy on every
+      # merge (the kettle-jem spec_helper.rb drift amplifier).
+      def track_emitted_dest_trailing_comment(comment)
+        set = merger.instance_variable_get(:@emitted_dest_leading_texts) || Set.new
+        set << comment.slice.strip
+        merger.instance_variable_set(:@emitted_dest_leading_texts, set)
+      end
 
       def inferred_external_trailing_comments_for(node, analysis, claimed_lines)
         return [] unless analysis.respond_to?(:parse_result) && analysis.respond_to?(:line_at)

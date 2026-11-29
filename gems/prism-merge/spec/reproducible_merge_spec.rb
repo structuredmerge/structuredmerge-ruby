@@ -44,6 +44,57 @@ RSpec.describe 'Prism reproducible merge' do
     end
   end
 
+  describe 'comment block shared as trailing of one matched node and leading of the next (regression)' do
+    # kettle-dev's spec_helper.rb grew one copy of its "Dog food autoload"
+    # comment block on every kettle-jem templating run: the first copy sits
+    # directly beneath a matched node (external trailing comment) while both
+    # copies attach to the next matched node as leading comments. The trailing
+    # emission was never tracked, so the leading emission re-emitted the first
+    # copy.
+    it 'does not duplicate the destination-only comment block' do
+      template = <<~RUBY
+        # frozen_string_literal: true
+
+        # this library
+        require "kettle-dev"
+
+        RSpec.configure do |config|
+          config.disable_monkey_patching!
+        end
+      RUBY
+
+      dog_food = <<~RUBY.chomp
+        # Dog food autoload setup and ensure GitAdapter constant is available for global stubbing
+        # Dog food autoload setup and ensure ExitAdapter constant is available for potential stubbing
+        # Dog food autoload setup and ensure InputAdapter constant is available for stubbing
+      RUBY
+
+      destination = <<~RUBY
+        # frozen_string_literal: true
+
+        # this library
+        require "kettle-dev"
+        #{dog_food}
+
+        #{dog_food}
+
+        RSpec.configure do |config|
+          config.disable_monkey_patching!
+        end
+      RUBY
+
+      merged = Prism::Merge::SmartMerger.new(
+        template,
+        destination,
+        freeze_token: 'kettle-jem'
+      ).merge
+
+      copies = merged.scan('Dog food autoload setup and ensure GitAdapter').length
+      expect(copies).to eq(1), "Expected 1 copy of the comment block, got #{copies}:\n#{merged}"
+      expect(merged).to include('config.disable_monkey_patching!')
+    end
+  end
+
   describe 'gemspec merge with freeze blocks (regression)' do
     let(:fixture_dir) { File.join(fixtures_path, '04_gemspec_duplication') }
     let(:template_fixture) { File.read(File.join(fixture_dir, 'template.rb')) }

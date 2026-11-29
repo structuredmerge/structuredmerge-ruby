@@ -133,7 +133,16 @@ module Prism
             leading_comments,
             last_filtered_line: trailing_filtered_line
           )
-          last_filtered_comment_line = template_leading_filtered_line || trailing_filtered_line
+          # Dedup against destination comments already emitted elsewhere (e.g.
+          # a copy of this comment block emitted as the previous node's
+          # external trailing comment). Mirrors the template branch; without
+          # it a destination-side repeated comment block grows by one copy per
+          # merge (the kettle-jem spec_helper.rb drift amplifier).
+          leading_comments, already_emitted_filtered_line = emission_support.send(
+            :filter_already_emitted_leading_comments,
+            leading_comments
+          )
+          last_filtered_comment_line = already_emitted_filtered_line || template_leading_filtered_line || trailing_filtered_line
           emission_support.send(:track_emitted_dest_leading_comments, leading_comments)
         end
 

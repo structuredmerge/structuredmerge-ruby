@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- prism-merge: repeated-merge comment duplication — destination comment blocks emitted as a matched node's external trailing comments are now tracked, and recursive node body merges dedup destination leading comments against already-emitted destination comments (previously only the template branch deduped), so a destination-side repeated comment block no longer gains one copy per merge (the kettle-jem spec/spec_helper.rb drift amplifier)
+
 ### Security
 
 ## [7.1.21] - 2026-11-29

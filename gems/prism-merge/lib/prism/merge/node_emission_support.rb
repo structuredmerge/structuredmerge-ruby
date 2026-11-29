@@ -574,6 +574,7 @@ module Prism
             track_emitted_template_trailing_comments([comment])
           else
             result.add_line(line, decision: decision, dest_line: line_num)
+            track_emitted_dest_leading_comments([comment])
             last_emitted_dest_line = line_num
           end
         end
