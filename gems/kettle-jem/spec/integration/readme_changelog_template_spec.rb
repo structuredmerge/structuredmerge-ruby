@@ -216,6 +216,76 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
     end
   end
 
+  it "keeps coverage badges for configured services and drops the empty Code Coverage section otherwise" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    template = <<~MARKDOWN
+      # 💎 Example
+
+      [![CodeCov Test Coverage][🏀codecovi]][🏀codecov]
+
+      ## 🌻 Synopsis
+
+      Template synopsis.
+
+      ### Code Coverage
+
+      <details markdown="1">
+      <summary>Coverage service badges</summary>
+
+      [![Coverage Graph][🏀codecov-g]][🏀codecov]
+
+      </details>
+
+      ## 🔧 Basic Usage
+
+      Template usage.
+
+      [🏀codecov]: https://codecov.io/gh/example
+      [🏀codecovi]: https://codecov.io/gh/example/badge.svg
+      [🏀codecov-g]: https://codecov.io/gh/example/graph/badge.svg
+    MARKDOWN
+    files = lambda do |extra|
+      {
+        "example.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "example"
+            spec.summary = "Example gem"
+            spec.licenses = ["PolyForm-Noncommercial-1.0.0"]
+            spec.required_ruby_version = ">= 3.2"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML,
+          templates:
+            root: templates
+            apply: true
+            entries:
+              - README.md
+          readme:
+            integrations:
+              coveralls: false
+              qlty: false
+        YAML
+        "templates/README.md.example" => template,
+        "README.md" => "# 💎 Example\n"
+      }.merge(extra)
+    end
+
+    Dir.mktmpdir("kettle-jem-readme-coverage-configured", tmp_root) do |root|
+      write_tree(root, files.call(".github/.codecov.yml" => "coverage: {}\n"))
+      plan = described_class.plan_project(root, env: {})
+      report = plan[:recipe_reports].find { |candidate| candidate.fetch(:recipe_name) == "template_source_application_README_md" }
+      expect(report.fetch(:final_content)).to include("CodeCov Test Coverage", "Coverage Graph")
+    end
+
+    Dir.mktmpdir("kettle-jem-readme-coverage-none", tmp_root) do |root|
+      write_tree(root, files.call({}))
+      plan = described_class.plan_project(root, env: {})
+      report = plan[:recipe_reports].find { |candidate| candidate.fetch(:recipe_name) == "template_source_application_README_md" }
+      expect(report.fetch(:final_content)).not_to include("Code Coverage", "Coverage service badges")
+    end
+  end
+
   it "creates a package README through the packaged README style API" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)

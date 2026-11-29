@@ -7980,6 +7980,9 @@ module Kettle
       omitted_sections = Array(style[:omitted_sections]).map(&:to_s)
       omitted_sections << "security" if style.key?(:security_enabled) && !style[:security_enabled]
       omitted_sections << "floss_funding" if style.key?(:floss_funding_enabled) && !style[:floss_funding_enabled]
+      # With every coverage service pruned, the "Code Coverage" section would be an empty <details> shell.
+      pruned_integrations = (Array(style[:missing_integrations]) + Array(style[:disabled_integrations])).map(&:to_s)
+      omitted_sections << "code coverage" if (COVERAGE_INTEGRATIONS - pruned_integrations).empty?
       with_readme_timing("prepare.remove_sections") do
         remove_readme_sections(prepared, omitted_sections.map { |section| section.tr("_", " ") })
       end
@@ -19534,7 +19537,8 @@ module Kettle
       disabled_integrations = readme_disabled_integrations(readme, integration_disabled: disabled_integrations(config, license: license))
       integration_root = readme_integration_project_root(project_root, template_profile, repository)
       missing_integrations = README_DISCOVERED_INTEGRATIONS.reject do |integration|
-        disabled_integrations.include?(integration) || readme_integration_configured?(integration_root, integration)
+        disabled_integrations.include?(integration) ||
+          [integration_root, project_root].uniq.any? { |root| readme_integration_configured?(root, integration) }
       end
       workflow_paths = readme_workflow_paths(integration_root)
       omitted_sections = []
@@ -19718,15 +19722,13 @@ module Kettle
     def readme_integration_configured?(project_root, integration)
       case integration
       when "codecov"
-        File.exist?(File.join(project_root, ".codecov.yml")) ||
-          File.exist?(File.join(project_root, "codecov.yml")) ||
+        readme_integration_config_file?(project_root, integration) ||
           github_workflows_include?(project_root, "codecov/codecov-action")
       when "coveralls"
-        File.exist?(File.join(project_root, ".coveralls.yml")) ||
+        readme_integration_config_file?(project_root, integration) ||
           github_workflows_include?(project_root, "coverallsapp/github-action")
       when "qlty"
-        File.exist?(File.join(project_root, ".qlty/qlty.toml")) ||
-          File.exist?(File.join(project_root, ".qlty.yml")) ||
+        readme_integration_config_file?(project_root, integration) ||
           github_workflows_include?(project_root, "qltysh/qlty-action")
       when "codeql"
         File.exist?(File.join(project_root, ".github/workflows/codeql.yml")) ||
@@ -19739,6 +19741,10 @@ module Kettle
       else
         false
       end
+    end
+
+    def readme_integration_config_file?(project_root, integration)
+      COVERAGE_INTEGRATION_CONFIG_PATHS.fetch(integration, []).any? { |path| File.exist?(File.join(project_root, path)) }
     end
 
     def github_workflows_include?(project_root, needle)

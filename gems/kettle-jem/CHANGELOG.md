@@ -65,6 +65,10 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - README KLOC badge post-processing guards against `0/0` changelog coverage denominators (never overwriting badges with `0.000`) and falls back to member-scoped `coverage/coverage.json` (local or enclosing `.kettle-family.yml` monorepo root) when no local `CHANGELOG.md` is present
 
+- README integration pruning now detects coverage services configured under `.github/.codecov.yml` (the paths in `COVERAGE_INTEGRATION_CONFIG_PATHS`), and for monorepo subprojects also checks the member itself, not just the monorepo root, so configured Codecov/Coveralls/QLTY badges are no longer silently removed
+
+- README templating omits the "Code Coverage" section when every coverage service is pruned, instead of leaving an empty "Coverage service badges" details block
+
 ### Security
 
 ## [7.1.44] - 2026-11-25
