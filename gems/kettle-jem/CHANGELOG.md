@@ -75,7 +75,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - README template restores the config-gated Tidelift block (`KJ:FUNDING_TIDELIFT`) in Enterprise Support
 
-- README sponsor-ask buttons (Open Source Collective, GitHub Sponsors, Liberapay, PayPal) are no longer lost for projects whose FLOSS Funding section is omitted by license (for example AGPL/PolyForm gems): the button row moved out of the gated section to the end of the README, where every README gets it exactly once
+- README sponsor-ask buttons (Open Source Collective, GitHub Sponsors, Liberapay, PayPal, Buy Me a Coffee, Ko-fi) are no longer lost for projects whose FLOSS Funding section is omitted by license (for example AGPL/PolyForm gems): the button row moved out of the gated section to the end of the README, where every README gets it exactly once
 
 ### Security
 
