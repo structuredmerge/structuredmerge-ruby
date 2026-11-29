@@ -16,7 +16,7 @@ RSpec.describe Kettle::Jem, "default plugin pre-flight" do
 
       expect(added).to eq(["kettle-sponsors"])
       expect(YAML.safe_load_file(config_path(root)).fetch("plugins")).to eq(%w[kettle-drift kettle-sponsors])
-      expect(described_class.send(:ensure_default_plugin_config!, root)).to eq([])
+      expect(described_class.send(:ensure_default_plugin_config!, root)).to be_empty
     end
   end
 
@@ -32,10 +32,10 @@ RSpec.describe Kettle::Jem, "default plugin pre-flight" do
 
   it "leaves mapping-style plugin toggles and projects without a config alone" do
     Dir.mktmpdir("kettle-jem-default-plugins-skip") do |root|
-      expect(described_class.send(:ensure_default_plugin_config!, root)).to eq([])
+      expect(described_class.send(:ensure_default_plugin_config!, root)).to be_empty
 
       write_tree(root, ".structuredmerge/kettle-jem.yml" => "plugins:\n  kettle-drift: true\n  kettle-sponsors: false\n")
-      expect(described_class.send(:ensure_default_plugin_config!, root)).to eq([])
+      expect(described_class.send(:ensure_default_plugin_config!, root)).to be_empty
     end
   end
 end
