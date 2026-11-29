@@ -17,7 +17,7 @@ module Kettle
       REPOSITORY_WORKFLOWS = %w[auto-assign dependency-review discord-notifier opencollective license-eye].freeze
       PATH_PARAM_KEYS = %w[path file files filename directory].freeze
       PATH_PARAM_ACTIONS = %r{\A(?:actions/(?:cache|upload-artifact)|coverallsapp/github-action|qltysh/qlty-action/coverage|codecov/codecov-action|irongut/CodeCoverageSummary|marocchino/sticky-pull-request-comment)@}
-      SETUP_RUBY_ACTION = %r{\Aappraisal-rb/setup-ruby-flash@}
+      SETUP_RUBY_ACTION = %r{\A(?:appraisal-rb/setup-ruby-flash|ruby/setup-ruby)@}
       KEY_ORDER = %w[name on permissions env defaults concurrency jobs].freeze
       EVENTS_WITH_PATHS = %w[push pull_request pull_request_target].freeze
 

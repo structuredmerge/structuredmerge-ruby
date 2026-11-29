@@ -53,5 +53,6 @@ jobs:
         rubygems: "${{ matrix.rubygems }}"
         bundler: "${{ matrix.bundler }}"
         bundler-cache: true
+        working-directory: gems/kettle-jem
     - name: Tests
       run: bundle exec rake

@@ -41,6 +41,12 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
     expect(wrapped.fetch("name")).to eq("Heads [kettle-jem]")
   end
 
+  it "points ruby/setup-ruby at the member directory too" do
+    out = described_class.wrap("name: CI\non: push\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: ruby/setup-ruby@v1\n        with:\n          bundler-cache: true\n", member: "kettle-jem", member_dir: "gems/kettle-jem", wrapper: "kettle-jem--ci.yml")
+    step = YAML.safe_load(out).dig("jobs", "t", "steps", 0)
+    expect(step.dig("with", "working-directory")).to eq("gems/kettle-jem")
+  end
+
   it "scopes shorthand triggers (`on: pull_request`) and keeps a valid `on` key" do
     out = described_class.wrap("name: Review\non: pull_request\njobs:\n  r:\n    runs-on: ubuntu-latest\n    steps:\n      - run: true\n", member: "kettle-jem", member_dir: "gems/kettle-jem", wrapper: "kettle-jem--dependency-review.yml")
     expect(YAML.safe_load(out).fetch("on")).to eq("pull_request" => {"paths" => ["gems/kettle-jem/**", ".github/workflows/kettle-jem--dependency-review.yml"]})
