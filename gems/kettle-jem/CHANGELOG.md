@@ -33,10 +33,10 @@ Please file a bug if you notice a violation of semantic versioning.
   - ruby/setup-ruby v1.344.0 (78c62f2208e480ce3d5ae4dfd9b9e181acf48b63) -> v1.345.0 (145243922b4465b78e04dd66294782c7de45901f)
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
-  - kettle-changelog (>= 1.0.21 -> >= 1.0.22)
-  - kettle-dev (>= 3.1.31 -> >= 3.1.34)
+  - kettle-changelog (>= 1.0.21 -> >= 1.0.23)
+  - kettle-dev (>= 3.1.31 -> >= 3.1.35)
   - kettle-drift (>= 1.0.19 -> >= 1.0.20)
-  - kettle-family (>= 1.3.49 -> >= 1.3.55)
+  - kettle-family (>= 1.3.49 -> >= 1.3.56)
   - kettle-soup-cover (>= 3.0.16 -> >= 3.0.18)
   - kettle-test (>= 2.0.30 -> >= 2.0.31)
   - nomono (>= 1.1.18 -> >= 1.1.19)
