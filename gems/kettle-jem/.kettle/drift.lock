@@ -3,8 +3,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        384,
-        721
+        401,
+        738
       ]
     }
   ],
@@ -12,8 +12,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        196,
-        1088
+        213,
+        1105
       ]
     }
   ],
@@ -21,9 +21,9 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        387,
-        942,
-        1091
+        404,
+        959,
+        1108
       ]
     }
   ],
@@ -31,8 +31,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        960,
-        1028
+        977,
+        1045
       ]
     }
   ],
@@ -40,8 +40,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        332,
-        1181
+        349,
+        1198
       ]
     }
   ],
@@ -49,8 +49,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        161,
-        724
+        178,
+        741
       ]
     }
   ],
@@ -58,8 +58,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        87,
-        298
+        104,
+        315
       ]
     }
   ],
@@ -67,9 +67,9 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        943,
-        1092,
-        1182
+        960,
+        1109,
+        1199
       ]
     }
   ],
@@ -77,9 +77,9 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        162,
-        299,
-        333
+        179,
+        316,
+        350
       ]
     }
   ],
@@ -87,8 +87,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        88,
-        725
+        105,
+        742
       ]
     }
   ],
@@ -96,8 +96,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        40,
-        476
+        55,
+        493
       ]
     }
   ],
@@ -105,8 +105,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        961,
-        1029
+        978,
+        1046
       ]
     }
   ],
@@ -114,8 +114,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        962,
-        1030
+        979,
+        1047
       ]
     }
   ],
@@ -123,8 +123,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        944,
-        1093
+        961,
+        1110
       ]
     }
   ],
@@ -132,8 +132,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        963,
-        1031
+        980,
+        1048
       ]
     }
   ],
@@ -141,8 +141,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        163,
-        200
+        180,
+        217
       ]
     }
   ],
@@ -150,8 +150,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        300,
-        334
+        317,
+        351
       ]
     }
   ],
@@ -159,8 +159,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        41,
-        477
+        56,
+        494
       ]
     }
   ],
@@ -168,11 +168,11 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        90,
-        164,
-        389,
-        478,
-        1184
+        107,
+        181,
+        406,
+        495,
+        1201
       ]
     }
   ],
@@ -180,8 +180,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        964,
-        1032
+        981,
+        1049
       ]
     }
   ],
@@ -189,8 +189,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        965,
-        1033
+        982,
+        1050
       ]
     }
   ],
@@ -249,6 +249,16 @@
         75,
         133,
         191
+      ]
+    }
+  ],
+  "if: ${{ !env.ACT }}\nrun: bundle exec appraisal ${{ matrix.appraisal }} bundle exec ${{ matrix.exec_cmd }}": [
+    {
+      "file": ".github/workflows/heads.yml",
+      "lines": [
+        89,
+        147,
+        205
       ]
     }
   ],
