@@ -205,6 +205,9 @@ rubygems:
 #   monorepo-subproject - project URLs point at a subdirectory in the repository root
 #
 # ENV override: KJ_REPOSITORY_TOPOLOGY
+#
+# `ci: own` (monorepo-subproject only): this member runs its own workflows, so README CI and coverage
+# badges are taken from its own .github instead of the monorepo root's. Default: root.
 repository:
   topology: standalone
 

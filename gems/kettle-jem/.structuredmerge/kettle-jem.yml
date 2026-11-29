@@ -133,6 +133,8 @@ rubygems:
 # ENV override: KJ_REPOSITORY_TOPOLOGY
 repository:
   topology: "monorepo-subproject"
+  # kettle-jem runs its own workflows, so its README badges come from its own .github, not the monorepo root.
+  ci: own
 # RubyForum community tag.
 # The project tag is used when present; otherwise the family tag is used.
 # kettle-family or family-level mise config can set the family tag during

@@ -19566,7 +19566,7 @@ module Kettle
       readme = config["readme"].is_a?(Hash) ? config["readme"] : {}
       conditional = readme["conditional_sections"].is_a?(Hash) ? readme["conditional_sections"] : {}
       disabled_integrations = readme_disabled_integrations(readme, integration_disabled: disabled_integrations(config, license: license))
-      integration_root = readme_integration_project_root(project_root, template_profile, repository)
+      integration_root = readme_integration_project_root(project_root, template_profile, repository, own_ci: readme_owns_ci?(config))
       missing_integrations = README_DISCOVERED_INTEGRATIONS.reject do |integration|
         next true if disabled_integrations.include?(integration)
 
@@ -19620,8 +19620,17 @@ module Kettle
       slug.empty? ? "" : "git+github.com/#{slug}"
     end
 
-    def readme_integration_project_root(project_root, template_profile, repository)
+    # A monorepo member normally shows the monorepo root's CI and coverage badges. A member that runs its own
+    # workflows (for example an independently released one) declares `repository.ci: own` and is judged by its
+    # own `.github` instead.
+    def readme_owns_ci?(config)
+      repository = config.is_a?(Hash) ? config["repository"] : nil
+      repository.is_a?(Hash) && repository["ci"].to_s.strip.downcase == "own"
+    end
+
+    def readme_integration_project_root(project_root, template_profile, repository, own_ci: false)
       return project_root unless repository_monorepo_subproject?(repository)
+      return project_root if own_ci
 
       Array(repository && repository[:local_root]).find { |path| !path.to_s.empty? } || project_root
     end

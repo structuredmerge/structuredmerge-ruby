@@ -39,3 +39,20 @@ RSpec.describe Kettle::Jem, "default plugin pre-flight" do
     end
   end
 end
+
+RSpec.describe Kettle::Jem, "README CI source for monorepo members" do
+  include_context "with isolated kettle-jem environment"
+
+  let(:subproject) { {topology: "monorepo-subproject", local_root: "/monorepo"} }
+
+  it "judges a monorepo member by the monorepo root unless it declares repository.ci: own" do
+    expect(described_class.send(:readme_integration_project_root, "/monorepo/gems/a", nil, subproject)).to eq("/monorepo")
+    expect(described_class.send(:readme_integration_project_root, "/monorepo/gems/a", nil, subproject, own_ci: true)).to eq("/monorepo/gems/a")
+  end
+
+  it "reads the opt-in from repository.ci" do
+    expect(described_class.send(:readme_owns_ci?, {"repository" => {"ci" => "own"}})).to be(true)
+    expect(described_class.send(:readme_owns_ci?, {"repository" => {"ci" => "root"}})).to be(false)
+    expect(described_class.send(:readme_owns_ci?, {})).to be(false)
+  end
+end
