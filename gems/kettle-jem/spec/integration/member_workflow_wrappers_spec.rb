@@ -47,6 +47,39 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
     expect(step.dig("with", "working-directory")).to eq("gems/kettle-jem")
   end
 
+  describe "ci_prelude" do
+    let(:prelude) do
+      {"job" => "./.github/workflows/typed-core.yml", "step" => "./.github/actions/member-ci", "env" => {"STRUCTUREDMERGE_DEV" => "${{ github.workspace }}/gems"}}
+    end
+    let(:source) do
+      "name: CI\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: ruby/setup-ruby@v1\n        with:\n          bundler-cache: true\n      - run: bundle exec rake\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo no ruby\n"
+    end
+    let(:doc) { YAML.safe_load(described_class.wrap(source, member: "kettle-jem", member_dir: "gems/kettle-jem", wrapper: "kettle-jem--ci.yml", prelude: prelude)) }
+
+    it "calls the core job once, needs it from Ruby jobs, and runs the member step right after Ruby setup" do
+      expect(doc.dig("jobs", "ci-prelude")).to eq("uses" => "./.github/workflows/typed-core.yml")
+      expect(doc.dig("jobs", "test", "needs")).to eq(["ci-prelude"])
+      steps = doc.dig("jobs", "test", "steps")
+      expect(steps[1].dig("with", "bundler-cache")).to be(false)
+      expect(steps[2]).to eq("name" => "Monorepo member prelude", "uses" => "./.github/actions/member-ci")
+      expect(doc.dig("jobs", "lint")).not_to have_key("needs")
+    end
+
+    it "merges the prelude env into the workflow" do
+      expect(doc.fetch("env")).to include("STRUCTUREDMERGE_DEV" => "${{ github.workspace }}/gems")
+    end
+
+    it "skips the prelude for workflows listed in except" do
+      expect(described_class.prelude_for(prelude.merge("except" => ["jruby"]), "jruby.yml")).to be_nil
+      expect(described_class.prelude_for(prelude.merge("except" => ["jruby"]), "heads.yml")).not_to be_nil
+    end
+
+    it "leaves workflows without a Ruby setup untouched" do
+      out = YAML.safe_load(described_class.wrap("name: X\non: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: true\n", member: "m", member_dir: "gems/m", wrapper: "m--x.yml", prelude: prelude))
+      expect(out.fetch("jobs").keys).to eq(["a"])
+    end
+  end
+
   it "scopes shorthand triggers (`on: pull_request`) and keeps a valid `on` key" do
     out = described_class.wrap("name: Review\non: pull_request\njobs:\n  r:\n    runs-on: ubuntu-latest\n    steps:\n      - run: true\n", member: "kettle-jem", member_dir: "gems/kettle-jem", wrapper: "kettle-jem--dependency-review.yml")
     expect(YAML.safe_load(out).fetch("on")).to eq("pull_request" => {"paths" => ["gems/kettle-jem/**", ".github/workflows/kettle-jem--dependency-review.yml"]})

@@ -15111,7 +15111,8 @@ module Kettle
       return [] if member_dir == "."
 
       member = File.basename(project_root)
-      wrappers = MemberWorkflowWrappers.generate(member: member, member_dir: member_dir, member_root: project_root)
+      prelude = kettle_jem_config(project_root).dig("repository", "ci_prelude")
+      wrappers = MemberWorkflowWrappers.generate(member: member, member_dir: member_dir, member_root: project_root, prelude: prelude)
       changed = []
       removed = []
       wrappers.each do |relative_path, content|

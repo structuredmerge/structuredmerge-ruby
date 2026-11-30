@@ -23,6 +23,9 @@ permissions:
   contents: read
 env:
   K_SOUP_COV_DO: false
+  K_JEM_TEMPLATING: 'true'
+  STRUCTUREDMERGE_DEV: "${{ github.workspace }}/gems"
+  STRUCTUREDMERGE_CI_GEM_DIR: "${{ github.workspace }}/gems/kettle-jem"
 defaults:
   run:
     working-directory: gems/kettle-jem
@@ -64,9 +67,11 @@ jobs:
         ruby-version: "${{ matrix.ruby }}"
         rubygems: "${{ matrix.rubygems }}"
         bundler: "${{ matrix.bundler }}"
-        bundler-cache: true
+        bundler-cache: false
         use-setup-ruby: 3.2 3.3 3.4 4.0
         working-directory: gems/kettle-jem
+    - name: Monorepo member prelude
+      uses: "./.github/actions/member-ci"
     - name: Restore RSpec status log
       if: "${{!env.ACT}}"
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -79,6 +84,8 @@ jobs:
     - name: Tests for ${{ matrix.ruby }} via ${{ matrix.exec_cmd }}
       if: "${{ !env.ACT }}"
       run: bundle exec ${{ matrix.exec_cmd }}
+    needs:
+    - ci-prelude
   truffleruby:
     if: "(github.event_name != 'push' || (!contains(github.event.head_commit.message,
       '[ci skip]') && !contains(github.event.head_commit.message, '[skip ci]'))) &&
@@ -115,9 +122,11 @@ jobs:
         ruby-version: "${{ matrix.ruby }}"
         rubygems: "${{ matrix.rubygems }}"
         bundler: "${{ matrix.bundler }}"
-        bundler-cache: true
+        bundler-cache: false
         use-setup-ruby: 3.2 3.3 3.4 4.0
         working-directory: gems/kettle-jem
+    - name: Monorepo member prelude
+      uses: "./.github/actions/member-ci"
     - name: Restore RSpec status log
       if: "${{!env.ACT}}"
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -130,6 +139,8 @@ jobs:
     - name: Tests for ${{ matrix.ruby }} via ${{ matrix.exec_cmd }}
       if: "${{ !env.ACT }}"
       run: bundle exec ${{ matrix.exec_cmd }}
+    needs:
+    - ci-prelude
   jruby:
     if: "(github.event_name != 'push' || (!contains(github.event.head_commit.message,
       '[ci skip]') && !contains(github.event.head_commit.message, '[skip ci]'))) &&
@@ -166,9 +177,11 @@ jobs:
         ruby-version: "${{ matrix.ruby }}"
         rubygems: "${{ matrix.rubygems }}"
         bundler: "${{ matrix.bundler }}"
-        bundler-cache: true
+        bundler-cache: false
         use-setup-ruby: 3.2 3.3 3.4 4.0
         working-directory: gems/kettle-jem
+    - name: Monorepo member prelude
+      uses: "./.github/actions/member-ci"
     - name: Restore RSpec status log
       if: "${{!env.ACT}}"
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -181,3 +194,7 @@ jobs:
     - name: Tests for ${{ matrix.ruby }} via ${{ matrix.exec_cmd }}
       if: "${{ !env.ACT }}"
       run: bundle exec ${{ matrix.exec_cmd }}
+    needs:
+    - ci-prelude
+  ci-prelude:
+    uses: "./.github/workflows/typed-core.yml"

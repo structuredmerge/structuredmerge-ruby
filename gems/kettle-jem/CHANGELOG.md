@@ -42,6 +42,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - gemspec template now declares `kettle-drift` (`~> 1.0`, `>= 1.0.21`, ruby >= 3.2.0) as a development dependency, so `kettle:drift:check` is installed in member bundles and the new default-rake registration makes template-drift duplication a gated check
 
+- New `repository.ci_prelude` option (`job`, `step`, `env`, `except`) for members with `repository.ci: own`: root workflow wrappers merge the env, call the reusable `job` once as `ci-prelude`, make each job that sets up Ruby need it, run the composite `step` right after that Ruby setup (turning off its `bundler-cache`), and skip workflows named in `except`, so a member's standalone workflows get the monorepo's typed core, fixtures, and local sibling gems
+
 ### Changed
 
 - Refactored `README.md.example` layout to move `## ✨ Installation` after Synopsis, consolidate funding under `## 🦷 FLOSS Funding` (removing duplicate `## 🤑 A request for help`), move `## 💡 Info you can shake a stick at` below funding, and move the Sep 2025 RubyGems note into `### Federated DVCS` (#164).

@@ -29,6 +29,9 @@ env:
   K_SOUP_COV_DO: true
   K_SOUP_COV_MULTI_FORMATTERS: true
   K_SOUP_COV_COMMAND_NAME: Test Coverage
+  K_JEM_TEMPLATING: 'true'
+  STRUCTUREDMERGE_DEV: "${{ github.workspace }}/gems"
+  STRUCTUREDMERGE_CI_GEM_DIR: "${{ github.workspace }}/gems/kettle-jem"
 defaults:
   run:
     working-directory: gems/kettle-jem
@@ -62,7 +65,13 @@ jobs:
         ruby-version: "${{ matrix.ruby }}"
         rubygems: "${{ matrix.rubygems }}"
         bundler: "${{ matrix.bundler }}"
-        bundler-cache: true
+        bundler-cache: false
         working-directory: gems/kettle-jem
+    - name: Monorepo member prelude
+      uses: "./.github/actions/member-ci"
     - name: Checks the kitchen sink via ${{ matrix.exec_cmd }}
       run: bundle exec ${{ matrix.exec_cmd }}
+    needs:
+    - ci-prelude
+  ci-prelude:
+    uses: "./.github/workflows/typed-core.yml"

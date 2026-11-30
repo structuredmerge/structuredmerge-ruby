@@ -135,6 +135,22 @@ repository:
   topology: "monorepo-subproject"
   # kettle-jem runs its own workflows, so its README badges come from its own .github, not the monorepo root.
   ci: own
+  # Adapts kettle-jem's own workflows to the monorepo: the typed core and fixtures that a standalone checkout gets
+  # from released gems are provided by the root's reusable workflow and composite action.
+  ci_prelude:
+    job: ./.github/workflows/typed-core.yml
+    step: ./.github/actions/member-ci
+    # Workflows that already pass without the typed core or fixtures, or cannot install a native MRI gem (JRuby),
+    # do not pay for the core job.
+    except:
+      - jruby
+      - heads
+      - style
+      - templating
+    env:
+      K_JEM_TEMPLATING: "true"
+      STRUCTUREDMERGE_DEV: "${{ github.workspace }}/gems"
+      STRUCTUREDMERGE_CI_GEM_DIR: "${{ github.workspace }}/gems/kettle-jem"
 # RubyForum community tag.
 # The project tag is used when present; otherwise the family tag is used.
 # kettle-family or family-level mise config can set the family tag during

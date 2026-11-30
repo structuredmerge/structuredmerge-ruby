@@ -1,0 +1,76 @@
+# Reusable: builds the pre-publication typed core export from structuredmerge/structuredmerge main and
+# uploads it as the `structuredmerge-core-head` artifact of the CALLING run. current.yml builds the same
+# thing inline; the member workflow wrappers (kettle-jem--*.yml) call this instead, because artifacts do
+# not cross workflow runs. The export is cached by kernel revision, so only the first caller per kernel
+# revision compiles.
+name: Typed core artifact
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  typed-core:
+    name: Typed core artifact @ HEAD
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: "1"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_TARGET_DIR: ${{ github.workspace }}/kernel/tmp/typed-core-target
+    steps:
+      - name: Resolve kernel HEAD
+        id: kernel
+        run: echo "sha=$(git ls-remote https://github.com/structuredmerge/structuredmerge.git refs/heads/main | cut -f1)" >> "$GITHUB_OUTPUT"
+      - name: Restore cached core export
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: core-export
+          key: structuredmerge-core-export-${{ steps.kernel.outputs.sha }}
+      - name: Checkout kernel HEAD
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: structuredmerge/structuredmerge
+          ref: ${{ steps.kernel.outputs.sha }}
+          path: kernel
+          persist-credentials: false
+      - name: Setup Rust
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: stable
+      - name: Setup Ruby
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: ruby/setup-ruby@e1bd6146574da5e0795075b5319b300edb30c5b0 # v1.333.0
+        with:
+          ruby-version: "4.0"
+          bundler-cache: false
+      - name: Build committed typed bindings and export platform gem
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: kernel/packages/ruby
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          mkdir -p ../../tmp
+          export TMPDIR="${GITHUB_WORKSPACE}/kernel/tmp"
+          bundle install --jobs 4 --retry 8
+          bundle exec rake compile
+          bundle exec ruby ../../workspace-scripts/check_core_ruby_artifact.rb --package-only ../../tmp/core-export
+          cp ../../workspace-scripts/verify_core_ruby_export.rb ../../tmp/core-export/
+          git -C ../.. rev-parse HEAD > ../../tmp/core-export/kernel-revision.txt
+          mkdir -p "${GITHUB_WORKSPACE}/core-export"
+          cp -R ../../tmp/core-export/. "${GITHUB_WORKSPACE}/core-export/"
+      - name: Upload typed core export
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: structuredmerge-core-head
+          path: core-export/*
+          if-no-files-found: error
+          retention-days: 7
