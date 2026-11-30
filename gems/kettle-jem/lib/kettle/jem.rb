@@ -7769,10 +7769,13 @@ module Kettle
       runtime_engines << "JRuby" if enabled.include?("jruby")
       runtime_engines << "TruffleRuby" if enabled.include?("truffleruby") || enabled.include?("truby")
       description = runtime_engines.one? ? runtime_engines.first : runtime_engines[0...-1].join(", ") + ", and #{runtime_engines.last}"
-      content.to_s.sub(
+      summarized = content.to_s.sub(
         /Compatible with MRI Ruby [^\n]+\./,
         "Compatible with #{description}."
       )
+      concordant = runtime_engines.drop(1)
+      clause = concordant.empty? ? "" : ", with concordant releases of #{concordant.join(" and ")}"
+      summarized.sub(", with concordant releases of JRuby and TruffleRuby.", "#{clause}.")
     end
 
     def remove_readme_badge_and_refs(content, badge_source, link_labels)

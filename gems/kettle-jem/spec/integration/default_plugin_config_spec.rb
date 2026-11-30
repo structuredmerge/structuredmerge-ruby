@@ -124,3 +124,18 @@ RSpec.describe Kettle::Jem, "disabled engine jobs in destination workflows" do
     expect(YAML.safe_load(finalized).fetch("jobs").keys).to eq(%w[ruby truffleruby jruby])
   end
 end
+
+RSpec.describe Kettle::Jem, "README compatibility prose follows the enabled engines" do
+  let(:readme) { "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+, with concordant releases of JRuby and TruffleRuby.\n" }
+
+  {
+    %w[ruby] => "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+.\n",
+    %w[ruby jruby] => "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+, with concordant releases of JRuby.\n",
+    %w[ruby truffleruby] => "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+, with concordant releases of TruffleRuby.\n",
+    %w[ruby jruby truffleruby] => "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+, with concordant releases of JRuby and TruffleRuby.\n"
+  }.each do |engines, expected|
+    it "renders #{engines.join(", ")}" do
+      expect(described_class.send(:normalize_readme_compatibility_summary, readme, engines, "4.0.0")).to eq(expected)
+    end
+  end
+end

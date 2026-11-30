@@ -95,6 +95,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Generated GitHub workflows now drop jobs for engines that are not enabled (`engines:`) from the merged result as well as from the template, so a destination-only `jruby`/`truffleruby` job left over from before an engine was disabled is removed on the next template run instead of surviving the merge forever
 
+- README compatibility prose now follows the enabled `engines`: the "declared runtime compatibility floor ... with concordant releases of JRuby and TruffleRuby" sentence lists only the enabled non-MRI engines (and drops the clause when only `ruby` is enabled) instead of always naming both
+
 ### Security
 
 ## [7.1.44] - 2026-11-25
