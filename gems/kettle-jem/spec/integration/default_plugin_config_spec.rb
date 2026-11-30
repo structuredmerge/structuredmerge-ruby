@@ -88,3 +88,39 @@ RSpec.describe Kettle::Jem, "sponsor buttons in monorepo member READMEs" do
     expect(template[/#{Regexp.escape(heading)}.*\z/m]).to include("💌")
   end
 end
+
+RSpec.describe Kettle::Jem, "disabled engine jobs in destination workflows" do
+  let(:workflow) do
+    <<~YAML
+      name: Runtime Deps @ HEAD
+      on: push
+      jobs:
+        ruby:
+          runs-on: ubuntu-latest
+          steps:
+            - run: ruby
+        truffleruby:
+          runs-on: ubuntu-latest
+          steps:
+            - run: truffleruby
+        jruby:
+          runs-on: ubuntu-latest
+          steps:
+            - run: jruby
+    YAML
+  end
+
+  it "removes jobs for engines that are no longer enabled, even when only the destination has them" do
+    facts = {rubygems: {engines: %w[ruby jruby]}}
+
+    finalized = described_class.send(:finalize_github_workflow_template, workflow, facts, workflow: "dep-heads.yml")
+
+    expect(YAML.safe_load(finalized).fetch("jobs").keys).to eq(%w[ruby jruby])
+  end
+
+  it "keeps every job when the engines are not configured" do
+    finalized = described_class.send(:finalize_github_workflow_template, workflow, {}, workflow: "dep-heads.yml")
+
+    expect(YAML.safe_load(finalized).fetch("jobs").keys).to eq(%w[ruby truffleruby jruby])
+  end
+end

@@ -9565,7 +9565,10 @@ module Kettle
     end
 
     def finalize_github_workflow_template(content, facts = nil, workflow: nil)
-      output = apply_github_actions_engine_exec_cmd_overrides(content, facts)
+      # Pruned here as well as in prepare_github_workflow_template: a merge keeps destination-only jobs, so a job for
+      # an engine that has since been disabled would otherwise survive in the destination forever.
+      output = prune_disabled_github_workflow_engine_jobs(content, facts)
+      output = apply_github_actions_engine_exec_cmd_overrides(output, facts)
       output = apply_legacy_engine_experimental(output, facts)
       output = apply_soft_fail_workflows(output, facts, workflow: workflow)
       inject_framework_matrix_workflow_env(update_github_actions_pins(output), facts)

@@ -93,6 +93,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Monorepo member READMEs now keep the README-ending "Please give the project a star" section, so the sponsor-ask buttons appear at the bottom of every README; the thin member projection previously deleted that section
 
+- Generated GitHub workflows now drop jobs for engines that are not enabled (`engines:`) from the merged result as well as from the template, so a destination-only `jruby`/`truffleruby` job left over from before an engine was disabled is removed on the next template run instead of surviving the merge forever
+
 ### Security
 
 ## [7.1.44] - 2026-11-25
