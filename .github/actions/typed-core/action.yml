@@ -1,5 +1,12 @@
 name: Install typed core artifact
 description: Verify and install the pre-publication kernel artifact under the consumer Ruby
+inputs:
+  copy-bundle-template:
+    description: >-
+      Copy .github/typed_core.gemfile into the selected gem as ci_core.gemfile. The root's gem jobs point BUNDLE_GEMFILE at
+      it (kettle-test discovers the project from the bundle path). Callers that use the gem's own bundle pass false.
+    required: false
+    default: "true"
 runs:
   using: composite
   steps:
@@ -10,6 +17,8 @@ runs:
         path: ${{ runner.temp }}/structuredmerge-core-export
     - name: Verify and install exact artifact
       shell: bash
+      env:
+        COPY_BUNDLE_TEMPLATE: ${{ inputs.copy-bundle-template }}
       run: |
         set -euo pipefail
         export_root="${RUNNER_TEMP}/structuredmerge-core-export"
@@ -27,4 +36,6 @@ runs:
           end
         ' "${export_root}/core-ruby-artifact.json"
         # kettle-test discovers the owning gem from the bundle's directory.
-        cp "${GITHUB_WORKSPACE}/.github/typed_core.gemfile" "${STRUCTUREDMERGE_CI_GEM_DIR}/ci_core.gemfile"
+        if [[ "${COPY_BUNDLE_TEMPLATE}" == "true" ]]; then
+          cp "${GITHUB_WORKSPACE}/.github/typed_core.gemfile" "${STRUCTUREDMERGE_CI_GEM_DIR}/ci_core.gemfile"
+        fi

@@ -19,11 +19,9 @@ runs:
         test "$(git -C ../fixtures rev-parse HEAD)" = "${fixtures_revision}"
     - name: Install verified typed core artifact
       uses: ./.github/actions/typed-core
-    - name: Remove the typed-core bundle template copied into the member
-      shell: bash
-      # typed-core copies ci_core.gemfile for the root's own gem jobs; member workflows use the member's Gemfile,
-      # and the stray file would be linted as member source.
-      run: rm -f "${STRUCTUREDMERGE_CI_GEM_DIR}/ci_core.gemfile"
+      with:
+        # Member workflows use the member's own bundle, not the root's ci_core.gemfile wrapper.
+        copy-bundle-template: "false"
     - name: Install nomono for the member Gemfile
       shell: bash
       run: gem install nomono --no-document --version '>= 1.1.19'

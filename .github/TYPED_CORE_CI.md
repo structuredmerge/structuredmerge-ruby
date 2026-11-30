@@ -16,6 +16,8 @@ No filename search of a consumer Gemfile can skip that check.
 The shared bundle template is copied into the selected gem as `ci_core.gemfile`.
 Its location matters: kettle-test discovers the project from the bundle path.
 `KETTLE_FAMILY_BUNDLE_GEMFILE` propagates that same bundle to Git subprocess tests.
+The `typed-core` action copies the template unless `copy-bundle-template: "false"` is passed; the monorepo
+member workflow wrappers (`member-ci`) pass it, because they run the member's own bundle.
 Dependency-HEAD mode replaces runtime dependency declarations as before, but the
 core itself remains the exact verified artifact. The bundle rejects any prototype
 dependency rather than resolving it as an alternative product.
