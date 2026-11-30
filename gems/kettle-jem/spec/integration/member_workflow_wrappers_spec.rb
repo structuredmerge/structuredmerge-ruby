@@ -65,6 +65,10 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
       expect(doc.dig("jobs", "lint")).not_to have_key("needs")
     end
 
+    it "re-runs the wrapper when the prelude's root files change" do
+      expect(doc.dig("on", "push", "paths")).to include("gems/kettle-jem/**", ".github/workflows/typed-core.yml", ".github/actions/member-ci/**")
+    end
+
     it "merges the prelude env into the workflow" do
       expect(doc.fetch("env")).to include("STRUCTUREDMERGE_DEV" => "${{ github.workspace }}/gems")
     end

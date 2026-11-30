@@ -12,12 +12,16 @@ name: Deps Unlocked [kettle-jem]
     paths:
     - gems/kettle-jem/**
     - ".github/workflows/kettle-jem--unlocked_deps.yml"
+    - ".github/workflows/typed-core.yml"
+    - ".github/actions/member-ci/**"
   pull_request:
     branches:
     - "*"
     paths:
     - gems/kettle-jem/**
     - ".github/workflows/kettle-jem--unlocked_deps.yml"
+    - ".github/workflows/typed-core.yml"
+    - ".github/actions/member-ci/**"
   workflow_dispatch:
 permissions:
   contents: read

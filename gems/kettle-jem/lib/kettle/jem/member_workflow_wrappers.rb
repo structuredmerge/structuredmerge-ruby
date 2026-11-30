@@ -46,7 +46,7 @@ module Kettle
       def wrap(content, member:, member_dir:, wrapper:, prelude: nil)
         doc = Psych.safe_load(content, aliases: true) || {}
         doc["name"] = "#{doc["name"] || File.basename(wrapper, ".*")} [#{member}]"
-        scope_triggers!(doc, member_dir, wrapper)
+        scope_triggers!(doc, member_dir, wrapper, prelude)
         doc["defaults"] = (doc["defaults"] || {}).merge("run" => ((doc.dig("defaults", "run") || {}).merge("working-directory" => member_dir)))
         rewrite!(doc["jobs"], member_dir)
         rewrite!(doc["env"], member_dir)
@@ -58,6 +58,13 @@ module Kettle
       end
 
       PRELUDE_JOB = "ci-prelude"
+
+      # Root files the prelude depends on also re-run the wrapper when they change.
+      def prelude_paths(prelude)
+        return [] unless prelude.is_a?(Hash)
+
+        [prelude["job"], prelude["step"] && "#{prelude["step"]}/**"].compact.map { |path| path.to_s.delete_prefix("./") }
+      end
 
       # `except:` lists workflows (basenames without extension) that must not get the prelude, such as engines the
       # typed core cannot be installed on.
@@ -91,7 +98,7 @@ module Kettle
         doc["jobs"][PRELUDE_JOB] = {"uses" => job_ref} if used && job_ref
       end
 
-      def scope_triggers!(doc, member_dir, wrapper)
+      def scope_triggers!(doc, member_dir, wrapper, prelude = nil)
         key = doc.key?("on") ? "on" : true
         triggers = doc[key]
         # `on: pull_request` and `on: [push, pull_request]` are shorthand for a mapping of empty settings.
@@ -99,7 +106,7 @@ module Kettle
         doc[key] = triggers
         return unless triggers.is_a?(Hash)
 
-        paths = ["#{member_dir}/**", ".github/workflows/#{wrapper}"]
+        paths = ["#{member_dir}/**", ".github/workflows/#{wrapper}"] + prelude_paths(prelude)
         EVENTS_WITH_PATHS.each do |event|
           next unless triggers.key?(event)
 
