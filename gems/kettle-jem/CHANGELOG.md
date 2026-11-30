@@ -102,6 +102,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - kettle-jem-template-20260720-004 - MRI-only projects now omit JRuby and
   TruffleRuby workflow jobs.
 
+- Templating now waits out transient Bundler races instead of failing or silently skipping work: when a post-template step or a probe (`bin/rake --tasks`, `bundle list`) fails because another Bundler process was mid-write on a shared git gem's gemspec (`isn't a Gem::Specification (NilClass instead)`, `undefined method 'content_address' for nil`), it is retried with exponential backoff (2, 4, 8, 16, 16 seconds, six attempts) before the step is allowed to fail. Parallel family templating, or an IDE running Bundler on the same gems, no longer kills a run, and a probe failure is no longer misread as "task not available"
+
 ### Security
 
 ## [7.1.44] - 2026-11-25

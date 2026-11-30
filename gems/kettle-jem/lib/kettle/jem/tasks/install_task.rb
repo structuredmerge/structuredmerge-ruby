@@ -28,6 +28,19 @@ module Kettle
         DEFAULT_COMMIT_PHASE = "install"
         GIT_OPERATION_LOCK_RETRY_ATTEMPTS = 5
         GIT_OPERATION_LOCK_RETRY_SLEEP_SECONDS = 0.25
+        # Parallel family templating runs Bundler in many processes against the same global git-gem checkouts, and
+        # Bundler rewrites a git gem's gemspec in place (not atomically) after install. A `bundler/setup` that reads
+        # it mid-write sees no specification and crashes; the read succeeds once the other Bundler process finishes.
+        # Any other tool running Bundler against the same gems (an IDE indexing a project, `bundle outdated` in a
+        # terminal) can cause the same thing, so these failures wait and retry with exponential backoff, about 46
+        # seconds in total, before the step is allowed to fail.
+        TRANSIENT_BUNDLER_RETRY_ATTEMPTS = 6
+        TRANSIENT_BUNDLER_RETRY_BASE_SECONDS = 2.0
+        TRANSIENT_BUNDLER_RETRY_MAX_SECONDS = 16.0
+        TRANSIENT_BUNDLER_ERRORS = [
+          "isn't a Gem::Specification (NilClass instead)",
+          "undefined method 'content_address' for nil"
+        ].freeze
 
         def run(project_root: Dir.pwd, env: ENV, run_options: {}, command_runner: method(:run_system_command))
           effective_run_options = install_run_options(env, run_options)
@@ -745,7 +758,7 @@ module Kettle
         end
 
         def curated_binstub_gems_in_bundle(project_root = Dir.pwd, env: ENV)
-          stdout, _stderr, status = Open3.capture3(env.to_h, "bundle", "list", "--name-only", chdir: project_root.to_s)
+          stdout, _stderr, status = capture_with_transient_bundler_retry(env.to_h, "bundle", "list", "--name-only", chdir: project_root.to_s)
           return CURATED_BINSTUB_GEMS unless status.success?
 
           bundled = stdout.lines.map(&:strip).reject(&:empty?)
@@ -753,7 +766,7 @@ module Kettle
         end
 
         def bundle_includes_gem?(project_root, gem_name, env: ENV)
-          stdout, _stderr, status = Open3.capture3(env.to_h, "bundle", "list", "--name-only", chdir: project_root.to_s)
+          stdout, _stderr, status = capture_with_transient_bundler_retry(env.to_h, "bundle", "list", "--name-only", chdir: project_root.to_s)
           return true unless status.success?
 
           stdout.lines.map(&:strip).include?(gem_name.to_s)
@@ -953,7 +966,7 @@ module Kettle
         end
 
         def rake_task_available?(project_root, task_name, env: nil)
-          stdout, _stderr, status = Open3.capture3((env || {}).to_h, "bin/rake", "--tasks", chdir: project_root.to_s)
+          stdout, _stderr, status = capture_with_transient_bundler_retry((env || {}).to_h, "bin/rake", "--tasks", chdir: project_root.to_s)
           status.success? && stdout.lines.any? { |line| line.include?(task_name.to_s) }
         rescue Errno::EACCES, Errno::ENOENT
           false
@@ -2036,7 +2049,7 @@ module Kettle
           end
 
           started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          result = command_runner.call(command, chdir: project_root, env: env, quiet: quiet)
+          result, = call_command_with_transient_bundler_retry(command, chdir: project_root, env: env, quiet: quiet, command_runner: command_runner)
           duration_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at) * 1000.0).round(3)
           success = result.fetch(:success)
           if success
@@ -2178,19 +2191,21 @@ module Kettle
         def run_ready_step_command(step_name, command, project_root:, env:, quiet:, command_runner:)
           attempts = git_operation_step_name?(step_name) ? GIT_OPERATION_LOCK_RETRY_ATTEMPTS : 1
           attempt = 0
+          calls = 0
           last_result = nil
           last_duration_ms = 0.0
           loop do
             attempt += 1
             started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-            last_result = command_runner.call(command, chdir: project_root, env: env, quiet: quiet)
+            last_result, made = call_command_with_transient_bundler_retry(command, chdir: project_root, env: env, quiet: quiet, command_runner: command_runner)
+            calls += made
             last_duration_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at) * 1000.0).round(3)
             if last_result.fetch(:success)
               return {
                 success: true,
                 exitstatus: last_result[:exitstatus],
                 duration_ms: last_duration_ms,
-                attempts: attempt
+                attempts: calls
               }
             end
 
@@ -2200,6 +2215,44 @@ module Kettle
           end
 
           raise Kettle::Jem::Error, "#{step_name} failed: #{command.join(" ")}\n#{last_result[:stderr]}"
+        end
+
+        # Runs the command, repeating it (a bounded number of times, with a growing pause) only while it keeps failing
+        # with a known transient Bundler race. Returns the last result and how many times the command ran.
+        def call_command_with_transient_bundler_retry(command, chdir:, env:, quiet:, command_runner:)
+          calls = 0
+          loop do
+            calls += 1
+            result = command_runner.call(command, chdir: chdir, env: env, quiet: quiet)
+            return [result, calls] if result.fetch(:success) || calls >= TRANSIENT_BUNDLER_RETRY_ATTEMPTS
+            return [result, calls] unless transient_bundler_failure?(result[:stderr])
+
+            sleep(transient_bundler_retry_delay(calls))
+          end
+        end
+
+        # 2, 4, 8, 16, 16 seconds after the first, second, ... failed attempt.
+        def transient_bundler_retry_delay(failed_attempts)
+          [TRANSIENT_BUNDLER_RETRY_BASE_SECONDS * (2**(failed_attempts - 1)), TRANSIENT_BUNDLER_RETRY_MAX_SECONDS].min
+        end
+
+        # Open3.capture3 with the same wait-and-retry for transient Bundler races, for probes whose failure would
+        # otherwise be read as "nothing to do" and silently skip a step.
+        def capture_with_transient_bundler_retry(env, *argv, chdir:)
+          calls = 0
+          loop do
+            calls += 1
+            stdout, stderr, status = Open3.capture3(env, *argv, chdir: chdir)
+            return [stdout, stderr, status] if status.success? || calls >= TRANSIENT_BUNDLER_RETRY_ATTEMPTS
+            return [stdout, stderr, status] unless transient_bundler_failure?(stderr)
+
+            sleep(transient_bundler_retry_delay(calls))
+          end
+        end
+
+        def transient_bundler_failure?(stderr)
+          text = stderr.to_s
+          TRANSIENT_BUNDLER_ERRORS.any? { |signature| text.include?(signature) }
         end
 
         def git_operation_step_name?(step_name)
