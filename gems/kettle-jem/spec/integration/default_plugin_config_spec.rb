@@ -126,16 +126,31 @@ RSpec.describe Kettle::Jem, "disabled engine jobs in destination workflows" do
 end
 
 RSpec.describe Kettle::Jem, "README compatibility prose follows the enabled engines" do
-  let(:readme) { "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+, with concordant releases of JRuby and TruffleRuby.\n" }
+  # Runs the normalizer against the template that actually ships, not a synthetic sentence. It matches prose by
+  # pattern, so rewording the template (as 43fbe3f08 did) used to turn it into a silent no-op.
+  let(:template) { File.read(File.expand_path("../../lib/kettle/jem/templates/README.md.example", __dir__)).gsub("{KJ|MIN_RUBY}", "4.0.0") }
+  let(:paragraph) { template[/^The gem's declared runtime compatibility floor[^\n]*$/] }
+
+  it "finds the engine-dependent sentence in the shipped template" do
+    expect(paragraph).to include("concordant releases of")
+  end
 
   {
-    %w[ruby] => "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+.\n",
-    %w[ruby jruby] => "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+, with concordant releases of JRuby.\n",
-    %w[ruby truffleruby] => "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+, with concordant releases of TruffleRuby.\n",
-    %w[ruby jruby truffleruby] => "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+, with concordant releases of JRuby and TruffleRuby.\n"
+    %w[ruby] => "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+.",
+    %w[ruby jruby] => "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+, with concordant releases of JRuby.",
+    %w[ruby truffleruby] => "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+, with concordant releases of TruffleRuby.",
+    %w[ruby jruby truffleruby] => "The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+, with concordant releases of JRuby and TruffleRuby."
   }.each do |engines, expected|
-    it "renders #{engines.join(", ")}" do
-      expect(described_class.send(:normalize_readme_compatibility_summary, readme, engines, "4.0.0")).to eq(expected)
+    it "renders #{engines.join(", ")} from the shipped template" do
+      normalized = described_class.send(:normalize_readme_compatibility_summary, template, engines, "4.0.0")
+
+      expect(normalized[/^The gem's declared runtime compatibility floor[^\n]*$/]).to eq(expected)
     end
+  end
+
+  it "still rewrites the pre-43fbe3f08 wording that existing destination READMEs carry" do
+    legacy = "Compatible with MRI Ruby 4.0.0+, and concordant releases of JRuby, and TruffleRuby.\n"
+
+    expect(described_class.send(:normalize_readme_compatibility_summary, legacy, %w[ruby], "4.0.0")).to eq("Compatible with MRI Ruby 4.0.0+.\n")
   end
 end
