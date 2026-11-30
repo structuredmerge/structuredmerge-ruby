@@ -3,8 +3,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        431,
-        768
+        436,
+        773
       ]
     }
   ],
@@ -12,8 +12,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        243,
-        1135
+        248,
+        1140
       ]
     }
   ],
@@ -21,9 +21,9 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        434,
-        989,
-        1138
+        439,
+        994,
+        1143
       ]
     }
   ],
@@ -31,8 +31,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        1007,
-        1075
+        1012,
+        1080
       ]
     }
   ],
@@ -40,8 +40,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        379,
-        1228
+        384,
+        1233
       ]
     }
   ],
@@ -49,8 +49,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        208,
-        771
+        213,
+        776
       ]
     }
   ],
@@ -58,8 +58,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        134,
-        345
+        139,
+        350
       ]
     }
   ],
@@ -67,9 +67,9 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        990,
-        1139,
-        1229
+        995,
+        1144,
+        1234
       ]
     }
   ],
@@ -77,9 +77,9 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        209,
-        346,
-        380
+        214,
+        351,
+        385
       ]
     }
   ],
@@ -87,8 +87,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        135,
-        772
+        140,
+        777
       ]
     }
   ],
@@ -97,7 +97,7 @@
       "file": "CHANGELOG.md",
       "lines": [
         71,
-        523
+        528
       ]
     }
   ],
@@ -105,8 +105,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        1008,
-        1076
+        1013,
+        1081
       ]
     }
   ],
@@ -114,8 +114,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        1009,
-        1077
+        1014,
+        1082
       ]
     }
   ],
@@ -123,8 +123,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        991,
-        1140
+        996,
+        1145
       ]
     }
   ],
@@ -132,8 +132,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        1010,
-        1078
+        1015,
+        1083
       ]
     }
   ],
@@ -141,8 +141,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        210,
-        247
+        215,
+        252
       ]
     }
   ],
@@ -150,8 +150,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        347,
-        381
+        352,
+        386
       ]
     }
   ],
@@ -160,7 +160,7 @@
       "file": "CHANGELOG.md",
       "lines": [
         72,
-        524
+        529
       ]
     }
   ],
@@ -168,11 +168,11 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        137,
-        211,
-        436,
-        525,
-        1231
+        142,
+        216,
+        441,
+        530,
+        1236
       ]
     }
   ],
@@ -180,8 +180,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        1011,
-        1079
+        1016,
+        1084
       ]
     }
   ],
@@ -189,8 +189,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        1012,
-        1080
+        1017,
+        1085
       ]
     }
   ],
@@ -220,53 +220,6 @@
       "lines": [
         25,
         28
-      ]
-    }
-  ],
-  "bundler-cache: true\n# Direct appraisal Gemfiles can contain Bundler GIT/PATH lockfile": [
-    {
-      "file": ".github/workflows/dep-heads.yml",
-      "lines": [
-        69,
-        127
-      ]
-    }
-  ],
-  "id: bundleAppraisalAttempt2\nif: ${{ !env.ACT && steps.bundleAppraisalAttempt1.outcome == 'failure' }}": [
-    {
-      "file": ".github/workflows/heads.yml",
-      "lines": [
-        132,
-        190
-      ]
-    }
-  ],
-  "if: ${{ !env.ACT && steps.bundleAppraisalAttempt1.outcome == 'failure' }}\nrun: bundle exec appraisal ${{ matrix.appraisal }} install": [
-    {
-      "file": ".github/workflows/heads.yml",
-      "lines": [
-        75,
-        133,
-        191
-      ]
-    }
-  ],
-  "if: ${{ !env.ACT }}\nrun: bundle exec appraisal ${{ matrix.appraisal }} bundle exec ${{ matrix.exec_cmd }}": [
-    {
-      "file": ".github/workflows/heads.yml",
-      "lines": [
-        89,
-        147,
-        205
-      ]
-    }
-  ],
-  "run: bundle exec appraisal ${{ matrix.appraisal }} install\ncontinue-on-error: true": [
-    {
-      "file": ".github/workflows/heads.yml",
-      "lines": [
-        128,
-        186
       ]
     }
   ],

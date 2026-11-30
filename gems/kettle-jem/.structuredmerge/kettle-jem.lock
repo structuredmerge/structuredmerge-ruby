@@ -28,6 +28,7 @@ template_state:
     - gemfiles/modular/coverage_local.gemfile
     - gemfiles/modular/templating_local.gemfile
     - gems/kettle-jem/.rubocop_gradual.lock
+    - gems/kettle-jem/CHANGELOG.md
     - gems/kettle-jem/README.md
     - gems/kettle-jem/Rakefile
     - gems/kettle-jem/gemfiles/modular/coverage_local.gemfile
@@ -383,13 +384,6 @@ files:
     input_fingerprint: 731b9e0cb28c6f7788c86d49a7092bcabce447864afd971ca938696945fa0909
     template_sources:
     - ".github/workflows/heads.yml.example"
-  ".github/workflows/jruby.yml":
-    recipe: template_source_application_github_workflows_jruby_yml
-    action: write
-    dest_sha256: 5a705b62337971329d25b114819c7b7dbb208f87b78c914d5be11b56e6ba00c3
-    input_fingerprint: 28bb0010024bdb1e677d3b2f1eb582fd1107954c33f09ed1f2fe3154cfe82b6e
-    template_sources:
-    - ".github/workflows/jruby.yml.example"
   ".github/workflows/locked_deps.yml":
     recipe: template_source_application_github_workflows_locked_deps_yml
     action: write
@@ -925,7 +919,7 @@ files:
   spec/spec_helper.rb:
     recipe: template_source_application_spec_spec_helper_rb
     action: write
-    dest_sha256: 7046c34e71ad161660bfb12be257d9e1faf1577858882529f64b98f6bb593c85
+    dest_sha256: 93783d5c0ca0bd7c37047be8b999fe8bc2de34a9e34eb83091a19bdb71927955
     input_fingerprint: 4eec86938e9a1f6810827facac7d19f3bf80cc7c9713a13166e4e8e0154d12b3
     template_sources:
     - spec/spec_helper.rb.example
