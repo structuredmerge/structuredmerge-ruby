@@ -95,9 +95,9 @@ project_emoji: 🔮
 # Default (when key is absent): all three engines.
 engines:
   - ruby
-  - jruby
-  # TruffleRuby currently targets Ruby 3.x and cannot satisfy kettle-jem's
-  # published Ruby 4.0 runtime floor.
+  # JRuby and TruffleRuby currently target Ruby 3.x and cannot satisfy kettle-jem's published Ruby 4.0 runtime
+  # floor; they also cannot build its native-extension dependencies (markly, tree_sitter_language_pack,
+  # structuredmerge-core).
 # Ruby version policy.
 ruby:
   # Lowest MRI Ruby version for generated CI workflows, Appraisals, and
@@ -140,10 +140,8 @@ repository:
   ci_prelude:
     job: ./.github/workflows/typed-core.yml
     step: ./.github/actions/member-ci
-    # Workflows that already pass without the typed core or fixtures, or cannot install a native MRI gem (JRuby),
-    # do not pay for the core job.
+    # Workflows that already pass without the typed core or fixtures do not pay for the core job.
     except:
-      - jruby
       - heads
       - style
       - templating
