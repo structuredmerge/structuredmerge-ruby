@@ -67,15 +67,17 @@ Please file a bug if you notice a violation of semantic versioning.
   - dependencies (11)
   - other (2)
 
-- [kc] kettle-jem/template: updated 13 project files since the last release:
+- [kc] kettle-jem/template: updated 14 project files since the last release:
   - code and tests (1)
   - dependencies (4)
   - documentation (1)
-  - other (7)
+  - other (8)
 
 ### Deprecated
 
 ### Removed
+
+- The pattern-matching README normalizer that rewrote a "Compatible with MRI Ruby ..." sentence from the enabled `engines` is gone; project-owned README templates use the `{KJ|README:CONCORDANT_ENGINES}` token instead (for example `Compatible with MRI Ruby {KJ|MIN_RUBY}+{KJ|README:CONCORDANT_ENGINES}.`), as the shipped template does
 
 ### Fixed
 
@@ -95,7 +97,10 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Generated GitHub workflows now drop jobs for engines that are not enabled (`engines:`) from the merged result as well as from the template, so a destination-only `jruby`/`truffleruby` job left over from before an engine was disabled is removed on the next template run instead of surviving the merge forever
 
-- README compatibility prose now follows the enabled `engines`: the "declared runtime compatibility floor ... with concordant releases of JRuby and TruffleRuby" sentence lists only the enabled non-MRI engines (and drops the clause when only `ruby` is enabled) instead of always naming both
+- README compatibility prose now follows the enabled `engines` through a `{KJ|README:CONCORDANT_ENGINES}` token (replacing a pattern-matching normalizer that a template rewording had silently disabled): the "declared runtime compatibility floor ... with concordant releases of JRuby and TruffleRuby" sentence lists only the enabled non-MRI engines (and drops the clause when only `ruby` is enabled) instead of always naming both
+
+- kettle-jem-template-20260720-004 - MRI-only projects now omit JRuby and
+  TruffleRuby workflow jobs.
 
 ### Security
 

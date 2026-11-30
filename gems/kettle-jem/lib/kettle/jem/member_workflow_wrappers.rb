@@ -11,20 +11,28 @@ module Kettle
     # named `<member>--<workflow>.yml`, which is also what the member README's badge URLs point at.
     module MemberWorkflowWrappers
       SEPARATOR = "--"
-      WORKFLOW_PATTERN = /\A[^\/]+\.ya?ml\z/
+      WORKFLOW_EXTENSIONS = %w[.yml .yaml].freeze
       # Repository-level workflows (reacting to issues, or reviewing every pull request) make sense once for the
       # whole monorepo, so they come from the monorepo-root template instead of from each member.
       REPOSITORY_WORKFLOWS = %w[auto-assign dependency-review discord-notifier opencollective license-eye].freeze
       PATH_PARAM_KEYS = %w[path file files filename directory].freeze
-      PATH_PARAM_ACTIONS = %r{\A(?:actions/(?:cache|upload-artifact)|coverallsapp/github-action|qltysh/qlty-action/coverage|codecov/codecov-action|irongut/CodeCoverageSummary|marocchino/sticky-pull-request-comment)@}
-      SETUP_RUBY_ACTION = %r{\A(?:appraisal-rb/setup-ruby-flash|ruby/setup-ruby)@}
+      PATH_PARAM_ACTIONS = %w[
+        actions/cache actions/upload-artifact coverallsapp/github-action qltysh/qlty-action/coverage codecov/codecov-action
+        irongut/CodeCoverageSummary marocchino/sticky-pull-request-comment
+      ].freeze
+      SETUP_RUBY_ACTIONS = %w[appraisal-rb/setup-ruby-flash ruby/setup-ruby].freeze
       KEY_ORDER = %w[name on permissions env defaults concurrency jobs].freeze
       EVENTS_WITH_PATHS = %w[push pull_request pull_request_target].freeze
 
       module_function
 
       def wrapped_workflow?(basename)
-        WORKFLOW_PATTERN.match?(basename.to_s) && !REPOSITORY_WORKFLOWS.include?(File.basename(basename.to_s, ".*"))
+        workflow_file?(basename) && !REPOSITORY_WORKFLOWS.include?(File.basename(basename.to_s, ".*"))
+      end
+
+      def workflow_file?(name)
+        name = name.to_s
+        !name.include?("/") && WORKFLOW_EXTENSIONS.include?(File.extname(name))
       end
 
       def wrapper_name(member, basename)
@@ -79,6 +87,11 @@ module Kettle
       #   job:  a reusable workflow called once as job `ci-prelude`, which every job that sets up Ruby needs;
       #   step: a composite action run right after each job's Ruby setup step (jobs install their own bundle there,
       #         so the setup step's `bundler-cache` is turned off).
+      # `owner/repo@ref` or `owner/repo/path@ref` => `owner/repo` or `owner/repo/path`.
+      def action_name(uses)
+        uses.to_s.split("@", 2).first.to_s
+      end
+
       def apply_prelude!(doc, prelude)
         job_ref = prelude["job"]
         step_ref = prelude["step"]
@@ -86,9 +99,9 @@ module Kettle
         (doc["jobs"] || {}).each do |job_id, job|
           next unless job.is_a?(Hash) && job["steps"].is_a?(Array)
           # The typed core is a native MRI gem, so JRuby and TruffleRuby jobs run without the prelude.
-          next if job_id.to_s.match?(/jruby|truffle/i)
+          next if %w[jruby truffle].any? { |engine| job_id.to_s.downcase.include?(engine) }
 
-          index = job["steps"].index { |step| step.is_a?(Hash) && step["uses"].to_s.match?(SETUP_RUBY_ACTION) }
+          index = job["steps"].index { |step| step.is_a?(Hash) && SETUP_RUBY_ACTIONS.include?(action_name(step["uses"])) }
           next unless index
 
           job["env"] = (job["env"] || {}).merge(prelude.fetch("env", {}))
@@ -122,10 +135,10 @@ module Kettle
       def rewrite!(node, member_dir)
         case node
         when Hash
-          if node["uses"].to_s.match?(SETUP_RUBY_ACTION)
+          if SETUP_RUBY_ACTIONS.include?(action_name(node["uses"]))
             node["with"] = (node["with"] || {}).merge("working-directory" => member_dir) { |_, existing, _| existing }
           end
-          if node["uses"].to_s.match?(PATH_PARAM_ACTIONS) && node["with"].is_a?(Hash)
+          if PATH_PARAM_ACTIONS.include?(action_name(node["uses"])) && node["with"].is_a?(Hash)
             PATH_PARAM_KEYS.each do |param|
               node["with"][param] = prefix_paths(node["with"][param], member_dir) if node["with"][param].is_a?(String)
             end
@@ -141,25 +154,50 @@ module Kettle
       # GitHub expressions are not YAML structure, so these two rewrites are textual: the workspace root
       # becomes the member directory, and hashFiles() literals that are not recursive globs gain the prefix.
       def rewrite_string(value, member_dir)
-        value
-          .gsub("${{ github.workspace }}/", "${{ github.workspace }}/#{member_dir}/")
-          .gsub(/hashFiles\(([^)]*)\)/) do
-            args = Regexp.last_match(1)
-            scoped = args.gsub(/'([^']*)'/) do
-              literal = Regexp.last_match(1)
-              (literal.start_with?("*") || literal.empty?) ? "'#{literal}'" : "'#{member_dir}/#{literal}'"
-            end
-            "hashFiles(#{scoped})"
-          end
+        rewrite_hash_files(value.gsub("${{ github.workspace }}/", "${{ github.workspace }}/#{member_dir}/"), member_dir)
       end
 
-      def prefix_paths(value, member_dir)
-        value.split(/(?<=,)|(?<=\n)/).map do |segment|
-          stripped = segment.strip.chomp(",")
-          next segment if stripped.empty? || stripped.start_with?("/", "~", "!", "${{") || stripped.include?("#{member_dir}/")
+      # `hashFiles('a', '**/b')` is GitHub's expression language, for which this stack has no parser, so the call is
+      # walked as text with plain string operations (no pattern matching): each quoted, non-recursive-glob literal
+      # argument gains the member directory.
+      def rewrite_hash_files(value, member_dir)
+        marker = "hashFiles("
+        output = +""
+        rest = value
+        while (start = rest.index(marker))
+          args_start = start + marker.length
+          close = rest.index(")", args_start)
+          break unless close
 
-          segment.sub(stripped, "#{member_dir}/#{stripped}")
-        end.join
+          args = rest[args_start...close].split(",", -1).map { |arg| prefix_hash_files_argument(arg, member_dir) }
+          output << rest[0...args_start] << args.join(",") << ")"
+          rest = rest[(close + 1)..]
+        end
+        output << rest
+      end
+
+      def prefix_hash_files_argument(argument, member_dir)
+        literal = argument.strip
+        return argument unless literal.length > 2 && literal.start_with?("'") && literal.end_with?("'")
+
+        path = literal[1...-1]
+        path.start_with?("*") ? argument : argument.sub(literal, "'#{member_dir}/#{path}'")
+      end
+
+      # Comma- or newline-separated workspace-relative paths; absolute, home, negated and expression paths and
+      # paths already under the member directory are kept.
+      def prefix_paths(value, member_dir)
+        lines = value.lines(chomp: true).map do |line|
+          line.split(",", -1).map { |segment| prefix_path_segment(segment, member_dir) }.join(",")
+        end
+        lines.join("\n") + (value.end_with?("\n") ? "\n" : "")
+      end
+
+      def prefix_path_segment(segment, member_dir)
+        path = segment.strip
+        return segment if path.empty? || %w[/ ~ ! ${{].any? { |lead| path.start_with?(lead) } || path.include?("#{member_dir}/")
+
+        segment.sub(path, "#{member_dir}/#{path}")
       end
     end
   end

@@ -2161,7 +2161,7 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
     end
   end
 
-  it "retains the MRI runtime floor when normalizing multi-engine compatibility text" do
+  it "retains the MRI runtime floor and names the enabled engines through the concordant-engines token" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
     Dir.mktmpdir("kettle-jem-readme-compatibility-floor-slice", tmp_root) do |root|
@@ -2190,7 +2190,7 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
         "template/README.md.example" => <<~MARKDOWN
           # Example
 
-          Compatible with MRI Ruby {KJ|MIN_RUBY}+, and concordant releases of JRuby, and TruffleRuby.
+          Compatible with MRI Ruby {KJ|MIN_RUBY}+{KJ|README:CONCORDANT_ENGINES}.
         MARKDOWN
       })
 
@@ -2200,7 +2200,7 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
       end
 
       expect(report.fetch(:final_content)).to include(
-        "Compatible with MRI Ruby 4.0.0+, JRuby, and TruffleRuby."
+        "Compatible with MRI Ruby 4.0.0+, with concordant releases of JRuby and TruffleRuby."
       )
     end
   end

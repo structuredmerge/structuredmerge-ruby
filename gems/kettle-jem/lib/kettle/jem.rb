@@ -633,6 +633,7 @@ module Kettle
       KJ|OPENCOLLECTIVE_ORG
       KJ|RAKE:DUEL_TASK
       KJ|RAKE:TOP_LEVEL_DOCS_TASK
+      KJ|README:CONCORDANT_ENGINES
       KJ|README:COPYRIGHT_NOTICE
       KJ|README:CORPORATE_SPONSORS
       KJ|README:CORPORATE_SPONSORS_DETAIL
@@ -5795,6 +5796,7 @@ module Kettle
         "KJ|GH_ORG" => github_org_from_url(facts.dig(:package, :source_url)).to_s,
         "KJ|GL:USER" => "",
         "KJ|PROJECT_EMOJI" => "💎",
+        "KJ|README:CONCORDANT_ENGINES" => "",
         "KJ|README:COPYRIGHT_NOTICE" => "",
         "KJ|README:CORPORATE_SPONSORS" => "",
         "KJ|README:CORPORATE_SPONSORS_DETAIL" => "",
@@ -7474,13 +7476,6 @@ module Kettle
           engines: facts.dig(:rubygems, :engines)
         )
       end
-      processed = with_readme_timing("postprocess.compatibility_summary") do
-        normalize_readme_compatibility_summary(
-          processed,
-          facts.dig(:rubygems, :engines),
-          minimum_ruby_token(facts.dig(:rubygems, :min_ruby))
-        )
-      end
       processed = with_readme_timing("postprocess.project_heading") { normalize_readme_project_heading(processed, facts) }
       processed = with_readme_timing("postprocess.synopsis_heading") { normalize_readme_synopsis_heading(processed, facts) }
       processed = with_readme_timing("postprocess.conditional_blocks") { apply_readme_conditional_blocks(processed, facts) }
@@ -7759,23 +7754,15 @@ module Kettle
       processed
     end
 
-    def normalize_readme_compatibility_summary(content, engines, min_ruby = "")
+    # The non-MRI engines named in the README's runtime-compatibility sentence, as a token value that continues
+    # "MRI Ruby X+". Unconfigured engines mean all engines, matching the default.
+    def readme_concordant_engines_token(engines)
       enabled = Array(engines).map { |engine| engine.to_s.strip.downcase }.reject(&:empty?).uniq
-      return content if enabled.empty?
-
-      runtime_floor = min_ruby.to_s.strip
-      runtime_floor = " #{runtime_floor}+" unless runtime_floor.empty?
-      runtime_engines = ["MRI Ruby#{runtime_floor}"]
-      runtime_engines << "JRuby" if enabled.include?("jruby")
-      runtime_engines << "TruffleRuby" if enabled.include?("truffleruby") || enabled.include?("truby")
-      description = runtime_engines.one? ? runtime_engines.first : runtime_engines[0...-1].join(", ") + ", and #{runtime_engines.last}"
-      summarized = content.to_s.sub(
-        /Compatible with MRI Ruby [^\n]+\./,
-        "Compatible with #{description}."
-      )
-      concordant = runtime_engines.drop(1)
-      clause = concordant.empty? ? "" : ", with concordant releases of #{concordant.join(" and ")}"
-      summarized.sub(", with concordant releases of JRuby and TruffleRuby.", "#{clause}.")
+      enabled = %w[jruby truffleruby] if enabled.empty?
+      concordant = []
+      concordant << "JRuby" if enabled.include?("jruby")
+      concordant << "TruffleRuby" if enabled.include?("truffleruby") || enabled.include?("truby")
+      concordant.empty? ? "" : ", with concordant releases of #{concordant.join(" and ")}"
     end
 
     def remove_readme_badge_and_refs(content, badge_source, link_labels)
@@ -8029,16 +8016,34 @@ module Kettle
       ReadmePostProcessor.delete_markdown_link_definitions(pruned, labels).gsub(/[ \t]{2,}/, " ")
     end
 
-    # Badge links for a member that owns its CI target the root wrappers (`<member>--<workflow>.yml`).
-    # Regex because this rewrites one URL path segment inside link definitions, after all AST pruning ran;
-    # a non-wrapped workflow is left untouched and a wrapped one is prefixed exactly once.
+    # Badge links for a member that owns its CI target the root wrappers (`<member>--<workflow>.yml`). Link
+    # definitions are read and replaced through the markdown AST and `URI`; a workflow that is not wrapped, or whose
+    # file already carries the prefix, is left alone.
     def rewrite_own_ci_workflow_urls(content, member)
       prefix = "#{member}#{MemberWorkflowWrappers::SEPARATOR}"
-      content.gsub(%r{^(\[[^\]]+\]:\s+\S*/actions/workflows/)([^/\s?#]+\.ya?ml)}) do
-        head = Regexp.last_match(1)
-        file = Regexp.last_match(2)
-        (MemberWorkflowWrappers.wrapped_workflow?(file) && !file.start_with?(prefix)) ? "#{head}#{prefix}#{file}" : "#{head}#{file}"
+      links = ReadmePostProcessor.markdown_link_definition_owners(content).each_with_object({}) do |owner, rewrites|
+        url = owner.url.to_s
+        rewritten = prefix_workflow_url(url, prefix)
+        rewrites[url] = rewritten if rewritten && rewritten != url
       end
+      links.empty? ? content : rewrite_markdown_reference_links(content, links)
+    end
+
+    def prefix_workflow_url(url, prefix)
+      uri = URI.parse(url)
+      segments = uri.path.to_s.split("/")
+      index = segments.each_cons(2).find_index { |first, second| first == "actions" && second == "workflows" }
+      return unless index
+
+      file_index = index + 2
+      file = segments[file_index]
+      return unless file && MemberWorkflowWrappers.wrapped_workflow?(file) && !file.start_with?(prefix)
+
+      segments[file_index] = "#{prefix}#{file}"
+      uri.path = segments.join("/")
+      uri.to_s
+    rescue URI::InvalidURIError
+      nil
     end
 
     def prune_missing_workflow_link_definitions(content, workflow_paths)
@@ -15708,6 +15713,7 @@ module Kettle
         "KJ|NAMESPACE_SHIELD" => shield_token(rubygems.fetch(:namespace, package.fetch(:name).to_s).to_s),
         "KJ|README:TITLE" => readme_title_token(package, rubygems),
         "KJ|MIN_RUBY" => minimum_ruby_token(rubygems[:min_ruby]),
+        "KJ|README:CONCORDANT_ENGINES" => readme_concordant_engines_token(rubygems[:engines]),
         "KJ|MIN_DEV_RUBY" => facts.dig(:project_runtime, :test_min_ruby).to_s,
         "KJ|MIN_TEST_RUBY" => facts.dig(:project_runtime, :test_min_ruby).to_s,
         "KJ|KETTLE_CHANGELOG_GEMFILE_DEPENDENCY" => kettle_changelog_gemfile_dependency_token(
