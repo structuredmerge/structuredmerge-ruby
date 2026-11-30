@@ -2872,7 +2872,9 @@ RSpec.describe Kettle::Jem, "configuration and metadata templating" do
       end
     end
     stub_const("Example::Plugin", plugin_module)
-    # kettle-sponsors is a default plugin; its gem is not under test here.
+    # The default-plugin pre-flight has its own spec; keep this one about configured plugins only, whether or not
+    # the kettle-sponsors gem is installed.
+    allow(described_class).to receive(:ensure_default_plugin_config!).and_return([])
     allow(described_class::PluginLoader).to receive(:require).and_return(true)
     allow(described_class::PluginLoader).to receive(:require).with("example/plugin").and_return(true)
 

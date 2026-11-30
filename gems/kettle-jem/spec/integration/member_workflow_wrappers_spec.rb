@@ -78,6 +78,13 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
       expect(described_class.prelude_for(prelude.merge("except" => ["jruby"]), "heads.yml")).not_to be_nil
     end
 
+    it "skips JRuby and TruffleRuby jobs, which cannot install the native typed core" do
+      multi = "name: X\non: push\njobs:\n  ruby:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: ruby/setup-ruby@v1\n  jruby:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: ruby/setup-ruby@v1\n"
+      out = YAML.safe_load(described_class.wrap(multi, member: "m", member_dir: "gems/m", wrapper: "m--x.yml", prelude: prelude))
+      expect(out.dig("jobs", "ruby", "needs")).to eq(["ci-prelude"])
+      expect(out.dig("jobs", "jruby")).not_to have_key("needs")
+    end
+
     it "leaves workflows without a Ruby setup untouched" do
       out = YAML.safe_load(described_class.wrap("name: X\non: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: true\n", member: "m", member_dir: "gems/m", wrapper: "m--x.yml", prelude: prelude))
       expect(out.fetch("jobs").keys).to eq(["a"])

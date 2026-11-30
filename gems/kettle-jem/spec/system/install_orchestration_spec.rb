@@ -299,6 +299,8 @@ RSpec.describe Kettle::Jem, "install and local orchestration behavior" do
   end
 
   it "moves a legacy kettle-jem config to the canonical path on apply" do
+    # The default-plugin pre-flight has its own spec, and a loadable kettle-sponsors would migrate the sponsors below.
+    allow(described_class).to receive(:ensure_default_plugin_config!).and_return([])
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
     Dir.mktmpdir("kettle-jem-legacy-config-migration", tmp_root) do |root|
@@ -338,8 +340,7 @@ RSpec.describe Kettle::Jem, "install and local orchestration behavior" do
 
       # MOVE semantics: content lands at the canonical path, legacy path is gone
       expect(File).not_to exist(File.join(root, ".kettle-jem.yml"))
-      # Content is preserved verbatim; the pre-flight only appends the default plugins list.
-      expect(File.read(File.join(root, ".structuredmerge", "kettle-jem.yml"))).to eq("#{legacy_config}\nplugins:\n  - kettle-sponsors\n")
+      expect(File.read(File.join(root, ".structuredmerge", "kettle-jem.yml"))).to eq(legacy_config)
       expect(apply.fetch(:legacy_config_migration)).to include(
         from: ".kettle-jem.yml",
         to: ".structuredmerge/kettle-jem.yml",

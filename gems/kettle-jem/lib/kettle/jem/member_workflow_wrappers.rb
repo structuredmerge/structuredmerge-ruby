@@ -84,8 +84,10 @@ module Kettle
         job_ref = prelude["job"]
         step_ref = prelude["step"]
         used = false
-        (doc["jobs"] || {}).each_value do |job|
+        (doc["jobs"] || {}).each do |job_id, job|
           next unless job.is_a?(Hash) && job["steps"].is_a?(Array)
+          # The typed core is a native MRI gem, so JRuby and TruffleRuby jobs run without the prelude.
+          next if job_id.to_s.match?(/jruby|truffle/i)
 
           index = job["steps"].index { |step| step.is_a?(Hash) && step["uses"].to_s.match?(SETUP_RUBY_ACTION) }
           next unless index

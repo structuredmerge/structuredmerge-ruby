@@ -30,18 +30,22 @@ runs:
     - name: Install member dependencies
       shell: bash
       working-directory: ${{ env.STRUCTUREDMERGE_CI_GEM_DIR }}
-      # Jobs point BUNDLE_GEMFILE at an Appraisal gemfile; the member's own Gemfile (used by specs that spawn
-      # subprocesses) needs its bundle installed as well.
-      env:
-        BUNDLE_GEMFILE: ${{ env.STRUCTUREDMERGE_CI_GEM_DIR }}/Gemfile
       run: |
+        # Jobs point BUNDLE_GEMFILE at an Appraisal gemfile (`bundle exec appraisal` needs that bundle installed),
+        # while specs that spawn subprocesses use the member's own Gemfile; install both.
         bundle config set frozen false
-        for attempt in 1 2 3; do
-          if bundle install --jobs 4 --retry 8; then
-            exit 0
-          fi
-          if [[ "${attempt}" -lt 3 ]]; then
+        gemfiles=("${STRUCTUREDMERGE_CI_GEM_DIR}/Gemfile")
+        if [[ -n "${BUNDLE_GEMFILE:-}" && "${BUNDLE_GEMFILE}" != "${gemfiles[0]}" ]]; then
+          gemfiles=("${BUNDLE_GEMFILE}" "${gemfiles[@]}")
+        fi
+        for gemfile in "${gemfiles[@]}"; do
+          for attempt in 1 2 3; do
+            if BUNDLE_GEMFILE="${gemfile}" bundle install --jobs 4 --retry 8; then
+              break
+            fi
+            if [[ "${attempt}" -eq 3 ]]; then
+              exit 1
+            fi
             sleep "$((attempt * 5))"
-          fi
+          done
         done
-        exit 1
