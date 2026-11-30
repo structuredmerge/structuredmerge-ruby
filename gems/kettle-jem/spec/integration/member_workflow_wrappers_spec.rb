@@ -69,8 +69,10 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
       expect(doc.dig("on", "push", "paths")).to include("gems/kettle-jem/**", ".github/workflows/typed-core.yml", ".github/actions/member-ci/**")
     end
 
-    it "merges the prelude env into the workflow" do
-      expect(doc.fetch("env")).to include("STRUCTUREDMERGE_DEV" => "${{ github.workspace }}/gems")
+    it "merges the prelude env into the jobs that get the prelude only" do
+      expect(doc.dig("jobs", "test", "env")).to include("STRUCTUREDMERGE_DEV" => "${{ github.workspace }}/gems")
+      expect(doc.dig("jobs", "lint")).not_to have_key("env")
+      expect(doc.fetch("env", {})).not_to have_key("STRUCTUREDMERGE_DEV")
     end
 
     it "skips the prelude for workflows listed in except" do

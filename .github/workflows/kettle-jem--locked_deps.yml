@@ -33,9 +33,6 @@ env:
   K_SOUP_COV_DO: true
   K_SOUP_COV_MULTI_FORMATTERS: true
   K_SOUP_COV_COMMAND_NAME: Test Coverage
-  K_JEM_TEMPLATING: 'true'
-  STRUCTUREDMERGE_DEV: "${{ github.workspace }}/gems"
-  STRUCTUREDMERGE_CI_GEM_DIR: "${{ github.workspace }}/gems/kettle-jem"
 defaults:
   run:
     working-directory: gems/kettle-jem
@@ -75,6 +72,10 @@ jobs:
       uses: "./.github/actions/member-ci"
     - name: Checks the kitchen sink via ${{ matrix.exec_cmd }}
       run: bundle exec ${{ matrix.exec_cmd }}
+    env:
+      K_JEM_TEMPLATING: 'true'
+      STRUCTUREDMERGE_DEV: "${{ github.workspace }}/gems"
+      STRUCTUREDMERGE_CI_GEM_DIR: "${{ github.workspace }}/gems/kettle-jem"
     needs:
     - ci-prelude
   ci-prelude:

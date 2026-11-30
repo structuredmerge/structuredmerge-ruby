@@ -75,12 +75,11 @@ module Kettle
       end
 
       # A member's own workflows assume a standalone checkout. `repository.ci_prelude` adapts them to the monorepo:
-      #   env:  merged into the workflow env (for example STRUCTUREDMERGE_DEV, the member directory);
+      #   env:  merged into the env of each job that gets the prelude (for example STRUCTUREDMERGE_DEV, the member directory);
       #   job:  a reusable workflow called once as job `ci-prelude`, which every job that sets up Ruby needs;
       #   step: a composite action run right after each job's Ruby setup step (jobs install their own bundle there,
       #         so the setup step's `bundler-cache` is turned off).
       def apply_prelude!(doc, prelude)
-        doc["env"] = (doc["env"] || {}).merge(prelude.fetch("env", {}))
         job_ref = prelude["job"]
         step_ref = prelude["step"]
         used = false
@@ -92,6 +91,7 @@ module Kettle
           index = job["steps"].index { |step| step.is_a?(Hash) && step["uses"].to_s.match?(SETUP_RUBY_ACTION) }
           next unless index
 
+          job["env"] = (job["env"] || {}).merge(prelude.fetch("env", {}))
           job["steps"][index]["with"] = (job["steps"][index]["with"] || {}).merge("bundler-cache" => false)
           job["steps"].insert(index + 1, {"name" => "Monorepo member prelude", "uses" => step_ref}) if step_ref
           job["needs"] = (Array(job["needs"]) + [PRELUDE_JOB]).uniq if job_ref

@@ -27,9 +27,6 @@ permissions:
   contents: read
 env:
   K_SOUP_COV_DO: false
-  K_JEM_TEMPLATING: 'true'
-  STRUCTUREDMERGE_DEV: "${{ github.workspace }}/gems"
-  STRUCTUREDMERGE_CI_GEM_DIR: "${{ github.workspace }}/gems/kettle-jem"
 defaults:
   run:
     working-directory: gems/kettle-jem
@@ -44,6 +41,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       BUNDLE_GEMFILE: "${{ github.workspace }}/gems/kettle-jem/Appraisal.root.gemfile"
+      K_JEM_TEMPLATING: 'true'
+      STRUCTUREDMERGE_DEV: "${{ github.workspace }}/gems"
+      STRUCTUREDMERGE_CI_GEM_DIR: "${{ github.workspace }}/gems/kettle-jem"
     strategy:
       matrix:
         include:
