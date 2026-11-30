@@ -25,9 +25,7 @@ end
 
 if kettle_remote
   # Template/plugin checks for released installs.
-  # NOTE: kettle-drift lives in the gemspec (development dependency) so the
-  # default-rake drift check gates in every member bundle, not just templating
-  # contexts.
+  gem "kettle-drift", "~> 1.0", ">= 1.0.21", require: false
   gem "kettle-sponsors", "~> 1.0", ">= 1.0.0", require: false
 end
 

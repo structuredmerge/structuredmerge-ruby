@@ -40,7 +40,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Members with `repository.ci: own` write `.kettle/root_outputs.yml` listing the repository-root workflow wrappers they generate (and any they removed), so kettle-family (>= the release that reads it) commits them with the member template run instead of leaving them untracked
 
-- gemspec template now declares `kettle-drift` (`~> 1.0`, `>= 1.0.21`, ruby >= 3.2.0) as a development dependency, so `kettle:drift:check` is installed in member bundles and the new default-rake registration makes template-drift duplication a gated check
+- kettle-drift ownership clarified: the gem stays externalized (owned by the generated `gemfiles/modular/templating.gemfile`, never declared directly in destination gemspecs), and a canonical `dependency_conflicts.resolve` template entry plus a built-in `KNOWN_GEM_CONFLICT_RESOLUTIONS` mapping auto-remove any stale direct gemspec declaration without blocking templating. Combined with `kettle-drift`'s new default-rake registration, `kettle:drift:check` gates duplicate drift in every context where the gem is installed
 
 - New `repository.ci_prelude` option (`job`, `step`, `env`, `except`) for members with `repository.ci: own`: root workflow wrappers merge the env, call the reusable `job` once as `ci-prelude`, make each job that sets up Ruby need it, run the composite `step` right after that Ruby setup (turning off its `bundler-cache`), and skip workflows named in `except`, so a member's standalone workflows get the monorepo's typed core, fixtures, and local sibling gems
 

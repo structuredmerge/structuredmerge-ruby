@@ -224,6 +224,12 @@ module Kettle
         reason: "debug is template-managed via gemfiles/modular/debug.gemfile (platform :mri); it ships a native C extension with no jruby/truffleruby release.",
         force_review: false
       }.freeze,
+      "kettle-drift" => {
+        category: :template_managed,
+        action: "remove_direct_gem",
+        reason: "kettle-drift is externalized: dependency ownership belongs to gemfiles/modular/templating.gemfile, so a direct gemspec declaration is always a stale duplicate.",
+        force_review: false
+      }.freeze,
       "sqlite3" => {
         category: :engine_incompatible,
         action: "review",
