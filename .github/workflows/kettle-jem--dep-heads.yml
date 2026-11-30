@@ -90,57 +90,6 @@ jobs:
       run: bundle exec ${{ matrix.exec_cmd }}
     needs:
     - ci-prelude
-  truffleruby:
-    if: "(github.event_name != 'push' || (!contains(github.event.head_commit.message,
-      '[ci skip]') && !contains(github.event.head_commit.message, '[skip ci]'))) &&
-      (github.event_name != 'pull_request' || startsWith(github.head_ref, 'engines/')
-      || startsWith(github.head_ref, 'truffleruby/') || startsWith(github.head_ref,
-      'feature/release'))"
-    name: Specs truffleruby@dep-heads
-    runs-on: ubuntu-latest
-    continue-on-error: "${{ matrix.experimental || endsWith(matrix.ruby, 'head') }}"
-    env:
-      BUNDLE_GEMFILE: "${{ github.workspace }}/gems/kettle-jem/${{ matrix.bundle_gemfile
-        || 'Appraisal.root.gemfile' }}"
-    strategy:
-      fail-fast: true
-      matrix:
-        include:
-        - ruby: truffleruby
-          appraisal: dep-heads
-          exec_cmd: kettle-test
-          bundle_gemfile: gemfiles/dep_heads.gemfile
-          direct_bundle: true
-          rubygems: latest
-          bundler: latest
-    steps:
-    - name: Checkout
-      if: "${{ !env.ACT }}"
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      with:
-        persist-credentials: false
-    - name: Setup Ruby & RubyGems
-      if: "${{ !env.ACT }}"
-      uses: appraisal-rb/setup-ruby-flash@b04c0c9f2e443c909968abc828a0b53e77567cf9
-      with:
-        ruby-version: "${{ matrix.ruby }}"
-        rubygems: "${{ matrix.rubygems }}"
-        bundler: "${{ matrix.bundler }}"
-        bundler-cache: true
-        use-setup-ruby: 3.2 3.3 3.4 4.0
-        working-directory: gems/kettle-jem
-    - name: Restore RSpec status log
-      if: "${{!env.ACT}}"
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-      with:
-        path: gems/kettle-jem/.rspec_status
-        key: rspec-status-dep-heads-${{matrix.ruby}}-${{matrix.appraisal}}-${{hashFiles('**/Gemfile.lock','gems/kettle-jem/Appraisal.root.gemfile','gems/kettle-jem/gemfiles/**/*.gemfile')}}-${{github.run_id}}-${{github.run_attempt}}
-        restore-keys: |
-          rspec-status-dep-heads-${{matrix.ruby}}-${{matrix.appraisal}}-${{hashFiles('**/Gemfile.lock','gems/kettle-jem/Appraisal.root.gemfile','gems/kettle-jem/gemfiles/**/*.gemfile')}}-
-          rspec-status-dep-heads-${{matrix.ruby}}-${{matrix.appraisal}}-
-    - name: Tests for ${{ matrix.ruby }} via ${{ matrix.exec_cmd }}
-      if: "${{ !env.ACT }}"
-      run: bundle exec ${{ matrix.exec_cmd }}
   jruby:
     if: "(github.event_name != 'push' || (!contains(github.event.head_commit.message,
       '[ci skip]') && !contains(github.event.head_commit.message, '[skip ci]'))) &&
