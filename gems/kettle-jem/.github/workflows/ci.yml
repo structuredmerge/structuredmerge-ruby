@@ -3,6 +3,10 @@ name: CI
 permissions:
   contents: read
 
+# Coverage has its own workflow (coverage.yml); this one only checks that the suite and rake default pass.
+env:
+  K_SOUP_COV_DO: false
+
 on:
   push:
     branches:

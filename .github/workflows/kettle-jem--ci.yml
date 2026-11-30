@@ -25,6 +25,8 @@ name: CI [kettle-jem]
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  K_SOUP_COV_DO: false
 defaults:
   run:
     working-directory: gems/kettle-jem
