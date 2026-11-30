@@ -112,7 +112,9 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
     include_context "with isolated kettle-jem environment"
 
     it "writes root wrappers for member workflows, skips repository-level ones, removes stale ones, and points README badge URLs at them" do
-      Dir.mktmpdir("kettle-jem-wrappers", File.expand_path("../tmp", __dir__)) do |root|
+      tmp_root = File.expand_path("../tmp", __dir__)
+      FileUtils.mkdir_p(tmp_root)
+      Dir.mktmpdir("kettle-jem-wrappers", tmp_root) do |root|
         member = File.join(root, "gems", "demo")
         FileUtils.mkdir_p(File.join(member, ".github", "workflows"))
         FileUtils.mkdir_p(File.join(member, ".structuredmerge"))
