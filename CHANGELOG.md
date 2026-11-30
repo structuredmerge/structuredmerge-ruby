@@ -28,9 +28,18 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- prism-merge: repeated-merge comment duplication — destination comment blocks emitted as a matched node's external trailing comments are now tracked, and recursive node body merges dedup destination leading comments against already-emitted destination comments (previously only the template branch deduped), so a destination-side repeated comment block no longer gains one copy per merge (the kettle-jem spec/spec_helper.rb drift amplifier)
-
 ### Security
+
+## [7.1.22] - 2026-11-30
+
+- TAG: [v7.1.22][7.1.22t]
+- COVERAGE: 62.05% -- 37504/60446 lines in 566 files
+- BRANCH COVERAGE: 49.39% -- 13375/27078 branches in 566 files
+- 72.91% documented
+
+### Fixed
+
+- prism-merge: repeated-merge comment duplication — destination comment blocks emitted as a matched node's external trailing comments are now tracked, and recursive node body merges dedup destination leading comments against already-emitted destination comments (previously only the template branch deduped), so a destination-side repeated comment block no longer gains one copy per merge (the kettle-jem spec/spec_helper.rb drift amplifier)
 
 ## [7.1.21] - 2026-11-29
 
@@ -1060,7 +1069,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released the initial StructuredMerge Ruby gem set at version 7.0.0.
 - Published the parser-backed merge gems and kettle-jem templating tool from this monorepo.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.21...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.22...HEAD
+[7.1.22]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.21...v7.1.22
+[7.1.22t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v7.1.22
 [7.1.21]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.20...v7.1.21
 [7.1.21t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v7.1.21
 [7.1.20]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.19...v7.1.20
