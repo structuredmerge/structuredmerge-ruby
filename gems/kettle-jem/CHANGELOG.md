@@ -51,7 +51,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - Generated GitHub Actions workflows now pin setup-ruby-flash v2.15, whose nested actions are SHA-pinned so repositories that require full-length SHA pins can run it.
 
 - [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
-  - ruby/setup-ruby v1.344.0 (78c62f2208e480ce3d5ae4dfd9b9e181acf48b63) -> v1.345.0 (145243922b4465b78e04dd66294782c7de45901f)
+  - ruby/setup-ruby v1.344.0 (78c62f2208e480ce3d5ae4dfd9b9e181acf48b63) -> v1.346.0 (13841a643d859a0b8166ebb0211afbf488121be4)
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
   - kettle-changelog (>= 1.0.21 -> >= 1.0.23)
