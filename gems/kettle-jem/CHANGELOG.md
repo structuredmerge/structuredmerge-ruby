@@ -22,6 +22,15 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- README: Corporate Sponsorship moved out of the license-gated FLOSS Funding section into its own un-gated `## 🏢 Corporate Sponsorship` section (sponsor cards slot, sponsor detail block, and company pitch), so non-MIT destinations keep their corporate sponsor badges while FLOSS Funding stays license-gated; destinations with the old nested `### Corporate Sponsorship` layout converge without duplication. The monorepo-subgem thin README projection keep list now includes `corporate sponsorship`, so family templating of monorepo members does not delete the section either.
+
+- [kc] kettle-jem/template: updated 11 project files since the last release:
+  - code and tests (1)
+  - dependencies (4)
+  - documentation (1)
+  - other (4)
+  - workflows (1)
+
 ### Deprecated
 
 ### Removed

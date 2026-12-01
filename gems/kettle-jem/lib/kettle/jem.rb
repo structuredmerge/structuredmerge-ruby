@@ -517,6 +517,8 @@ module Kettle
       "contributing",
       "versioning",
       "license",
+      # Never gated by license (FLOSS Funding is); carries the sponsor cards slot.
+      "corporate sponsorship",
       # Ends every README, members included; carries the sponsor-ask buttons.
       "please give the project a star ⭐ ♥."
     ].freeze

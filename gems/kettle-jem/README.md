@@ -642,6 +642,14 @@ derive its pessimistic requirement from `Kettle::Jem::Version.major` and
 `.minor`, and use the running full version as the minimum. This makes a major
 release emit the matching major requirement without a second version to update.
 
+## 🏢 Corporate Sponsorship
+
+<!-- kettle-sponsors:cards:start -->
+<!-- kettle-sponsors:cards:end -->
+
+**If you're working in a company that's making significant use of structuredmerge tools we'd
+appreciate it if you suggest to your company to become a structuredmerge sponsor.**
+
 ## 💡 Info you can shake a stick at
 
 | Tokens to Remember | [![Gem name][⛳️name-img]][⛳️gem-name] [![Gem namespace][⛳️namespace-img]][⛳️gem-namespace] |
