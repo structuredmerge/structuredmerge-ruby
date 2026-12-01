@@ -70,7 +70,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 and <a href="https://tom.preston-werner.com/2022/05/23/major-version-numbers-are-not-sacred.html">yes</a>, platform and engine support are part of the <a href="https://github.com/semver/semver/issues/716#issuecomment-869336139">public API</a>.<br>
 Please file a bug if you notice a violation of semantic versioning.</p>
 
-<h2 id="unreleased"><a href="https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.44...HEAD">Unreleased</a></h2>
+<h2 id="unreleased"><a href="https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.45...HEAD">Unreleased</a></h2>
 
 <h3 id="added">Added</h3>
 
@@ -84,6 +84,142 @@ Please file a bug if you notice a violation of semantic versioning.</p>
 
 <h3 id="security">Security</h3>
 
+<h2 id="7145---2026-12-01">
+<a href="https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.44...v7.1.45">7.1.45</a> - 2026-12-01</h2>
+
+<ul>
+  <li>TAG: <a href="https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v7.1.45">v7.1.45</a>
+</li>
+  <li>COVERAGE: 93.95% – 12362/13158 lines in 18 files</li>
+  <li>BRANCH COVERAGE: 77.89% – 5405/6939 branches in 18 files</li>
+  <li>22.67% documented</li>
+</ul>
+
+<h3 id="added-1">Added</h3>
+
+<ul>
+  <li>Experimental and <code>*-head</code> CI workflow templates (<code>heads.yml</code>, <code>jruby.yml</code>, <code>jruby-10.0.yml</code>, <code>truffleruby-22.3.yml</code>, <code>truffleruby-23.1.yml</code>, and the <code>jruby</code> job in <code>dep-heads.yml</code>) now run their test step through SHA-pinned <code>Jitujoshi71/soft-fail</code> (registered in <code>github_actions_step_pins</code>) with <code>checks: write</code>, so failures surface as a neutral check run with the tail of the test output instead of a silent green <code>continue-on-error</code>.</li>
+  <li>
+<code>workflows.legacy_engines</code> entries with <code>mode: experimental</code> now also convert the generated workflow’s test step to a soft-fail check run and grant <code>checks: write</code>, so opted-in EOL engines visibly report regressions.</li>
+  <li>
+<code>framework-ci.yml</code> now runs experimental / <code>*-head</code> matrix cells through <code>Jitujoshi71/soft-fail</code> while stable cells keep hard-failing, via mutually exclusive test steps.</li>
+  <li>New <code>workflows.soft_fail</code> config knob (list of <code>dep-heads</code> and/or <code>unlocked_deps</code>) converts those dependency-drift workflows’ test steps to soft-fail neutral check runs at template-generation time, so upstream gem breakage warns without failing the workflow.</li>
+  <li>README forge badges and the Federated DVCS table now render from <code>.kettle/forges.yml</code> (written by <code>kettle-dvcs</code>): <code>live</code> forges get the usual badges and 💚 rows, <code>pending</code> forges get a muted “setup pending” badge and ⏳ row, <code>off</code> forges are omitted, and the origin forge is labeled “The Truth”. The “(Coming soon!)” summary suffix drops once every forge is live. Without <code>.kettle/forges.yml</code> the legacy promotion renders unchanged.</li>
+  <li>Added <code>&lt;!-- kettle-sponsors:shields:start/end --&gt;</code> and <code>&lt;!-- kettle-sponsors:cards:start/end --&gt;</code> AST comment slots to <code>README.md.example</code> for <code>kettle-sponsors</code> badge injection (#164).</li>
+  <li>
+    <p>Added one-time <code>.kettle/</code> legacy file migrations in <code>kettle-jem</code> moving <code>.kettle-family.yml</code> / <code>.structuredmerge/kettle-family.yml</code> to <code>.kettle/family.yml</code> and <code>.kettle-drift.lock</code> to <code>.kettle/drift.lock</code> (#164).</p>
+  </li>
+  <li>
+    <p>README integration badges can be force-enabled with <code>readme.integrations.&lt;name&gt;: true</code> (codecov, coveralls, qlty) for monorepos whose root does not run the service workflow itself</p>
+  </li>
+  <li>
+    <p>kettle-sponsors is now a default plugin: a pre-flight step ensures <code>kettle-sponsors</code> is listed under <code>plugins:</code> in the destination <code>.structuredmerge/kettle-jem.yml</code> before templating plans (so it runs on the first templating run, not the one after the template merge adds it), the template config lists it by default, and the templating and monorepo-root Gemfiles declare the gem</p>
+  </li>
+  <li>
+    <p>New <code>repository.ci: own</code> option for <code>monorepo-subproject</code> members that run their own workflows: README CI and coverage badges are then judged by the member’s own <code>.github</code> instead of the monorepo root’s</p>
+  </li>
+  <li>
+    <p>Root workflow wrappers for monorepo members that declare <code>repository.ci: own</code>: GitHub only runs workflows from the repository root, so every member workflow except the repository-level ones (<code>auto-assign</code>, <code>dependency-review</code>, <code>discord-notifier</code>, <code>opencollective</code>, <code>license-eye</code>, which exist once at the monorepo root) is wrapped as a generated <code>.github/workflows/&lt;member&gt;--&lt;workflow&gt;.yml</code> at the repository root with path-scoped triggers, a member working directory, and workspace-relative paths prefixed. Stale wrappers are removed, and the member README workflow badge URLs point at the wrappers</p>
+  </li>
+  <li>
+    <p>The <code>monorepo-root</code> template profile now templates the repository-level workflows <code>auto-assign.yml</code> and <code>dependency-review.yml</code> at the monorepo root, so they exist once for the whole monorepo instead of per member</p>
+  </li>
+  <li>
+    <p>Members with <code>repository.ci: own</code> write <code>.kettle/root_outputs.yml</code> listing the repository-root workflow wrappers they generate (and any they removed), so kettle-family (&gt;= the release that reads it) commits them with the member template run instead of leaving them untracked</p>
+  </li>
+  <li>
+    <p>kettle-drift ownership clarified: the gem stays externalized (owned by the generated <code>gemfiles/modular/templating.gemfile</code>, never declared directly in destination gemspecs), and a canonical <code>dependency_conflicts.resolve</code> template entry plus a built-in <code>KNOWN_GEM_CONFLICT_RESOLUTIONS</code> mapping auto-remove any stale direct gemspec declaration without blocking templating. Combined with <code>kettle-drift</code>’s new default-rake registration, <code>kettle:drift:check</code> gates duplicate drift in every context where the gem is installed</p>
+  </li>
+  <li>New <code>repository.ci_prelude</code> option (<code>job</code>, <code>step</code>, <code>env</code>, <code>except</code>) for members with <code>repository.ci: own</code>: root workflow wrappers merge the env, call the reusable <code>job</code> once as <code>ci-prelude</code>, make each job that sets up Ruby need it, run the composite <code>step</code> right after that Ruby setup (turning off its <code>bundler-cache</code>), and skip workflows named in <code>except</code>, so a member’s standalone workflows get the monorepo’s typed core, fixtures, and local sibling gems</li>
+</ul>
+
+<h3 id="changed-1">Changed</h3>
+
+<ul>
+  <li>
+    <p>Refactored <code>README.md.example</code> layout to move <code>## ✨ Installation</code> after Synopsis, consolidate funding under <code>## 🦷 FLOSS Funding</code> (removing duplicate <code>## 🤑 A request for help</code>), move <code>## 💡 Info you can shake a stick at</code> below funding, and move the Sep 2025 RubyGems note into <code>### Federated DVCS</code> (#164).</p>
+  </li>
+  <li>
+    <p>Generated GitHub Actions workflows now pin setup-ruby-flash v2.15, whose nested actions are SHA-pinned so repositories that require full-length SHA pins can run it.</p>
+  </li>
+  <li>[kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
+    <ul>
+      <li>ruby/setup-ruby v1.344.0 (78c62f2208e480ce3d5ae4dfd9b9e181acf48b63) -&gt; v1.346.0 (13841a643d859a0b8166ebb0211afbf488121be4)</li>
+    </ul>
+  </li>
+  <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
+    <ul>
+      <li>kettle-changelog (&gt;= 1.0.21 -&gt; &gt;= 1.0.23)</li>
+      <li>kettle-dev (&gt;= 3.1.31 -&gt; &gt;= 3.1.36)</li>
+      <li>kettle-drift (&gt;= 1.0.19 -&gt; &gt;= 1.0.21)</li>
+      <li>kettle-family (&gt;= 1.3.49 -&gt; &gt;= 1.3.57)</li>
+      <li>kettle-soup-cover (&gt;= 3.0.16 -&gt; &gt;= 3.0.18)</li>
+      <li>kettle-test (&gt;= 2.0.30 -&gt; &gt;= 2.0.31)</li>
+      <li>nomono (&gt;= 1.1.18 -&gt; &gt;= 1.1.19)</li>
+      <li>yard (&gt;= 0.9.45 -&gt; &gt;= 0.9.46)</li>
+    </ul>
+  </li>
+  <li>[kc] kettle-jem/prepare: updated 13 project files since the last release:
+    <ul>
+      <li>dependencies (11)</li>
+      <li>other (2)</li>
+    </ul>
+  </li>
+  <li>[kc] kettle-jem/template: updated 14 project files since the last release:
+    <ul>
+      <li>code and tests (1)</li>
+      <li>dependencies (4)</li>
+      <li>documentation (1)</li>
+      <li>other (8)</li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="removed-1">Removed</h3>
+
+<ul>
+  <li>The pattern-matching README normalizer that rewrote a “Compatible with MRI Ruby …” sentence from the enabled <code>engines</code> is gone; project-owned README templates use the <code>{KJ|README:CONCORDANT_ENGINES}</code> token instead (for example <code>Compatible with MRI Ruby {KJ|MIN_RUBY}+{KJ|README:CONCORDANT_ENGINES}.</code>), as the shipped template does</li>
+</ul>
+
+<h3 id="fixed-1">Fixed</h3>
+
+<ul>
+  <li>
+    <p>README KLOC badge post-processing guards against <code>0/0</code> changelog coverage denominators (never overwriting badges with <code>0.000</code>) and falls back to member-scoped <code>coverage/coverage.json</code> (local or enclosing <code>.kettle-family.yml</code> monorepo root) when no local <code>CHANGELOG.md</code> is present</p>
+  </li>
+  <li>
+    <p>README integration pruning now detects coverage services configured under <code>.github/.codecov.yml</code> (the paths in <code>COVERAGE_INTEGRATION_CONFIG_PATHS</code>) so configured Codecov badges are no longer silently removed</p>
+  </li>
+  <li>
+    <p>README templating omits the “Code Coverage” section when every coverage service is pruned, instead of leaving an empty “Coverage service badges” details block</p>
+  </li>
+  <li>
+    <p>README template restores the config-gated Tidelift block (<code>KJ:FUNDING_TIDELIFT</code>) in Enterprise Support</p>
+  </li>
+  <li>
+    <p>README sponsor-ask buttons (Open Source Collective, GitHub Sponsors, Liberapay, PayPal, Buy Me a Coffee, Ko-fi) are no longer lost for projects whose FLOSS Funding section is omitted by license (for example AGPL/PolyForm gems): the button row moved out of the gated section to the end of the README, where every README gets it exactly once</p>
+  </li>
+  <li>
+    <p>Obsolete-workflow cleanup (scaffold <code>main.yml</code>, <code>tests.yml</code>, <code>legacy.yml</code>, and similar) now also runs for monorepo-subgem members; it was skipped along with the rest of workflow management, so a stray <code>main.yml</code> could linger in a member forever</p>
+  </li>
+  <li>
+    <p>Monorepo member READMEs now keep the README-ending “Please give the project a star” section, so the sponsor-ask buttons appear at the bottom of every README; the thin member projection previously deleted that section</p>
+  </li>
+  <li>
+    <p>Generated GitHub workflows now drop jobs for engines that are not enabled (<code>engines:</code>) from the merged result as well as from the template, so a destination-only <code>jruby</code>/<code>truffleruby</code> job left over from before an engine was disabled is removed on the next template run instead of surviving the merge forever</p>
+  </li>
+  <li>
+    <p>README compatibility prose now follows the enabled <code>engines</code> through a <code>{KJ|README:CONCORDANT_ENGINES}</code> token (replacing a pattern-matching normalizer that a template rewording had silently disabled): the “declared runtime compatibility floor … with concordant releases of JRuby and TruffleRuby” sentence lists only the enabled non-MRI engines (and drops the clause when only <code>ruby</code> is enabled) instead of always naming both</p>
+  </li>
+  <li>
+    <p>kettle-jem-template-20260720-004 - MRI-only projects now omit JRuby and<br>
+TruffleRuby workflow jobs.</p>
+  </li>
+  <li>
+    <p>Templating now waits out transient Bundler races instead of failing or silently skipping work: when a post-template step or a probe (<code>bin/rake --tasks</code>, <code>bundle list</code>) fails because another Bundler process was mid-write on a shared git gem’s gemspec (<code>isn't a Gem::Specification (NilClass instead)</code>, <code>undefined method 'content_address' for nil</code>), it is retried with exponential backoff (2, 4, 8, 16, 16 seconds, six attempts) before the step is allowed to fail. Parallel family templating, or an IDE running Bundler on the same gems, no longer kills a run, and a probe failure is no longer misread as “task not available”</p>
+  </li>
+</ul>
+
 <h2 id="7144---2026-11-25">
 <a href="https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.43...v7.1.44">7.1.44</a> - 2026-11-25</h2>
 
@@ -95,7 +231,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>21.57% documented</li>
 </ul>
 
-<h3 id="changed-1">Changed</h3>
+<h3 id="changed-2">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -117,14 +253,14 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>21.57% documented</li>
 </ul>
 
-<h3 id="added-1">Added</h3>
+<h3 id="added-2">Added</h3>
 
 <ul>
   <li>
 <code>workflows.legacy_engines</code> opts an EOL engine workflow back in, as a list (<code>- truffleruby-24.2</code>) or a map keyed by workflow name with optional <code>mode</code> (<code>parallel</code> default, <code>serial</code> runs the job with <code>KETTLE_TEST_RUNNER=rspec</code>, <code>experimental</code> adds <code>experimental: true</code> to its matrix entry), <code>tracking</code> (issue URL) and <code>revisit_by</code> (date; a warning is reported once it has passed). Templating also reports a warning for every EOL workflow it removes, so the deletion is never silent.</li>
 </ul>
 
-<h3 id="changed-2">Changed</h3>
+<h3 id="changed-3">Changed</h3>
 
 <ul>
   <li>
@@ -185,13 +321,13 @@ Please file a bug if you notice a violation of semantic versioning.</p>
 
 <h3 id="deprecated-1">Deprecated</h3>
 
-<h3 id="removed-1">Removed</h3>
+<h3 id="removed-2">Removed</h3>
 
 <ul>
   <li>Dead remove_excluded_changelog_transfer_entries helper; excluded-key pruning lives in kettle-changelog’s TransferMerger, which now only prunes Unreleased (#151).</li>
 </ul>
 
-<h3 id="fixed-1">Fixed</h3>
+<h3 id="fixed-2">Fixed</h3>
 
 <ul>
   <li>
@@ -233,7 +369,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
 </li>
 </ul>
 
-<h3 id="changed-3">Changed</h3>
+<h3 id="changed-4">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/prepare: updated 24 project files:
@@ -262,7 +398,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   </li>
 </ul>
 
-<h3 id="fixed-2">Fixed</h3>
+<h3 id="fixed-3">Fixed</h3>
 
 <ul>
   <li>Template sweep no longer deletes per-Ruby-version modular gemfile variants (x_std_libs r2/r3/r3.1 libs.gemfile and the std-lib gem variants they load) while a committed version-split loader still eval_gemfile’s them; gemfile sweep deletions now respect the reference closure of the loaders that remain, so only genuinely unreferenced variants are pruned.</li>
@@ -279,7 +415,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>20.48% documented</li>
 </ul>
 
-<h3 id="changed-4">Changed</h3>
+<h3 id="changed-5">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -347,7 +483,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   </li>
 </ul>
 
-<h3 id="fixed-3">Fixed</h3>
+<h3 id="fixed-4">Fixed</h3>
 
 <ul>
   <li>
@@ -372,7 +508,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>kettle-jem: Nomono bundler bootstrap payload now derives its activation floor from TEMPLATE_MANAGED_DEPENDENCIES (was a stale literal &gt;= 1.1.16 while the managed floor is &gt;= 1.1.17), so generated *_local.gemfile bootstraps can no longer drift from the managed nomono floor on floor bumps</li>
 </ul>
 
-<h3 id="added-2">Added</h3>
+<h3 id="added-3">Added</h3>
 
 <ul>
   <li>
@@ -387,7 +523,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>kettle-jem: the Duel template follows Duel 0.1.1, which it now requires. The Perf workflow’s Comment job posts a new comment only when Duel says to (by default when a benchmark fails, as <code>c.comment</code> in <code>.duel.rb</code> chooses), and never edits one, so the pull request keeps every report. <code>.duel.rb</code> adds only the Perf workflow to what Duel watches, as Duel 0.1.1 watches the benchmarks, <code>.duel.rb</code>, and the version files itself.</li>
 </ul>
 
-<h3 id="removed-2">Removed</h3>
+<h3 id="removed-3">Removed</h3>
 
 <ul>
   <li>kettle-jem: Tidelift mentions removed from the generated README (subscription URLs are dead post-Sonar acquisition) and from the generated <code>.github/FUNDING.yml</code>, including stripping lingering <code>tidelift:</code> keys on retemplate; the README Enterprise Support section keeps only the <code>Lifted</code> package badge with the caption <code>Lifted through Tidelift, part of Sonar</code>; SECURITY.md keeps Tidelift as the security-report channel; the FLOSS Funding section is now split into Corporate Sponsorship (sponsor detail block + company pitch) and Individual Support subsections</li>
@@ -404,7 +540,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>19.89% documented</li>
 </ul>
 
-<h3 id="changed-5">Changed</h3>
+<h3 id="changed-6">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -432,7 +568,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>19.89% documented</li>
 </ul>
 
-<h3 id="changed-6">Changed</h3>
+<h3 id="changed-7">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -468,7 +604,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   </li>
 </ul>
 
-<h3 id="fixed-4">Fixed</h3>
+<h3 id="fixed-5">Fixed</h3>
 
 <ul>
   <li>kettle-jem: force <code>accept_template</code> strategy for <code>.licenserc.yaml</code> — it is fully generated from <code>license_eye</code> config tokens, and merge semantics kept stale version-pinned dependency overrides forever, breaking destination license-eye workflows after gem bumps</li>
@@ -485,7 +621,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>19.89% documented</li>
 </ul>
 
-<h3 id="changed-7">Changed</h3>
+<h3 id="changed-8">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -506,7 +642,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>19.89% documented</li>
 </ul>
 
-<h3 id="changed-8">Changed</h3>
+<h3 id="changed-9">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/prepare: updated 6 project files:
@@ -531,7 +667,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   </li>
 </ul>
 
-<h3 id="fixed-5">Fixed</h3>
+<h3 id="fixed-6">Fixed</h3>
 
 <ul>
   <li>
@@ -559,7 +695,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>19.90% documented</li>
 </ul>
 
-<h3 id="fixed-6">Fixed</h3>
+<h3 id="fixed-7">Fixed</h3>
 
 <ul>
   <li>Recognize linked Git worktrees of the local RuboCop-LTS checkout and skip redundant branch switching during templating.</li>
@@ -576,7 +712,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>19.87% documented</li>
 </ul>
 
-<h3 id="fixed-7">Fixed</h3>
+<h3 id="fixed-8">Fixed</h3>
 
 <ul>
   <li>Match direct-versus-modular dependency decisions across a modular Gemfile and its _local.gemfile counterpart.</li>
@@ -593,7 +729,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>19.84% documented</li>
 </ul>
 
-<h3 id="changed-9">Changed</h3>
+<h3 id="changed-10">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/prepare: updated 10 project files:
@@ -617,7 +753,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   </li>
 </ul>
 
-<h3 id="fixed-8">Fixed</h3>
+<h3 id="fixed-9">Fixed</h3>
 
 <ul>
   <li>
@@ -642,7 +778,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>19.80% documented</li>
 </ul>
 
-<h3 id="added-3">Added</h3>
+<h3 id="added-4">Added</h3>
 
 <ul>
   <li>
@@ -658,7 +794,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   </li>
 </ul>
 
-<h3 id="changed-10">Changed</h3>
+<h3 id="changed-11">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -681,7 +817,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>19.72% documented</li>
 </ul>
 
-<h3 id="fixed-9">Fixed</h3>
+<h3 id="fixed-10">Fixed</h3>
 
 <ul>
   <li>
@@ -703,7 +839,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>19.72% documented</li>
 </ul>
 
-<h3 id="changed-11">Changed</h3>
+<h3 id="changed-12">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -737,7 +873,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>19.72% documented</li>
 </ul>
 
-<h3 id="changed-12">Changed</h3>
+<h3 id="changed-13">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -768,7 +904,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>Dependency floors raised: turbo_tests2 4.0.0 (drops parallel_tests for runtime_groups) in the template gemspec and managed-floors registry</li>
 </ul>
 
-<h3 id="fixed-10">Fixed</h3>
+<h3 id="fixed-11">Fixed</h3>
 
 <ul>
   <li>
@@ -790,7 +926,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>19.68% documented</li>
 </ul>
 
-<h3 id="added-4">Added</h3>
+<h3 id="added-5">Added</h3>
 
 <ul>
   <li>Engine-incompatible dev-dependency detection (case 3 of the dev-dependency<br>
@@ -843,7 +979,7 @@ engine support needs.</p>
   </li>
 </ul>
 
-<h3 id="changed-13">Changed</h3>
+<h3 id="changed-14">Changed</h3>
 
 <ul>
   <li>Require kettle-rb <code>&gt;= 0.1.14</code> (security floor data).</li>
@@ -911,7 +1047,7 @@ has no modular home.</p>
   </li>
 </ul>
 
-<h3 id="removed-3">Removed</h3>
+<h3 id="removed-4">Removed</h3>
 
 <ul>
   <li>The <code>commonmarker-merge</code> and <code>kramdown-merge</code> runtime dependencies, and their<br>
@@ -922,7 +1058,7 @@ them, but are no longer forced on every bundle. This also stops <code>commonmark
 native extension from being compiled, which fails on ruby-head.</li>
 </ul>
 
-<h3 id="fixed-11">Fixed</h3>
+<h3 id="fixed-12">Fixed</h3>
 
 <ul>
   <li>
@@ -1046,7 +1182,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.11% documented</li>
 </ul>
 
-<h3 id="changed-14">Changed</h3>
+<h3 id="changed-15">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1074,7 +1210,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.11% documented</li>
 </ul>
 
-<h3 id="changed-15">Changed</h3>
+<h3 id="changed-16">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1096,13 +1232,13 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.11% documented</li>
 </ul>
 
-<h3 id="added-5">Added</h3>
+<h3 id="added-6">Added</h3>
 
 <ul>
   <li>Curated Bundler binstub generation now includes <code>rubocop-gradual</code>.</li>
 </ul>
 
-<h3 id="changed-16">Changed</h3>
+<h3 id="changed-17">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1125,7 +1261,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   </li>
 </ul>
 
-<h3 id="fixed-12">Fixed</h3>
+<h3 id="fixed-13">Fixed</h3>
 
 <ul>
   <li>
@@ -1156,7 +1292,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.14% documented</li>
 </ul>
 
-<h3 id="changed-17">Changed</h3>
+<h3 id="changed-18">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1177,7 +1313,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.14% documented</li>
 </ul>
 
-<h3 id="changed-18">Changed</h3>
+<h3 id="changed-19">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1187,7 +1323,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   </li>
 </ul>
 
-<h3 id="fixed-13">Fixed</h3>
+<h3 id="fixed-14">Fixed</h3>
 
 <ul>
   <li>
@@ -1212,7 +1348,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.13% documented</li>
 </ul>
 
-<h3 id="changed-19">Changed</h3>
+<h3 id="changed-20">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1222,7 +1358,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   </li>
 </ul>
 
-<h3 id="fixed-14">Fixed</h3>
+<h3 id="fixed-15">Fixed</h3>
 
 <ul>
   <li>
@@ -1250,7 +1386,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.04% documented</li>
 </ul>
 
-<h3 id="fixed-15">Fixed</h3>
+<h3 id="fixed-16">Fixed</h3>
 
 <ul>
   <li>
@@ -1272,7 +1408,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.01% documented</li>
 </ul>
 
-<h3 id="changed-20">Changed</h3>
+<h3 id="changed-21">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1294,7 +1430,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.01% documented</li>
 </ul>
 
-<h3 id="changed-21">Changed</h3>
+<h3 id="changed-22">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1316,7 +1452,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.01% documented</li>
 </ul>
 
-<h3 id="changed-22">Changed</h3>
+<h3 id="changed-23">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1338,7 +1474,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.01% documented</li>
 </ul>
 
-<h3 id="changed-23">Changed</h3>
+<h3 id="changed-24">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1359,7 +1495,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   </li>
 </ul>
 
-<h3 id="fixed-16">Fixed</h3>
+<h3 id="fixed-17">Fixed</h3>
 
 <ul>
   <li>
@@ -1381,7 +1517,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>17.92% documented</li>
 </ul>
 
-<h3 id="changed-24">Changed</h3>
+<h3 id="changed-25">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1398,7 +1534,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   </li>
 </ul>
 
-<h3 id="fixed-17">Fixed</h3>
+<h3 id="fixed-18">Fixed</h3>
 
 <ul>
   <li>Apply StructuredMerge local template dependencies on the active development platform.</li>
@@ -1415,7 +1551,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>17.92% documented</li>
 </ul>
 
-<h3 id="changed-25">Changed</h3>
+<h3 id="changed-26">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1436,7 +1572,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   </li>
 </ul>
 
-<h3 id="fixed-18">Fixed</h3>
+<h3 id="fixed-19">Fixed</h3>
 
 <ul>
   <li>
@@ -1467,7 +1603,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>17.95% documented</li>
 </ul>
 
-<h3 id="changed-26">Changed</h3>
+<h3 id="changed-27">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1501,7 +1637,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>17.95% documented</li>
 </ul>
 
-<h3 id="changed-27">Changed</h3>
+<h3 id="changed-28">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1527,7 +1663,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   </li>
 </ul>
 
-<h3 id="fixed-19">Fixed</h3>
+<h3 id="fixed-20">Fixed</h3>
 
 <ul>
   <li>
@@ -1549,7 +1685,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>17.96% documented</li>
 </ul>
 
-<h3 id="changed-28">Changed</h3>
+<h3 id="changed-29">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/template: updated 796 project files:
@@ -1569,7 +1705,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   </li>
 </ul>
 
-<h3 id="fixed-20">Fixed</h3>
+<h3 id="fixed-21">Fixed</h3>
 
 <ul>
   <li>
@@ -1597,7 +1733,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>17.95% documented</li>
 </ul>
 
-<h3 id="changed-29">Changed</h3>
+<h3 id="changed-30">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1618,7 +1754,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>17.95% documented</li>
 </ul>
 
-<h3 id="changed-30">Changed</h3>
+<h3 id="changed-31">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/template: updated 398 project files:
@@ -1641,7 +1777,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>Raise first-party dependency minimums to their latest released versions.</li>
 </ul>
 
-<h3 id="fixed-21">Fixed</h3>
+<h3 id="fixed-22">Fixed</h3>
 
 <ul>
   <li>
@@ -1663,7 +1799,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>17.92% documented</li>
 </ul>
 
-<h3 id="changed-31">Changed</h3>
+<h3 id="changed-32">Changed</h3>
 
 <ul>
   <li>
@@ -1719,7 +1855,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   </li>
 </ul>
 
-<h3 id="fixed-22">Fixed</h3>
+<h3 id="fixed-23">Fixed</h3>
 
 <ul>
   <li>
@@ -1741,13 +1877,13 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>17.93% documented</li>
 </ul>
 
-<h3 id="added-6">Added</h3>
+<h3 id="added-7">Added</h3>
 
 <ul>
   <li>Gemspec author metadata now expands existing authors with Git-derived copyright holders and consolidates configured author aliases, while applying the documented default machine-account filter.</li>
 </ul>
 
-<h3 id="changed-32">Changed</h3>
+<h3 id="changed-33">Changed</h3>
 
 <ul>
   <li>
@@ -1773,7 +1909,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>17.97% documented</li>
 </ul>
 
-<h3 id="changed-33">Changed</h3>
+<h3 id="changed-34">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1795,7 +1931,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>17.97% documented</li>
 </ul>
 
-<h3 id="changed-34">Changed</h3>
+<h3 id="changed-35">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
@@ -1830,7 +1966,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>17.97% documented</li>
 </ul>
 
-<h3 id="changed-35">Changed</h3>
+<h3 id="changed-36">Changed</h3>
 
 <ul>
   <li>
@@ -1871,7 +2007,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>Make the repository-local kettle-jem-deps-floor executable bootstrap the consistent StructuredMerge development bundle before loading parser dependencies.</li>
 </ul>
 
-<h3 id="fixed-23">Fixed</h3>
+<h3 id="fixed-24">Fixed</h3>
 
 <ul>
   <li>
@@ -1896,7 +2032,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.00% documented</li>
 </ul>
 
-<h3 id="changed-36">Changed</h3>
+<h3 id="changed-37">Changed</h3>
 
 <ul>
   <li>
@@ -1923,7 +2059,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>Main templating commands now record an aggregate Changed entry through kettle-changelog only when template files change, while transfer replay uses kettle-changelog’s structural merger.</li>
 </ul>
 
-<h3 id="fixed-24">Fixed</h3>
+<h3 id="fixed-25">Fixed</h3>
 
 <ul>
   <li>Restore source-checkout loading for the repository-local dependency-floor and workflow-pin maintenance tools.</li>
@@ -1940,7 +2076,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.01% documented</li>
 </ul>
 
-<h3 id="changed-37">Changed</h3>
+<h3 id="changed-38">Changed</h3>
 
 <ul>
   <li>
@@ -1951,7 +2087,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   </li>
 </ul>
 
-<h3 id="fixed-25">Fixed</h3>
+<h3 id="fixed-26">Fixed</h3>
 
 <ul>
   <li>
@@ -1997,7 +2133,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.04% documented</li>
 </ul>
 
-<h3 id="added-7">Added</h3>
+<h3 id="added-8">Added</h3>
 
 <ul>
   <li>
@@ -2008,7 +2144,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   </li>
 </ul>
 
-<h3 id="changed-38">Changed</h3>
+<h3 id="changed-39">Changed</h3>
 
 <ul>
   <li>
@@ -2028,7 +2164,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   </li>
 </ul>
 
-<h3 id="fixed-26">Fixed</h3>
+<h3 id="fixed-27">Fixed</h3>
 
 <ul>
   <li>
@@ -2065,7 +2201,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.04% documented</li>
 </ul>
 
-<h3 id="added-8">Added</h3>
+<h3 id="added-9">Added</h3>
 
 <ul>
   <li>Template NDJSON summaries now distinguish checksum write bypasses, planned<br>
@@ -2124,7 +2260,7 @@ RSpec helpers provided by <code>kettle-test</code>.</p>
   <li>Transfer changelog replay now supports destination applicability filters and filter-aware status reporting.</li>
 </ul>
 
-<h3 id="changed-39">Changed</h3>
+<h3 id="changed-40">Changed</h3>
 
 <ul>
   <li>Runtime dependency metadata now requires <code>kettle-ndjson</code> 0.1.3 or newer and<br>
@@ -2340,7 +2476,7 @@ use ClickGems instead of BestGems.</p>
   <li>Record explicit modular dependency removals and compatible keep_both decisions so repeated templating remains deterministic.</li>
 </ul>
 
-<h3 id="fixed-27">Fixed</h3>
+<h3 id="fixed-28">Fixed</h3>
 
 <ul>
   <li>Templating now removes the obsolete <code>tree_sitter_language_pack</code> entry from<br>
@@ -3599,7 +3735,7 @@ preserving comments and trailing commas during template updates.</p>
 </li>
 </ul>
 
-<h3 id="added-9">Added</h3>
+<h3 id="added-10">Added</h3>
 
 <ul>
   <li>Released kettle-jem as part of the initial StructuredMerge Ruby 7.0.0 gem set.</li>

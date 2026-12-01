@@ -220,12 +220,12 @@
       <pre class="lines">
 
 
-1922
-1923
-1924</pre>
+1951
+1952
+1953</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1922</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1951</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>diagnostics:</span><span class='rparen'>)</span>
   <span class='ivar'>@diagnostics</span> <span class='op'>=</span> <span class='id identifier rubyid_diagnostics'>diagnostics</span>
@@ -257,12 +257,12 @@
       <pre class="lines">
 
 
-1926
-1927
-1928</pre>
+1955
+1956
+1957</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1926</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1955</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_report_detail'>report_detail</span><span class='lparen'>(</span><span class='id identifier rubyid_message'>message</span><span class='rparen'>)</span>
   <span class='ivar'>@diagnostics</span> <span class='op'>&lt;&lt;</span> <span class='lbrace'>{</span><span class='label'>kind:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>plugin_detail</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>message:</span> <span class='id identifier rubyid_message'>message</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rbrace'>}</span>
@@ -287,12 +287,12 @@
       <pre class="lines">
 
 
-1930
-1931
-1932</pre>
+1959
+1960
+1961</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1930</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1959</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_warning'>warning</span><span class='lparen'>(</span><span class='id identifier rubyid_message'>message</span><span class='rparen'>)</span>
   <span class='ivar'>@diagnostics</span> <span class='op'>&lt;&lt;</span> <span class='lbrace'>{</span><span class='label'>kind:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>plugin_warning</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>message:</span> <span class='id identifier rubyid_message'>message</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rbrace'>}</span>

@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [7.1.45] - 2026-12-01
+
+- TAG: [v7.1.45][7.1.45t]
+- COVERAGE: 93.95% -- 12362/13158 lines in 18 files
+- BRANCH COVERAGE: 77.89% -- 5405/6939 branches in 18 files
+- 22.67% documented
+
+### Added
+
 - Experimental and `*-head` CI workflow templates (`heads.yml`, `jruby.yml`, `jruby-10.0.yml`, `truffleruby-22.3.yml`, `truffleruby-23.1.yml`, and the `jruby` job in `dep-heads.yml`) now run their test step through SHA-pinned `Jitujoshi71/soft-fail` (registered in `github_actions_step_pins`) with `checks: write`, so failures surface as a neutral check run with the tail of the test output instead of a silent green `continue-on-error`.
 - `workflows.legacy_engines` entries with `mode: experimental` now also convert the generated workflow's test step to a soft-fail check run and grant `checks: write`, so opted-in EOL engines visibly report regressions.
 - `framework-ci.yml` now runs experimental / `*-head` matrix cells through `Jitujoshi71/soft-fail` while stable cells keep hard-failing, via mutually exclusive test steps.
@@ -73,8 +92,6 @@ Please file a bug if you notice a violation of semantic versioning.
   - documentation (1)
   - other (8)
 
-### Deprecated
-
 ### Removed
 
 - The pattern-matching README normalizer that rewrote a "Compatible with MRI Ruby ..." sentence from the enabled `engines` is gone; project-owned README templates use the `{KJ|README:CONCORDANT_ENGINES}` token instead (for example `Compatible with MRI Ruby {KJ|MIN_RUBY}+{KJ|README:CONCORDANT_ENGINES}.`), as the shipped template does
@@ -103,8 +120,6 @@ Please file a bug if you notice a violation of semantic versioning.
   TruffleRuby workflow jobs.
 
 - Templating now waits out transient Bundler races instead of failing or silently skipping work: when a post-template step or a probe (`bin/rake --tasks`, `bundle list`) fails because another Bundler process was mid-write on a shared git gem's gemspec (`isn't a Gem::Specification (NilClass instead)`, `undefined method 'content_address' for nil`), it is retried with exponential backoff (2, 4, 8, 16, 16 seconds, six attempts) before the step is allowed to fail. Parallel family templating, or an IDE running Bundler on the same gems, no longer kills a run, and a probe failure is no longer misread as "task not available"
-
-### Security
 
 ## [7.1.44] - 2026-11-25
 
@@ -2746,7 +2761,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released kettle-jem as part of the initial StructuredMerge Ruby 7.0.0 gem set.
 - Included packaged templates and parser-backed merge support for Ruby gem templating.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.44...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.45...HEAD
+[7.1.45]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.44...v7.1.45
+[7.1.45t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v7.1.45
 [7.1.44]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.43...v7.1.44
 [7.1.44t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v7.1.44
 [7.1.43]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.42...v7.1.43
