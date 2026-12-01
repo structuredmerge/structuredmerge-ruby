@@ -75,10 +75,16 @@ RSpec.describe Kettle::Jem, "README template anchors" do
   end
 
   describe "conditional blocks" do
-    %w[OPEN_COLLECTIVE NO_OPEN_COLLECTIVE FUNDING_TIDELIFT].each do |name|
+    %w[OPEN_COLLECTIVE NO_OPEN_COLLECTIVE].each do |name|
       it "has paired #{name} start and end markers" do
         expect(template).to include("KJ:#{name}:START").and include("KJ:#{name}:END")
       end
+    end
+
+    it "never emits the FUNDING_TIDELIFT block (tidelift shut down; cleanup only)" do
+      expect(template).not_to include("KJ:FUNDING_TIDELIFT:START")
+      expect(template).not_to include("KJ:FUNDING_TIDELIFT:END")
+      expect(template).not_to include("tidelift")
     end
   end
 

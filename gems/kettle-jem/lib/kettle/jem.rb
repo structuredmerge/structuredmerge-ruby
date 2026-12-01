@@ -1643,8 +1643,11 @@ module Kettle
         labels: ["🖇kofi", "🖇kofi-img"]
       },
       "tidelift" => {
-        badges: ["[![Get help from me on Tidelift][🏙️entsup-tidelift-img]][🏙️entsup-tidelift]"],
-        labels: ["🏙️entsup-tidelift", "🏙️entsup-tidelift-img"]
+        badges: [
+          "[![Get help from me on Tidelift][🏙️entsup-tidelift-img]][🏙️entsup-tidelift]",
+          "[![Lifted through Tidelift](https://tidelift.com/badges/package/rubygems/{KJ|GEM_NAME})][🏙️entsup-tidelift-sonar]"
+        ],
+        labels: ["🏙️entsup-tidelift", "🏙️entsup-tidelift-img", "🏙️entsup-tidelift-sonar"]
       }
     }.freeze
     README_INTEGRATIONS = %w[codecov coveralls qlty codeql skywalking-eyes].freeze
@@ -15575,6 +15578,12 @@ module Kettle
     end
 
     def funding_platform_enabled?(enabled_platforms, platform)
+      # Tidelift is dead post-Sonar acquisition with no URLs to direct people
+      # to, so the platform is never enabled — configs that still set
+      # funding.tidelift get cleanup treatment (badge + block removal) instead
+      # of emission.
+      return false if platform.to_s == "tidelift"
+
       return true unless enabled_platforms.is_a?(Hash)
 
       enabled_platforms.fetch(platform.to_s, true) == true

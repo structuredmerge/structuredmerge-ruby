@@ -519,6 +519,50 @@ RSpec.describe Kettle::Jem, "appraisal helpers and template tokens" do
     end
   end
 
+  it "resolves the GitHub security advisories token per repository and never enables tidelift" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+
+    Dir.mktmpdir("kettle-jem-security-advisories-token-slice", tmp_root) do |root|
+      write_tree(root, {
+        "example.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "example"
+            spec.summary = "Example gem"
+            spec.version = "1.2.3"
+            spec.homepage = "https://github.com/example-org/example"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML,
+          funding:
+            tidelift: true
+          templates:
+            root: template
+            apply: true
+            entries:
+              - SECURITY.md
+        YAML
+        "template/SECURITY.md.example" => <<~MARKDOWN
+          Report via [GitHub Private Vulnerability Reporting]({KJ|README:GH_REPOSITORY_URL}/security/advisories/new).
+        MARKDOWN
+      })
+
+      plan = described_class.plan_project(root, env: {})
+      template_report = plan[:recipe_reports].find do |report|
+        report.fetch(:recipe_name).start_with?("template_source_") &&
+          report.fetch(:recipe_name).end_with?("_SECURITY_md")
+      end
+      tokens = template_report.dig(:metadata, :template_tokens)
+      advisories_url = "#{tokens.fetch("KJ|README:GH_REPOSITORY_URL")}/security/advisories/new"
+      expect(advisories_url).to eq("https://github.com/example-org/example/security/advisories/new")
+      expect(template_report.fetch(:final_content)).to include(advisories_url)
+      expect(template_report.fetch(:final_content)).not_to include("tidelift")
+
+      platforms = plan.dig(:facts, :funding, :platforms)
+      expect(described_class.send(:funding_platform_enabled?, platforms, "tidelift")).to be(false)
+    end
+  end
+
   it "honors social template token config and environment overrides" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)

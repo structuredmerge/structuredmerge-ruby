@@ -26,6 +26,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Removed
 
+- Tidelift scrubbed post-Sonar-shutdown: the funding platform is never enabled, so README Tidelift badges, the Enterprise Support Tidelift block, and FUNDING.yml `tidelift:` keys are always cleaned from destinations instead of emitted; SECURITY.md now points at the destination's own GitHub Private Vulnerability Reporting page (`{KJ|README:GH_REPOSITORY_URL}/security/advisories/new`).
+
 ### Fixed
 
 ### Security
