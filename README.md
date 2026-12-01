@@ -9,6 +9,10 @@
 
 # StructuredMerge Ruby
 
+<!-- kettle-sponsors:shields:start -->
+<a href="#corporate-sponsorship"><img src="https://logos.galtzo.com/assets/images/sponsors/shield/healthsherpa.svg" alt="sponsor: HealthSherpa"></a> <a href="#corporate-sponsorship"><img src="https://logos.galtzo.com/assets/images/sponsors/shield/microsoft.svg" alt="compute: Microsoft"></a> <a href="#corporate-sponsorship"><img src="https://logos.galtzo.com/assets/images/sponsors/shield/github.svg" alt="compute: GitHub"></a>
+<!-- kettle-sponsors:shields:end -->
+
 StructuredMerge Ruby provides Ruby gems for building merge-aware tools that need
 portable structured-merge contracts, fixture-backed behavior, and Ruby-native
 integration points.
@@ -287,6 +291,15 @@ The Ruby gems are developed against the [shared StructuredMerge fixtures][struct
 Those fixtures define the cross-language behavior expected from the Go,
 TypeScript, Rust, and Ruby implementations. Conformance checks live in gem specs
 and in the shared spec/fixture tooling rather than in a static status document.
+
+## 🏢 Corporate Sponsorship
+
+<!-- kettle-sponsors:cards:start -->
+<a href="https://healthsherpa.com"><picture><source media="(max-width: 600px)" srcset="https://logos.galtzo.com/assets/images/sponsors/phone/healthsherpa.svg"><img src="https://logos.galtzo.com/assets/images/sponsors/healthsherpa.svg" align="top" alt="Sponsor: HealthSherpa - GitHub Sponsors =&gt; @pboling (maintainer)"></picture></a> <a href="https://opensource.microsoft.com"><picture><source media="(max-width: 600px)" srcset="https://logos.galtzo.com/assets/images/sponsors/phone/microsoft.svg"><img src="https://logos.galtzo.com/assets/images/sponsors/microsoft.svg" align="top" alt="Sponsor: Microsoft - Azure compute resources"></picture></a> <a href="https://github.com"><picture><source media="(max-width: 600px)" srcset="https://logos.galtzo.com/assets/images/sponsors/phone/github.svg"><img src="https://logos.galtzo.com/assets/images/sponsors/github.svg" align="top" alt="Sponsor: GitHub - Copilot Max"></picture></a>
+<!-- kettle-sponsors:cards:end -->
+
+**If you're working in a company that's making significant use of StructuredMerge tools we'd
+appreciate it if you suggest to your company to become a sponsor.**
 
 ## Development
 
