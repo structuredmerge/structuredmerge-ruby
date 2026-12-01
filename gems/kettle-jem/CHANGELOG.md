@@ -22,6 +22,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- README: Corporate Sponsorship moved out of the license-gated FLOSS Funding section into its own un-gated `## 🏢 Corporate Sponsorship` section (sponsor cards slot, sponsor detail block, and company pitch), so non-MIT destinations keep their corporate sponsor badges while FLOSS Funding stays license-gated; destinations with the old nested `### Corporate Sponsorship` layout converge without duplication.
+
 ### Deprecated
 
 ### Removed
