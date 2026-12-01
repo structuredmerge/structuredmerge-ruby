@@ -33,7 +33,7 @@ Please file a bug if you notice a violation of semantic versioning.
 ## [7.1.22] - 2026-12-01
 
 - TAG: [v7.1.22][7.1.22t]
-- COVERAGE: 62.05% -- 37505/60446 lines in 566 files
+- COVERAGE: 62.05% -- 37504/60446 lines in 566 files
 - BRANCH COVERAGE: 49.40% -- 13376/27078 branches in 566 files
 - 72.91% documented
 
