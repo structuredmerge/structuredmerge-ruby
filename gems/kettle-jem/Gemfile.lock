@@ -331,6 +331,14 @@ PATH
       tree_haver (= 7.1.22)
       version_gem (~> 1.1, >= 1.1.17)
 
+PATH
+  remote: /var/home/pboling/src/my/structuredmerge/structuredmerge/packages/ruby
+  specs:
+    structuredmerge-core (0.3.0)
+      rb_sys (>= 0.9.130, < 0.10)
+      sorbet-runtime (~> 0.6)
+      version_gem (~> 1.1, >= 1.1.17)
+
 GEM
   remote: https://gem.coop/
   specs:
@@ -745,10 +753,6 @@ GEM
     stringio (3.2.0)
     strings-ansi (0.2.0)
     strscan (3.1.8)
-    structuredmerge-core (0.3.0)
-      rb_sys (>= 0.9.130, < 0.10)
-      sorbet-runtime (~> 0.6)
-      version_gem (~> 1.1, >= 1.1.17)
     terminal-table (4.1.0)
       unicode-display_width (>= 1.1.1, < 4)
     thor (1.5.0)
@@ -898,8 +902,10 @@ DEPENDENCIES
   standard (~> 1.57, >= 1.57.0)
   stone_checksums (~> 1.0, >= 1.0.11)
   stringio (>= 3.2.0)
+  structuredmerge-core!
   toml-merge (~> 7.1, >= 7.1.8)!
   tree_haver (~> 7.1, >= 7.1.8)!
+  tree_sitter_language_pack (~> 1.16, >= 1.16.2)
   turbo_tests2 (~> 4.0, >= 4.0.2)
   typescript-merge!
   webrick (~> 1.9)
@@ -1097,7 +1103,7 @@ CHECKSUMS
   stringio (3.2.0) sha256=c37cb2e58b4ffbd33fe5cd948c05934af997b36e0b6ca6fdf43afa234cf222e1
   strings-ansi (0.2.0) sha256=90262d760ea4a94cc2ae8d58205277a343409c288cbe7c29416b1826bd511c88
   strscan (3.1.8) sha256=aae2db611a225559f21ffbb71765c9a4e60fd262534a9ea84f4f11c7f32f679e
-  structuredmerge-core (0.3.0) sha256=3f6d8f58a001c7bb1dcacba0a6c5a094ff605158e283c29e5c581ac9b3a006e2
+  structuredmerge-core (0.3.0)
   terminal-table (4.1.0) sha256=420b206116f1c8c68719814100ed760c57c61e12ae250f973a904b55f45c3266
   thor (1.5.0) sha256=e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73
   timecop (0.9.11) sha256=41284dc6e5041f2184f781ace766f942108c842f8d8c1386a26e6343decc7542
