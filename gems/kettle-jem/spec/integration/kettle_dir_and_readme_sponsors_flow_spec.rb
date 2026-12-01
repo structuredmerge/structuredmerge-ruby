@@ -197,6 +197,28 @@ RSpec.describe Kettle::Jem, "kettle dir migrations and README sponsorship flow" 
     end
   end
 
+  it "keeps Corporate Sponsorship through the monorepo-subgem thin README projection (non-MIT destination)" do
+    facts = {template_profile: described_class::MONOREPO_SUBGEM_PACKAGE_TEMPLATE_PROFILE}
+    content = <<~MARKDOWN
+      # 💎 Example
+
+      ## 🏢 Corporate Sponsorship
+
+      <!-- kettle-sponsors:cards:start -->
+      <!-- kettle-sponsors:cards:end -->
+
+      ## 🐶 Random Section
+
+      This is not in the keep list.
+    MARKDOWN
+
+    projected = described_class.send(:apply_monorepo_subgem_thin_readme_projection, content, facts)
+
+    expect(projected).to include("## 🏢 Corporate Sponsorship")
+    expect(projected).to include("<!-- kettle-sponsors:cards:start -->")
+    expect(projected).not_to include("## 🐶 Random Section")
+  end
+
   it "does not duplicate Corporate Sponsorship when merging a destination with the old nested layout" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
