@@ -8,7 +8,15 @@ GIT
       rubocop (>= 1.72.1, < 2.0)
 
 PATH
-  remote: ../ast-crispr-markdown-markly
+  remote: .
+  specs:
+    ast-crispr (7.1.22)
+      ast-merge (= 7.1.22)
+      service_actor (~> 3.9)
+      version_gem (~> 1.1, >= 1.1.17)
+
+PATH
+  remote: /var/home/pboling/src/my/structuredmerge/ruby/gems/ast-crispr-markdown-markly
   specs:
     ast-crispr-markdown-markly (7.1.22)
       ast-crispr (= 7.1.22)
@@ -17,7 +25,7 @@ PATH
       version_gem (~> 1.1, >= 1.1.17)
 
 PATH
-  remote: ../ast-crispr-ruby-prism
+  remote: /var/home/pboling/src/my/structuredmerge/ruby/gems/ast-crispr-ruby-prism
   specs:
     ast-crispr-ruby-prism (7.1.22)
       ast-crispr (= 7.1.22)
@@ -26,7 +34,7 @@ PATH
       version_gem (~> 1.1, >= 1.1.17)
 
 PATH
-  remote: ../ast-crispr-toml
+  remote: /var/home/pboling/src/my/structuredmerge/ruby/gems/ast-crispr-toml
   specs:
     ast-crispr-toml (7.1.22)
       ast-crispr (= 7.1.22)
@@ -34,19 +42,11 @@ PATH
       version_gem (~> 1.1, >= 1.1.17)
 
 PATH
-  remote: ../ast-crispr-yaml-psych
+  remote: /var/home/pboling/src/my/structuredmerge/ruby/gems/ast-crispr-yaml-psych
   specs:
     ast-crispr-yaml-psych (7.1.22)
       ast-crispr (= 7.1.22)
       psych-merge (= 7.1.22)
-      version_gem (~> 1.1, >= 1.1.17)
-
-PATH
-  remote: .
-  specs:
-    ast-crispr (7.1.22)
-      ast-merge (= 7.1.22)
-      service_actor (~> 3.9)
       version_gem (~> 1.1, >= 1.1.17)
 
 PATH
