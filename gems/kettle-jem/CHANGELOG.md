@@ -62,6 +62,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Post-template changed files are project-relative in monorepo members (git porcelain paths are repository-relative), so local-path Gemfile.lock restores and internal-path filters apply and rename entries parse correctly; previously recorded repository-relative maintenance changelog paths are re-expressed relative to the project
 
+- Monorepo subgem template profiles now include `.rubocop`, `.rubocop.yml`, and `.rubocop_rspec.yml` so post-template `rubocop-gradual` runs use `rubocop-lts` (double quotes) instead of RuboCop's default single-quote style, eliminating the recurring 38-file checksum-protected churn on every template run.
+
 ### Security
 
 ## [7.1.45] - 2026-12-01

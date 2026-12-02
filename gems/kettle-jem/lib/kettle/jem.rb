@@ -322,6 +322,9 @@ module Kettle
       "Big-Time-Public-License.md",
       "mise.toml",
       "Gemfile",
+      ".rubocop",
+      ".rubocop.yml",
+      ".rubocop_rspec.yml",
       "certs/pboling.pem",
       "tmp/.gitignore"
     ].freeze
