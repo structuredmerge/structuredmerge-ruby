@@ -33,6 +33,9 @@ Please file a bug if you notice a violation of semantic versioning.
   - other (4)
   - workflows (1)
 
+- [kc] kettle-jem/prepare: updated 4 project files since the last release:
+  - dependencies (4)
+
 ### Deprecated
 
 ### Removed
