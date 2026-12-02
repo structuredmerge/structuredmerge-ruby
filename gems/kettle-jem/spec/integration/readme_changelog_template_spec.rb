@@ -1374,6 +1374,22 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
     expect(result).not_to include("🖇sponsor", "⛳liberapay", "🖇paypal", "🖇buyme", "🖇kofi", "🏙️entsup-tidelift")
   end
 
+  describe "Open Collective config location" do
+    it "honors tokens.funding.open_collective, the location the config template uses" do
+      disabled = {"tokens" => {"funding" => {"open_collective" => false}}}
+      org = {"tokens" => {"funding" => {"open_collective" => "example-org"}}}
+
+      expect(described_class.send(:opencollective_policy, disabled, {})).to include(disabled: true, source: "config.tokens.funding.open_collective")
+      expect(described_class.send(:opencollective_org_config, org)).to eq(org: "example-org", source: "config.tokens.funding.open_collective")
+    end
+
+    it "still honors the legacy top-level funding.open_collective" do
+      legacy = {"funding" => {"open_collective" => "false"}}
+
+      expect(described_class.send(:opencollective_policy, legacy, {})).to include(disabled: true, source: "config.funding.open_collective")
+    end
+  end
+
   describe "Cloudroom referral block" do
     let(:content) do
       <<~MARKDOWN

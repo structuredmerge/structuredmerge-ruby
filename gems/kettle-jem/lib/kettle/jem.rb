@@ -15617,13 +15617,25 @@ module Kettle
       enabled_platforms.fetch(platform.to_s, true) == true
     end
 
+    # The config template nests funding under `tokens.funding`; a top-level
+    # `funding:` key is the legacy location and is still honored as a fallback.
+    def opencollective_config_setting(config)
+      [["tokens", "funding"], ["funding"]].each do |path|
+        funding = path.reduce(config) { |node, key| node.is_a?(Hash) ? node[key] : nil }
+        next unless funding.is_a?(Hash) && funding.key?("open_collective")
+
+        return {value: funding["open_collective"], source: "config.#{path.join(".")}.open_collective"}
+      end
+      nil
+    end
+
     def opencollective_policy(config, env)
-      funding = config["funding"]
-      if funding.is_a?(Hash) && funding.key?("open_collective")
-        config_value = funding["open_collective"]
+      setting = opencollective_config_setting(config)
+      if setting
+        config_value = setting.fetch(:value)
         return {
           disabled: falsey_config?(config_value),
-          source: "config.funding.open_collective",
+          source: setting.fetch(:source),
           value: config_value.to_s
         }
       end
@@ -15678,16 +15690,16 @@ module Kettle
     end
 
     def opencollective_org_config(config)
-      funding = config["funding"]
-      return unless funding.is_a?(Hash) && funding.key?("open_collective")
+      setting = opencollective_config_setting(config)
+      return unless setting
 
-      value = funding["open_collective"]
+      value = setting.fetch(:value)
       return if value == true || falsey_config?(value)
 
       org = value.to_s.strip
       return if org.empty?
 
-      {org: org, source: "config.funding.open_collective"}
+      {org: org, source: setting.fetch(:source)}
     end
 
     def opencollective_org_env(env)
