@@ -20,15 +20,29 @@ Take a look at the open issues and pull requests, or use the gem and find someth
 
 Follow these instructions:
 
-1. Join the Discord: [![Live Chat on Discord][✉️discord-invite-img]][✉️discord-invite]
+1. Join the community: [![Ruby Users Forum][✉️ruby-forum-img]][✉️ruby-forum] [![Live Chat on Discord][✉️discord-invite-img]][✉️discord-invite]
 2. Fork the repository
 3. Create your feature branch (`git checkout -b my-new-feature`)
 4. Make some fixes.
-5. Commit your changes (`git commit -am 'Added some feature'`)
+5. Commit your changes (`git commit -am 'feat(core): ✨ add feature'`)
 6. Push to the branch (`git push origin my-new-feature`)
 7. Make sure to add tests for it. This is important, so it doesn't break in a future release.
 8. Create new Pull Request.
-9. Announce it in the channel for this org in the [Discord][✉️discord-invite]!
+9. Announce it in the project tag on [RubyForum][✉️ruby-forum] or the org channel on [Discord][✉️discord-invite]!
+
+## Ruby engine CI branches
+
+Pull requests run MRI workflows by default. JRuby and TruffleRuby workflows are
+available by branch naming convention so ordinary PRs do not spend CI time on
+alternate Ruby engines.
+
+- Use a branch named `jruby/*` to run JRuby workflows for a pull request.
+- Use a branch named `truffleruby/*` to run TruffleRuby workflows for a pull
+  request.
+- Use a branch named `engines/*` to run both JRuby and TruffleRuby workflows for
+  a pull request.
+
+Pushes to the default branch continue to run the configured engine workflows.
 
 ## Executables vs Rake tasks
 
@@ -81,6 +95,7 @@ Coverage (kettle-soup-cover / SimpleCov)
 - K_SOUP_COV_MIN_LINE: Minimum line coverage threshold (integer, e.g., 100)
 - K_SOUP_COV_MIN_BRANCH: Minimum branch coverage threshold (integer, e.g., 100)
 - K_SOUP_COV_MIN_HARD: Fail the run if thresholds are not met (true/false)
+- K_SOUP_COV_MIN_STRICT: Require 100% line, branch, and method coverage (true/false)
 - K_SOUP_COV_MULTI_FORMATTERS: Enable multiple formatters at once (true/false)
 - K_SOUP_COV_OPEN_BIN: Path to browser opener for HTML (empty disables auto-open)
 - MAX_ROWS: Limit console output rows for simplecov-console (e.g., 1)
@@ -97,6 +112,10 @@ Releasing and signing
   - Not needed on bundler >= 2.7.0, as reproducible builds have become the default.
 
 Git hooks and commit message helpers (exe/kettle-commit-msg)
+
+Start commit subjects with a Conventional Commit prefix followed by a Gitmoji,
+for example `feat(core): ✨ add feature`. Emoji-first subjects remain supported.
+
 - GIT_HOOK_BRANCH_VALIDATE: Branch name validation mode (e.g., `jira`) or `false` to disable
 - GIT_HOOK_FOOTER_APPEND: Append a footer to commit messages when goalie allows (true/false)
 - GIT_HOOK_FOOTER_SENTINEL: Required when footer append is enabled — a unique first-line sentinel to prevent duplicates
@@ -111,6 +130,14 @@ Git diff driver setup
 ```console
 K_JEM_TEMPLATING=true kettle-jem install
 ```
+
+Troubleshooting Git diffs
+- Use `git diff --no-ext-diff` to compare against Git's built-in diff output.
+- Use `git diff --no-textconv` when a textconv projection obscures the raw file bytes you need to inspect.
+- If Git reports a missing `smorg-*` executable, rerun `bundle install` and the setup command above, then check `git config --local --get-regexp '^diff\.smorg-'`.
+- To remove managed local entries, run `K_JEM_TEMPLATING=true kettle-jem install --undo`; remove global command registrations with `git config --global --unset-all diff.smorg-rb.command`, `git config --global --unset-all merge.smorg-rb.driver`, and `git config --global --unset-all merge.smorg-rb.name`.
+
+For a quick starting point, this repository’s `mise.toml` defines the shared defaults, and `.env.local` can override them locally. Copy `.env.local.example` to `.env.local`, use `KEY=value` lines, and either activate `mise` in your shell or run commands through `mise exec -C /path/to/project -- ...`.
 
 ## Merge gem architecture
 
@@ -171,7 +198,6 @@ Troubleshooting Git diffs
 - To remove managed local entries, run `K_JEM_TEMPLATING=true kettle-jem install --undo`; remove global command registrations with `git config --global --unset-all diff.smorg-rb.command`.
 
 For a quick starting point, this repository’s `mise.toml` defines the shared defaults, and `.env.local` can override them locally. Copy `.env.local.example` to `.env.local`, use `KEY=value` lines, and either activate `mise` in your shell or run commands through `mise exec -C /path/to/project -- ...`.
-
 ## Appraisals
 
 From time to time the [appraisal2][🚎appraisal2] gemfiles in `gemfiles/` will need to be updated.
@@ -183,8 +209,11 @@ toolchain, and it may be higher than the gemspec runtime floor.
 They are created and updated with the commands:
 
 ```console
-bin/rake appraisal:update
+bin/rake appraisal:generate
 ```
+
+Use `bin/rake appraisal:update` when you intentionally need to resolve fresh
+appraisal locks.
 
 If you need to reset all gemfiles/*.gemfile.lock files:
 
@@ -225,7 +254,6 @@ skip_for(engine: "ruby", versions: "head", reason: "Ruby head is permanently uns
 
 Apply this across every TSLP-backed grammar and backend in the StructuredMerge Ruby family.
 The `kreuzberg-language-pack` backend is an alias for TSLP and follows this same rule.
-
 ### Spec organization (required)
 
 - One spec file per class/module. For each class or module under `lib/`, keep all of its unit tests in a single spec file under `spec/` that mirrors the path and file name exactly: `lib/structuredmerge/ruby/my_class.rb` -> `spec/structuredmerge/ruby/my_class_spec.rb`.
@@ -246,6 +274,8 @@ bundle exec rake rubocop_gradual:autocorrect
 ```
 
 For more detailed information about using RuboCop in this project, please see the [RUBOCOP.md](RUBOCOP.md) guide. This project uses `rubocop_gradual` instead of vanilla RuboCop, which requires specific commands for checking violations.
+
+Kettle Jem resets `.rubocop_gradual.lock` before its post-template autocorrect step. Template and dependency updates, including updates to the `rubocop-lts` suite, can change the applicable cops; the regenerated lock is the current work list, not a preserved baseline.
 
 ### Important: Do not add inline RuboCop disables
 
@@ -317,6 +347,15 @@ NOTE: To build without signing the gem set `SKIP_GEM_SIGNING` to any value in th
 14. Run `bundle exec rake release` which will create a git tag for the version,
     push git commits and tags, and push the `.gem` file to the gem host configured in the gemspec.
 
+The automated `kettle-release` flow runs the build and release tasks with a
+temporary `BUNDLE_LOCKFILE`. Bundler can rewrite a tracked lockfile while
+reconciling the host platform even after the release lockfile has been
+normalized with `bundle lock --add-platform`; that rewrite trips the clean-tree
+guard in `bundler/gem_tasks`. The disposable lockfile preserves the committed
+release inputs while allowing Bundler's runtime reconciliation. Do not replace
+this with `BUNDLE_FROZEN=true`: frozen mode fails when Bundler needs that
+reconciliation.
+
 [📜src-gl]: https://gitlab.com/structuredmerge/structuredmerge-ruby
 [📜src-cb]: https://codeberg.org/structuredmerge/structuredmerge-ruby
 [📜src-gh]: https://github.com/structuredmerge/structuredmerge-ruby
@@ -339,3 +378,5 @@ NOTE: To build without signing the gem set `SKIP_GEM_SIGNING` to any value in th
 [🏃‍♂️runner-tool-cache]: https://github.com/ruby/ruby-builder/releases/tag/toolcache
 [✉️discord-invite]: https://discord.gg/3qme4XHNKN
 [✉️discord-invite-img]: https://img.shields.io/discord/1373797679469170758?style=flat&logo=discord
+[✉️ruby-forum]: https://www.rubyforum.org/tag/structuredmerge
+[✉️ruby-forum-img]: https://img.shields.io/discourse/topics?server=https%3A%2F%2Fwww.rubyforum.org&style=flat&logo=discourse&label=Ruby%20Users%20Forum

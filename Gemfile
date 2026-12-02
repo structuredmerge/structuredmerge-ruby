@@ -92,7 +92,7 @@ gem 'appraisal2', '~> 3.2', '>= 3.2.0'
 gem 'bundler-audit', '~> 0.9.3'
 
 if kettle_dev_dev.casecmp('false').zero?
-  gem 'kettle-dev', '~> 3.0', '>= 3.0.0'
+  gem 'kettle-dev', "~> 3.1", ">= 3.1.36"
 
   gem 'kettle-family', '~> 1.2', '>= 1.2.97'
 
@@ -177,3 +177,5 @@ else
   gem 'mutex_m', '~> 0.2'
   gem 'stringio', '>= 3.0'
 end
+
+gem "kettle-sponsors", "~> 1.0", ">= 1.0.0"

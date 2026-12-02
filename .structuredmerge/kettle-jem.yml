@@ -336,8 +336,10 @@ files:
     strategy: keep_destination
   CODE_OF_CONDUCT.md:
     strategy: accept_template
+  # The root CONTRIBUTING.md carries monorepo-only sections (merge gem
+  # architecture, TSLP-on-head policy) that accept_template would drop.
   CONTRIBUTING.md:
-    strategy: accept_template
+    strategy: keep_destination
   FUNDING.md:
     strategy: accept_template
   Gemfile:
