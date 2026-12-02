@@ -1800,6 +1800,9 @@ RSpec.describe Kettle::Jem, "template selection and bootstrap behavior" do
       expect(rakefile).to include("Kettle::Dev.install_tasks")
       expect(rakefile).to include("namespace :family do")
       expect(rakefile).to include('run_kettle_family("check")')
+      # RAKE:TOP_LEVEL_DOCS_TASK renders empty at a monorepo root; its line
+      # must not leave stacked blank lines in the accept_template output.
+      expect(rakefile.scan(/\n{3,}/)).to be_empty
     end
   end
 

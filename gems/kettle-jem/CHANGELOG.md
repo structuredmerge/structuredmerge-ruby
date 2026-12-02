@@ -54,6 +54,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - `files:` template strategies are now always honored: `.simplecov: {strategy: keep_destination}` is no longer silently stripped (in memory and from the config file) as a legacy migration, the implicit SimpleCov bootstrap entries for `.simplecov`/`spec/spec_helper.rb` use the configured strategy instead of a hard-coded `merge`, and flat keys such as `spec/spec_helper.rb:` match as well as nested ones.
 
+- Rakefile templating now collapses stacked blank lines on every strategy; an empty whole-line token (`RAKE:TOP_LEVEL_DOCS_TASK` at a monorepo root) no longer leaves two extra blank lines under `accept_template`.
+
 ### Security
 
 ## [7.1.45] - 2026-12-01

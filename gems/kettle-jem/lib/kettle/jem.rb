@@ -7241,6 +7241,10 @@ module Kettle
       return finalize_rubocop_config(content, facts) if recipe.fetch(:target_path).to_s == ".rubocop.yml"
       return finalize_kettle_config_template_source(recipe, content) if recipe.fetch(:target_path).to_s == KETTLE_CONFIG_PATH
       return normalize_simplecov_template_source(content) if recipe.fetch(:target_path).to_s == ".simplecov"
+      # Empty whole-line tokens (e.g. RAKE:TOP_LEVEL_DOCS_TASK at a monorepo
+      # root) leave stacked blank lines; the merge path normalizes them, but
+      # accept_template writes the render verbatim.
+      return collapse_excess_blank_lines(content) if recipe.fetch(:target_path).to_s == "Rakefile"
       return normalize_spec_helper_simplecov_template_source(content) if recipe.fetch(:target_path).to_s == "spec/spec_helper.rb"
       # Prune here too, not only in the github_funding_yml recipe: monorepo
       # roots get FUNDING.yml solely from template source application, where
