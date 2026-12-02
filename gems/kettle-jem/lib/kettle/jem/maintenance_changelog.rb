@@ -106,7 +106,7 @@ module Kettle
         key = TEMPLATE_CHANGELOG_KEYS.fetch(label, "kettle-jem/template")
         tracked_paths = nil
         entry = lambda do |matches|
-          existing_paths = matches.empty? ? [] : TemplateLock.maintenance_changelog_paths(project_root: project_root, key: key).to_a
+          existing_paths = matches.empty? ? [] : template_changed_files(project_relative_paths(project_root, TemplateLock.maintenance_changelog_paths(project_root: project_root, key: key).to_a))
           tracked_paths = (existing_paths + changed_files).uniq.sort
           template_run_entry(tracked_paths)
         end
@@ -124,6 +124,17 @@ module Kettle
         end
         changed_files_with_changelog << KETTLE_LOCK_PATH if state_changed
         report.merge(changelog: changelog, changed_files: changed_files_with_changelog)
+      end
+
+      # Older runs recorded repository-relative paths for monorepo members
+      # (`gems/<member>/Gemfile.lock`); re-express them relative to the project
+      # so they dedupe and the internal-path filter applies.
+      def project_relative_paths(project_root, paths)
+        stdout, _stderr, status = Open3.capture3("git", "-C", project_root.to_s, "rev-parse", "--show-prefix")
+        prefix = status.success? ? stdout.strip : ""
+        return paths if prefix.empty?
+
+        paths.map { |path| path.delete_prefix(prefix) }
       end
 
       def template_changed_files(changed_files)

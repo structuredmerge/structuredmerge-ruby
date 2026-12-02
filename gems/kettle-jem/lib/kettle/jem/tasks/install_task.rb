@@ -1905,9 +1905,24 @@ module Kettle
           report.merge(changed_files: (Array(report[:changed_files]) + extra).uniq.sort)
         end
 
+        # Porcelain paths are relative to the repository root, not the project,
+        # so a monorepo member would report `gems/<member>/Gemfile.lock` and miss
+        # every project-relative comparison (lockfile restore, internal paths).
+        # Scope to the project and strip the repository prefix. With -z a
+        # rename/copy carries its source path as a separate NUL field.
         def git_dirty_paths(project_root)
-          git_output(project_root, "status", "--porcelain", "-z", "--untracked-files=all")
-            .split("\0").map { |entry| entry[3..] }.compact.reject(&:empty?).sort
+          prefix = git_output(project_root, "rev-parse", "--show-prefix").strip
+          fields = git_output(project_root, "status", "--porcelain", "-z", "--untracked-files=all", "--", ".").split("\0")
+          paths = []
+          until fields.empty?
+            entry = fields.shift
+            next if entry.length < 4
+
+            status = entry[0, 2]
+            paths << entry[3..]
+            fields.shift if status.include?("R") || status.include?("C")
+          end
+          paths.filter_map { |path| path.delete_prefix(prefix) if path.start_with?(prefix) }.reject(&:empty?).uniq.sort
         end
 
         # A Gemfile.lock resolved in local-path development mode (*_DEV / *_LOCAL env) embeds

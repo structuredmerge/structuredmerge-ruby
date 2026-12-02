@@ -14,7 +14,8 @@ kettle_dev_nomono_options = {
   vendored_gems_env: "VENDORED_GEMS",
   vendor_gem_dir_env: "VENDOR_GEM_DIR",
   debug_env: "KETTLE_DEV_DEBUG",
-  root: ["src", "my", "kettle-dev"]
+  root: ["src", "my", "kettle-dev"],
+  relative_paths: true
 }
 
 # export KETTLE_DEV_DEV=/path/to/my
@@ -35,7 +36,8 @@ platform :mri do
       path_env: "GALTZO_FLOSS_DEV",
       vendored_gems_env: "GALTZO_FLOSS_VENDORED_GEMS",
       vendor_gem_dir_env: "GALTZO_FLOSS_VENDOR_GEM_DIR",
-      debug_env: "GALTZO_FLOSS_DEBUG"
+      debug_env: "GALTZO_FLOSS_DEBUG",
+      relative_paths: true
     )
   end
 end

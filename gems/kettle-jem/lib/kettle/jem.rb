@@ -15828,7 +15828,8 @@ module Kettle
         "      gems: [\"kettle-changelog\"],",
         "      prefix: \"KETTLE_DEV\",",
         "      path_env: \"KETTLE_DEV_DEV\",",
-        "      root: [\"src\", \"my\", \"kettle-dev\"]",
+        "      root: [\"src\", \"my\", \"kettle-dev\"],",
+        "      relative_paths: true",
         "    )",
         "  elsif Gem::Version.new(RUBY_VERSION) >= Gem::Version.new(\"4.0.0\")",
         %(    gem "kettle-changelog", #{template_managed_dependency("kettle-changelog").fetch(:requirements).map(&:inspect).join(", ")}),
@@ -16899,7 +16900,8 @@ module Kettle
               requirements: #{requirements.slice(*names).inspect},
               prefix: "#{prefix}",
               path_env: "#{dev_env}",
-              root: #{root_literal}
+              root: #{root_literal},
+              relative_paths: true
             )
           ensure
             if direct_sibling_templating && !direct_sibling_local

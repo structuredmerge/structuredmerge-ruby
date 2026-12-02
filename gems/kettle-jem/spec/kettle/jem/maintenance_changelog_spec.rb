@@ -113,6 +113,27 @@ RSpec.describe Kettle::Jem::MaintenanceChangelog do
       }
     end
 
+    it "re-expresses repository-relative tracked paths of a monorepo member relative to the project" do
+      Dir.mktmpdir("kettle-jem-maintenance-changelog-monorepo") do |repo|
+        root = File.join(repo, "gems", "alpha")
+        FileUtils.mkdir_p(root)
+        system("git", "-C", repo, "init", "-q", exception: true)
+        File.write(File.join(root, "CHANGELOG.md"), "# Changelog\n")
+        allow(Kettle::Jem::TemplateLock).to receive_messages(
+          maintenance_changelog_paths: ["gems/alpha/.structuredmerge/kettle-jem.lock", "gems/alpha/Gemfile.lock", "README.md"],
+          update_maintenance_changelog_paths: false
+        )
+        allow(described_class).to receive(:upsert_unreleased_entry) do |entry:, **|
+          entry.call([:existing])
+          {status: "updated", entry: "rendered"}
+        end
+
+        result = described_class.record_template_run(project_root: root, report: {mode: "template", changed_files: ["README.md"]})
+
+        expect(result.dig(:changelog, :tracked_paths)).to eq(%w[Gemfile.lock README.md])
+      end
+    end
+
     it "records one keyed aggregate entry for actual template changes" do
       Dir.mktmpdir("kettle-jem-maintenance-changelog-entry") do |root|
         options = nil

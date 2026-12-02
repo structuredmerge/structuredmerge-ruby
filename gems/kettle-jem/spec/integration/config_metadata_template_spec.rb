@@ -3126,6 +3126,9 @@ RSpec.describe Kettle::Jem, "configuration and metadata templating" do
       # literal copy goes stale on the next family version bump, breaking
       # bundle resolution before templating can refresh it.
       expect(direct_block).to include("requirements: {}")
+      # Relative nomono paths make Bundler lock sibling remotes as ../sibling
+      # regardless of checkout location (primary vs. template worktree).
+      expect(direct_block).to include("relative_paths: true")
       expect(direct_block).not_to include('"= 0.1.0"')
       expect(report.dig(:facts, :project_runtime, :local_gem_requirements)).not_to have_key("shared-core")
       expect(report.dig(:facts, :project_runtime, :local_gem_requirements)).to include(

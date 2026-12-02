@@ -2859,6 +2859,30 @@ RSpec.describe Kettle::Jem, "install and local orchestration behavior" do
       end
     end
 
+    it "reports project-relative post-step changes for a monorepo member" do
+      FileUtils.mkdir_p(tmp_root)
+      Dir.mktmpdir("kettle-jem-monorepo-member", tmp_root) do |repo|
+        member = File.join(repo, "gems", "alpha")
+        FileUtils.mkdir_p(member)
+        File.write(File.join(member, "Gemfile.lock"), "GEM\n  remote: https://gem.coop/\n")
+        File.write(File.join(member, "old.txt"), "x\n")
+        File.write(File.join(repo, "root.txt"), "x\n")
+        git!(repo, "init")
+        git!(repo, "config", "user.email", "t@example.test")
+        git!(repo, "config", "user.name", "t")
+        git!(repo, "add", "-A")
+        git!(repo, "commit", "-m", "init")
+        File.write(File.join(member, "Gemfile.lock"), local_lock)
+        git!(repo, "mv", "gems/alpha/old.txt", "gems/alpha/new.txt")
+        File.write(File.join(member, "binstub"), "x\n")
+        File.write(File.join(repo, "root.txt"), "changed\n")
+
+        report = install_task.include_post_step_changed_files({changed_files: ["Gemfile"]}, member, {"STRUCTUREDMERGE_DEV" => "/x"}, [])
+
+        expect(report.fetch(:changed_files)).to eq(%w[Gemfile binstub new.txt])
+      end
+    end
+
     describe "registry_lockfile_refresh" do
       it "is planned only in local-path mode, forcing every *_DEV and *_LOCAL override off" do
         with_locked_repo(local_lock) do |root|

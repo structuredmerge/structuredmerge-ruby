@@ -36,6 +36,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - [kc] kettle-jem/prepare: updated 4 project files since the last release:
   - dependencies (4)
 
+- Local modular gemfiles and the main Gemfile sibling block pass relative_paths: true to nomono, so Gemfile.lock PATH remotes are identical in every checkout location (requires nomono with relative path support; older nomono ignores the option)
+
 ### Deprecated
 
 ### Removed
@@ -57,6 +59,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - Rakefile templating now collapses stacked blank lines on every strategy; an empty whole-line token (`RAKE:TOP_LEVEL_DOCS_TASK` at a monorepo root) no longer leaves two extra blank lines under `accept_template`.
 
 - Monorepo member workflow wrappers (`<member>--<workflow>.yml` at the repository root) keep the `# vX.Y.Z` comment beside each SHA-pinned action. They were dropped by the YAML round-trip, so the member pass and the monorepo-root pass rewrote each other's output on every whole-family template run.
+
+- Post-template changed files are project-relative in monorepo members (git porcelain paths are repository-relative), so local-path Gemfile.lock restores and internal-path filters apply and rename entries parse correctly; previously recorded repository-relative maintenance changelog paths are re-expressed relative to the project
 
 ### Security
 
