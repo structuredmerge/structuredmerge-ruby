@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'rbconfig'
+require "rbconfig"
 
 module TreeHaver
   # Registration-first utility for finding tree-sitter grammar shared libraries.
@@ -70,7 +70,7 @@ module TreeHaver
 
       if validate && !PathValidator.safe_language_name?(name_str)
         raise ArgumentError, "Invalid language name: #{language_name.inspect}. " \
-          'Language names must start with a letter and contain only lowercase letters, numbers, and underscores.'
+          "Language names must start with a letter and contain only lowercase letters, numbers, and underscores."
       end
 
       @language_name = name_str.to_sym
@@ -161,7 +161,7 @@ module TreeHaver
 
         # simplecov:disable defensive - ENV.key? true with nil value is rare edge case
         if env_path.nil?
-          @env_rejection_reason = 'explicitly disabled (set to nil)'
+          @env_rejection_reason = "explicitly disabled (set to nil)"
           return
         end
         # simplecov:enable
@@ -170,7 +170,7 @@ module TreeHaver
         # This allows users to disable tree-sitter for specific languages
         # and fall back to alternative backends like Citrus
         if env_path.empty?
-          @env_rejection_reason = 'explicitly disabled (set to empty string)'
+          @env_rejection_reason = "explicitly disabled (set to empty string)"
           return
         end
 
@@ -181,9 +181,9 @@ module TreeHaver
         # to a path, that path MUST work. Don't silently fall back to auto-discovery.
         if @env_rejection_reason
           raise TreeHaver::NotAvailable,
-                "#{env_var_name} is set to #{env_path.inspect} but #{@env_rejection_reason}. " \
-                  'Either fix the path, unset the variable to use auto-discovery, ' \
-                  'or set it to empty string to explicitly disable this grammar.'
+            "#{env_var_name} is set to #{env_path.inspect} but #{@env_rejection_reason}. " \
+              "Either fix the path, unset the variable to use auto-discovery, " \
+              "or set it to empty string to explicitly disable this grammar."
         end
 
         return env_path
@@ -206,11 +206,11 @@ module TreeHaver
 
       # Check if path is safe
       unless PathValidator.safe_library_path?(path)
-        return 'failed security validation (may contain path traversal or suspicious characters)'
+        return "failed security validation (may contain path traversal or suspicious characters)"
       end
 
       # Check if file exists
-      return 'file does not exist' unless File.exist?(path)
+      return "file does not exist" unless File.exist?(path)
 
       nil # Valid!
     end
@@ -372,17 +372,17 @@ module TreeHaver
       # Check if env var is set but rejected
       env_value = ENV[env_var_name]
       msg += if env_value && @env_rejection_reason
-               " #{env_var_name} is set to #{env_value.inspect} but #{@env_rejection_reason}."
-             elsif TreeHaver.effective_backend == :rust_tslp && @tree_sitter_language_pack_rejection_reason
-               " Rust TSLP parser probe failed: #{@tree_sitter_language_pack_rejection_reason}."
-             elsif env_value && File.exist?(env_value) && !self.class.tree_sitter_runtime_usable?
-               " #{env_var_name} is set and file exists, but no tree-sitter runtime is available. " \
-                 'Add ruby_tree_sitter, ffi, or tree_stump gem to your Gemfile.'
-             else
-               " Searched: #{search_paths.join(', ')}."
-             end
+        " #{env_var_name} is set to #{env_value.inspect} but #{@env_rejection_reason}."
+      elsif TreeHaver.effective_backend == :rust_tslp && @tree_sitter_language_pack_rejection_reason
+        " Rust TSLP parser probe failed: #{@tree_sitter_language_pack_rejection_reason}."
+      elsif env_value && File.exist?(env_value) && !self.class.tree_sitter_runtime_usable?
+        " #{env_var_name} is set and file exists, but no tree-sitter runtime is available. " \
+          "Add ruby_tree_sitter, ffi, or tree_stump gem to your Gemfile."
+      else
+        " Searched: #{search_paths.join(", ")}."
+      end
 
-      msg + ' Register the grammar, install tree_sitter_language_pack with parser API support, ' \
+      msg + " Register the grammar, install tree_sitter_language_pack with parser API support, " \
             "or set #{env_var_name} to a valid path."
     end
 
@@ -390,9 +390,9 @@ module TreeHaver
 
     def language_pack_registration
       if TreeHaver.effective_backend == :rust_tslp
-        [TreeHaver::Backends::RustTslp, :rust_tslp, 'structuredmerge-core']
+        [TreeHaver::Backends::RustTslp, :rust_tslp, "structuredmerge-core"]
       else
-        [TreeHaver::Backends::Tslp, :tslp, 'tree_sitter_language_pack']
+        [TreeHaver::Backends::Tslp, :tslp, "tree_sitter_language_pack"]
       end
     end
 
@@ -426,7 +426,7 @@ module TreeHaver
           end
           available
         else
-          require 'tree_sitter_language_pack' unless defined?(::TreeSitterLanguagePack)
+          require "tree_sitter_language_pack" unless defined?(::TreeSitterLanguagePack)
           TreeHaver::Backends::Tslp.available? &&
             ::TreeSitterLanguagePack.respond_to?(:has_language) &&
             ::TreeSitterLanguagePack.has_language(@language_name.to_s) &&
@@ -434,7 +434,7 @@ module TreeHaver
         end
       rescue LoadError
         false
-      rescue StandardError => e
+      rescue => e
         @tree_sitter_language_pack_rejection_reason = e.message
         false
       end
@@ -444,13 +444,13 @@ module TreeHaver
     #
     # @return [String] ".so" on Linux, ".dylib" on macOS
     def platform_extension
-      case RbConfig::CONFIG['host_os']
+      case RbConfig::CONFIG["host_os"]
       when /darwin/i
-        '.dylib'
+        ".dylib"
       when /mswin|mingw|cygwin/i
-        '.dll'
+        ".dll"
       else
-        '.so'
+        ".so"
       end
     end
   end

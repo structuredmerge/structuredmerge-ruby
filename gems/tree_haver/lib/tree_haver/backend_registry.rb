@@ -26,8 +26,8 @@ module TreeHaver
 
     def register_availability_checker(name, checker = nil, &block)
       callable = checker || block
-      raise ArgumentError, 'Must provide a checker callable or block' unless callable
-      raise ArgumentError, 'Checker must respond to #call' unless callable.respond_to?(:call)
+      raise ArgumentError, "Must provide a checker callable or block" unless callable
+      raise ArgumentError, "Checker must respond to #call" unless callable.respond_to?(:call)
 
       mutex.synchronize do
         availability_checkers[name.to_sym] = callable
@@ -48,14 +48,14 @@ module TreeHaver
       result = checker.call ? true : false
       mutex.synchronize { availability_cache[key] = result }
       result
-    rescue StandardError
+    rescue
       false
     end
 
     def register_tag(tag_name, category:, backend_name: nil, require_path: nil, checker: nil, &block)
       callable = checker || block
-      raise ArgumentError, 'Must provide a checker callable or block' unless callable
-      raise ArgumentError, 'Checker must respond to #call' unless callable.respond_to?(:call)
+      raise ArgumentError, "Must provide a checker callable or block" unless callable
+      raise ArgumentError, "Checker must respond to #call" unless callable.respond_to?(:call)
       raise ArgumentError, "Invalid category: #{category}" unless CATEGORIES.include?(category)
 
       tag = tag_name.to_sym
@@ -140,7 +140,7 @@ module TreeHaver
 
     def inferred_backend_name(tag_name)
       tag = tag_name.to_s
-      tag = tag.delete_suffix('_backend')
+      tag = tag.delete_suffix("_backend")
       tag.to_sym
     end
     private_class_method :inferred_backend_name

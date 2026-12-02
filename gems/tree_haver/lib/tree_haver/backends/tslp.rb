@@ -23,19 +23,19 @@ module TreeHaver
       @language_unavailable_reasons = {}
       @language_attempts = {}
       PARSER_SMOKE_SOURCES = {
-        'json' => '{}',
-        'json5' => '{}',
-        'bash' => "echo tree_haver\n",
-        'go' => "package main\nfunc main() {}\n",
-        'html' => "<!doctype html>\n<title>TreeHaver</title>\n",
-        'markdown' => "# TreeHaver\n",
-        'ruby' => "class TreeHaverSmoke\nend\n",
-        'rust' => "fn main() {}\n",
-        'typescript' => "export const treeHaver = true;\n",
-        'toml' => "title = \"tree_haver\"\n",
-        'yaml' => "tree_haver: true\n"
+        "json" => "{}",
+        "json5" => "{}",
+        "bash" => "echo tree_haver\n",
+        "go" => "package main\nfunc main() {}\n",
+        "html" => "<!doctype html>\n<title>TreeHaver</title>\n",
+        "markdown" => "# TreeHaver\n",
+        "ruby" => "class TreeHaverSmoke\nend\n",
+        "rust" => "fn main() {}\n",
+        "typescript" => "export const treeHaver = true;\n",
+        "toml" => "title = \"tree_haver\"\n",
+        "yaml" => "tree_haver: true\n"
       }.freeze
-      DEFAULT_PARSER_SMOKE_SOURCE = ''
+      DEFAULT_PARSER_SMOKE_SOURCE = ""
 
       # Grammar hot-load failures caused by the on-demand bundle download
       # (network flake, transient GitHub release fetch failure, cache lock
@@ -90,24 +90,24 @@ module TreeHaver
         def prefetch(languages)
           names = languages.map(&:to_s).uniq
           begin
-            require 'tree_sitter_language_pack' unless defined?(::TreeSitterLanguagePack)
+            require "tree_sitter_language_pack" unless defined?(::TreeSitterLanguagePack)
           rescue LoadError => e
-            return prefetch_skip_report('tree_sitter_language_pack is not installed', e.message, names)
+            return prefetch_skip_report("tree_sitter_language_pack is not installed", e.message, names)
           end
 
           unless ::TreeSitterLanguagePack.respond_to?(:prefetch)
-            return prefetch_skip_report('tree_sitter_language_pack does not expose prefetch', nil, names)
+            return prefetch_skip_report("tree_sitter_language_pack does not expose prefetch", nil, names)
           end
 
           failures = {}
           prefetched = names.select do |name|
             ::TreeSitterLanguagePack.prefetch([name])
             true
-          rescue StandardError => e
+          rescue => e
             failures[name] = e.message
             false
           end
-          { attempted: true, prefetched: prefetched, failures: failures }
+          {attempted: true, prefetched: prefetched, failures: failures}
         end
 
         def transient_reason?(reason)
@@ -159,7 +159,7 @@ module TreeHaver
 
           @language_availability[name] = false
           false
-        rescue StandardError => e
+        rescue => e
           name = language_name.to_s
           @unavailable_reason = e.message
           @language_unavailable_reasons[name] = e.message
@@ -183,10 +183,10 @@ module TreeHaver
         end
 
         def probe_availability
-          require 'tree_sitter_language_pack' unless defined?(::TreeSitterLanguagePack)
+          require "tree_sitter_language_pack" unless defined?(::TreeSitterLanguagePack)
           loaded = parser_api_available?
           if !loaded && @unavailable_reason.to_s.empty?
-            @unavailable_reason = 'tree_sitter_language_pack parser API is not exposed'
+            @unavailable_reason = "tree_sitter_language_pack parser API is not exposed"
           end
           loaded
         rescue LoadError => e
@@ -194,7 +194,7 @@ module TreeHaver
           @unavailable_reason = e.message
           @permanently_unavailable = true
           false
-        rescue StandardError => e
+        rescue => e
           @unavailable_reason = e.message
           false
         end
@@ -202,10 +202,10 @@ module TreeHaver
         def parser_api_available?
           return false unless ::TreeSitterLanguagePack.respond_to?(:get_parser)
           return false unless defined?(::TreeSitterLanguagePack::Parser)
-          return false unless ::TreeSitterLanguagePack::Parser.instance_methods.include?(:parse)
+          return false unless ::TreeSitterLanguagePack::Parser.method_defined?(:parse)
 
           parser_api_smoke_test
-        rescue StandardError => e
+        rescue => e
           @unavailable_reason = e.message
           false
         end
@@ -223,7 +223,7 @@ module TreeHaver
         def smoke_parse_language(language_name, source: smoke_source_for(language_name))
           name = language_name.to_s
           if ::TreeSitterLanguagePack.respond_to?(:has_language) &&
-             !::TreeSitterLanguagePack.has_language(name)
+              !::TreeSitterLanguagePack.has_language(name)
             @unavailable_reason = "tree_sitter_language_pack does not publish #{name}"
             return false
           end
@@ -268,7 +268,7 @@ module TreeHaver
       class Parser < TreeHaver::Base::Parser
         def parse(source)
           raise TreeHaver::NotAvailable, unavailable_message unless Tslp.available?
-          raise TreeHaver::NotAvailable, 'TSLP language is not set' unless language
+          raise TreeHaver::NotAvailable, "TSLP language is not set" unless language
 
           parser = ::TreeSitterLanguagePack.get_parser(language.name.to_s)
           raise TreeHaver::NotAvailable, "TSLP did not return a parser for #{language.name}" unless parser
@@ -291,7 +291,7 @@ module TreeHaver
 
         def unavailable_message
           reason = Tslp.unavailable_reason
-          detail = reason.to_s.empty? ? 'unknown reason' : reason
+          detail = reason.to_s.empty? ? "unknown reason" : reason
           "tree_sitter_language_pack parser API is unavailable: #{detail}"
         end
       end
@@ -311,9 +311,9 @@ module TreeHaver
 
       class Node < TreeHaver::Base::Node
         NODE_TYPE_ALIASES = {
-          'json5' => {
-            'file' => 'document',
-            'member' => 'pair'
+          "json5" => {
+            "file" => "document",
+            "member" => "pair"
           }
         }.freeze
 
@@ -342,12 +342,12 @@ module TreeHaver
 
         def start_point
           point = inner_node.start_position
-          { row: point.row, column: point.column }
+          {row: point.row, column: point.column}
         end
 
         def end_point
           point = inner_node.end_position
-          { row: point.row, column: point.column }
+          {row: point.row, column: point.column}
         end
 
         def children

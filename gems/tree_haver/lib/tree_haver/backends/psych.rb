@@ -32,11 +32,11 @@ module TreeHaver
 
           @load_attempted = true
           begin
-            require 'psych'
+            require "psych"
             @loaded = true
           rescue LoadError
             @loaded = false
-          rescue StandardError
+          rescue
             # simplecov:disable defensive code - StandardError during require is extremely rare
             @loaded = false
             # simplecov:enable
@@ -111,8 +111,8 @@ module TreeHaver
 
             unless lang_name == :yaml
               raise TreeHaver::NotAvailable,
-                    "Psych backend only supports YAML, not #{lang_name}. " \
-                      "Use a tree-sitter backend for #{lang_name} support."
+                "Psych backend only supports YAML, not #{lang_name}. " \
+                  "Use a tree-sitter backend for #{lang_name} support."
             end
 
             yaml
@@ -135,9 +135,9 @@ module TreeHaver
         # @return [Tree] Parsed tree
         # @raise [::Psych::SyntaxError] on syntax errors
         def parse(source)
-          raise 'Language not set' unless language
+          raise "Language not set" unless language
 
-          Psych.available? or raise 'Psych not available'
+          Psych.available? or raise "Psych not available"
 
           ast = ::Psych.parse_stream(source)
           Tree.new(ast, source)
@@ -197,7 +197,7 @@ module TreeHaver
         #
         # @return [String] Node type
         def type
-          inner_node.class.name.split('::').last.downcase
+          inner_node.class.name.split("::").last.downcase
         end
 
         # Alias for type (API compatibility)
@@ -340,7 +340,7 @@ module TreeHaver
         #
         # @return [String] Extracted text
         def extract_text_from_location
-          return '' unless inner_node.respond_to?(:start_line) && inner_node.respond_to?(:end_line)
+          return "" unless inner_node.respond_to?(:start_line) && inner_node.respond_to?(:end_line)
 
           start_ln = inner_node.start_line || 0
           end_ln = inner_node.end_line || start_ln
@@ -348,19 +348,19 @@ module TreeHaver
           end_col = inner_node.end_column || 0
 
           if start_ln == end_ln
-            line = lines[start_ln] || ''
-            line[start_col...end_col] || ''
+            line = lines[start_ln] || ""
+            line[start_col...end_col] || ""
           else
             result = []
             (start_ln..end_ln).each do |ln|
-              line = lines[ln] || ''
+              line = lines[ln] || ""
               result << if ln == start_ln
-                          line[start_col..]
-                        elsif ln == end_ln
-                          line[0...end_col]
-                        else
-                          line
-                        end
+                line[start_col..]
+              elsif ln == end_ln
+                line[0...end_col]
+              else
+                line
+              end
             end
             result.compact.join
           end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe 'Rust TSLP language matrix' do
+RSpec.describe "Rust TSLP language matrix" do
   before { skip TreeHaver::Backends::RustTslp.unavailable_reason unless TreeHaver::Backends::RustTslp.available? }
 
   samples = {
@@ -28,8 +28,8 @@ RSpec.describe 'Rust TSLP language matrix' do
       expect(tree.root_node.end_byte).to eq(source.bytesize)
       expect(tree.has_error?).to be(false)
       expect(tree.provenance).to include(
-        'backend_ref' => include('id' => "tree_haver.rust_tslp.#{language}"),
-        'language' => language.to_s
+        "backend_ref" => include("id" => "tree_haver.rust_tslp.#{language}"),
+        "language" => language.to_s
       )
       expect(capabilities).to include(
         backend: :rust_tslp,
@@ -37,7 +37,7 @@ RSpec.describe 'Rust TSLP language matrix' do
         incremental: false,
         provenance: :rust_tree_haver
       )
-      expect(tree.provenance.fetch('runtime')).to eq('rust')
+      expect(tree.provenance.fetch("runtime")).to eq("rust")
     end
   end
 end

@@ -92,7 +92,7 @@ module TreeHaver
       if mod.nil?
         raise NotAvailable, "Requested backend #{backend.inspect} is not available" if backend
 
-        raise NotAvailable, 'No TreeHaver backend is available'
+        raise NotAvailable, "No TreeHaver backend is available"
 
       end
 
@@ -127,7 +127,7 @@ module TreeHaver
       else
         # No fallback available, re-raise original error
         raise NotAvailable, "Tree-sitter backend failed: #{error.message}. " \
-          'Citrus/Parslet fallback not available. Install tree-sitter runtime, citrus gem, or parslet gem.'
+          "Citrus/Parslet fallback not available. Install tree-sitter runtime, citrus gem, or parslet gem."
       end
 
       # Explicit backend was requested, don't fallback
@@ -246,13 +246,13 @@ module TreeHaver
       if old_tree && @impl.respond_to?(:parse_string)
         # Extract the underlying implementation from our Tree wrapper
         old_impl = if old_tree.respond_to?(:inner_tree)
-                     old_tree.inner_tree
-                   elsif old_tree.respond_to?(:instance_variable_get)
-                     # Fallback for compatibility
-                     old_tree.instance_variable_get(:@inner_tree) || old_tree.instance_variable_get(:@impl) || old_tree
-                   else
-                     old_tree
-                   end
+          old_tree.inner_tree
+        elsif old_tree.respond_to?(:instance_variable_get)
+          # Fallback for compatibility
+          old_tree.instance_variable_get(:@inner_tree) || old_tree.instance_variable_get(:@impl) || old_tree
+        else
+          old_tree
+        end
         tree_impl = @impl.parse_string(old_impl, source)
         # Wrap backend tree with source so Node#text works
         Tree.new(tree_impl, source: source)
@@ -340,9 +340,9 @@ module TreeHaver
           else
             # Couldn't reload - this is an error
             raise TreeHaver::Error,
-                  "Language backend mismatch: language is for #{lang.backend}, parser is #{current_backend}. " \
-                    'Cannot reload language for correct backend. ' \
-                    "Create a new language with TreeHaver::Language.from_library when backend is #{current_backend}."
+              "Language backend mismatch: language is for #{lang.backend}, parser is #{current_backend}. " \
+                "Cannot reload language for correct backend. " \
+                "Create a new language with TreeHaver::Language.from_library when backend is #{current_backend}."
           end
         end
 
@@ -363,8 +363,8 @@ module TreeHaver
         # This shouldn't happen - all our wrappers have backend attribute
         # If we get here, it's likely a raw backend object that was passed directly
         raise TreeHaver::Error,
-              "Expected TreeHaver Language wrapper with backend attribute, got #{lang.class}. " \
-                'Use TreeHaver::Language.from_library to create language objects.'
+          "Expected TreeHaver Language wrapper with backend attribute, got #{lang.class}. " \
+            "Use TreeHaver::Language.from_library to create language objects."
       end
 
       case lang.backend
@@ -431,7 +431,7 @@ module TreeHaver
             symbol: lang.respond_to?(:symbol) ? lang.symbol : nil,
             name: lang.respond_to?(:name) ? lang.name : nil
           )
-        rescue StandardError => e
+        rescue => e
           # Reload failed, continue with original
           warn("TreeHaver: Failed to reload language for backend #{target_backend}: #{e.message}") if $VERBOSE
           return

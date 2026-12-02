@@ -6,14 +6,14 @@ module TreeHaver
       {
         source: source,
         language: language,
-        **(dialect ? { dialect: dialect } : {})
+        **(dialect ? {dialect: dialect} : {})
       }
     end
   end
 
   BackendReference = Struct.new(:id, :family, keyword_init: true) do
     def to_h
-      { id: id, family: family }
+      {id: id, family: family}
     end
   end
 
@@ -21,7 +21,7 @@ module TreeHaver
     def to_h
       {
         backend: backend,
-        **(backend_ref ? { backend_ref: backend_ref.to_h } : {}),
+        **(backend_ref ? {backend_ref: backend_ref.to_h} : {}),
         supports_dialects: supports_dialects,
         supported_policies: deep_dup(supported_policies || [])
       }
@@ -38,7 +38,7 @@ module TreeHaver
     def to_h
       {
         backend: backend,
-        **(backend_ref ? { backend_ref: backend_ref.to_h } : {}),
+        **(backend_ref ? {backend_ref: backend_ref.to_h} : {}),
         supports_dialects: supports_dialects,
         supported_policies: deep_dup(supported_policies || [])
       }
@@ -120,7 +120,7 @@ module TreeHaver
   end
 
   ParseErrorTolerance = Struct.new(:backend_ref, :language, :behavior, :tolerates_errors, :error_nodes, :diagnostics,
-                                   keyword_init: true) do
+    keyword_init: true) do
     def to_h
       {
         backend_ref: backend_ref.to_h,
@@ -134,7 +134,7 @@ module TreeHaver
   end
 
   NativeParserProvider = Struct.new(:id, :family, :language, :operations, :retains_native_tree,
-                                    :native_tree_visibility, :metadata_policy, keyword_init: true) do
+    :native_tree_visibility, :metadata_policy, keyword_init: true) do
     def to_h
       {
         id: id,
@@ -271,7 +271,7 @@ module TreeHaver
     def to_h
       {
         backend: backend,
-        **(backend_ref ? { backend_ref: backend_ref.to_h } : {}),
+        **(backend_ref ? {backend_ref: backend_ref.to_h} : {}),
         diagnostics: deep_dup(diagnostics || [])
       }
     end
@@ -389,7 +389,7 @@ module TreeHaver
   end
 
   ProviderDiagnosticsReport = Struct.new(:provider_id, :backend_ref, :language, :status, :diagnostics,
-                                         keyword_init: true) do
+    keyword_init: true) do
     def to_h
       {
         provider_id: provider_id,
@@ -402,7 +402,7 @@ module TreeHaver
   end
 
   EditProjectionOperationRequest = Struct.new(:operation, :target_node_id, :target_node_path, :replacement_source,
-                                              keyword_init: true) do
+    keyword_init: true) do
     def to_h
       {
         operation: operation,
@@ -414,7 +414,7 @@ module TreeHaver
   end
 
   EditProjectionExecutionRequest = Struct.new(:provider_id, :backend_ref, :language, :source, :operations,
-                                              keyword_init: true) do
+    keyword_init: true) do
     def to_h
       {
         provider_id: provider_id,
@@ -427,7 +427,7 @@ module TreeHaver
   end
 
   AppliedEditProjectionOperation = Struct.new(:operation, :target_node_id, :correlation_key, :correlation_value,
-                                              keyword_init: true) do
+    keyword_init: true) do
     def to_h
       {
         operation: operation,
@@ -439,7 +439,7 @@ module TreeHaver
   end
 
   EditProjectionExecutionResult = Struct.new(:ok, :status, :source, :applied_operations, :diagnostics,
-                                             keyword_init: true) do
+    keyword_init: true) do
     def to_h
       {
         ok: ok,
@@ -611,17 +611,17 @@ module TreeHaver
     value = path.to_s
     errors = []
 
-    errors << 'path_empty' if value.empty?
-    errors << 'path_too_long' if value.length > MAX_LIBRARY_PATH_LENGTH
-    errors << 'path_contains_null_byte' if value.include?("\0")
-    errors << 'path_not_absolute' unless value.start_with?('/') || windows_absolute_path?(value)
+    errors << "path_empty" if value.empty?
+    errors << "path_too_long" if value.length > MAX_LIBRARY_PATH_LENGTH
+    errors << "path_contains_null_byte" if value.include?("\0")
+    errors << "path_not_absolute" unless value.start_with?("/") || windows_absolute_path?(value)
 
     segments = value.split(%r{[/\\]})
-    errors << 'path_contains_parent_traversal' if segments.include?('..')
-    errors << 'path_contains_current_directory_traversal' if segments.include?('.')
-    errors << 'path_extension_not_allowed' unless allowed_library_extension?(value)
+    errors << "path_contains_parent_traversal" if segments.include?("..")
+    errors << "path_contains_current_directory_traversal" if segments.include?(".")
+    errors << "path_extension_not_allowed" unless allowed_library_extension?(value)
     unless VALID_LIBRARY_FILENAME_PATTERN.match?(library_filename(value))
-      errors << 'filename_contains_invalid_characters'
+      errors << "filename_contains_invalid_characters"
     end
 
     errors
@@ -634,7 +634,7 @@ module TreeHaver
   module_function :safe_language_name?
 
   def sanitize_language_name(name)
-    sanitized = name.to_s.downcase.gsub(/[^a-z0-9_]/, '')
+    sanitized = name.to_s.downcase.gsub(/[^a-z0-9_]/, "")
     safe_language_name?(sanitized) ? sanitized : nil
   end
   module_function :sanitize_language_name
@@ -645,7 +645,7 @@ module TreeHaver
   module_function :safe_symbol_name?
 
   def safe_backend_name?(name)
-    name.to_s == 'auto' || !BackendRegistry.fetch(name.to_s).nil?
+    name.to_s == "auto" || !BackendRegistry.fetch(name.to_s).nil?
   end
   module_function :safe_backend_name?
 
@@ -653,18 +653,18 @@ module TreeHaver
     if checks.empty?
       return BackendAvailabilityReport.new(
         backend_ref: backend_ref,
-        status: 'unknown',
+        status: "unknown",
         checks: [],
-        diagnostics: ['backend availability unknown: no checks supplied']
+        diagnostics: ["backend availability unknown: no checks supplied"]
       )
     end
 
     diagnostics = []
-    status = 'available'
+    status = "available"
     checks.each do |check|
-      next unless check.required && check.status != 'available'
+      next unless check.required && check.status != "available"
 
-      status = 'unavailable'
+      status = "unavailable"
       diagnostics << "backend unavailable: required check #{check.name} is #{check.status}"
     end
     BackendAvailabilityReport.new(backend_ref: backend_ref, status: status, checks: checks, diagnostics: diagnostics)
@@ -672,13 +672,13 @@ module TreeHaver
   module_function :build_backend_availability_report
 
   def build_provider_diagnostics_report(provider_id, backend_ref, language, diagnostics)
-    status = 'clean'
+    status = "clean"
     diagnostics.each do |diagnostic|
       if diagnostic.blocking
-        status = 'blocked'
+        status = "blocked"
         break
       end
-      status = 'warning' if diagnostic.severity == 'warning'
+      status = "warning" if diagnostic.severity == "warning"
     end
     ProviderDiagnosticsReport.new(
       provider_id: provider_id,
@@ -694,7 +694,7 @@ module TreeHaver
     if diagnostics.any?(&:blocking)
       return EditProjectionExecutionResult.new(
         ok: false,
-        status: 'rejected',
+        status: "rejected",
         source: source,
         applied_operations: [],
         diagnostics: diagnostics
@@ -703,7 +703,7 @@ module TreeHaver
 
     EditProjectionExecutionResult.new(
       ok: true,
-      status: 'applied',
+      status: "applied",
       source: source,
       applied_operations: applied_operations,
       diagnostics: diagnostics
@@ -728,7 +728,7 @@ module TreeHaver
 
   def allowed_library_extension?(path)
     normalized_path = path.downcase
-    normalized_path.end_with?('.so', '.dylib', '.dll') || VERSIONED_SHARED_OBJECT_PATTERN.match?(normalized_path)
+    normalized_path.end_with?(".so", ".dylib", ".dll") || VERSIONED_SHARED_OBJECT_PATTERN.match?(normalized_path)
   end
   module_function :allowed_library_extension?
   private_class_method :allowed_library_extension?
@@ -740,7 +740,7 @@ module TreeHaver
   private_class_method :library_filename
 
   ByteEditSpan = Struct.new(:start_byte, :old_end_byte, :new_end_byte, :start_point, :old_end_point, :new_end_point,
-                            keyword_init: true) do
+    keyword_init: true) do
     def old_range
       ByteRange.new(start_byte: start_byte, end_byte: old_end_byte)
     end
@@ -766,16 +766,16 @@ module TreeHaver
   end
 
   BinaryScalarValue = Struct.new(:kind, :value, :symbol, :raw_value, :encoding, :format, :description,
-                                 keyword_init: true) do
+    keyword_init: true) do
     def to_h
       {
         kind: kind,
-        **(value.nil? ? {} : { value: value }),
-        **(symbol.nil? ? {} : { symbol: symbol }),
-        **(raw_value.nil? ? {} : { raw_value: raw_value }),
-        **(encoding.nil? ? {} : { encoding: encoding }),
-        **(format.nil? ? {} : { format: format }),
-        **(description.nil? ? {} : { description: description })
+        **(value.nil? ? {} : {value: value}),
+        **(symbol.nil? ? {} : {symbol: symbol}),
+        **(raw_value.nil? ? {} : {raw_value: raw_value}),
+        **(encoding.nil? ? {} : {encoding: encoding}),
+        **(format.nil? ? {} : {format: format}),
+        **(description.nil? ? {} : {description: description})
       }
     end
   end
@@ -784,7 +784,7 @@ module TreeHaver
     def to_h
       {
         schema_path: schema_path,
-        **(byte_range ? { byte_range: byte_range.to_h } : {}),
+        **(byte_range ? {byte_range: byte_range.to_h} : {}),
         operation: operation,
         disposition: disposition,
         reason: reason
@@ -799,7 +799,7 @@ module TreeHaver
         category: category,
         message: message,
         schema_path: schema_path,
-        **(byte_range ? { byte_range: byte_range.to_h } : {})
+        **(byte_range ? {byte_range: byte_range.to_h} : {})
       }
     end
   end
@@ -837,7 +837,7 @@ module TreeHaver
   end
 
   BinaryMergeReport = Struct.new(:format, :schema, :matched_schema_paths, :preserved_ranges, :rewritten_nodes,
-                                 :checksum_updates, :nested_dispatches, :diagnostics, keyword_init: true) do
+    :checksum_updates, :nested_dispatches, :diagnostics, keyword_init: true) do
     def to_h
       {
         format: format,
@@ -870,7 +870,7 @@ module TreeHaver
   end
 
   ZipArchiveEntry = Struct.new(:path, :normalized_path, :directory, :compression, :compressed_size, :uncompressed_size,
-                               :crc32, :local_header_range, :data_range, :central_directory_range, keyword_init: true) do
+    :crc32, :local_header_range, :data_range, :central_directory_range, keyword_init: true) do
     def to_h
       {
         path: path,
@@ -888,13 +888,13 @@ module TreeHaver
   end
 
   ZipMemberDecision = Struct.new(:normalized_path, :operation, :disposition, :nested_family, :reason,
-                                 keyword_init: true) do
+    keyword_init: true) do
     def to_h
       {
         normalized_path: normalized_path,
         operation: operation,
         disposition: disposition,
-        **(nested_family ? { nested_family: nested_family } : {}),
+        **(nested_family ? {nested_family: nested_family} : {}),
         reason: reason
       }
     end
@@ -912,7 +912,7 @@ module TreeHaver
   end
 
   ZipFamilyReport = Struct.new(:archive, :entries, :member_decisions, :merge_report, :unsafe_entries,
-                               keyword_init: true) do
+    keyword_init: true) do
     def to_h
       {
         archive: archive.to_h,
@@ -928,7 +928,7 @@ module TreeHaver
     source_bytesize = source.to_s.bytesize
     unless byte_range.valid? && byte_range.end_byte.to_i <= source_bytesize
       raise RangeError,
-            "invalid byte range [#{byte_range.start_byte}, #{byte_range.end_byte}) for source length #{source_bytesize}"
+        "invalid byte range [#{byte_range.start_byte}, #{byte_range.end_byte}) for source length #{source_bytesize}"
     end
 
     source.to_s.byteslice(byte_range.start_byte.to_i...byte_range.end_byte.to_i)
@@ -946,7 +946,7 @@ module TreeHaver
     )
   rescue RangeError => e
     SourceFragment.new(
-      text: '',
+      text: "",
       span: span,
       available: false,
       strategy: strategy,
@@ -958,7 +958,7 @@ module TreeHaver
   def self.byte_offset_for_point(source, point)
     if point.row.to_i.negative? || point.column.to_i.negative?
       raise RangeError,
-            "invalid source point (#{point.row}, #{point.column})"
+        "invalid source point (#{point.row}, #{point.column})"
     end
 
     row = 0
@@ -1006,16 +1006,16 @@ module TreeHaver
   end
 
   KaitaiTreeAnalysis = Struct.new(:schema, :root, :backend_ref, :source_byte_length, :diagnostics,
-                                  keyword_init: true) do
+    keyword_init: true) do
     def kind
-      'kaitai-tree'
+      "kaitai-tree"
     end
 
     def to_h
       {
         kind: kind,
         schema: schema,
-        **(source_byte_length.nil? ? {} : { source_byte_length: source_byte_length }),
+        **(source_byte_length.nil? ? {} : {source_byte_length: source_byte_length}),
         root: root.to_h,
         backend_ref: backend_ref.to_h,
         diagnostics: (diagnostics || []).map(&:to_h)

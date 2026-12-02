@@ -2,16 +2,16 @@
 
 module TreeHaver
   TSLP_BACKEND = BackendReference.new(
-    id: 'tslp',
-    family: 'tree-sitter'
+    id: "tslp",
+    family: "tree-sitter"
   ).freeze
   KREUZBERG_LANGUAGE_PACK_BACKEND = BackendReference.new(
-    id: 'kreuzberg-language-pack',
-    family: 'tree-sitter'
+    id: "kreuzberg-language-pack",
+    family: "tree-sitter"
   ).freeze
   RUST_TSLP_BACKEND = BackendReference.new(
-    id: 'rust_tslp',
-    family: 'tree-sitter'
+    id: "rust_tslp",
+    family: "tree-sitter"
   ).freeze
 
   BackendRegistry.register(TSLP_BACKEND)

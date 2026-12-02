@@ -42,12 +42,12 @@ module TreeHaver
 
           @load_attempted = true
           begin
-            require 'citrus'
+            require "citrus"
             @loaded = true
           rescue LoadError
             @loaded = false
             # simplecov:disable defensive code - StandardError during require is extremely rare
-          rescue StandardError
+          rescue
             @loaded = false
             # simplecov:enable
           end
@@ -106,8 +106,8 @@ module TreeHaver
         def initialize(grammar_module)
           unless grammar_module.respond_to?(:parse)
             raise TreeHaver::NotAvailable,
-                  'Grammar module must respond to :parse. ' \
-                    'Expected a Citrus grammar module (e.g., TomlRB::Document).'
+              "Grammar module must respond to :parse. " \
+                "Expected a Citrus grammar module (e.g., TomlRB::Document)."
           end
           @grammar_module = grammar_module
           @backend = :citrus
@@ -122,12 +122,12 @@ module TreeHaver
           # Derive name from grammar module (e.g., TomlRB::Document -> :toml)
           return :unknown unless @grammar_module.respond_to?(:name) && @grammar_module.name
 
-          name = @grammar_module.name.to_s.split('::').first.downcase
-          name.sub(/rb$/, '').to_sym
+          name = @grammar_module.name.to_s.split("::").first.downcase
+          name.sub(/rb$/, "").to_sym
         end
 
         # Alias for language_name (API compatibility)
-        alias name language_name
+        alias_method :name, :language_name
 
         # Compare languages for equality
         #
@@ -151,7 +151,7 @@ module TreeHaver
         end
 
         # Alias eql? to ==
-        alias eql? ==
+        alias_method :eql?, :==
 
         # Load language from library path (API compatibility)
         #
@@ -173,13 +173,13 @@ module TreeHaver
           def from_library(path = nil, symbol: nil, name: nil)
             # Derive language name from path, symbol, or explicit name
             lang_name = name&.to_sym ||
-                        symbol&.to_s&.sub(/^tree_sitter_/, '')&.to_sym ||
-                        path && TreeHaver::LibraryPathUtils.derive_language_name_from_path(path)&.to_sym
+              symbol&.to_s&.sub(/^tree_sitter_/, "")&.to_sym ||
+              path && TreeHaver::LibraryPathUtils.derive_language_name_from_path(path)&.to_sym
 
             unless lang_name
               raise TreeHaver::NotAvailable,
-                    'Citrus backend requires a language name. ' \
-                      'Provide name: parameter or register a grammar with TreeHaver.register_language.'
+                "Citrus backend requires a language name. " \
+                  "Provide name: parameter or register a grammar with TreeHaver.register_language."
             end
 
             # Look up registered Citrus grammar
@@ -187,15 +187,15 @@ module TreeHaver
 
             unless registration
               raise TreeHaver::NotAvailable,
-                    "No Citrus grammar registered for #{lang_name.inspect}. " \
-                      "Register one with: TreeHaver.register_language(:#{lang_name}, grammar_module: YourGrammar)"
+                "No Citrus grammar registered for #{lang_name.inspect}. " \
+                  "Register one with: TreeHaver.register_language(:#{lang_name}, grammar_module: YourGrammar)"
             end
 
             grammar_module = registration[:grammar_module]
             new(grammar_module)
           end
 
-          alias from_path from_library
+          alias_method :from_path, :from_library
         end
       end
 
@@ -207,7 +207,7 @@ module TreeHaver
         #
         # @raise [TreeHaver::NotAvailable] if citrus gem is not available
         def initialize
-          raise TreeHaver::NotAvailable, 'citrus gem not available' unless Citrus.available?
+          raise TreeHaver::NotAvailable, "citrus gem not available" unless Citrus.available?
 
           @grammar = nil
           @backend = :citrus
@@ -230,16 +230,16 @@ module TreeHaver
         def language=(grammar)
           # Accept Language wrapper or raw grammar module
           actual_grammar = case grammar
-                           when Language
-                             grammar.grammar_module
-                           else
-                             grammar
-                           end
+          when Language
+            grammar.grammar_module
+          else
+            grammar
+          end
 
           unless actual_grammar.respond_to?(:parse)
             raise ArgumentError,
-                  'Expected Citrus grammar module with parse method or Language wrapper, ' \
-                    "got #{grammar.class}"
+              "Expected Citrus grammar module with parse method or Language wrapper, " \
+                "got #{grammar.class}"
           end
           @grammar = actual_grammar
         end
@@ -251,7 +251,7 @@ module TreeHaver
         # @raise [TreeHaver::NotAvailable] if no grammar is set
         # @raise [::Citrus::ParseError] if parsing fails
         def parse(source)
-          raise TreeHaver::NotAvailable, 'No grammar loaded' unless @grammar
+          raise TreeHaver::NotAvailable, "No grammar loaded" unless @grammar
 
           begin
             citrus_match = @grammar.parse(source)
@@ -341,9 +341,9 @@ module TreeHaver
         #
         # @return [String] rule name from grammar
         def type
-          return 'unknown' unless @match.respond_to?(:events)
-          return 'unknown' unless @match.events.is_a?(Array)
-          return 'unknown' if @match.events.empty?
+          return "unknown" unless @match.respond_to?(:events)
+          return "unknown" unless @match.events.is_a?(Array)
+          return "unknown" if @match.events.empty?
 
           extract_type_from_event(@match.events.first)
         end
@@ -459,25 +459,25 @@ module TreeHaver
           # So just return a generic type based on the pattern
           case str
           when /^\(.*\)\*$/
-            return 'repeat'
+            return "repeat"
           when /^\(.*\)\?$/
-            return 'optional'
+            return "optional"
           when /^.*\|.*$/
-            return 'choice'
+            return "choice"
           end
 
-          'unknown'
+          "unknown"
         end
 
         def calculate_point(offset)
-          return { row: 0, column: 0 } if offset <= 0
+          return {row: 0, column: 0} if offset <= 0
 
           lines_before = @source[0...offset].count("\n")
           # Find the newline before this offset (or -1 if we're on line 0)
           line_start = (@source.rindex("\n", offset - 1) if offset.positive?)
           line_start ||= -1
           column = offset - line_start - 1
-          { row: lines_before, column: column }
+          {row: lines_before, column: column}
         end
       end
 

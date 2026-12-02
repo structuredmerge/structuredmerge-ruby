@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require 'json'
-require 'digest'
+require "json"
+require "digest"
 
 module TreeHaver
   module Backends
@@ -58,7 +58,7 @@ module TreeHaver
             dialect: nil,
             selection: core::ParserSelection.new(backend_id: provider_id, preference: [], required_capabilities: []),
             options: core::ParseOptions.new(comments: false, tokens: false, diagnostics: false,
-                                            native_extensions: false)
+              native_extensions: false)
           )
           limits = core::ParseLimits.new(max_batch_items: 1, max_input_bytes: 1, max_nodes: 1, max_diagnostics: 1)
           report = core.parser_selection_report(request, limits)
@@ -68,9 +68,9 @@ module TreeHaver
           end
 
           candidate = report.candidates.find { |item| item.backend_id == provider_id }
-          remember_language_failure(name, candidate&.probe_fault || candidate&.rejections&.join(', '))
+          remember_language_failure(name, candidate&.probe_fault || candidate&.rejections&.join(", "))
           false
-        rescue StandardError => e
+        rescue => e
           remember_language_failure(name, e.message)
           false
         end
@@ -104,24 +104,24 @@ module TreeHaver
 
         # rubocop:disable Metrics/MethodLength
         def load_host
-          unless RUBY_ENGINE == 'ruby'
-            @unavailable_reason = 'the Rust TreeHaver Magnus bridge requires MRI Ruby'
+          unless RUBY_ENGINE == "ruby"
+            @unavailable_reason = "the Rust TreeHaver Magnus bridge requires MRI Ruby"
             return false
           end
 
-          require 'structuredmerge_core' unless defined?(::StructuredmergeCore)
+          require "structuredmerge_core" unless defined?(::StructuredmergeCore)
           core = ::StructuredmergeCore
           required_methods = %i[parse_sources register_language_pack_parser parser_selection_report]
           missing_methods = required_methods.reject { |method_name| core.respond_to?(method_name) }
           unless missing_methods.empty?
-            @unavailable_reason = "structuredmerge-core missing typed parser methods: #{missing_methods.join(', ')})"
+            @unavailable_reason = "structuredmerge-core missing typed parser methods: #{missing_methods.join(", ")})"
             return false
           end
 
           required_types = %i[ParserSelectionRequest ParserSelection ParseOptions ParseLimits]
           missing_types = required_types.reject { |type_name| core.const_defined?(type_name, false) }
           unless missing_types.empty?
-            @unavailable_reason = "structuredmerge-core missing typed parser records: #{missing_types.join(', ')})"
+            @unavailable_reason = "structuredmerge-core missing typed parser records: #{missing_types.join(", ")})"
             return false
           end
 
@@ -129,7 +129,7 @@ module TreeHaver
         rescue LoadError => e
           @unavailable_reason = e.message
           false
-        rescue StandardError => e
+        rescue => e
           @unavailable_reason = e.message
           false
         end
@@ -156,21 +156,21 @@ module TreeHaver
         # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
         def parse(source)
           raise TreeHaver::NotAvailable, unavailable_message unless RustTslp.available?
-          raise TreeHaver::NotAvailable, 'Rust TSLP language is not set' unless language
+          raise TreeHaver::NotAvailable, "Rust TSLP language is not set" unless language
 
           normalized_source = normalize_source_encoding(source)
           core = ::StructuredmergeCore
           provider_id = RustTslp.register_language_parser(language.name)
           crlf = normalized_source.scan("\r\n").length
           descriptor = core::SourceDescriptor.new(
-            source_id: 'tree_haver.source', role: 'source', byte_length: normalized_source.bytesize,
-            sha256: Digest::SHA256.hexdigest(normalized_source), encoding: 'utf8',
+            source_id: "tree_haver.source", role: "source", byte_length: normalized_source.bytesize,
+            sha256: Digest::SHA256.hexdigest(normalized_source), encoding: "utf8",
             bom: normalized_source.start_with?("\uFEFF"), final_newline: normalized_source.end_with?("\n", "\r"),
             line_endings: core::LineEndings.new(lf: normalized_source.count("\n") - crlf,
-                                                crlf: crlf, bare_cr: normalized_source.count("\r") - crlf)
+              crlf: crlf, bare_cr: normalized_source.count("\r") - crlf)
           )
           request = core::ParseRequest.new(
-            schema: 'structuredmerge.parse-request/v1', request_id: 'tree_haver.parse',
+            schema: "structuredmerge.parse-request/v1", request_id: "tree_haver.parse",
             source: core::SourceInput.new(descriptor: descriptor, bytes: normalized_source.bytes),
             language: language.name.to_s, dialect: nil,
             selection: core::ParserSelection.new(backend_id: provider_id, preference: [], required_capabilities: []),
@@ -178,7 +178,7 @@ module TreeHaver
             metadata: {}, extra: {}
           )
           limits = core::ParseLimits.new(max_batch_items: 1, max_input_bytes: 64 * 1024 * 1024,
-                                         max_nodes: 1_000_000, max_diagnostics: 1000)
+            max_nodes: 1_000_000, max_diagnostics: 1000)
           result = core.parse_sources([request], limits).fetch(0)
           Tree.new(result, source: normalized_source, language: language.name)
         end
@@ -192,12 +192,12 @@ module TreeHaver
             return utf8.freeze if utf8.valid_encoding?
           end
 
-          raise TreeHaver::NotAvailable, 'Rust TreeHaver normalized parsing requires valid UTF-8 source bytes'
+          raise TreeHaver::NotAvailable, "Rust TreeHaver normalized parsing requires valid UTF-8 source bytes"
         end
 
         def unavailable_message
           detail = RustTslp.unavailable_reason.to_s
-          detail = 'unknown reason' if detail.empty?
+          detail = "unknown reason" if detail.empty?
           "Rust TreeHaver normalized parser is unavailable: #{detail}"
         end
       end
@@ -214,9 +214,9 @@ module TreeHaver
           @root_id = result.parsed.root_id
           @diagnostics = result.parsed.diagnostics.map(&:message)
           @provenance = {
-            'backend_ref' => { 'id' => result.backend.id },
-            'language' => @language, 'runtime' => result.backend.runtime,
-            'parser' => result.backend.parser, 'parser_version' => result.backend.parser_version
+            "backend_ref" => {"id" => result.backend.id},
+            "language" => @language, "runtime" => result.backend.runtime,
+            "parser" => result.backend.parser, "parser_version" => result.backend.parser_version
           }
         end
 
@@ -242,7 +242,7 @@ module TreeHaver
           valid_root = root_id.is_a?(String) && nodes.any? { |node| node.id == root_id }
           return if valid_root
 
-          raise TreeHaver::Error, 'Rust TreeHaver returned an invalid normalized tree'
+          raise TreeHaver::Error, "Rust TreeHaver returned an invalid normalized tree"
         end
       end
 
@@ -252,9 +252,9 @@ module TreeHaver
         # implementations expose equivalent JSON5 grammar nodes under different
         # native names.
         NODE_TYPE_ALIASES = {
-          'json5' => {
-            'file' => 'document',
-            'member' => 'pair'
+          "json5" => {
+            "file" => "document",
+            "member" => "pair"
           }
         }.freeze
 
@@ -288,12 +288,12 @@ module TreeHaver
 
         def extra?
           extension = inner_node.extensions.find do |item|
-            item.schema == 'tree-haver.tree-sitter.node/v1' && item.namespace == 'tree-sitter'
+            item.schema == "tree-haver.tree-sitter.node/v1" && item.namespace == "tree-sitter"
           end
-          raise TreeHaver::Error, 'Rust TreeHaver omitted native node flags' unless extension
+          raise TreeHaver::Error, "Rust TreeHaver omitted native node flags" unless extension
 
           # Alef transports only the open extension payload as JSON, not the tree.
-          JSON.parse(extension.payload).fetch('extra')
+          JSON.parse(extension.payload).fetch("extra")
         end
 
         def text
@@ -332,7 +332,7 @@ module TreeHaver
         def span = inner_node.span
 
         def symbolize_point(point)
-          { row: point.row, column: point.column }
+          {row: point.row, column: point.column}
         end
 
         def wrap(node)

@@ -89,17 +89,17 @@ module TreeHaver
             # TruffleRuby's FFI doesn't support STRUCT_BY_VALUE return types
             # which tree-sitter uses extensively (ts_tree_root_node, ts_node_child, etc.)
             # simplecov:disable TruffleRuby returns false early - subsequent FFI code paths unreachable on TruffleRuby
-            if RUBY_ENGINE == 'truffleruby'
+            if RUBY_ENGINE == "truffleruby"
               false
             # simplecov:enable
             else
-              require 'ffi'
+              require "ffi"
               true
             end
           rescue LoadError
             false
             # simplecov:disable defensive code - StandardError during require is extremely rare
-          rescue StandardError
+          rescue
             false
             # simplecov:enable
           end
@@ -152,7 +152,7 @@ module TreeHaver
           def ensure_ffi_extended!
             return true if @ffi_extended
 
-            raise TreeHaver::NotAvailable, 'FFI gem is not available' unless FFI.ffi_gem_available?
+            raise TreeHaver::NotAvailable, "FFI gem is not available" unless FFI.ffi_gem_available?
 
             extend(::FFI::Library)
 
@@ -170,9 +170,9 @@ module TreeHaver
             # Mirrors the C struct layout: struct { uint32_t row; uint32_t column; }
             ts_point_class = Class.new(::FFI::Struct) do
               layout :row,
-                     :uint32,
-                     :column,
-                     :uint32
+                :uint32,
+                :column,
+                :uint32
             end
             const_set(:TSPoint, ts_point_class)
             typedef(ts_point_class.by_value, :ts_point)
@@ -187,11 +187,11 @@ module TreeHaver
             # Mirrors the C struct layout used by tree-sitter
             ts_node_class = Class.new(::FFI::Struct) do
               layout :context,
-                     [:uint32, 4],
-                     :id,
-                     :pointer,
-                     :tree,
-                     :pointer
+                [:uint32, 4],
+                :id,
+                :pointer,
+                :tree,
+                :pointer
             end
             const_set(:TSNode, ts_node_class)
             typedef(ts_node_class.by_value, :ts_node)
@@ -213,12 +213,12 @@ module TreeHaver
           # @return [Array<String>] list of library names to try
           def lib_candidates
             [
-              ENV['TREE_SITTER_RUNTIME_LIB'],
-              'tree-sitter',
-              'libtree-sitter.so.0',
-              'libtree-sitter.so',
-              'libtree-sitter.dylib',
-              'libtree-sitter.dll'
+              ENV["TREE_SITTER_RUNTIME_LIB"],
+              "tree-sitter",
+              "libtree-sitter.so.0",
+              "libtree-sitter.so",
+              "libtree-sitter.dylib",
+              "libtree-sitter.dll"
             ].compact
           end
 
@@ -236,10 +236,10 @@ module TreeHaver
 
             # Warn about potential conflicts with MRI backend
             if defined?(::TreeSitter) && defined?(::TreeSitter::Parser) && $VERBOSE
-              warn('TreeHaver: FFI backend loading after ruby_tree_sitter (MRI backend). ' \
-                'This may cause symbol conflicts due to different libtree-sitter versions. ' \
-                'Consider using only one backend per process, or set TREE_SITTER_RUNTIME_LIB ' \
-                'to match the version used by ruby_tree_sitter.')
+              warn("TreeHaver: FFI backend loading after ruby_tree_sitter (MRI backend). " \
+                "This may cause symbol conflicts due to different libtree-sitter versions. " \
+                "Consider using only one backend per process, or set TREE_SITTER_RUNTIME_LIB " \
+                "to match the version used by ruby_tree_sitter.")
             end
 
             last_error = nil
@@ -256,13 +256,13 @@ module TreeHaver
 
             unless lib_loaded
               # simplecov:disable
-              tried = candidates.join(', ')
-              env_hint = ENV['TREE_SITTER_RUNTIME_LIB'] ? " TREE_SITTER_RUNTIME_LIB=#{ENV['TREE_SITTER_RUNTIME_LIB']}." : ''
+              tried = candidates.join(", ")
+              env_hint = ENV["TREE_SITTER_RUNTIME_LIB"] ? " TREE_SITTER_RUNTIME_LIB=#{ENV["TREE_SITTER_RUNTIME_LIB"]}." : ""
               msg = if last_error
-                      "Could not load libtree-sitter (tried: #{tried}).#{env_hint} #{last_error.class}: #{last_error.message}"
-                    else
-                      "Could not load libtree-sitter (tried: #{tried}).#{env_hint}"
-                    end
+                "Could not load libtree-sitter (tried: #{tried}).#{env_hint} #{last_error.class}: #{last_error.message}"
+              else
+                "Could not load libtree-sitter (tried: #{tried}).#{env_hint}"
+              end
               raise TreeHaver::NotAvailable, msg
               # simplecov:enable
             end
@@ -369,10 +369,10 @@ module TreeHaver
           return unless other.backend == @backend
 
           # Compare by path first, then symbol
-          cmp = (@path || '') <=> (other.path || '')
+          cmp = (@path || "") <=> (other.path || "")
           return cmp if cmp.nonzero?
 
-          (@symbol || '') <=> (other.symbol || '')
+          (@symbol || "") <=> (other.symbol || "")
         end
 
         # Hash value for this language (for use in Sets/Hashes)
@@ -382,7 +382,7 @@ module TreeHaver
         end
 
         # Alias eql? to ==
-        alias eql? ==
+        alias_method :eql?, :==
 
         # Get the language name
         #
@@ -392,7 +392,7 @@ module TreeHaver
         def language_name
           # Try to derive from symbol (e.g., "tree_sitter_toml" -> :toml)
           if @symbol
-            name = @symbol.to_s.sub(/^tree_sitter_/, '')
+            name = @symbol.to_s.sub(/^tree_sitter_/, "")
             return name.to_sym
           end
 
@@ -406,7 +406,7 @@ module TreeHaver
         end
 
         # Alias for language_name (API compatibility)
-        alias name language_name
+        alias_method :name, :language_name
 
         # Convert to FFI pointer for passing to native functions
         #
@@ -435,7 +435,7 @@ module TreeHaver
         #   )
         class << self
           def from_library(path, symbol: nil, name: nil)
-            raise TreeHaver::NotAvailable, 'FFI not available' unless Backends::FFI.available?
+            raise TreeHaver::NotAvailable, "FFI not available" unless Backends::FFI.available?
 
             # Check for MRI backend conflict BEFORE loading the grammar
             # If ruby_tree_sitter has already loaded this grammar file, the dynamic
@@ -446,9 +446,9 @@ module TreeHaver
             # We can't reliably detect which grammars MRI loaded, so we warn and
             # attempt to proceed. The segfault will occur when setting language on parser.
             if defined?(::TreeSitter::Language) && $VERBOSE
-              warn('TreeHaver: FFI backend loading grammar after ruby_tree_sitter (MRI backend). ' \
-                'This may cause segfaults due to tree-sitter symbol conflicts. ' \
-                'For reliable operation, use only one backend per process.')
+              warn("TreeHaver: FFI backend loading grammar after ruby_tree_sitter (MRI backend). " \
+                "This may cause segfaults due to tree-sitter symbol conflicts. " \
+                "For reliable operation, use only one backend per process.")
             end
 
             # Ensure the core libtree-sitter runtime is loaded first so
@@ -463,10 +463,10 @@ module TreeHaver
               # (RTLD_NOW | RTLD_GLOBAL). If those constants are not present
               # fall back to RTLD_LAZY for maximum compatibility.
               flags = if defined?(::FFI::DynamicLibrary::RTLD_NOW) && defined?(::FFI::DynamicLibrary::RTLD_GLOBAL)
-                        ::FFI::DynamicLibrary::RTLD_NOW | ::FFI::DynamicLibrary::RTLD_GLOBAL
-                      else
-                        ::FFI::DynamicLibrary::RTLD_LAZY
-                      end
+                ::FFI::DynamicLibrary::RTLD_NOW | ::FFI::DynamicLibrary::RTLD_GLOBAL
+              else
+                ::FFI::DynamicLibrary::RTLD_LAZY
+              end
 
               dl = ::FFI::DynamicLibrary.open(path, flags)
             rescue LoadError, RuntimeError => e
@@ -474,16 +474,16 @@ module TreeHaver
               raise TreeHaver::NotAvailable, "Could not open language library at #{path}: #{e.message}"
             end
 
-            requested = symbol || ENV['TREE_SITTER_LANG_SYMBOL']
+            requested = symbol || ENV["TREE_SITTER_LANG_SYMBOL"]
             # Use shared utility for consistent symbol derivation across backends
             guessed_symbol = LibraryPathUtils.derive_symbol_from_path(path)
             # If an override was provided (arg or ENV), treat it as strict and do not fall back.
             # Only when no override is provided do we attempt guessed and default candidates.
             candidates = if requested && !requested.to_s.empty?
-                           [requested]
-                         else
-                           [guessed_symbol, 'tree_sitter_toml'].compact.uniq
-                         end
+              [requested]
+            else
+              [guessed_symbol, "tree_sitter_toml"].compact.uniq
+            end
 
             func = nil
             last_err = nil
@@ -491,15 +491,15 @@ module TreeHaver
               addr = dl.find_function(name)
               func = ::FFI::Function.new(:pointer, [], addr)
               break
-            rescue StandardError => e
+            rescue => e
               last_err = e
             end
             unless func
               env_used = []
-              env_used << "TREE_SITTER_LANG_SYMBOL=#{ENV['TREE_SITTER_LANG_SYMBOL']}" if ENV['TREE_SITTER_LANG_SYMBOL']
-              detail = env_used.empty? ? '' : " Env overrides: #{env_used.join(', ')}."
+              env_used << "TREE_SITTER_LANG_SYMBOL=#{ENV["TREE_SITTER_LANG_SYMBOL"]}" if ENV["TREE_SITTER_LANG_SYMBOL"]
+              detail = env_used.empty? ? "" : " Env overrides: #{env_used.join(", ")}."
               raise TreeHaver::NotAvailable,
-                    "Could not resolve language symbol in #{path} (tried: #{candidates.join(', ')}).#{detail} #{last_err&.message}"
+                "Could not resolve language symbol in #{path} (tried: #{candidates.join(", ")}).#{detail} #{last_err&.message}"
             end
 
             # Only ensure the core lib is loaded when we actually need to interact with it
@@ -513,7 +513,7 @@ module TreeHaver
           end
 
           # Backward-compatible alias
-          alias from_path from_library
+          alias_method :from_path, :from_library
         end
       end
 
@@ -525,11 +525,11 @@ module TreeHaver
         #
         # @raise [TreeHaver::NotAvailable] if FFI not available or parser creation fails
         def initialize
-          raise TreeHaver::NotAvailable, 'FFI not available' unless Backends::FFI.available?
+          raise TreeHaver::NotAvailable, "FFI not available" unless Backends::FFI.available?
 
           Native.try_load!
           @parser = Native.ts_parser_new
-          raise TreeHaver::NotAvailable, 'Failed to create ts_parser' if @parser.null?
+          raise TreeHaver::NotAvailable, "Failed to create ts_parser" if @parser.null?
 
           # NOTE: We intentionally do NOT register a finalizer here because:
           # 1. ts_parser_delete can segfault if called during certain GC scenarios
@@ -555,17 +555,17 @@ module TreeHaver
           # Defensive check: ensure we received an FFI Language wrapper
           unless lang.is_a?(Language)
             raise TreeHaver::NotAvailable,
-                  "FFI backend expected FFI::Language wrapper, got #{lang.class}. " \
-                    'This usually means TreeHaver::Parser#unwrap_language passed the wrong type. ' \
-                    'Check that language caching respects backend boundaries.'
+              "FFI backend expected FFI::Language wrapper, got #{lang.class}. " \
+                "This usually means TreeHaver::Parser#unwrap_language passed the wrong type. " \
+                "Check that language caching respects backend boundaries."
           end
 
           # Additional check: verify the language is actually for FFI backend
           if lang.respond_to?(:backend) && lang.backend != :ffi
             raise TreeHaver::NotAvailable,
-                  "FFI backend received Language for wrong backend: #{lang.backend}. " \
-                    "Expected :ffi backend. Class: #{lang.class}. " \
-                    "Path: #{lang.path.inspect}, Symbol: #{lang.symbol.inspect}"
+              "FFI backend received Language for wrong backend: #{lang.backend}. " \
+                "Expected :ffi backend. Class: #{lang.class}. " \
+                "Path: #{lang.path.inspect}, Symbol: #{lang.symbol.inspect}"
           end
 
           # Verify the DynamicLibrary is still valid (not GC'd)
@@ -573,8 +573,8 @@ module TreeHaver
           lib = lang.instance_variable_get(:@library)
           if lib.nil?
             raise TreeHaver::NotAvailable,
-                  'FFI Language has no library reference. The dynamic library may have been unloaded. ' \
-                    "Path: #{lang.path.inspect}, Symbol: #{lang.symbol.inspect}"
+              "FFI Language has no library reference. The dynamic library may have been unloaded. " \
+                "Path: #{lang.path.inspect}, Symbol: #{lang.symbol.inspect}"
           end
 
           # Verify the language has a valid pointer
@@ -583,9 +583,9 @@ module TreeHaver
           # Check ptr is actually an FFI::Pointer
           unless ptr.is_a?(::FFI::Pointer)
             raise TreeHaver::NotAvailable,
-                  "FFI Language#to_ptr returned #{ptr.class}, expected FFI::Pointer. " \
-                    "Language class: #{lang.class}. " \
-                    "Path: #{lang.path.inspect}, Symbol: #{lang.symbol.inspect}"
+              "FFI Language#to_ptr returned #{ptr.class}, expected FFI::Pointer. " \
+                "Language class: #{lang.class}. " \
+                "Path: #{lang.path.inspect}, Symbol: #{lang.symbol.inspect}"
           end
 
           ptr_address = ptr.address
@@ -593,17 +593,17 @@ module TreeHaver
           # Check for NULL (0x0)
           if ptr.nil? || ptr_address.zero?
             raise TreeHaver::NotAvailable,
-                  'FFI Language has NULL pointer. Language may not have loaded correctly. ' \
-                    "Path: #{lang.path.inspect}, Symbol: #{lang.symbol.inspect}"
+              "FFI Language has NULL pointer. Language may not have loaded correctly. " \
+                "Path: #{lang.path.inspect}, Symbol: #{lang.symbol.inspect}"
           end
 
           # Check for small invalid addresses (< 4KB are typically unmapped memory)
           # Common invalid addresses like 0x40 (64) indicate corrupted or uninitialized pointers
           if ptr_address < 4096
             raise TreeHaver::NotAvailable,
-                  "FFI Language has invalid pointer (address 0x#{ptr_address.to_s(16)}). " \
-                    'This usually indicates the language library was unloaded or never loaded correctly. ' \
-                    "Path: #{lang.path.inspect}, Symbol: #{lang.symbol.inspect}"
+              "FFI Language has invalid pointer (address 0x#{ptr_address.to_s(16)}). " \
+                "This usually indicates the language library was unloaded or never loaded correctly. " \
+                "Path: #{lang.path.inspect}, Symbol: #{lang.symbol.inspect}"
           end
 
           # NOTE: MRI backend conflict is now handled by TreeHaver::BackendConflict
@@ -611,7 +611,7 @@ module TreeHaver
 
           # lang is a wrapped FFI::Language that has to_ptr method
           ok = Native.ts_parser_set_language(@parser, ptr)
-          raise TreeHaver::NotAvailable, 'Failed to set language on parser' unless ok
+          raise TreeHaver::NotAvailable, "Failed to set language on parser" unless ok
 
           lang # (intentional return value)
         end
@@ -624,7 +624,7 @@ module TreeHaver
         def parse(source)
           src = String(source)
           tree_ptr = Native.ts_parser_parse_string(@parser, ::FFI::Pointer::NULL, src, src.bytesize)
-          raise TreeHaver::NotAvailable, 'Parse returned NULL' if tree_ptr.null?
+          raise TreeHaver::NotAvailable, "Parse returned NULL" if tree_ptr.null?
 
           # Return raw FFI::Tree - TreeHaver::Parser will wrap it
           Tree.new(tree_ptr)
@@ -662,7 +662,7 @@ module TreeHaver
             proc {
               begin
                 Native.ts_tree_delete(ptr)
-              rescue StandardError
+              rescue
                 # Silently ignore errors during finalization to prevent crashes
                 # during GC. If the library is unloaded or ptr is invalid, we
                 # don't want to crash the entire process.

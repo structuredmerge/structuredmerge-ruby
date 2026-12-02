@@ -89,7 +89,7 @@ module TreeHaver
     # @param node [Object] Backend-specific node object
     # @param source [String] Source text for text extraction
     def initialize(node, source: nil)
-      super(node, source: source)
+      super
     end
 
     # Get the node's type/kind as a string
@@ -106,7 +106,7 @@ module TreeHaver
       elsif @inner_node.respond_to?(:kind)
         @inner_node.kind.to_s
       else
-        raise TreeHaver::Error, 'Backend node does not support type/kind'
+        raise TreeHaver::Error, "Backend node does not support type/kind"
       end
     end
 
@@ -151,7 +151,7 @@ module TreeHaver
           Point.new(point.row, point.column)
         end
       else
-        raise TreeHaver::Error, 'Backend node does not support start_point/start_position'
+        raise TreeHaver::Error, "Backend node does not support start_point/start_position"
       end
     end
 
@@ -176,7 +176,7 @@ module TreeHaver
           Point.new(point.row, point.column)
         end
       else
-        raise TreeHaver::Error, 'Backend node does not support end_point/end_position'
+        raise TreeHaver::Error, "Backend node does not support end_point/end_position"
       end
     end
 
@@ -242,15 +242,15 @@ module TreeHaver
           @inner_node.text(@source)
         elsif @source
           # Fallback to byte extraction
-          @source.byteslice(start_byte...end_byte) || ''
+          @source.byteslice(start_byte...end_byte) || ""
         else
-          raise TreeHaver::Error, 'Cannot extract text: backend requires source but none provided'
+          raise TreeHaver::Error, "Cannot extract text: backend requires source but none provided"
         end
       elsif @source
         # Fallback: extract from source using byte positions
-        @source.byteslice(start_byte...end_byte) || ''
+        @source.byteslice(start_byte...end_byte) || ""
       else
-        raise TreeHaver::Error, 'Cannot extract text: node has no text method and no source provided'
+        raise TreeHaver::Error, "Cannot extract text: node has no text method and no source provided"
       end
     end
 
@@ -342,12 +342,12 @@ module TreeHaver
 
         # Check if this child is named
         is_named = if child_node.respond_to?(:named?)
-                     child_node.named?
-                   elsif child_node.respond_to?(:is_named?)
-                     child_node.is_named?
-                   else
-                     true # Assume named if we can't determine
-                   end
+          child_node.named?
+        elsif child_node.respond_to?(:is_named?)
+          child_node.is_named?
+        else
+          true # Assume named if we can't determine
+        end
 
         next unless is_named
         return Node.new(child_node, source: @source) if named_count == index
@@ -375,12 +375,12 @@ module TreeHaver
 
         # Check if this child is named
         is_named = if child_node.respond_to?(:named?)
-                     child_node.named?
-                   elsif child_node.respond_to?(:is_named?)
-                     child_node.is_named?
-                   else
-                     true # Assume named if we can't determine
-                   end
+          child_node.named?
+        elsif child_node.respond_to?(:is_named?)
+          child_node.is_named?
+        else
+          true # Assume named if we can't determine
+        end
 
         count += 1 if is_named
       end
@@ -429,7 +429,7 @@ module TreeHaver
     end
 
     # Alias for child_by_field_name
-    alias field child_by_field_name
+    alias_method :field, :child_by_field_name
 
     # Get the parent node
     #
@@ -525,7 +525,7 @@ module TreeHaver
     end
 
     # Alias for == to support both styles
-    alias eql? ==
+    alias_method :eql?, :==
 
     # Generate hash value for this node
     #

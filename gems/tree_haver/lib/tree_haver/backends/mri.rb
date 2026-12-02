@@ -63,8 +63,8 @@ module TreeHaver
           begin
             # ruby_tree_sitter is a C extension that only works on MRI
             # It doesn't work on JRuby or TruffleRuby
-            if RUBY_ENGINE == 'ruby'
-              require 'tree_sitter'
+            if RUBY_ENGINE == "ruby"
+              require "tree_sitter"
               @loaded = true
             else
               # simplecov:disable only runs on non-MRI engines (JRuby, TruffleRuby)
@@ -75,7 +75,7 @@ module TreeHaver
             # simplecov:disable only runs when ruby_tree_sitter gem is not installed
             @loaded = false
             # simplecov:enable
-          rescue StandardError
+          rescue
             # simplecov:disable defensive code - StandardError during require is extremely rare
             @loaded = false
             # simplecov:enable
@@ -153,7 +153,7 @@ module TreeHaver
         def language_name
           # Try to derive from symbol (e.g., "tree_sitter_toml" -> :toml)
           if @symbol
-            name = @symbol.to_s.sub(/^tree_sitter_/, '')
+            name = @symbol.to_s.sub(/^tree_sitter_/, "")
             return name.to_sym
           end
 
@@ -167,7 +167,7 @@ module TreeHaver
         end
 
         # Alias for language_name (API compatibility)
-        alias name language_name
+        alias_method :name, :language_name
 
         # Compare languages for equality
         #
@@ -181,10 +181,10 @@ module TreeHaver
           return unless other.backend == @backend
 
           # Compare by path first, then symbol
-          cmp = (@path || '') <=> (other.path || '')
+          cmp = (@path || "") <=> (other.path || "")
           return cmp if cmp.nonzero?
 
-          (@symbol || '') <=> (other.symbol || '')
+          (@symbol || "") <=> (other.symbol || "")
         end
 
         # Hash value for this language (for use in Sets/Hashes)
@@ -194,7 +194,7 @@ module TreeHaver
         end
 
         # Alias eql? to ==
-        alias eql? ==
+        alias_method :eql?, :==
 
         # Convert to the underlying TreeSitter::Language for passing to parser
         #
@@ -202,7 +202,7 @@ module TreeHaver
         def to_language
           @inner_language
         end
-        alias to_ts_language to_language
+        alias_method :to_ts_language, :to_language
 
         # Load a language from a shared library (preferred method)
         #
@@ -230,7 +230,7 @@ module TreeHaver
           # @return [Language] wrapped language handle
           # @api private
           def from_path(path, symbol: nil, name: nil)
-            raise TreeHaver::NotAvailable, 'ruby_tree_sitter not available' unless MRI.available?
+            raise TreeHaver::NotAvailable, "ruby_tree_sitter not available" unless MRI.available?
 
             # ruby_tree_sitter's TreeSitter::Language.load takes (language_name, path_to_so)
             # where language_name is the language identifier (e.g., "toml", "json")
@@ -265,7 +265,7 @@ module TreeHaver
         #
         # @raise [TreeHaver::NotAvailable] if ruby_tree_sitter is not available
         def initialize
-          raise TreeHaver::NotAvailable, 'ruby_tree_sitter not available' unless MRI.available?
+          raise TreeHaver::NotAvailable, "ruby_tree_sitter not available" unless MRI.available?
 
           @parser = ::TreeSitter::Parser.new
         rescue NameError => e
@@ -292,7 +292,7 @@ module TreeHaver
           inner_lang = lang.respond_to?(:inner_language) ? lang.inner_language : lang
           @parser.language = inner_lang
           # Verify it was set
-          raise TreeHaver::NotAvailable, 'Language not set correctly' if @parser.language.nil?
+          raise TreeHaver::NotAvailable, "Language not set correctly" if @parser.language.nil?
 
           # Return the original language object (wrapped or unwrapped)
           lang
@@ -319,7 +319,7 @@ module TreeHaver
           # Pass nil for old_tree (initial parse)
           # Return raw tree - TreeHaver::Parser will wrap it
           tree = @parser.parse_string(nil, source)
-          raise TreeHaver::NotAvailable, 'Parse returned nil - is language set?' if tree.nil?
+          raise TreeHaver::NotAvailable, "Parse returned nil - is language set?" if tree.nil?
 
           tree
         rescue Exception => e # rubocop:disable Lint/RescueException

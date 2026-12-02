@@ -68,7 +68,7 @@ module TreeHaver
       return @available if @load_attempted
 
       @load_attempted = true
-      debug = ENV['TREE_HAVER_DEBUG']
+      debug = ENV["TREE_HAVER_DEBUG"]
 
       # Guard against nil require_path (can happen if gem_name was nil)
       if @require_path.nil? || @require_path.empty?
@@ -114,11 +114,11 @@ module TreeHaver
       rescue TypeError => e
         # simplecov:disable defensive - TruffleRuby-specific edge case
         warn("ParsletGrammarFinder: TypeError during load of '#{@require_path}': #{e.class}: #{e.message}")
-        warn('ParsletGrammarFinder: This may be a TruffleRuby bundled_gems.rb issue')
+        warn("ParsletGrammarFinder: This may be a TruffleRuby bundled_gems.rb issue")
         warn("ParsletGrammarFinder: TypeError backtrace:\n  #{e.backtrace&.first(10)&.join("\n  ")}") if debug
         @available = false
         # simplecov:enable
-      rescue StandardError => e
+      rescue => e
         # simplecov:disable defensive - catch-all for unexpected errors
         warn("ParsletGrammarFinder: Unexpected error: #{e.class}: #{e.message}")
         warn("ParsletGrammarFinder: backtrace:\n  #{e.backtrace&.first(10)&.join("\n  ")}") if debug
@@ -190,7 +190,7 @@ module TreeHaver
     # @return [Object] the constant
     # @raise [NameError] if constant not found
     def resolve_constant(const_path)
-      const_path.split('::').reduce(Object) do |mod, const_name|
+      const_path.split("::").reduce(Object) do |mod, const_name|
         mod.const_get(const_name)
       end
     end
@@ -209,7 +209,7 @@ module TreeHaver
       begin
         instance = klass.new
         instance.respond_to?(:parse)
-      rescue StandardError
+      rescue
         false
       end
     end

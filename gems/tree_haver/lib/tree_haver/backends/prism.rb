@@ -41,11 +41,11 @@ module TreeHaver
 
           @load_attempted = true
           begin
-            require 'prism'
+            require "prism"
             @loaded = true
           rescue LoadError
             @loaded = false
-          rescue StandardError
+          rescue
             # simplecov:disable defensive code - StandardError during require is extremely rare
             @loaded = false
             # simplecov:enable
@@ -103,8 +103,8 @@ module TreeHaver
           return if self.name == :ruby
 
           raise TreeHaver::NotAvailable,
-                'Prism only supports Ruby parsing. ' \
-                  "Got language: #{name.inspect}"
+            "Prism only supports Ruby parsing. " \
+              "Got language: #{name.inspect}"
         end
 
         # Compare languages for equality by options (since name is always :ruby)
@@ -147,14 +147,14 @@ module TreeHaver
 
             unless lang_name == :ruby
               raise TreeHaver::NotAvailable,
-                    "Prism backend only supports Ruby, not #{lang_name}. " \
-                      "Use a tree-sitter backend for #{lang_name} support."
+                "Prism backend only supports Ruby, not #{lang_name}. " \
+                  "Use a tree-sitter backend for #{lang_name} support."
             end
 
             ruby
           end
 
-          alias from_path from_library
+          alias_method :from_path, :from_library
         end
       end
 
@@ -167,7 +167,7 @@ module TreeHaver
         # @raise [TreeHaver::NotAvailable] if prism is not available
         def initialize
           super
-          raise TreeHaver::NotAvailable, 'prism not available' unless TreeHaver::Backends::Prism.available?
+          raise TreeHaver::NotAvailable, "prism not available" unless TreeHaver::Backends::Prism.available?
 
           @options = {}
         end
@@ -190,11 +190,11 @@ module TreeHaver
               @options = {}
             else
               raise ArgumentError,
-                    "Prism only supports Ruby parsing. Got: #{lang.inspect}"
+                "Prism only supports Ruby parsing. Got: #{lang.inspect}"
             end
           else
             raise ArgumentError,
-                  "Expected Prism::Language or :ruby, got #{lang.class}"
+              "Expected Prism::Language or :ruby, got #{lang.class}"
           end
         end
 
@@ -204,7 +204,7 @@ module TreeHaver
         # @return [Tree] raw backend tree (wrapping happens in TreeHaver::Parser)
         # @raise [TreeHaver::NotAvailable] if no language is set
         def parse(source)
-          raise TreeHaver::NotAvailable, 'No language loaded (use parser.language = :ruby)' unless @language
+          raise TreeHaver::NotAvailable, "No language loaded (use parser.language = :ruby)" unless @language
 
           # Use Prism.parse with options
           prism_result = ::Prism.parse(source, **@options)
@@ -309,7 +309,7 @@ module TreeHaver
 
           remaining_nonempty = Array(lines[comment.location.end_line..]).reject { |candidate| candidate.strip.empty? }
           return :trailing if remaining_nonempty.empty? || remaining_nonempty.all? do |candidate|
-            candidate.lstrip.start_with?('#')
+            candidate.lstrip.start_with?("#")
           end
 
           :leading
@@ -361,14 +361,14 @@ module TreeHaver
         end
 
         def opening_delimiter
-          '#'
+          "#"
         end
 
         class << self
           def comment_type_for(klass)
-            klass.name.split('::').last
-                 .gsub(/([a-z\d])([A-Z])/, '\\1_\\2')
-                 .downcase
+            klass.name.split("::").last
+              .gsub(/([a-z\d])([A-Z])/, '\\1_\\2')
+              .downcase
           end
         end
       end
@@ -396,11 +396,11 @@ module TreeHaver
         #
         # @return [String] node type in snake_case
         def type
-          return 'nil' if inner_node.nil?
+          return "nil" if inner_node.nil?
 
           # Convert class name to snake_case type
-          class_name = inner_node.class.name.split('::').last
-          class_name.gsub(/([A-Z])/, '_\1').downcase.sub(/^_/, '')
+          class_name = inner_node.class.name.split("::").last
+          class_name.gsub(/([A-Z])/, '_\1').downcase.sub(/^_/, "")
         end
 
         # Alias for type (API compatibility)
@@ -433,24 +433,24 @@ module TreeHaver
         #
         # @return [Hash{Symbol => Integer}]
         def start_point
-          return { row: 0, column: 0 } if inner_node.nil? || !inner_node.respond_to?(:location)
+          return {row: 0, column: 0} if inner_node.nil? || !inner_node.respond_to?(:location)
 
           loc = inner_node.location
-          return { row: 0, column: 0 } unless loc
+          return {row: 0, column: 0} unless loc
 
-          { row: (loc.start_line - 1), column: loc.start_column }
+          {row: (loc.start_line - 1), column: loc.start_column}
         end
 
         # Get the end position as row/column (0-based)
         #
         # @return [Hash{Symbol => Integer}]
         def end_point
-          return { row: 0, column: 0 } if inner_node.nil? || !inner_node.respond_to?(:location)
+          return {row: 0, column: 0} if inner_node.nil? || !inner_node.respond_to?(:location)
 
           loc = inner_node.location
-          return { row: 0, column: 0 } unless loc
+          return {row: 0, column: 0} unless loc
 
-          { row: (loc.end_line - 1), column: loc.end_column }
+          {row: (loc.end_line - 1), column: loc.end_column}
         end
 
         # Get all child nodes
@@ -467,7 +467,7 @@ module TreeHaver
         #
         # @return [String]
         def text
-          return '' if inner_node.nil?
+          return "" if inner_node.nil?
 
           if inner_node.respond_to?(:slice)
             inner_node.slice
@@ -477,7 +477,7 @@ module TreeHaver
         end
 
         # Alias for Prism compatibility
-        alias slice text
+        alias_method :slice, :text
 
         # Check if this node has errors
         #
@@ -486,12 +486,12 @@ module TreeHaver
           return false if inner_node.nil?
 
           # Check if this is an error node type
-          return true if type.include?('missing') || type.include?('error')
+          return true if type.include?("missing") || type.include?("error")
 
           # Check children recursively (Prism error nodes are usually children)
           return false unless inner_node.respond_to?(:child_nodes)
 
-          inner_node.child_nodes.compact.any? { |n| n.class.name.to_s.include?('Missing') }
+          inner_node.child_nodes.compact.any? { |n| n.class.name.to_s.include?("Missing") }
         end
 
         # Check if this node is a "missing" node (error recovery)
@@ -500,7 +500,7 @@ module TreeHaver
         def missing?
           return false if inner_node.nil?
 
-          type.include?('missing')
+          type.include?("missing")
         end
 
         # Get a child by field name (Prism node accessor)
@@ -520,7 +520,7 @@ module TreeHaver
           result.is_a?(::Prism::Node) ? Node.new(result, source) : nil
         end
 
-        alias field child_by_field_name
+        alias_method :field, :child_by_field_name
 
         # String representation
         #

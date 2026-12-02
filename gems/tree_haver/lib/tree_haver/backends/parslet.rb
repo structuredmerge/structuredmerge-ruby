@@ -43,11 +43,11 @@ module TreeHaver
 
           @load_attempted = true
           begin
-            require 'parslet'
+            require "parslet"
             @loaded = true
           rescue LoadError
             @loaded = false
-          rescue StandardError
+          rescue
             @loaded = false
           end
           @loaded
@@ -105,8 +105,8 @@ module TreeHaver
         def initialize(grammar_class)
           unless valid_grammar_class?(grammar_class)
             raise TreeHaver::NotAvailable,
-                  'Grammar class must be a Parslet::Parser subclass or respond to :new and return a parser with :parse. ' \
-                    'Expected a Parslet grammar class (e.g., TOML::Parslet).'
+              "Grammar class must be a Parslet::Parser subclass or respond to :new and return a parser with :parse. " \
+                "Expected a Parslet grammar class (e.g., TOML::Parslet)."
           end
           @grammar_class = grammar_class
           @backend = :parslet
@@ -121,12 +121,12 @@ module TreeHaver
           # Derive name from grammar class (e.g., TOML::Parslet -> :toml)
           return :unknown unless @grammar_class.respond_to?(:name) && @grammar_class.name
 
-          name = @grammar_class.name.to_s.split('::').first.downcase
+          name = @grammar_class.name.to_s.split("::").first.downcase
           name.to_sym
         end
 
         # Alias for language_name (API compatibility)
-        alias name language_name
+        alias_method :name, :language_name
 
         # Compare languages for equality
         #
@@ -150,7 +150,7 @@ module TreeHaver
         end
 
         # Alias eql? to ==
-        alias eql? ==
+        alias_method :eql?, :==
 
         # Load language from library path (API compatibility)
         #
@@ -172,13 +172,13 @@ module TreeHaver
           def from_library(path = nil, symbol: nil, name: nil)
             # Derive language name from path, symbol, or explicit name
             lang_name = name&.to_sym ||
-                        symbol&.to_s&.sub(/^tree_sitter_/, '')&.to_sym ||
-                        path && TreeHaver::LibraryPathUtils.derive_language_name_from_path(path)&.to_sym
+              symbol&.to_s&.sub(/^tree_sitter_/, "")&.to_sym ||
+              path && TreeHaver::LibraryPathUtils.derive_language_name_from_path(path)&.to_sym
 
             unless lang_name
               raise TreeHaver::NotAvailable,
-                    'Parslet backend requires a language name. ' \
-                      'Provide name: parameter or register a grammar with TreeHaver.register_language.'
+                "Parslet backend requires a language name. " \
+                  "Provide name: parameter or register a grammar with TreeHaver.register_language."
             end
 
             # Look up registered Parslet grammar
@@ -186,15 +186,15 @@ module TreeHaver
 
             unless registration
               raise TreeHaver::NotAvailable,
-                    "No Parslet grammar registered for #{lang_name.inspect}. " \
-                      "Register one with: TreeHaver.register_language(:#{lang_name}, grammar_class: YourGrammar)"
+                "No Parslet grammar registered for #{lang_name.inspect}. " \
+                  "Register one with: TreeHaver.register_language(:#{lang_name}, grammar_class: YourGrammar)"
             end
 
             grammar_class = registration[:grammar_class]
             new(grammar_class)
           end
 
-          alias from_path from_library
+          alias_method :from_path, :from_library
         end
 
         private
@@ -209,7 +209,7 @@ module TreeHaver
           begin
             instance = klass.new
             instance.respond_to?(:parse)
-          rescue StandardError
+          rescue
             false
           end
         end
@@ -223,7 +223,7 @@ module TreeHaver
         #
         # @raise [TreeHaver::NotAvailable] if parslet gem is not available
         def initialize
-          raise TreeHaver::NotAvailable, 'parslet gem not available' unless Parslet.available?
+          raise TreeHaver::NotAvailable, "parslet gem not available" unless Parslet.available?
 
           @grammar = nil
           @backend = :parslet
@@ -246,16 +246,16 @@ module TreeHaver
         def language=(grammar)
           # Accept Language wrapper or raw grammar class
           actual_grammar = case grammar
-                           when Language
-                             grammar.grammar_class
-                           else
-                             grammar
-                           end
+          when Language
+            grammar.grammar_class
+          else
+            grammar
+          end
 
           unless actual_grammar.respond_to?(:new)
             raise ArgumentError,
-                  'Expected Parslet grammar class with new method or Language wrapper, ' \
-                    "got #{grammar.class}"
+              "Expected Parslet grammar class with new method or Language wrapper, " \
+                "got #{grammar.class}"
           end
           @grammar = actual_grammar
         end
@@ -267,7 +267,7 @@ module TreeHaver
         # @raise [TreeHaver::NotAvailable] if no grammar is set
         # @raise [::Parslet::ParseFailed] if parsing fails
         def parse(source)
-          raise TreeHaver::NotAvailable, 'No grammar loaded' unless @grammar
+          raise TreeHaver::NotAvailable, "No grammar loaded" unless @grammar
 
           begin
             parser_instance = @grammar.new
@@ -312,7 +312,7 @@ module TreeHaver
         end
 
         def root_node
-          Node.new(@parslet_result, @source, type: 'document')
+          Node.new(@parslet_result, @source, type: "document")
         end
       end
 
@@ -431,7 +431,7 @@ module TreeHaver
           when String
             @value
           when Hash, Array
-            @source[start_byte...end_byte] || ''
+            @source[start_byte...end_byte] || ""
           else
             @value.to_s
           end
@@ -453,7 +453,7 @@ module TreeHaver
           when Array
             return if index >= @value.size
 
-            Node.new(@value[index], @source, type: 'element')
+            Node.new(@value[index], @source, type: "element")
           end
         end
 
@@ -489,13 +489,13 @@ module TreeHaver
         private
 
         def calculate_point(offset)
-          return { row: 0, column: 0 } if offset <= 0
+          return {row: 0, column: 0} if offset <= 0
 
           lines_before = @source[0...offset].count("\n")
           line_start = (@source.rindex("\n", offset - 1) if offset.positive?)
           line_start ||= -1
           column = offset - line_start - 1
-          { row: lines_before, column: column }
+          {row: lines_before, column: column}
         end
 
         def infer_type(key)
@@ -503,15 +503,15 @@ module TreeHaver
 
           case @value
           when ::Parslet::Slice
-            'slice'
+            "slice"
           when Hash
-            'hash'
+            "hash"
           when Array
-            'array'
+            "array"
           when String
-            'string'
+            "string"
           else
-            'unknown'
+            "unknown"
           end
         end
 

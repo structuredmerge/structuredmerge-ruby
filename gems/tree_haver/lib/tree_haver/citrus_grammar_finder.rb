@@ -67,7 +67,7 @@ module TreeHaver
       return @available if @load_attempted
 
       @load_attempted = true
-      debug = ENV['TREE_HAVER_DEBUG']
+      debug = ENV["TREE_HAVER_DEBUG"]
 
       # Guard against nil require_path (can happen if gem_name was nil)
       if @require_path.nil? || @require_path.empty?
@@ -91,7 +91,7 @@ module TreeHaver
             available_methods = @grammar_module.methods(false).sort.first(20)
             warn("CitrusGrammarFinder: #{@grammar_const} doesn't respond to :parse")
             warn("CitrusGrammarFinder: #{@grammar_const}.class = #{@grammar_module.class}")
-            warn("CitrusGrammarFinder: #{@grammar_const} is a #{@grammar_module.is_a?(Module) ? 'Module' : 'non-Module'}")
+            warn("CitrusGrammarFinder: #{@grammar_const} is a #{@grammar_module.is_a?(Module) ? "Module" : "non-Module"}")
             warn("CitrusGrammarFinder: Available singleton methods (first 20): #{available_methods.inspect}")
             if @grammar_module.respond_to?(:instance_methods)
               instance_methods = @grammar_module.instance_methods(false).sort.first(20)
@@ -128,11 +128,11 @@ module TreeHaver
         # This happens in bundled_gems.rb:124 warning? method when caller locations return nil
         # Always warn about TypeError as it indicates a platform-specific issue
         warn("CitrusGrammarFinder: TypeError during load of '#{@require_path}': #{e.class}: #{e.message}")
-        warn('CitrusGrammarFinder: This may be a TruffleRuby bundled_gems.rb issue')
+        warn("CitrusGrammarFinder: This may be a TruffleRuby bundled_gems.rb issue")
         warn("CitrusGrammarFinder: TypeError backtrace:\n  #{e.backtrace&.first(10)&.join("\n  ")}") if debug
         @available = false
         # simplecov:enable
-      rescue StandardError => e
+      rescue => e
         # simplecov:disable defensive - catch-all for unexpected errors
         # Always warn about unexpected errors
         warn("CitrusGrammarFinder: Unexpected error: #{e.class}: #{e.message}")
@@ -205,7 +205,7 @@ module TreeHaver
     # @return [Object] the constant
     # @raise [NameError] if constant not found
     def resolve_constant(const_path)
-      const_path.split('::').reduce(Object) do |mod, const_name|
+      const_path.split("::").reduce(Object) do |mod, const_name|
         mod.const_get(const_name)
       end
     end

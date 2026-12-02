@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'tree_haver'
+require "tree_haver"
 
 module TreeHaver
   module RSpec
@@ -43,11 +43,11 @@ if defined?(::RSpec)
     TreeHaver::RSpec::DependencyTags.configure_filters(config)
 
     config.before(:suite) do
-      next if ENV.fetch('TREE_HAVER_DEBUG', 'false').casecmp?('false')
+      next if ENV.fetch("TREE_HAVER_DEBUG", "false").casecmp?("false")
 
       puts "\n=== TreeHaver Test Dependencies ==="
       TreeHaver::RSpec::DependencyTags.summary.each do |dep, available|
-        status = available ? 'available' : 'not available'
+        status = available ? "available" : "not available"
         puts "  #{dep}: #{status}"
       end
       puts "===================================\n"
