@@ -47,6 +47,25 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
     expect(step.dig("with", "working-directory")).to eq("gems/kettle-jem")
   end
 
+  it "keeps the version comment beside each SHA-pinned action" do
+    source = <<~YAML
+      name: CI
+      on: push
+      jobs:
+        t:
+          runs-on: ubuntu-latest
+          steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+    YAML
+
+    out = described_class.wrap(source, member: "kettle-jem", member_dir: "gems/kettle-jem", wrapper: "kettle-jem--ci.yml")
+
+    expect(out).to include("uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1")
+    expect(out).to include("uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0")
+    expect(YAML.safe_load(out).dig("jobs", "t", "steps", 0, "uses")).to eq("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1")
+  end
+
   describe "ci_prelude" do
     let(:prelude) do
       {"job" => "./.github/workflows/typed-core.yml", "step" => "./.github/actions/member-ci", "env" => {"STRUCTUREDMERGE_DEV" => "${{ github.workspace }}/gems"}}

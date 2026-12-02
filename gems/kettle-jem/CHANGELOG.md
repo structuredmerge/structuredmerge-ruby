@@ -56,6 +56,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Rakefile templating now collapses stacked blank lines on every strategy; an empty whole-line token (`RAKE:TOP_LEVEL_DOCS_TASK` at a monorepo root) no longer leaves two extra blank lines under `accept_template`.
 
+- Monorepo member workflow wrappers (`<member>--<workflow>.yml` at the repository root) keep the `# vX.Y.Z` comment beside each SHA-pinned action. They were dropped by the YAML round-trip, so the member pass and the monorepo-root pass rewrote each other's output on every whole-family template run.
+
 ### Security
 
 ## [7.1.45] - 2026-12-01
