@@ -98,11 +98,6 @@ Gem::Specification.new do |spec|
   spec.executables = []
 
   # kettle-jem:freeze
-  # Keep locally built native binaries out of release packages.
-  spec.files.reject! { |path| path.end_with?(".bundle", ".so", ".dylib", ".dll", ".o", ".a") }
-  # kettle-jem:unfreeze
-
-  # kettle-jem:freeze
   # To retain chunks of comments & code during ast-merge templating:
   # Wrap custom sections with freeze markers (e.g., as above and below this comment chunk).
   # ast-merge will then preserve content between those markers across template runs.
