@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Opt-in Cloudroom referral paragraph in README.md (ungated star section, outside the Open Collective blocks, so it renders for every license) and both FUNDING.md variants; configure tokens.funding.cloudroom_referral or KJ_FUNDING_CLOUDROOM_REFERRAL with the full referral URL; omitted entirely when unset
+
 ### Changed
 
 - README: Corporate Sponsorship moved out of the license-gated FLOSS Funding section into its own un-gated `## 🏢 Corporate Sponsorship` section (sponsor cards slot, sponsor detail block, and company pitch), so non-MIT destinations keep their corporate sponsor badges while FLOSS Funding stays license-gated; destinations with the old nested `### Corporate Sponsorship` layout converge without duplication. The monorepo-subgem thin README projection keep list now includes `corporate sponsorship`, so family templating of monorepo members does not delete the section either.

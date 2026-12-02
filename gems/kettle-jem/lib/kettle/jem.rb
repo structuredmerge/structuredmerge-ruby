@@ -614,6 +614,7 @@ module Kettle
       KJ|AUTHOR:NAME
       KJ|AUTHOR:ORCID
       KJ|FUNDING:BUYMEACOFFEE
+      KJ|FUNDING:CLOUDROOM_REFERRAL
       KJ|FUNDING:KOFI
       KJ|FUNDING:LIBERAPAY
       KJ|FUNDING:PAYPAL
@@ -1709,7 +1710,8 @@ module Kettle
       kofi: "KJ_FUNDING_KOFI",
       paypal: "KJ_FUNDING_PAYPAL",
       buymeacoffee: "KJ_FUNDING_BUYMEACOFFEE",
-      liberapay: "KJ_FUNDING_LIBERAPAY"
+      liberapay: "KJ_FUNDING_LIBERAPAY",
+      cloudroom_referral: "KJ_FUNDING_CLOUDROOM_REFERRAL"
     }.freeze
     SOCIAL_TOKEN_ENV_KEYS = {
       mastodon: "KJ_SOCIAL_MASTODON",
@@ -5794,6 +5796,7 @@ module Kettle
         "KJ|CB:USER" => "",
         "KJ|DEFAULT_TEST_MINIMUM_RUBY" => DEFAULT_TEST_MINIMUM_RUBY.to_s,
         "KJ|FUNDING:BUYMEACOFFEE" => "",
+        "KJ|FUNDING:CLOUDROOM_REFERRAL" => "",
         "KJ|FUNDING:KOFI" => "",
         "KJ|FUNDING:LIBERAPAY" => "",
         "KJ|FUNDING:PAYPAL" => "",
@@ -7673,6 +7676,11 @@ module Kettle
         keep: funding_platform_enabled?(facts.dig(:funding, :platforms), "tidelift")
       )
       processed = processed.gsub(/<!-- KJ:FUNDING_TIDELIFT:(?:START|END) -->\n?/, "")
+      processed = apply_markdown_conditional_block(
+        processed,
+        "FUNDING_CLOUDROOM_REFERRAL",
+        keep: cloudroom_referral_enabled?(facts)
+      )
       star_history_enabled = facts.dig(:repository, :star_history, :enabled) == true
       return processed if star_history_enabled
 
@@ -7695,6 +7703,11 @@ module Kettle
         keep: funding_platform_enabled?(facts.dig(:funding, :platforms), "tidelift")
       )
       processed = processed.gsub(/<!-- KJ:FUNDING_TIDELIFT:(?:START|END) -->\n?/, "")
+      processed = apply_markdown_conditional_block(
+        processed,
+        "FUNDING_CLOUDROOM_REFERRAL",
+        keep: cloudroom_referral_enabled?(facts)
+      )
       funding_platforms = facts.dig(:funding, :platforms)
       if facts.dig(:funding, :open_collective_disabled)
         processed = remove_readme_badge_and_refs(
@@ -7775,6 +7788,13 @@ module Kettle
       processed = content.to_s.gsub(badge_source, "").lines.map(&:rstrip).join("\n")
       processed = "#{processed}\n" if content.to_s.end_with?("\n")
       ReadmePostProcessor.delete_markdown_link_definitions(processed, Array(link_labels))
+    end
+
+    # A personal referral link is opt-in per project: only a configured
+    # tokens.funding.cloudroom_referral (or KJ_FUNDING_CLOUDROOM_REFERRAL)
+    # renders the block, so downstream users never inherit someone else's link.
+    def cloudroom_referral_enabled?(facts)
+      present_template_token_value?(facts.dig(:funding, :platform_tokens, :cloudroom_referral))
     end
 
     def apply_markdown_conditional_block(content, name, keep:)
@@ -16583,7 +16603,8 @@ module Kettle
         kofi: funding_platform_token_value(funding_config, env, :kofi).to_s,
         paypal: funding_platform_token_value(funding_config, env, :paypal).to_s,
         buymeacoffee: funding_platform_token_value(funding_config, env, :buymeacoffee).to_s,
-        liberapay: funding_platform_token_value(funding_config, env, :liberapay).to_s
+        liberapay: funding_platform_token_value(funding_config, env, :liberapay).to_s,
+        cloudroom_referral: funding_platform_token_value(funding_config, env, :cloudroom_referral).to_s
       )
     end
 
@@ -16597,7 +16618,8 @@ module Kettle
         "KJ|FUNDING:KOFI" => platform_tokens[:kofi].to_s,
         "KJ|FUNDING:PAYPAL" => platform_tokens[:paypal].to_s,
         "KJ|FUNDING:BUYMEACOFFEE" => platform_tokens[:buymeacoffee].to_s,
-        "KJ|FUNDING:LIBERAPAY" => platform_tokens[:liberapay].to_s
+        "KJ|FUNDING:LIBERAPAY" => platform_tokens[:liberapay].to_s,
+        "KJ|FUNDING:CLOUDROOM_REFERRAL" => platform_tokens[:cloudroom_referral].to_s
       }
     end
 

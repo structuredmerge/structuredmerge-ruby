@@ -437,6 +437,7 @@ RSpec.describe Kettle::Jem, "appraisal helpers and template tokens" do
               paypal: "{KJ|FUNDING:PAYPAL}"
               buymeacoffee: config-bmac
               liberapay: config-liberapay
+              cloudroom_referral: https://go.cloudroom.dev/config
           templates:
             root: template
             apply: true
@@ -448,13 +449,15 @@ RSpec.describe Kettle::Jem, "appraisal helpers and template tokens" do
           PayPal: {KJ|FUNDING:PAYPAL}
           BuyMeACoffee: {KJ|FUNDING:BUYMEACOFFEE}
           Liberapay: {KJ|FUNDING:LIBERAPAY}
+          Cloudroom: {KJ|FUNDING:CLOUDROOM_REFERRAL}
         MARKDOWN
       })
 
       plan = described_class.plan_project(
         root,
         env: {
-          "KJ_FUNDING_PAYPAL" => "env-paypal"
+          "KJ_FUNDING_PAYPAL" => "env-paypal",
+          "KJ_FUNDING_CLOUDROOM_REFERRAL" => "https://go.cloudroom.dev/env"
         }
       )
       template_report = plan[:recipe_reports].find do |report|
@@ -465,12 +468,14 @@ RSpec.describe Kettle::Jem, "appraisal helpers and template tokens" do
         PayPal: env-paypal
         BuyMeACoffee: config-bmac
         Liberapay: config-liberapay
+        Cloudroom: https://go.cloudroom.dev/env
       MARKDOWN
       expect(template_report.dig(:metadata, :template_tokens)).to include(
         "KJ|FUNDING:BUYMEACOFFEE" => "config-bmac",
         "KJ|FUNDING:KOFI" => "config-kofi",
         "KJ|FUNDING:LIBERAPAY" => "config-liberapay",
-        "KJ|FUNDING:PAYPAL" => "env-paypal"
+        "KJ|FUNDING:PAYPAL" => "env-paypal",
+        "KJ|FUNDING:CLOUDROOM_REFERRAL" => "https://go.cloudroom.dev/env"
       )
     end
   end

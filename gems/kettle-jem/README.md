@@ -140,6 +140,7 @@ tokens:
     paypal: "username"            # ENV override: KJ_FUNDING_PAYPAL
     buymeacoffee: "username"      # ENV override: KJ_FUNDING_BUYMEACOFFEE
     liberapay: "username"         # ENV override: KJ_FUNDING_LIBERAPAY
+    cloudroom_referral: "https://go.cloudroom.dev/..." # ENV override: KJ_FUNDING_CLOUDROOM_REFERRAL (opt-in; omitted when empty)
   social:
     mastodon: "username"          # ENV override: KJ_SOCIAL_MASTODON
     bluesky: "user.bsky.social"   # ENV override: KJ_SOCIAL_BLUESKY
@@ -587,6 +588,7 @@ fill missing keys during config sync, and act as runtime overrides.
 | `KJ_FUNDING_PAYPAL` | PayPal handle for FUNDING.yml |
 | `KJ_FUNDING_BUYMEACOFFEE` | Buy Me a Coffee handle for funding links |
 | `KJ_FUNDING_LIBERAPAY` | Liberapay handle for funding links |
+| `KJ_FUNDING_CLOUDROOM_REFERRAL` | Full Cloudroom referral URL; when set, README.md and FUNDING.md add a referral paragraph (omitted when empty) |
 | `KJ_SOCIAL_MASTODON` | Mastodon handle for social/profile links |
 | `KJ_SOCIAL_BLUESKY` | Bluesky handle for social/profile links |
 | `KJ_SOCIAL_LINKTREE` | Linktree handle for social/profile links |
