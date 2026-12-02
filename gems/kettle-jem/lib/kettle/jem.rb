@@ -2963,6 +2963,8 @@ module Kettle
       forge[:dvcs] = dvcs_states if dvcs_states
       facts[:forge] = forge unless forge.empty?
       facts[:social] = social unless social.empty?
+      rubyforum = rubyforum_facts(kettle_config, env, package_name: package_name)
+      facts[:rubyforum] = rubyforum unless rubyforum.empty?
       facts[:license] = license unless license.empty?
       facts[:project_runtime] = project_runtime unless project_runtime.empty?
       facts[:ruby_style] = ruby_style_facts(project_root)
@@ -7219,6 +7221,10 @@ module Kettle
       return finalize_kettle_config_template_source(recipe, content) if recipe.fetch(:target_path).to_s == KETTLE_CONFIG_PATH
       return normalize_simplecov_template_source(content) if recipe.fetch(:target_path).to_s == ".simplecov"
       return normalize_spec_helper_simplecov_template_source(content) if recipe.fetch(:target_path).to_s == "spec/spec_helper.rb"
+      # Prune here too, not only in the github_funding_yml recipe: monorepo
+      # roots get FUNDING.yml solely from template source application, where
+      # the destination-preferring merge would otherwise keep stale keys.
+      return synchronize_github_funding_yml(content, facts) if facts && recipe.fetch(:target_path).to_s == ".github/FUNDING.yml"
 
       content
     end

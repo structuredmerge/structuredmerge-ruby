@@ -46,6 +46,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - FUNDING.md now defaults to `strategy: accept_template`: the section-level markdown merge dropped new template paragraphs (such as the Cloudroom referral) inside existing sections while still appending their link definitions. Set `strategy: merge` in kettle-jem.yml to keep hand edits.
 
+- Monorepo root templating now resolves RubyForum tokens (CONTRIBUTING.md no longer aborts with unresolved `{KJ|RUBYFORUM:*}`) and prunes `.github/FUNDING.yml` (including the retired `tidelift` key) during template source application.
+
 ### Security
 
 ## [7.1.45] - 2026-12-01

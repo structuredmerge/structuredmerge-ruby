@@ -1803,6 +1803,41 @@ RSpec.describe Kettle::Jem, "template selection and bootstrap behavior" do
     end
   end
 
+  it "resolves RubyForum tokens and prunes FUNDING.yml when templating a monorepo root" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-monorepo-root-rubyforum", tmp_root) do |root|
+      write_tree(root, {
+        ".kettle-jem.yml" => <<~YAML,
+          project_emoji: "🍲"
+          licenses:
+            - MIT
+          templates:
+            root: packaged
+            apply: true
+            profile: monorepo-root
+            entries:
+              - CONTRIBUTING.md
+              - .github/FUNDING.yml
+        YAML
+        ".github/FUNDING.yml" => "github: [\"example\"]\ntidelift: rubygems/example\n",
+        "Gemfile" => "source \"https://gem.coop\"\n"
+      })
+
+      report = described_class.apply_project(
+        root,
+        env: {"KJ_RUBYFORUM_FAMILY_TAG" => "example-family"},
+        run_options: {accept: true, force: true, template_profile: "monorepo-root", skip_commit: true}
+      )
+      contributing = File.read(File.join(root, "CONTRIBUTING.md"))
+
+      expect(report.dig(:facts, :rubyforum, :tag)).to eq("example-family")
+      expect(File.read(File.join(root, ".github/FUNDING.yml"))).not_to include("tidelift")
+      expect(contributing).to include("https://www.rubyforum.org/tag/example-family")
+      expect(contributing).not_to include("{KJ|RUBYFORUM")
+    end
+  end
+
   it "adds released root Gemfile tooling even when local nomono overrides are present" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
