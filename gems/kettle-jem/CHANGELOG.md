@@ -50,6 +50,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - `tokens.funding.open_collective` (where the config template puts it) is now honored for the Open Collective opt-out and org lookup; the legacy top-level `funding.open_collective` still works as a fallback. Previously only the legacy key was read, so `open_collective: false` in the templated config had no effect.
 
+- Plugin callbacks no longer crash when they declare only some keywords (e.g. `do |context:|` raised `unknown keywords: :actor, :phase, :phase_stats, :plugin_name`); each callback now receives just the keywords it declares, or all of them with `**`. `PluginContext` also supports Hash-style reads (`context[:project_root]`) for plugins written against a Hash context, such as kettle-family <= 1.3.57.
+
 ### Security
 
 ## [7.1.45] - 2026-12-01

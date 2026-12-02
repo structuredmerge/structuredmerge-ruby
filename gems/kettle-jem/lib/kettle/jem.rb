@@ -1786,13 +1786,14 @@ module Kettle
         normalized_phase = normalize_phase(phase)
         normalized_timing = normalize_timing(timing)
         hooks_for(normalized_timing, normalized_phase).each do |hook|
-          hook.callback.call(
+          arguments = {
             context: context,
             actor: actor,
             phase: normalized_phase,
             phase_stats: phase_stats,
             plugin_name: hook.plugin_name
-          )
+          }
+          hook.callback.call(**accepted_keywords(hook.callback, arguments))
         end
       end
 
@@ -1801,6 +1802,17 @@ module Kettle
       end
 
       private
+
+      # Plugins declare only the keywords they use (e.g. `do |context:|`), and
+      # a block with explicit keywords rejects unknown ones. Pass each callback
+      # just what it declares, or everything when it takes `**`.
+      def accepted_keywords(callback, arguments)
+        parameters = callback.parameters
+        return arguments if parameters.any? { |type, _name| type == :keyrest }
+
+        declared = parameters.filter_map { |type, name| name if %i[key keyreq].include?(type) }
+        arguments.slice(*declared)
+      end
 
       def hooks_for(timing, phase)
         @hooks.select { |hook| hook.timing == timing && hook.phase == phase }
@@ -1913,6 +1925,15 @@ module Kettle
         @diagnostics = diagnostics
         @helpers = PluginHelpers.new(project_root: project_root, changed_files: changed_files, diagnostics: diagnostics)
         @out = PluginOutput.new(diagnostics: diagnostics)
+      end
+
+      HASH_KEYS = %i[project_root mode facts recipe_pack recipe_reports phase_reports changed_files diagnostics].freeze
+
+      # Hash-style reads (`context[:project_root]`) for plugins written
+      # against a plain Hash context, e.g. kettle-family <= 1.3.57.
+      def [](key)
+        name = key.to_sym
+        HASH_KEYS.include?(name) ? public_send(name) : nil
       end
     end
 
