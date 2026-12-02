@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'parslet'
+require "parslet"
 
 module SpecSupport
   module FictiveLanguageHarness
@@ -35,10 +35,10 @@ module SpecSupport
       root :statement
 
       rule(:statement) do
-        key.as(:name) >> spacing >> str('=') >> spacing >> value.as(:value)
+        key.as(:name) >> spacing >> str("=") >> spacing >> value.as(:value)
       end
 
-      rule(:key) { match('[A-Za-z_]') >> match('[A-Za-z0-9_]').repeat }
+      rule(:key) { match("[A-Za-z_]") >> match("[A-Za-z0-9_]").repeat }
       rule(:value) { any.repeat(1) }
       rule(:spacing) { match('\s').repeat }
     end
@@ -47,11 +47,11 @@ module SpecSupport
       root :statement
 
       rule(:statement) do
-        indent.as(:indent) >> key.as(:name) >> spacing >> str('=') >> spacing >> value.as(:value)
+        indent.as(:indent) >> key.as(:name) >> spacing >> str("=") >> spacing >> value.as(:value)
       end
 
-      rule(:indent) { str(' ').repeat }
-      rule(:key) { match('[A-Za-z_]') >> match('[A-Za-z0-9_]').repeat }
+      rule(:indent) { str(" ").repeat }
+      rule(:key) { match("[A-Za-z_]") >> match("[A-Za-z0-9_]").repeat }
       rule(:value) { any.repeat(1) }
       rule(:spacing) { match('\s').repeat }
     end
@@ -77,7 +77,7 @@ module SpecSupport
     class CommentTracker < Ast::Merge::Comment::HashTrackerBase
       def initialize(lines)
         @line_comment_parser = Ast::Merge::Comment::QuotedHashLineParser.new
-        super(lines)
+        super
       end
 
       private
@@ -114,8 +114,8 @@ module SpecSupport
 
       attr_reader :statements, :language_name
 
-      def initialize(source, parser_class:, language_name:, freeze_token: 'fictive-merge', signature_generator: nil,
-                     **_options)
+      def initialize(source, parser_class:, language_name:, freeze_token: "fictive-merge", signature_generator: nil,
+        **_options)
         @source = source
         @lines = source.lines.map(&:chomp)
         @freeze_token = freeze_token
@@ -173,7 +173,7 @@ module SpecSupport
         @comment_tracker.augment(owners: owners || statements, **options)
       end
 
-      def standalone_comment_line(text, indent: '')
+      def standalone_comment_line(text, indent: "")
         "#{indent}# #{text}"
       end
 
@@ -313,7 +313,7 @@ module SpecSupport
       def build_match_index(statements)
         statements.each_with_index.with_object(Hash.new { |h, k| h[k] = [] }) do |(node, idx), index|
           key = signature_key_for(node)
-          index[key] << { node: node, index: idx }
+          index[key] << {node: node, index: idx}
         end
       end
 
@@ -341,10 +341,10 @@ module SpecSupport
 
       def resolve_matched_pair(result, template_node, dest_node)
         preferred_node = if preference_for_node(template_node) == :template
-                           template_node
-                         else
-                           dest_node
-                         end
+          template_node
+        else
+          dest_node
+        end
         preferred_analysis = preferred_node.equal?(template_node) ? @template_analysis : @dest_analysis
 
         emit_statement(result, preferred_node, preferred_analysis)
@@ -378,7 +378,7 @@ module SpecSupport
           result.add_line(
             @dest_analysis.standalone_comment_line(
               attachment.inline_region.normalized_content,
-              indent: (' ' * dest_node.indent)
+              indent: (" " * dest_node.indent)
             )
           )
         end
@@ -516,7 +516,7 @@ module SpecSupport
     end
 
     class SmartMergerBase < Ast::Merge::SmartMergerBase
-      DEFAULT_FREEZE_TOKEN = 'fictive-merge'
+      DEFAULT_FREEZE_TOKEN = "fictive-merge"
 
       def initialize(
         template_content,

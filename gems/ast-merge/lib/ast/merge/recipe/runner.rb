@@ -27,7 +27,7 @@ module Ast
       class Runner
         # Result of processing a single file
         Result = Struct.new(:path, :relative_path, :status, :changed, :has_anchor, :message, :stats, :problems, :error,
-                            :content, keyword_init: true)
+          :content, keyword_init: true)
         # Result of a single in-memory recipe step pipeline.
         #
         # @!attribute [r] content
@@ -75,7 +75,7 @@ module Ast
         # @param target_files [Array<String>, nil] Override recipe targets with these files
         # @param context [Hash, nil] Caller-supplied runtime context for ruby_script steps
         def initialize(recipe, dry_run: false, base_dir: nil, parser: nil, verbose: false, target_files: nil,
-                       context: nil, **_options)
+          context: nil, **_options)
           @recipe = recipe
           @dry_run = dry_run
           @base_dir = base_dir || Dir.pwd
@@ -97,12 +97,12 @@ module Ast
 
           # Use command-line targets if provided, otherwise expand from recipe
           files_to_process = if @target_files && !@target_files.empty?
-                               # Expand paths relative to base_dir
-                               @target_files.map { |f| File.expand_path(f, @base_dir) }
-                             else
-                               # Let the recipe expand targets from its own location
-                               recipe.expand_targets
-                             end
+            # Expand paths relative to base_dir
+            @target_files.map { |f| File.expand_path(f, @base_dir) }
+          else
+            # Let the recipe expand targets from its own location
+            recipe.expand_targets
+          end
 
           files_to_process.each do |target_path|
             result = process_file(target_path, template_content)
@@ -126,10 +126,10 @@ module Ast
         # @param context [Hash, nil] Optional per-call runtime context merged into runner context
         # @return [Result]
         def run_content(template_content:, destination_content:, target_path: nil, relative_path: nil, context: nil,
-                        **_options)
+          **_options)
           @results = [process_file_steps(
-            target_path || relative_path || '(memory)',
-            relative_path || target_path || '(memory)',
+            target_path || relative_path || "(memory)",
+            relative_path || target_path || "(memory)",
             template_content,
             destination_content,
             write_changes: false,
@@ -169,7 +169,7 @@ module Ast
             {
               file: r.relative_path,
               status: r.status.to_s,
-              changed: r.changed ? 'yes' : 'no',
+              changed: r.changed ? "yes" : "no",
               message: r.message
             }
           end
@@ -181,11 +181,11 @@ module Ast
         def summary_table
           s = summary
           [
-            { metric: 'Total files', value: s[:total] },
-            { metric: 'Updated', value: dry_run ? s[:would_update] : s[:updated] },
-            { metric: 'Unchanged', value: s[:unchanged] },
-            { metric: 'Skipped (no anchor)', value: s[:skipped] },
-            { metric: 'Errors', value: s[:errors] }
+            {metric: "Total files", value: s[:total]},
+            {metric: "Updated", value: dry_run ? s[:would_update] : s[:updated]},
+            {metric: "Unchanged", value: s[:unchanged]},
+            {metric: "Skipped (no anchor)", value: s[:skipped]},
+            {metric: "Errors", value: s[:errors]}
           ]
         end
 
@@ -195,13 +195,13 @@ module Ast
           return unless recipe.respond_to?(:file_recipe?)
           return if recipe.file_recipe?
 
-          raise ArgumentError, 'Recipe has no template path; use run_content for content-only recipes'
+          raise ArgumentError, "Recipe has no template path; use run_content for content-only recipes"
         end
 
         def load_template
           # Let the recipe resolve the template path from its own location
           path = recipe.template_absolute_path
-          raise ArgumentError, 'Recipe has no template path; use run_content for content-only recipes' if path.nil?
+          raise ArgumentError, "Recipe has no template path; use run_content for content-only recipes" if path.nil?
           raise ArgumentError, "Template not found: #{path}" unless File.exist?(path)
 
           File.read(path)
@@ -220,7 +220,7 @@ module Ast
               write_changes: true,
               context: runtime_context
             )
-          rescue StandardError => e
+          rescue => e
             Result.new(
               path: target_path,
               relative_path: relative_path,
@@ -241,16 +241,16 @@ module Ast
         def create_partial_template_merger(**options)
           selected_parser = (options.delete(:parser) || parser).to_sym
           partial_target = options[:partial_target]
-          raise ArgumentError, 'Recipe runner requires injection.anchor or injection.key_path' unless partial_target
+          raise ArgumentError, "Recipe runner requires injection.anchor or injection.key_path" unless partial_target
 
           case selected_parser
           when :markly, :commonmarker
             unless partial_target[:kind] == :navigable
               raise ArgumentError,
-                    "Parser #{selected_parser.inspect} requires a navigable partial target (injection.anchor / injection.boundary)"
+                "Parser #{selected_parser.inspect} requires a navigable partial target (injection.anchor / injection.boundary)"
             end
 
-            require 'markdown/merge' unless defined?(Markdown::Merge)
+            require "markdown/merge" unless defined?(Markdown::Merge)
             Markdown::Merge::PartialTemplateMerger.new(
               template: options.fetch(:template),
               destination: options.fetch(:destination),
@@ -268,10 +268,10 @@ module Ast
               rehydrate_link_references: options[:rehydrate_link_references]
             )
           when :prism
-            require 'prism/merge' unless defined?(Prism::Merge)
+            require "prism/merge" unless defined?(Prism::Merge)
             unless partial_target[:kind] == :navigable
               raise ArgumentError,
-                    'Parser :prism currently requires a navigable partial target (injection.anchor / injection.boundary)'
+                "Parser :prism currently requires a navigable partial target (injection.anchor / injection.boundary)"
             end
 
             Prism::Merge::PartialTemplateMerger.new(
@@ -288,13 +288,13 @@ module Ast
               match_refiner: options[:match_refiner]
             )
           when :psych
-            require 'psych/merge' unless defined?(Psych::Merge)
+            require "psych/merge" unless defined?(Psych::Merge)
             unless partial_target[:kind] == :key_path
-              raise ArgumentError, 'Parser :psych currently requires injection.key_path'
+              raise ArgumentError, "Parser :psych currently requires injection.key_path"
             end
 
             key_path = partial_target[:key_path]
-            raise ArgumentError, 'Psych partial merge requires injection.key_path' if key_path.nil? || key_path.empty?
+            raise ArgumentError, "Psych partial merge requires injection.key_path" if key_path.nil? || key_path.empty?
 
             Psych::Merge::PartialTemplateMerger.new(
               template: options.fetch(:template),
@@ -314,7 +314,7 @@ module Ast
 
           case selected_parser
           when :markly, :commonmarker
-            require 'markdown/merge' unless defined?(Markdown::Merge)
+            require "markdown/merge" unless defined?(Markdown::Merge)
             Markdown::Merge::SmartMerger.new(
               options.fetch(:template),
               options.fetch(:destination),
@@ -329,7 +329,7 @@ module Ast
               rehydrate_link_references: options[:rehydrate_link_references]
             )
           when :prism
-            require 'prism/merge' unless defined?(Prism::Merge)
+            require "prism/merge" unless defined?(Prism::Merge)
             Prism::Merge::SmartMerger.new(
               options.fetch(:template),
               options.fetch(:destination),
@@ -341,7 +341,7 @@ module Ast
               freeze_token: recipe.freeze_token
             )
           when :psych
-            require 'psych/merge' unless defined?(Psych::Merge)
+            require "psych/merge" unless defined?(Psych::Merge)
             Psych::Merge::SmartMerger.new(
               options.fetch(:template),
               options.fetch(:destination),
@@ -354,7 +354,7 @@ module Ast
             )
           else
             raise ArgumentError,
-                  "Unknown parser: #{selected_parser}. Supported smart-merge parsers: :markly, :commonmarker, :prism, :psych"
+              "Unknown parser: #{selected_parser}. Supported smart-merge parsers: :markly, :commonmarker, :prism, :psych"
           end
         end
 
@@ -368,7 +368,7 @@ module Ast
         end
 
         def process_file_steps(target_path, relative_path, template_content, destination_content, write_changes:,
-                               context:)
+          context:)
           current_content = destination_content
           step_results = []
 
@@ -399,7 +399,7 @@ module Ast
         end
 
         def execute_step(step, step_index:, target_path:, relative_path:, template_content:, destination_content:,
-                         current_content:, context:)
+          current_content:, context:)
           case step[:kind]
           when :partial_merge
             execute_partial_merge_step(step, template_content: template_content, current_content: current_content)
@@ -469,7 +469,7 @@ module Ast
         end
 
         def execute_ruby_script_step(step, step_index:, target_path:, relative_path:, template_content:,
-                                     destination_content:, current_content:, context:)
+          destination_content:, current_content:, context:)
           callable = recipe.script_loader.load_step_callable(step[:script])
           result = callable.call(
             content: current_content,
@@ -494,10 +494,10 @@ module Ast
             raw_content = merge_result.respond_to?(:content) ? merge_result.content : nil
             content = raw_content.is_a?(String) ? raw_content : merge_result.to_s
             stats = if merge_result.respond_to?(:stats)
-                      merge_result.stats
-                    else
-                      (merger.respond_to?(:stats) ? merger.stats : {})
-                    end
+              merge_result.stats
+            else
+              (merger.respond_to?(:stats) ? merger.stats : {})
+            end
             problems = merge_result.respond_to?(:problems) ? merge_result.problems : nil
           else
             content = merger.merge.to_s
@@ -509,7 +509,7 @@ module Ast
             content: content,
             changed: content != original_content,
             has_anchor: true,
-            message: content != original_content ? 'Smart merge updated content' : 'Smart merge made no changes',
+            message: (content != original_content) ? "Smart merge updated content" : "Smart merge made no changes",
             stats: stats,
             problems: problems
           )
@@ -521,20 +521,20 @@ module Ast
               content: result,
               changed: result != original_content,
               has_anchor: true,
-              message: result != original_content ? 'Script step updated content' : 'Script step made no changes',
+              message: (result != original_content) ? "Script step updated content" : "Script step made no changes",
               stats: {}
             )
           end
 
           if result.is_a?(Hash)
-            content = result[:content] || result['content']
-            raise ArgumentError, 'ruby_script step results must include :content' if content.nil?
+            content = result[:content] || result["content"]
+            raise ArgumentError, "ruby_script step results must include :content" if content.nil?
 
-            changed = if result.key?(:changed) || result.key?('changed')
-                        result.key?(:changed) ? result[:changed] : result['changed']
-                      else
-                        content != original_content
-                      end
+            changed = if result.key?(:changed) || result.key?("changed")
+              result.key?(:changed) ? result[:changed] : result["changed"]
+            else
+              content != original_content
+            end
 
             return StepResult.new(
               content: content,
@@ -542,11 +542,11 @@ module Ast
               has_anchor: if result.key?(:has_anchor)
                             result[:has_anchor]
                           else
-                            (result.key?('has_anchor') ? result['has_anchor'] : true)
+                            (result.key?("has_anchor") ? result["has_anchor"] : true)
                           end,
-              message: result[:message] || result['message'] || (changed ? 'Script step updated content' : 'Script step made no changes'),
-              stats: result[:stats] || result['stats'] || {},
-              problems: result[:problems] || result['problems']
+              message: result[:message] || result["message"] || (changed ? "Script step updated content" : "Script step made no changes"),
+              stats: result[:stats] || result["stats"] || {},
+              problems: result[:problems] || result["problems"]
             )
           end
 
@@ -554,10 +554,10 @@ module Ast
             content = result.content
             changed = result.respond_to?(:changed) ? result.changed : (content != original_content)
             has_anchor = if result.respond_to?(:section_found?) || result.respond_to?(:key_path_found?) || result.respond_to?(:has_section) || result.respond_to?(:has_key_path)
-                           merge_target_found?(result)
-                         else
-                           true
-                         end
+              merge_target_found?(result)
+            else
+              true
+            end
 
             return StepResult.new(
               content: content,
@@ -569,7 +569,7 @@ module Ast
             )
           end
 
-          raise ArgumentError, 'ruby_script step must return a String, Hash, or object responding to #content'
+          raise ArgumentError, "ruby_script step must return a String, Hash, or object responding to #content"
         end
 
         def runtime_context(override = nil)
@@ -581,7 +581,7 @@ module Ast
         def normalize_runtime_context(value)
           return {} if value.nil?
 
-          raise ArgumentError, 'Recipe runner context must be a Hash-like object' unless value.respond_to?(:to_h)
+          raise ArgumentError, "Recipe runner context must be a Hash-like object" unless value.respond_to?(:to_h)
 
           value.to_h.transform_keys do |key|
             key.respond_to?(:to_sym) ? key.to_sym : key
@@ -633,19 +633,19 @@ module Ast
         end
 
         def create_result_from_steps(target_path:, relative_path:, original_content:, final_content:, step_results:,
-                                     write_changes:)
+          write_changes:)
           changed = if step_results.size == 1
-                      step_results.first.changed
-                    else
-                      final_content != original_content
-                    end
+            step_results.first.changed
+          else
+            final_content != original_content
+          end
           problems = step_results.filter_map(&:problems)
-          problems = problems.size == 1 ? problems.first : problems unless problems.empty?
+          problems = (problems.size == 1) ? problems.first : problems unless problems.empty?
           combined_stats = if step_results.size == 1
-                             step_results.first.stats
-                           else
-                             { steps: step_results.map(&:stats) }
-                           end
+            step_results.first.stats
+          else
+            {steps: step_results.map(&:stats)}
+          end
           has_anchor = step_results.any?(&:has_anchor)
           message = step_results.reverse.find do |step_result|
             step_result.message && !step_result.message.empty?
@@ -661,11 +661,11 @@ module Ast
               changed: true,
               has_anchor: has_anchor,
               message: if step_results.size > 1
-                         message || (dry_run ? 'Would update' : 'Updated')
+                         message || (dry_run ? "Would update" : "Updated")
                        elsif has_anchor
-                         dry_run ? 'Would update' : 'Updated'
+                         dry_run ? "Would update" : "Updated"
                        else
-                         message || 'No matching anchor found'
+                         message || "No matching anchor found"
                        end,
               content: final_content,
               stats: combined_stats,
@@ -678,7 +678,7 @@ module Ast
               status: :unchanged,
               changed: false,
               has_anchor: true,
-              message: 'No changes needed',
+              message: "No changes needed",
               content: final_content,
               stats: combined_stats,
               problems: problems
@@ -690,7 +690,7 @@ module Ast
               status: :skipped,
               changed: false,
               has_anchor: false,
-              message: message || 'No matching anchor found',
+              message: message || "No matching anchor found",
               content: final_content,
               stats: combined_stats,
               problems: problems
@@ -707,12 +707,12 @@ module Ast
 
         def make_relative(path)
           # Try to make path relative to base_dir first
-          return path.sub("#{base_dir}/", '') if path.start_with?(base_dir)
+          return path.sub("#{base_dir}/", "") if path.start_with?(base_dir)
 
           # If recipe has a path, try relative to recipe's parent directory
           if recipe.recipe_path
             recipe_base = File.dirname(recipe.recipe_path, 2)
-            return path.sub("#{recipe_base}/", '') if path.start_with?(recipe_base)
+            return path.sub("#{recipe_base}/", "") if path.start_with?(recipe_base)
           end
 
           # Fall back to the path itself

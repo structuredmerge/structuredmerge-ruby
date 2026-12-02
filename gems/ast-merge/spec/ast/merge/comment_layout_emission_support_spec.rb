@@ -19,7 +19,7 @@ RSpec.describe Ast::Merge::CommentLayoutEmissionSupport do
     attr_reader :lines, :statements, :comment_nodes
 
     def initialize(lines:, statements:, attachments: {}, preamble_region: nil, postlude_region: nil,
-                   comment_nodes: [])
+      comment_nodes: [])
       @lines = lines
       @statements = statements
       @attachments = attachments
@@ -45,17 +45,17 @@ RSpec.describe Ast::Merge::CommentLayoutEmissionSupport do
     include Ast::Merge::CommentLayoutEmissionSupport
 
     public :blank_line_count_before,
-           :leading_region_for,
-           :leading_segment_line_numbers_for,
-           :leading_segment_lines_for,
-           :leading_segment_start_for_output,
-           :previous_owner_for,
-           :previous_owner_trailing_region_matches?,
-           :removed_owner_preserved_line_numbers_for,
-           :removed_owner_preserved_lines_for,
-           :retained_owner_leading_gap_lines_for,
-           :region_present?,
-           :root_boundary_lines_for
+      :leading_region_for,
+      :leading_segment_line_numbers_for,
+      :leading_segment_lines_for,
+      :leading_segment_start_for_output,
+      :previous_owner_for,
+      :previous_owner_trailing_region_matches?,
+      :removed_owner_preserved_line_numbers_for,
+      :removed_owner_preserved_lines_for,
+      :retained_owner_leading_gap_lines_for,
+      :region_present?,
+      :root_boundary_lines_for
   end
 
   class EmittedSegmentHarness < Harness
@@ -68,18 +68,18 @@ RSpec.describe Ast::Merge::CommentLayoutEmissionSupport do
 
   subject(:harness) { Harness.new }
 
-  it 'counts blank lines immediately before an attached region' do
-    analysis = Analysis.new(lines: ['alpha', '', '', '# comment', 'beta'], statements: [])
+  it "counts blank lines immediately before an attached region" do
+    analysis = Analysis.new(lines: ["alpha", "", "", "# comment", "beta"], statements: [])
 
     expect(harness.blank_line_count_before(4, analysis)).to eq(2)
   end
 
-  it 'keeps a source leading segment from duplicating the previous owner trailing region' do
-    first = Statement.new(name: 'first', start_line: 1, end_line: 1)
-    second = Statement.new(name: 'second', start_line: 4, end_line: 4)
-    shared_region = Region.new(start_line: 3, end_line: 3, normalized_content: 'shared')
+  it "keeps a source leading segment from duplicating the previous owner trailing region" do
+    first = Statement.new(name: "first", start_line: 1, end_line: 1)
+    second = Statement.new(name: "second", start_line: 4, end_line: 4)
+    shared_region = Region.new(start_line: 3, end_line: 3, normalized_content: "shared")
     analysis = Analysis.new(
-      lines: ['first', '', '# shared', 'second'],
+      lines: ["first", "", "# shared", "second"],
       statements: [first, second],
       attachments: {
         first => Attachment.new(trailing_region: shared_region),
@@ -98,50 +98,50 @@ RSpec.describe Ast::Merge::CommentLayoutEmissionSupport do
     ).to eq(3)
   end
 
-  it 'collects preserved removed-owner leading, inline, trailing, and fallback gap lines' do
-    owner = Statement.new(name: 'removed', start_line: 3, end_line: 3)
-    later_owner = Statement.new(name: 'later', start_line: 6, end_line: 6)
+  it "collects preserved removed-owner leading, inline, trailing, and fallback gap lines" do
+    owner = Statement.new(name: "removed", start_line: 3, end_line: 3)
+    later_owner = Statement.new(name: "later", start_line: 6, end_line: 6)
     gap = Ast::Merge::Layout::Gap.new(
       kind: :interstitial,
       start_line: 5,
       end_line: 5,
-      lines: [''],
+      lines: [""],
       before_owner: owner,
       after_owner: later_owner
     )
     analysis = Analysis.new(
-      lines: ['# docs', '', 'removed', '# trailing', '', 'later'],
+      lines: ["# docs", "", "removed", "# trailing", "", "later"],
       statements: [owner, later_owner],
       attachments: {
         owner => Attachment.new(
-          leading_region: Region.new(start_line: 1, end_line: 1, normalized_content: '# docs'),
-          trailing_region: Region.new(start_line: 4, end_line: 4, normalized_content: '# trailing'),
+          leading_region: Region.new(start_line: 1, end_line: 1, normalized_content: "# docs"),
+          trailing_region: Region.new(start_line: 4, end_line: 4, normalized_content: "# trailing"),
           trailing_gap: gap
         )
       }
     )
 
     expect(
-      harness.removed_owner_preserved_lines_for(owner, analysis, inline_lines: ['# inline'])
-    ).to eq(['# docs', '', '# inline', '# trailing', ''])
+      harness.removed_owner_preserved_lines_for(owner, analysis, inline_lines: ["# inline"])
+    ).to eq(["# docs", "", "# inline", "# trailing", ""])
     expect(
       harness.removed_owner_preserved_line_numbers_for(owner, analysis, inline_line_numbers: [3])
     ).to eq([1, 2, 3, 4, 5])
   end
 
-  it 'returns retained owner leading layout gaps only when no leading comment region owns the prefix' do
-    first = Statement.new(name: 'first', start_line: 1, end_line: 1)
-    second = Statement.new(name: 'second', start_line: 3, end_line: 3)
+  it "returns retained owner leading layout gaps only when no leading comment region owns the prefix" do
+    first = Statement.new(name: "first", start_line: 1, end_line: 1)
+    second = Statement.new(name: "second", start_line: 3, end_line: 3)
     gap = Ast::Merge::Layout::Gap.new(
       kind: :interstitial,
       start_line: 2,
       end_line: 2,
-      lines: [''],
+      lines: [""],
       before_owner: first,
       after_owner: second
     )
     analysis = Analysis.new(
-      lines: ['first', '', 'second'],
+      lines: ["first", "", "second"],
       statements: [first, second],
       attachments: {
         second => Attachment.new
@@ -149,76 +149,76 @@ RSpec.describe Ast::Merge::CommentLayoutEmissionSupport do
     )
 
     def analysis.layout_attachment_for(owner)
-      return Ast::Merge::Layout::Attachment.new(owner: owner, leading_gap: @gap) if owner.name == 'second'
+      return Ast::Merge::Layout::Attachment.new(owner: owner, leading_gap: @gap) if owner.name == "second"
 
       Ast::Merge::Layout::Attachment.new(owner: owner)
     end
     analysis.instance_variable_set(:@gap, gap)
 
-    expect(harness.retained_owner_leading_gap_lines_for(second, analysis)).to eq([''])
+    expect(harness.retained_owner_leading_gap_lines_for(second, analysis)).to eq([""])
 
     analysis_with_comment = Analysis.new(
-      lines: ['first', '', '# docs', 'second'],
+      lines: ["first", "", "# docs", "second"],
       statements: [first, second],
       attachments: {
-        second => Attachment.new(leading_region: Region.new(start_line: 3, end_line: 3, normalized_content: '# docs'))
+        second => Attachment.new(leading_region: Region.new(start_line: 3, end_line: 3, normalized_content: "# docs"))
       }
     )
     def analysis_with_comment.layout_attachment_for(owner)
-      return Ast::Merge::Layout::Attachment.new(owner: owner, leading_gap: @gap) if owner.name == 'second'
+      return Ast::Merge::Layout::Attachment.new(owner: owner, leading_gap: @gap) if owner.name == "second"
 
       Ast::Merge::Layout::Attachment.new(owner: owner)
     end
     analysis_with_comment.instance_variable_set(:@gap, gap)
 
-    expect(harness.retained_owner_leading_gap_lines_for(second, analysis_with_comment)).to eq([])
+    expect(harness.retained_owner_leading_gap_lines_for(second, analysis_with_comment)).to be_empty
   end
 
-  it 'returns root preamble lines using root comment attachment regions' do
-    statement = Statement.new(name: 'body', start_line: 4, end_line: 4)
+  it "returns root preamble lines using root comment attachment regions" do
+    statement = Statement.new(name: "body", start_line: 4, end_line: 4)
     analysis = Analysis.new(
-      lines: ['# header', '', '# docs', 'body'],
+      lines: ["# header", "", "# docs", "body"],
       statements: [statement],
-      preamble_region: Region.new(start_line: 1, end_line: 3, normalized_content: 'header docs')
+      preamble_region: Region.new(start_line: 1, end_line: 3, normalized_content: "header docs")
     )
 
-    expect(harness.root_boundary_lines_for(:preamble, analysis)).to eq(['# header', '', '# docs'])
+    expect(harness.root_boundary_lines_for(:preamble, analysis)).to eq(["# header", "", "# docs"])
   end
 
-  it 'treats comment-only files as root preamble lines' do
+  it "treats comment-only files as root preamble lines" do
     analysis = Analysis.new(
-      lines: ['# only', '', '# comments'],
+      lines: ["# only", "", "# comments"],
       statements: [],
       comment_nodes: []
     )
 
-    expect(harness.root_boundary_lines_for(:preamble, analysis)).to eq(['# only', '', '# comments'])
+    expect(harness.root_boundary_lines_for(:preamble, analysis)).to eq(["# only", "", "# comments"])
   end
 
-  it 'can fall back to owner bounds for non-comment root boundary text' do
-    statement = Statement.new(name: 'body', start_line: 3, end_line: 3)
+  it "can fall back to owner bounds for non-comment root boundary text" do
+    statement = Statement.new(name: "body", start_line: 3, end_line: 3)
     analysis = Analysis.new(
-      lines: ['#!/usr/bin/env bash', '# header', 'body', '# footer'],
+      lines: ["#!/usr/bin/env bash", "# header", "body", "# footer"],
       statements: [statement]
     )
 
     expect(
       harness.root_boundary_lines_for(:preamble, analysis, fallback_to_owner_bounds: true)
-    ).to eq(['#!/usr/bin/env bash', '# header'])
+    ).to eq(["#!/usr/bin/env bash", "# header"])
     expect(
       harness.root_boundary_lines_for(:postlude, analysis, fallback_to_owner_bounds: true)
-    ).to eq(['# footer'])
+    ).to eq(["# footer"])
   end
 
-  it 'lets substrates bound root preamble by the emitted owner segment' do
-    statement = Statement.new(name: 'body', start_line: 3, end_line: 3)
+  it "lets substrates bound root preamble by the emitted owner segment" do
+    statement = Statement.new(name: "body", start_line: 3, end_line: 3)
     analysis = Analysis.new(
-      lines: ['#!/usr/bin/env bash', '# header', 'body'],
+      lines: ["#!/usr/bin/env bash", "# header", "body"],
       statements: [statement]
     )
 
     expect(
       EmittedSegmentHarness.new.root_boundary_lines_for(:preamble, analysis, fallback_to_owner_bounds: true)
-    ).to eq(['#!/usr/bin/env bash'])
+    ).to eq(["#!/usr/bin/env bash"])
   end
 end

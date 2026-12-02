@@ -7,12 +7,12 @@ module Ast
       # and potentially execute merge work for one or more surface families.
       class Delegate
         attr_reader :name,
-                    :priority,
-                    :surface_kinds,
-                    :languages,
-                    :feature_profile,
-                    :capabilities,
-                    :metadata
+          :priority,
+          :surface_kinds,
+          :languages,
+          :feature_profile,
+          :capabilities,
+          :metadata
 
         def initialize(
           name:,
@@ -80,7 +80,7 @@ module Ast
             :merge, operation.surface
           )
             raise NotImplementedError,
-                  "Delegate #{name.inspect} does not support merge for #{operation.surface.surface_kind}"
+              "Delegate #{name.inspect} does not support merge for #{operation.surface.surface_kind}"
           end
 
           @merge.call(operation: operation, session: session)
@@ -104,7 +104,7 @@ module Ast
           Array(values).filter_map do |value|
             next if value.nil?
 
-            value.to_s.strip.downcase.tr('-', '_').to_sym
+            value.to_s.strip.downcase.tr("-", "_").to_sym
           end.freeze
         end
 
@@ -115,7 +115,7 @@ module Ast
               when true, false, nil
                 surface_kinds
               else
-                Array(surface_kinds).map { |surface_kind| surface_kind.to_s.strip.downcase.tr('-', '_').to_sym }.freeze
+                Array(surface_kinds).map { |surface_kind| surface_kind.to_s.strip.downcase.tr("-", "_").to_sym }.freeze
               end
           end.freeze
         end

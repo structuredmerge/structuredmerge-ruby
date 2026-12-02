@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'digest'
+require "digest"
 
 module Ast
   module Merge
@@ -24,7 +24,7 @@ module Ast
 
         def reset_state(plan)
           @plan = plan
-          @content = +''
+          @content = +""
           @line_records = []
           @synthesized_fragments = []
           @conflicts = []
@@ -93,13 +93,13 @@ module Ast
 
         def render_conflict_fragment(fragment)
           conflict_start_line = next_output_line
-          append_marker('<', fragment.labels.fetch(:ours), fragment, :ours)
+          append_marker("<", fragment.labels.fetch(:ours), fragment, :ours)
           render_conflict_side(fragment, :ours)
-          append_marker('|', fragment.labels.fetch(:base), fragment, :base)
+          append_marker("|", fragment.labels.fetch(:base), fragment, :base)
           render_conflict_side(fragment, :base)
-          append_marker('=', nil, fragment, nil)
+          append_marker("=", nil, fragment, nil)
           render_conflict_side(fragment, :theirs)
-          append_marker('>', fragment.labels.fetch(:theirs), fragment, :theirs)
+          append_marker(">", fragment.labels.fetch(:theirs), fragment, :theirs)
           record_conflict(fragment, conflict_start_line)
         end
 
@@ -116,7 +116,7 @@ module Ast
           record_synthesis(
             content: content,
             reason: :conflict_marker,
-            producer: :'ast-merge',
+            producer: :"ast-merge",
             context: metadata.slice(:conflict_id, :conflict_side).merge(metadata: {})
           )
         end
@@ -131,7 +131,7 @@ module Ast
           {
             fragment_kind: :synthesized,
             synthesized_reason: :conflict_marker,
-            producer: :'ast-merge',
+            producer: :"ast-merge",
             conflict_id: fragment.conflict_id,
             conflict_side: side
           }

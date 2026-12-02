@@ -20,7 +20,7 @@ module Ast
         TOKEN_RE = /\A[!-~]+\z/
 
         attr_reader :source, :path, :directives, :capabilities, :logical_owners, :repair_policies, :surfaces,
-                    :delegation_policies
+          :delegation_policies
 
         class << self
           def parse(source, path: nil)
@@ -62,7 +62,7 @@ module Ast
           source.each_line.with_index(1) do |raw_line, line_number|
             stripped = raw_line.strip
             next if stripped.empty?
-            next if stripped.start_with?('#')
+            next if stripped.start_with?("#")
 
             parse_directive_line!(stripped, line_number)
           end
@@ -124,7 +124,7 @@ module Ast
 
           if @parsed_values.key?(directive)
             raise ArgumentError,
-                  "Duplicate directive #{directive} on line #{line_number}"
+              "Duplicate directive #{directive} on line #{line_number}"
           end
 
           @parsed_values[directive] = value
@@ -149,7 +149,7 @@ module Ast
           owner_kind = parse_identifier!(tokens[0], line_number, field: :logical_owner).to_sym
           if logical_owners.key?(owner_kind)
             raise ArgumentError,
-                  "Duplicate logical_owner #{owner_kind} on line #{line_number}"
+              "Duplicate logical_owner #{owner_kind} on line #{line_number}"
           end
 
           logical_owners[owner_kind] = parse_scalar(tokens[1], line_number).to_sym
@@ -203,7 +203,7 @@ module Ast
           missing = REQUIRED_DIRECTIVES.reject { |directive| @parsed_values.key?(directive) }
           return if missing.empty?
 
-          raise ArgumentError, "Ruleset missing required directives: #{missing.join(', ')}"
+          raise ArgumentError, "Ruleset missing required directives: #{missing.join(", ")}"
         end
 
         def validate_known_directive!(directive, line_number)
@@ -214,7 +214,7 @@ module Ast
 
         def validate_token_list!(tokens, line_number)
           tokens.each do |token|
-            next if TOKEN_RE.match?(token) && !token.include?('#') && !token.include?('"')
+            next if TOKEN_RE.match?(token) && !token.include?("#") && !token.include?('"')
 
             raise ArgumentError, "Invalid token #{token.inspect} on line #{line_number}"
           end
@@ -248,10 +248,10 @@ module Ast
         end
 
         def parse_scalar(token, line_number)
-          return true if token == 'true'
-          return false if token == 'false'
+          return true if token == "true"
+          return false if token == "false"
           return token if IDENTIFIER_RE.match?(token)
-          return token if TOKEN_RE.match?(token) && !token.include?('#') && !token.include?('"')
+          return token if TOKEN_RE.match?(token) && !token.include?("#") && !token.include?('"')
 
           raise ArgumentError, "Invalid scalar #{token.inspect} on line #{line_number}"
         end

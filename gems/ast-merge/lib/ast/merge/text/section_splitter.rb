@@ -139,7 +139,7 @@ module Ast
         # @param add_template_only [Boolean] Whether to add template-only sections
         # @return [Array<Section>] Merged sections
         def merge_section_lists(template_sections, dest_sections, preference: DEFAULT_PREFERENCE,
-                                add_template_only: false)
+          add_template_only: false)
           # Build lookup by normalized name
           dest_by_name = dest_sections.each_with_object({}) do |section, hash|
             key = normalize_name(section.name)
@@ -251,10 +251,10 @@ module Ast
         # @param name [String, Symbol, nil] The section name
         # @return [String] Normalized name
         def normalize_name(name)
-          return '' if name.nil?
+          return "" if name.nil?
           return name.to_s if name.is_a?(Symbol)
 
-          name.to_s.strip.downcase.gsub(/\s+/, ' ')
+          name.to_s.strip.downcase.gsub(/\s+/, " ")
         end
 
         # Generate a signature for section matching.
@@ -339,7 +339,7 @@ module Ast
                   body: preamble_lines.join,
                   start_line: 1,
                   end_line: line_num - 1,
-                  metadata: { type: :preamble }
+                  metadata: {type: :preamble}
                 )
               end
 
@@ -369,7 +369,7 @@ module Ast
               body: preamble_lines.join,
               start_line: 1,
               end_line: lines.length,
-              metadata: { type: :preamble }
+              metadata: {type: :preamble}
             )
           end
 

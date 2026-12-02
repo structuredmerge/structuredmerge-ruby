@@ -137,10 +137,10 @@ module Ast
         # @raise [ArgumentError] if name already exists or patterns invalid
         def register_pattern(name, start:, end_pattern:)
           raise ArgumentError, "Pattern :#{name} already registered" if MARKER_PATTERNS.key?(name)
-          raise ArgumentError, 'Start pattern must be a Regexp' unless start.is_a?(Regexp)
-          raise ArgumentError, 'End pattern must be a Regexp' unless end_pattern.is_a?(Regexp)
+          raise ArgumentError, "Start pattern must be a Regexp" unless start.is_a?(Regexp)
+          raise ArgumentError, "End pattern must be a Regexp" unless end_pattern.is_a?(Regexp)
 
-          MARKER_PATTERNS[name] = { start: start, end: end_pattern }
+          MARKER_PATTERNS[name] = {start: start, end: end_pattern}
         end
 
         # Get start marker pattern for a given pattern type
@@ -349,7 +349,7 @@ module Ast
 
         # Capture group 2 is the reason text
         reason_text = match[2]&.strip
-        reason_text && reason_text.empty? ? nil : reason_text
+        (reason_text && reason_text.empty?) ? nil : reason_text
       end
 
       # Returns the freeze block content
@@ -371,7 +371,7 @@ module Ast
       end
 
       # Alias for compatibility
-      alias type merge_type
+      alias_method :type, :merge_type
 
       # Returns a stable signature for this freeze block.
       # Override in subclasses for file-type-specific normalization.

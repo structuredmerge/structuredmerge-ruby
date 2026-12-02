@@ -62,7 +62,7 @@ module Ast
         # @param node [Object] The AST node to wrap
         # @param merge_type [Symbol] The merge type (defaults to :frozen)
         def initialize(node, merge_type = :frozen)
-          super(node, merge_type)
+          super
         end
 
         # Returns true to indicate this is a frozen node.

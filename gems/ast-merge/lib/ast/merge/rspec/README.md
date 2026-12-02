@@ -33,11 +33,11 @@ Ast::Merge::RSpec::MergeGemRegistry.register_known_gem(
   require_path: "markly/merge",
   merger_class: "Markly::Merge::SmartMerger",
   test_source: "# Test\n\nParagraph",
-  category: :markdown,
+  category: :markdown
 )
 
 Ast::Merge::RSpec::MergeGemRegistry.register_known_gems(
-  :markly_merge,
+  :markly_merge
 )
 
 require "ast/merge/rspec/dependency_tags_config"
@@ -87,9 +87,9 @@ support = support_for_conformance_fixture(
   "delegated_child_operations",
   pending_roles: {
     delegated_child_operations: {
-      reason: "parser-backed child delegation is not implemented yet",
-    },
-  },
+      reason: "parser-backed child delegation is not implemented yet"
+    }
+  }
 )
 
 apply_conformance_fixture_support!(support)
@@ -112,7 +112,7 @@ if defined?(Ast::Merge::RSpec::MergeGemRegistry)
     require_path: "my/merge",
     merger_class: "My::Merge::SmartMerger",
     test_source: "sample content",
-    category: :other,
+    category: :other
   )
 end
 ```
@@ -129,11 +129,11 @@ Ast::Merge::RSpec::MergeGemRegistry.register_known_gem(
   require_path: "prism/merge",
   merger_class: "Prism::Merge::SmartMerger",
   test_source: "def foo; end",
-  category: :code,
+  category: :code
 )
 
 Ast::Merge::RSpec::MergeGemRegistry.register_known_gems(
-  :prism_merge,
+  :prism_merge
 )
 ```
 
@@ -198,14 +198,14 @@ RSpec.describe("my recipe preset") do
         "parser" => "psych",
         "merge" => {
           "preference" => "destination",
-          "signature_generator" => "signature_generator.rb",
-        },
+          "signature_generator" => "signature_generator.rb"
+        }
       }
     end
 
     let(:preset_script_files) do
       {
-        "signature_generator.rb" => "->(node) { [:sig, node] }\n",
+        "signature_generator.rb" => "->(node) { [:sig, node] }\n"
       }
     end
 
@@ -233,7 +233,7 @@ RSpec.describe(Markdown::Merge::PartialTemplateMerger, :markly_merge) do
     let(:partial_merge_options) do
       {
         anchor: {type: :heading, text: /Target/},
-        backend: :markly,
+        backend: :markly
       }
     end
     let(:expected_merged_content) { "# Intro\n\n## Target\nNew section\n" }
@@ -274,16 +274,16 @@ snapshot = Ast::Merge::RSpec::ProviderSnapshot.new(
     host_runtime: :ruby,
     package: :prism,
     parser: :Prism,
-    capabilities: %i[comments directives exact_source_spans normalized_tree],
+    capabilities: %i[comments directives exact_source_spans normalized_tree]
   },
   extension_builder: lambda do |tree:, **|
     {
       schema: "structuredmerge.extension/ruby-prism/v1",
       namespace: "ruby-prism",
       capabilities: %w[magic-comments],
-      payload: {magic_comments: tree.magic_comments.map(&:to_s)},
+      payload: {magic_comments: tree.magic_comments.map(&:to_s)}
     }
-  end,
+  end
 )
 
 artifacts = snapshot.capture

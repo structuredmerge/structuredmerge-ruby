@@ -46,7 +46,7 @@ module Ast
         # TreeHaver::Node protocol: type
         # @return [String] "word_node"
         def type
-          'word_node'
+          "word_node"
         end
 
         # Generate a signature for this word node.
@@ -89,7 +89,7 @@ module Ast
           other.is_a?(WordNode) && @content == other.content
         end
 
-        alias eql? ==
+        alias_method :eql?, :==
 
         # Hash code for use in Hash keys
         #

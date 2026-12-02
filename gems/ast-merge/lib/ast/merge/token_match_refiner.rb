@@ -85,12 +85,12 @@ module Ast
 
       def node_tokens(node)
         text = if text_extractor
-                 text_extractor.call(node)
-               elsif node.respond_to?(:text)
-                 node.text.to_s
-               else
-                 ''
-               end
+          text_extractor.call(node)
+        elsif node.respond_to?(:text)
+          node.text.to_s
+        else
+          ""
+        end
         extract_tokens(text, stopwords: stopwords)
       end
     end

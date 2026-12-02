@@ -144,7 +144,7 @@ module Ast
           return normalized if STYLES.include?(normalized)
 
           raise ArgumentError,
-                "Unknown comment support style: #{style.inspect}. Expected one of: #{STYLES.join(', ')}"
+            "Unknown comment support style: #{style.inspect}. Expected one of: #{STYLES.join(", ")}"
         end
       end
     end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.shared_examples 'Ast::Merge::TreeHaverBackendContract' do |language:, backend_id:, source:|
+RSpec.shared_examples "Ast::Merge::TreeHaverBackendContract" do |language:, backend_id:, source:|
   it "registers #{backend_id} as a concrete TreeHaver backend for #{language}" do
     backend_ref = TreeHaver::BackendRegistry.fetch(backend_id)
     registrations = TreeHaver.registered_languages(language)

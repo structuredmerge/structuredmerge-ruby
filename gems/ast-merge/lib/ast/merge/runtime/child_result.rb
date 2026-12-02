@@ -6,12 +6,12 @@ module Ast
       # Return contract from a delegated child merge.
       class ChildResult
         attr_reader :replacement_text,
-                    :preserved_boundaries,
-                    :diagnostics,
-                    :capabilities_used,
-                    :capabilities_missing,
-                    :unresolved_cases,
-                    :metadata
+          :preserved_boundaries,
+          :diagnostics,
+          :capabilities_used,
+          :capabilities_missing,
+          :unresolved_cases,
+          :metadata
 
         def initialize(
           replacement_text:,

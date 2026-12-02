@@ -44,7 +44,7 @@ module Ast
           invalid = fragments.reject do |fragment|
             SourceRender::FRAGMENT_KINDS.include?(fragment.kind) if fragment.respond_to?(:kind)
           end
-          raise InvalidPlanError, 'Plan contains an unsupported fragment' unless invalid.empty?
+          raise InvalidPlanError, "Plan contains an unsupported fragment" unless invalid.empty?
         end
 
         def validate_source_ranges!
@@ -52,7 +52,7 @@ module Ast
             lines = source_lines(fragment.revision)
             if fragment.end_line > lines.length
               raise InvalidPlanError,
-                    "#{fragment.revision} line #{fragment.end_line} exceeds source line count #{lines.length}"
+                "#{fragment.revision} line #{fragment.end_line} exceeds source line count #{lines.length}"
             end
           end
         end
@@ -79,7 +79,7 @@ module Ast
             next if fragment.is_a?(ConflictFragment)
             next if fragment_content(fragment).end_with?("\n")
 
-            raise InvalidPlanError, 'Every non-final fragment must end at a line boundary'
+            raise InvalidPlanError, "Every non-final fragment must end at a line boundary"
           end
         end
 
@@ -95,14 +95,14 @@ module Ast
           content = fragment_content(fragment)
           return if content.empty? || content.end_with?("\n")
 
-          raise InvalidPlanError, 'Every conflict-side fragment must end at a line boundary'
+          raise InvalidPlanError, "Every conflict-side fragment must end at a line boundary"
         end
 
         def fragment_content(fragment)
           return source_content(fragment) if fragment.is_a?(SourceFragment)
           return fragment.content if fragment.is_a?(SynthesizedFragment)
 
-          ''
+          ""
         end
       end
     end

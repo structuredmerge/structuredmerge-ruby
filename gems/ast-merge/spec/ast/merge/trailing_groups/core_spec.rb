@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
+require "spec_helper"
 
 RSpec.describe Ast::Merge::TrailingGroups::Core do
   let(:test_class) do
@@ -19,9 +19,9 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
     double("Node:#{name}", name: name)
   end
 
-  describe '#build_trailing_groups' do
-    context 'with no template nodes' do
-      it 'returns empty groups and empty matched set' do
+  describe "#build_trailing_groups" do
+    context "with no template nodes" do
+      it "returns empty groups and empty matched set" do
         groups, matched = instance.build_trailing_groups(
           template_nodes: [],
           matched_predicate: ->(_node, _idx) { false }
@@ -31,8 +31,8 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
       end
     end
 
-    context 'when all nodes are matched' do
-      it 'returns empty groups and full matched set' do
+    context "when all nodes are matched" do
+      it "returns empty groups and full matched set" do
         nodes = [mock_node(:a), mock_node(:b), mock_node(:c)]
         groups, matched = instance.build_trailing_groups(
           template_nodes: nodes,
@@ -43,8 +43,8 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
       end
     end
 
-    context 'when all nodes are unmatched' do
-      it 'puts all nodes in a :prefix group' do
+    context "when all nodes are unmatched" do
+      it "puts all nodes in a :prefix group" do
         nodes = [mock_node(:x), mock_node(:y)]
         groups, matched = instance.build_trailing_groups(
           template_nodes: nodes,
@@ -56,8 +56,8 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
       end
     end
 
-    context 'with prefix template-only nodes before first match' do
-      it 'groups prefix nodes under :prefix key' do
+    context "with prefix template-only nodes before first match" do
+      it "groups prefix nodes under :prefix key" do
         nodes = [mock_node(:tpl1), mock_node(:tpl2), mock_node(:matched), mock_node(:tpl3)]
         groups, matched = instance.build_trailing_groups(
           template_nodes: nodes,
@@ -71,8 +71,8 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
       end
     end
 
-    context 'with interleaved matched and template-only nodes' do
-      it 'groups template-only nodes by preceding matched anchor' do
+    context "with interleaved matched and template-only nodes" do
+      it "groups template-only nodes by preceding matched anchor" do
         # Template: [matched_0, tpl_1, tpl_2, matched_3, tpl_4, matched_5, tpl_6]
         nodes = 7.times.map { |i| mock_node(:"n#{i}") }
         groups, matched = instance.build_trailing_groups(
@@ -80,15 +80,15 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
           matched_predicate: ->(_node, idx) { [0, 3, 5].include?(idx) }
         )
         expect(matched).to eq(Set[0, 3, 5])
-        expect(groups.keys.sort_by { |k| k == :prefix ? -1 : k }).to eq([0, 3, 5])
+        expect(groups.keys.sort_by { |k| (k == :prefix) ? -1 : k }).to eq([0, 3, 5])
         expect(groups[0].map { |e| e[:index] }).to eq([1, 2])
         expect(groups[3].map { |e| e[:index] }).to eq([4])
         expect(groups[5].map { |e| e[:index] }).to eq([6])
       end
     end
 
-    context 'with trailing nodes after last match' do
-      it 'groups tail nodes under the last matched anchor' do
+    context "with trailing nodes after last match" do
+      it "groups tail nodes under the last matched anchor" do
         nodes = [mock_node(:m0), mock_node(:t1), mock_node(:t2)]
         groups, matched = instance.build_trailing_groups(
           template_nodes: nodes,
@@ -99,13 +99,13 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
       end
     end
 
-    context 'with custom entry_builder' do
-      it 'uses the custom builder for entry hashes' do
+    context "with custom entry_builder" do
+      it "uses the custom builder for entry hashes" do
         nodes = [mock_node(:m), mock_node(:t)]
         groups, _matched = instance.build_trailing_groups(
           template_nodes: nodes,
           matched_predicate: ->(_node, idx) { idx == 0 },
-          entry_builder: ->(node, idx) { { item: node, index: idx, custom: true } }
+          entry_builder: ->(node, idx) { {item: node, index: idx, custom: true} }
         )
         entry = groups[0].first
         expect(entry[:item]).to eq(nodes[1])
@@ -116,12 +116,12 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
     end
   end
 
-  describe '#flush_ready_trailing_groups' do
-    context 'with empty matched indices' do
-      it 'does nothing' do
+  describe "#flush_ready_trailing_groups" do
+    context "with empty matched indices" do
+      it "does nothing" do
         emitted = []
         instance.flush_ready_trailing_groups(
-          trailing_groups: { 0 => [{ node: :a, index: 1 }] },
+          trailing_groups: {0 => [{node: :a, index: 1}]},
           matched_indices: Set.new,
           consumed_indices: Set.new
         ) { |info| emitted << info }
@@ -129,10 +129,10 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
       end
     end
 
-    context 'when all anchors have been consumed (in-order)' do
-      it 'flushes interior groups that are ready' do
+    context "when all anchors have been consumed (in-order)" do
+      it "flushes interior groups that are ready" do
         # Template: [m0, t1, m2, t3]
-        groups = { 0 => [{ node: :t1, index: 1 }] }
+        groups = {0 => [{node: :t1, index: 1}]}
         matched = Set[0, 2]
         consumed = Set[0, 2]
         emitted = []
@@ -147,11 +147,11 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
       end
     end
 
-    context 'when not all preceding anchors consumed' do
-      it 'does not flush the group' do
+    context "when not all preceding anchors consumed" do
+      it "does not flush the group" do
         # Template: [m0, m2, t3, m4]
         # Group anchored at 2 requires m0 and m2 consumed
-        groups = { 2 => [{ node: :t3, index: 3 }] }
+        groups = {2 => [{node: :t3, index: 3}]}
         matched = Set[0, 2, 4]
         consumed = Set[2] # m0 not consumed yet
         emitted = []
@@ -166,9 +166,9 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
       end
     end
 
-    context 'with tail groups (anchor >= last_matched)' do
-      it 'defers tail groups — does not flush them' do
-        groups = { 3 => [{ node: :tail, index: 4 }] }
+    context "with tail groups (anchor >= last_matched)" do
+      it "defers tail groups — does not flush them" do
+        groups = {3 => [{node: :tail, index: 4}]}
         matched = Set[0, 3]
         consumed = Set[0, 3]
         emitted = []
@@ -183,13 +183,13 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
       end
     end
 
-    context 'with destination reordering' do
-      it 'defers groups until prerequisites are met' do
+    context "with destination reordering" do
+      it "defers groups until prerequisites are met" do
         # Template: [m0, t1, m2, t3, m4]
         # Dest order: m4, m0, m2 — so m0 consumed after m4
         groups = {
-          0 => [{ node: :t1, index: 1 }],
-          2 => [{ node: :t3, index: 3 }]
+          0 => [{node: :t1, index: 1}],
+          2 => [{node: :t3, index: 3}]
         }
         matched = Set[0, 2, 4]
         consumed = Set[4] # only m4 consumed so far
@@ -224,9 +224,9 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
       end
     end
 
-    context 'with already-consumed entries in a group' do
-      it 'skips entries already consumed' do
-        groups = { 0 => [{ node: :t1, index: 1 }, { node: :t2, index: 2 }] }
+    context "with already-consumed entries in a group" do
+      it "skips entries already consumed" do
+        groups = {0 => [{node: :t1, index: 1}, {node: :t2, index: 2}]}
         matched = Set[0, 3]
         consumed = Set[0, 1, 3] # t1 already consumed
         emitted = []
@@ -242,12 +242,12 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
     end
   end
 
-  describe '#emit_remaining_trailing_groups' do
-    it 'emits all unconsumed non-prefix groups in anchor order' do
+  describe "#emit_remaining_trailing_groups" do
+    it "emits all unconsumed non-prefix groups in anchor order" do
       groups = {
-        :prefix => [{ node: :p, index: 0 }],
-        1 => [{ node: :a, index: 2 }],
-        5 => [{ node: :b, index: 6 }, { node: :c, index: 7 }]
+        :prefix => [{node: :p, index: 0}],
+        1 => [{node: :a, index: 2}],
+        5 => [{node: :b, index: 6}, {node: :c, index: 7}]
       }
       consumed = Set[0] # prefix already consumed
       emitted = []
@@ -260,8 +260,8 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
       expect(emitted.map { |e| e[:node] }).to eq(%i[a b c])
     end
 
-    it 'skips already-consumed entries' do
-      groups = { 1 => [{ node: :a, index: 2 }, { node: :b, index: 3 }] }
+    it "skips already-consumed entries" do
+      groups = {1 => [{node: :a, index: 2}, {node: :b, index: 3}]}
       consumed = Set[2] # :a already consumed
       emitted = []
 
@@ -273,8 +273,8 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
       expect(emitted.map { |e| e[:node] }).to eq([:b])
     end
 
-    it 'does not emit :prefix group' do
-      groups = { prefix: [{ node: :p, index: 0 }] }
+    it "does not emit :prefix group" do
+      groups = {prefix: [{node: :p, index: 0}]}
       consumed = Set.new
       emitted = []
 
@@ -287,9 +287,9 @@ RSpec.describe Ast::Merge::TrailingGroups::Core do
     end
   end
 
-  describe '#sorted_anchors' do
-    it 'sorts :prefix first, then integers ascending' do
-      groups = { 5 => [], :prefix => [], 1 => [], 3 => [] }
+  describe "#sorted_anchors" do
+    it "sorts :prefix first, then integers ascending" do
+      groups = {5 => [], :prefix => [], 1 => [], 3 => []}
       expect(instance.sorted_anchors(groups)).to eq([:prefix, 1, 3, 5])
     end
   end

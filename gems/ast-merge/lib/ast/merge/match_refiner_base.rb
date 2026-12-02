@@ -216,7 +216,7 @@ module Ast
         if node.respond_to?(:type)
           node.type
         elsif node.respond_to?(:class)
-          node.class.name.split('::').last.to_sym
+          node.class.name.split("::").last.to_sym
         end
       end
 
@@ -283,7 +283,7 @@ module Ast
             score = yield(t_node, d_node)
             next unless score && score >= threshold
 
-            candidates << { template: t_node, dest: d_node, score: score }
+            candidates << {template: t_node, dest: d_node, score: score}
           end
         end
 

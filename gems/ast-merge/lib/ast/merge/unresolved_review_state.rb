@@ -14,17 +14,17 @@ module Ast
         when Hash then from_h(value)
         else
           raise ArgumentError,
-                "unresolved review state must be a #{name} or Hash, got #{value.class}"
+            "unresolved review state must be a #{name} or Hash, got #{value.class}"
         end
       end
 
       def self.from_h(payload)
         payload = payload.to_h
         new(
-          schema_version: payload.fetch(:schema_version, payload.fetch('schema_version', SCHEMA_VERSION)),
-          cases: payload.fetch(:cases, payload.fetch('cases', [])),
-          selections: payload.fetch(:selections, payload.fetch('selections', {})),
-          metadata: payload.fetch(:metadata, payload.fetch('metadata', {}))
+          schema_version: payload.fetch(:schema_version, payload.fetch("schema_version", SCHEMA_VERSION)),
+          cases: payload.fetch(:cases, payload.fetch("cases", [])),
+          selections: payload.fetch(:selections, payload.fetch("selections", {})),
+          metadata: payload.fetch(:metadata, payload.fetch("metadata", {}))
         )
       end
 

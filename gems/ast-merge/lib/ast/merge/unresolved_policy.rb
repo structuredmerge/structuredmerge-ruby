@@ -15,7 +15,7 @@ module Ast
         when Hash then new(**value)
         else
           raise ArgumentError,
-                "unresolved_policy must be an #{name} or Hash, got #{value.class}"
+            "unresolved_policy must be an #{name} or Hash, got #{value.class}"
         end
       end
 
@@ -65,7 +65,7 @@ module Ast
         return winner.to_sym if VALID_PROVISIONAL_WINNERS.include?(winner.to_sym)
 
         raise ArgumentError,
-              "provisional_winner must be one of: #{VALID_PROVISIONAL_WINNERS.map(&:inspect).join(', ')}"
+          "provisional_winner must be one of: #{VALID_PROVISIONAL_WINNERS.map(&:inspect).join(", ")}"
       end
 
       def normalize_provisional_winner_by_kind(policy)

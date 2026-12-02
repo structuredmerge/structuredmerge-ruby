@@ -71,7 +71,7 @@ module Ast
         #
         # @return [String] Normalized name
         def normalized_name
-          return '' if name.nil?
+          return "" if name.nil?
           return name.to_s if name.is_a?(Symbol)
 
           name.to_s.strip.downcase
@@ -150,8 +150,8 @@ module Ast
           TypedSection.new(
             type: :unclassified,
             name: :unclassified,
-            node: nodes.length == 1 ? nodes.first : nodes,
-            metadata: { node_count: nodes.length }
+            node: (nodes.length == 1) ? nodes.first : nodes,
+            metadata: {node_count: nodes.length}
           )
         end
       end
@@ -268,7 +268,7 @@ module Ast
             if dest_section
               # Section exists in both - choose based on preference
               section_pref = preference_for(template_section.name, preference)
-              merged << (section_pref == :template ? template_section : dest_section)
+              merged << ((section_pref == :template) ? template_section : dest_section)
             elsif add_template_only
               merged << template_section
             end

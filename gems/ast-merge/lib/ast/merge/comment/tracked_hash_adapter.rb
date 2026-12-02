@@ -66,7 +66,7 @@ module Ast
           private
 
           def normalize_hash(comment_hash)
-            raise ArgumentError, 'comment_hash must be a Hash' unless comment_hash.is_a?(Hash)
+            raise ArgumentError, "comment_hash must be a Hash" unless comment_hash.is_a?(Hash)
 
             comment_hash.each_with_object({}) do |(key, value), result|
               result[key.to_sym] = value
@@ -87,13 +87,13 @@ module Ast
           def validate_style!(style)
             return if style.supports_line_comments?
 
-            raise ArgumentError, 'TrackedHashAdapter only supports line-comment styles'
+            raise ArgumentError, "TrackedHashAdapter only supports line-comment styles"
           end
 
           def validate_hash!(hash)
-            raise ArgumentError, 'comment hash must include :line' unless hash.key?(:line)
-            raise ArgumentError, 'comment hash must include :text or :raw' unless hash.key?(:text) || hash.key?(:raw)
-            raise ArgumentError, 'block comment hashes are not yet supported' if hash[:block]
+            raise ArgumentError, "comment hash must include :line" unless hash.key?(:line)
+            raise ArgumentError, "comment hash must include :text or :raw" unless hash.key?(:text) || hash.key?(:raw)
+            raise ArgumentError, "block comment hashes are not yet supported" if hash[:block]
           end
 
           def line_text_from(hash, style)
@@ -106,9 +106,9 @@ module Ast
 
             indent = hash.fetch(:indent, 0).to_i
             text = hash[:text].to_s
-            line = +(' ' * indent)
+            line = +(" " * indent)
             line << style.line_start.to_s
-            line << ' ' unless text.empty?
+            line << " " unless text.empty?
             line << text
             line << " #{style.line_end}" if style.line_end
             line
@@ -130,7 +130,7 @@ module Ast
             inline_slice = raw[comment_index..]
             return raw unless inline_slice.start_with?(style.line_start.to_s)
 
-            (' ' * indent) + inline_slice
+            (" " * indent) + inline_slice
           end
         end
       end

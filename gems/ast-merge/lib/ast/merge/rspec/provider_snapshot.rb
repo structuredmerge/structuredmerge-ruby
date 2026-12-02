@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require 'digest'
-require 'json'
-require 'ast/merge'
-require 'tree_haver'
+require "digest"
+require "json"
+require "ast/merge"
+require "tree_haver"
 
 module Ast
   module Merge
@@ -13,19 +13,19 @@ module Ast
       # explicit, namespaced extension builder supplied by the provider suite.
       # rubocop:disable Metrics/AbcSize, Metrics/ClassLength, Metrics/MethodLength, Metrics/ParameterLists -- the capture boundary mirrors the complete versioned contract
       class ProviderSnapshot
-        PARSE_REQUEST_SCHEMA = 'structuredmerge.parse-request/v1'
-        PARSE_RESULT_SCHEMA = 'structuredmerge.parse-result/v1'
-        ANALYSIS_RESULT_SCHEMA = 'structuredmerge.analysis-result/v1'
+        PARSE_REQUEST_SCHEMA = "structuredmerge.parse-request/v1"
+        PARSE_RESULT_SCHEMA = "structuredmerge.parse-result/v1"
+        ANALYSIS_RESULT_SCHEMA = "structuredmerge.analysis-result/v1"
         EXTENSION_SCHEMA_PATTERN = %r{\Astructuredmerge\.extension/[a-z0-9-]+/v\d+\z}
-        NORMALIZED_CONTRACT = 'structuredmerge.normalized-node/v1'
+        NORMALIZED_CONTRACT = "structuredmerge.normalized-node/v1"
 
         class Error < StandardError; end
 
         attr_reader :snapshot_id, :source_id, :provider, :source, :language, :dialect, :backend_id,
-                    :backend_identity, :parser_contract, :profile_id, :extension_builder
+          :backend_identity, :parser_contract, :profile_id, :extension_builder
 
         def initialize(snapshot_id:, provider:, source:, language:, dialect:, backend_id:, backend_identity:,
-                       source_id: nil, parser_contract: nil, profile_id: :source_preserving, extension_builder: nil)
+          source_id: nil, parser_contract: nil, profile_id: :source_preserving, extension_builder: nil)
           @snapshot_id = required_string(snapshot_id, :snapshot_id)
           @source_id = required_string(source_id || "#{@snapshot_id}:source", :source_id)
           @provider = provider
@@ -82,9 +82,9 @@ module Ast
         class << self
           def tree_sitter_extension(nodes:, **)
             {
-              schema: 'structuredmerge.extension/tree-sitter/v1',
-              namespace: 'tree-sitter',
-              capabilities: ['grammar-node-types'],
+              schema: "structuredmerge.extension/tree-sitter/v1",
+              namespace: "tree-sitter",
+              capabilities: ["grammar-node-types"],
               payload: {
                 grammar_node_types: nodes.map { |node| node.fetch(:native_type).to_s }.uniq.sort
               }
@@ -100,7 +100,7 @@ module Ast
           end
 
           def extension_forwarding_digest(extension)
-            forwarded = round_trip(extension.merge('x-unknown-forwarding-probe' => { 'retained' => true }))
+            forwarded = round_trip(extension.merge("x-unknown-forwarding-probe" => {"retained" => true}))
             Digest::SHA256.hexdigest(canonical_json(forwarded))
           end
 
@@ -161,7 +161,7 @@ module Ast
               native_extensions: true,
               tokens: false
             },
-            metadata: { snapshot_id: snapshot_id }
+            metadata: {snapshot_id: snapshot_id}
           }
         end
 
@@ -200,10 +200,10 @@ module Ast
             parse_result_sha256: Digest::SHA256.hexdigest(self.class.canonical_json(parse_result)),
             analysis: analysis,
             owners: extract_owners(analysis),
-            comment_regions: Array(analysis[:comment_regions] || analysis['comment_regions']),
-            layout_gaps: Array(analysis[:layout_gaps] || analysis['layout_gaps']),
-            attachments: Array(analysis[:attachments] || analysis['attachments']),
-            ownership: Array(analysis[:ownership] || analysis['ownership']),
+            comment_regions: Array(analysis[:comment_regions] || analysis["comment_regions"]),
+            layout_gaps: Array(analysis[:layout_gaps] || analysis["layout_gaps"]),
+            attachments: Array(analysis[:attachments] || analysis["attachments"]),
+            ownership: Array(analysis[:ownership] || analysis["ownership"]),
             diagnostics: provider_result.fetch(:diagnostics),
             extensions: extensions,
             metadata: {
@@ -236,22 +236,22 @@ module Ast
 
         def normalize_extension(extension)
           normalized = Ast::Merge.json_ready(extension)
-          schema = normalized.fetch('schema', '').to_s
-          namespace = normalized.fetch('namespace', '').to_s
-          capabilities = Array(normalized['capabilities']).map(&:to_s).sort.uniq
+          schema = normalized.fetch("schema", "").to_s
+          namespace = normalized.fetch("namespace", "").to_s
+          capabilities = Array(normalized["capabilities"]).map(&:to_s).sort.uniq
           raise Error, "Invalid extension schema: #{schema.inspect}" unless schema.match?(EXTENSION_SCHEMA_PATTERN)
-          raise Error, 'Extension namespace must not be empty' if namespace.empty?
-          raise Error, 'Extension payload is required' unless normalized.key?('payload')
+          raise Error, "Extension namespace must not be empty" if namespace.empty?
+          raise Error, "Extension payload is required" unless normalized.key?("payload")
 
           normalized.merge(
-            'capabilities' => capabilities,
-            'opaque_forwarding_replay_sha256' => self.class.extension_forwarding_digest(normalized)
+            "capabilities" => capabilities,
+            "opaque_forwarding_replay_sha256" => self.class.extension_forwarding_digest(normalized)
           )
         end
 
         def selection_report
           {
-            mode: 'explicit',
+            mode: "explicit",
             requested_backend: backend_id,
             preference: [],
             required_capabilities: backend_identity.fetch(:capabilities),
@@ -265,7 +265,7 @@ module Ast
               }
             ],
             selected_backend: backend_id,
-            selection_reason: 'explicit-compatible-backend',
+            selection_reason: "explicit-compatible-backend",
             registry_digest: registry_digest
           }
         end
@@ -277,7 +277,7 @@ module Ast
             [
               key,
               config.slice(:gem_name, :contract, :symbol).transform_values do |value|
-                value.respond_to?(:name) && value.name ? value.name : value.to_s
+                (value.respond_to?(:name) && value.name) ? value.name : value.to_s
               end
             ]
           end
@@ -287,7 +287,7 @@ module Ast
         def source_descriptor(include_content: false)
           descriptor = {
             source_id: source_id,
-            role: 'source',
+            role: "source",
             byte_length: source.bytesize,
             sha256: Digest::SHA256.hexdigest(source.b),
             encoding: source.encoding.name.downcase,
@@ -301,19 +301,19 @@ module Ast
 
         def line_ending_profile
           endings = source.scan(/\r\n|\r|\n/).uniq
-          return 'none' if endings.empty?
-          return 'mixed' if endings.length > 1
+          return "none" if endings.empty?
+          return "mixed" if endings.length > 1
 
-          { "\n" => 'lf', "\r\n" => 'crlf', "\r" => 'cr' }.fetch(endings.first)
+          {"\n" => "lf", "\r\n" => "crlf", "\r" => "cr"}.fetch(endings.first)
         end
 
         def normalize_backend_identity(identity)
           normalized = Ast::Merge::ProviderContract.normalize_hash(identity)
           required = %i[id family host_runtime package parser capabilities]
           missing = required.reject { |key| normalized.key?(key) }
-          raise Error, "Backend identity is missing: #{missing.join(', ')}" unless missing.empty?
+          raise Error, "Backend identity is missing: #{missing.join(", ")}" unless missing.empty?
           unless normalized.fetch(:id).to_s == backend_id
-            raise Error, 'Backend identity does not match selected backend'
+            raise Error, "Backend identity does not match selected backend"
           end
 
           normalized.merge(capabilities: Array(normalized.fetch(:capabilities)).map(&:to_s).sort.uniq)
@@ -331,7 +331,7 @@ module Ast
         end
 
         def output_bytes(result)
-          output = result[:output] || result['output']
+          output = result[:output] || result["output"]
           output&.b
         end
 
@@ -365,9 +365,9 @@ module Ast
             @nodes << record
             children = node.children
             record[:children] = children.each_with_index.map do |child, index|
-              { node_id: project_node(child, id), index: index }
+              {node_id: project_node(child, id), index: index}
             end
-            record_comment(node, id) if record.fetch(:role) == 'comment'
+            record_comment(node, id) if record.fetch(:role) == "comment"
             id
           end
 
@@ -407,14 +407,14 @@ module Ast
               id: id,
               type: comment.type.to_s,
               native_type: comment.type.to_s,
-              role: 'comment',
+              role: "comment",
               named: false,
               missing: false,
               has_error: false,
               span: span(comment),
               parent_id: nil,
               children: [],
-              semantic_roles: ['comment'],
+              semantic_roles: ["comment"],
               unsupported_features: [],
               extensions: [],
               metadata: {}
@@ -422,10 +422,10 @@ module Ast
           end
 
           def node_role(node, type)
-            return 'error' if node.has_error? || node.missing?
-            return 'comment' if type.include?('comment')
+            return "error" if node.has_error? || node.missing?
+            return "comment" if type.include?("comment")
 
-            node.named? ? 'structural' : 'token'
+            node.named? ? "structural" : "token"
           end
 
           def record_comment(comment, node_id)
@@ -435,7 +435,7 @@ module Ast
               node_id: node_id,
               style: optional_value(comment, :style),
               native_kind: comment.type.to_s,
-              attachment_hint: optional_value(comment, :attachment_hint) || 'unknown'
+              attachment_hint: optional_value(comment, :attachment_hint) || "unknown"
             }
           end
 
@@ -457,7 +457,7 @@ module Ast
 
           def span(node)
             {
-              range: { start_byte: node.start_byte, end_byte: node.end_byte },
+              range: {start_byte: node.start_byte, end_byte: node.end_byte},
               start_point: point(node.start_point),
               end_point: point(node.end_point)
             }
@@ -472,8 +472,8 @@ module Ast
 
           def diagnostics
             [
-              *@tree.errors.map { |error| diagnostic(error, 'error', true) },
-              *@tree.warnings.map { |warning| diagnostic(warning, 'warning', false) }
+              *@tree.errors.map { |error| diagnostic(error, "error", true) },
+              *@tree.warnings.map { |warning| diagnostic(warning, "warning", false) }
             ]
           end
 
@@ -481,10 +481,10 @@ module Ast
             {
               id: "diagnostic:#{severity}:#{value.class.name}:#{value}",
               severity: severity,
-              category: 'parser_diagnostic',
+              category: "parser_diagnostic",
               code: value.respond_to?(:type) ? value.type.to_s : nil,
               message: value.to_s,
-              source_role: 'source',
+              source_role: "source",
               blocking: blocking,
               metadata: {}
             }

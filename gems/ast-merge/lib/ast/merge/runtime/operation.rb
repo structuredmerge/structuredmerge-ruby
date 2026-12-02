@@ -6,16 +6,16 @@ module Ast
       # One merge attempt over one owned surface.
       class Operation
         attr_reader :operation_id,
-                    :surface,
-                    :template_fragment,
-                    :destination_fragment,
-                    :requested_strategy,
-                    :options,
-                    :result,
-                    :diagnostics,
-                    :children,
-                    :delegate_name,
-                    :status
+          :surface,
+          :template_fragment,
+          :destination_fragment,
+          :requested_strategy,
+          :options,
+          :result,
+          :diagnostics,
+          :children,
+          :delegate_name,
+          :status
 
         def initialize(
           operation_id:,

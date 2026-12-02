@@ -228,7 +228,7 @@ module Ast
         return text if text.is_a?(Regexp)
 
         # Handle /regex/ syntax in strings
-        if text.is_a?(String) && text.start_with?('/') && text.end_with?('/')
+        if text.is_a?(String) && text.start_with?("/") && text.end_with?("/")
           Regexp.new(text[1..-2])
         else
           text
@@ -244,7 +244,7 @@ module Ast
             content: new_content,
             has_section: false,
             changed: true,
-            message: 'Section not found, appended template'
+            message: "Section not found, appended template"
           )
         when :prepend
           # Prepend template to beginning of destination
@@ -253,14 +253,14 @@ module Ast
             content: new_content,
             has_section: false,
             changed: true,
-            message: 'Section not found, prepended template'
+            message: "Section not found, prepended template"
           )
         else
           Result.new(
             content: destination,
             has_section: false,
             changed: false,
-            message: 'Section not found, skipping'
+            message: "Section not found, skipping"
           )
         end
       end
@@ -309,7 +309,7 @@ module Ast
           changed: changed,
           stats: stats,
           injection_point: injection_point,
-          message: changed ? 'Section merged successfully' : 'Section unchanged'
+          message: changed ? "Section merged successfully" : "Section unchanged"
         )
       end
 
@@ -322,7 +322,7 @@ module Ast
 
         if replace_mode?
           # Full replacement: just use template content directly
-          [template, { mode: :replace }]
+          [template, {mode: :replace}]
         else
           # Intelligent merge: use SmartMerger
           merger = create_smart_merger(template, section_content)
@@ -332,7 +332,7 @@ module Ast
       end
 
       def build_section_merge_context(analysis:, statements:, section_start_idx:, section_end_idx:,
-                                      injection_point: nil)
+        injection_point: nil)
         {
           analysis: analysis,
           statements: statements,
@@ -356,7 +356,7 @@ module Ast
       end
 
       def statements_to_content(statements, analysis = nil)
-        return '' if statements.nil? || statements.empty?
+        return "" if statements.nil? || statements.empty?
 
         statements.map do |stmt|
           node = stmt.respond_to?(:node) ? stmt.node : stmt
@@ -365,7 +365,7 @@ module Ast
       end
 
       def build_merged_content(before, section, after)
-        result = +''
+        result = +""
 
         # Before content
         result << before.chomp("\n") unless before.nil? || before.strip.empty?
@@ -395,7 +395,7 @@ module Ast
       end
 
       def build_spliced_content(analysis:, statements:, section_start_idx:, section_end_idx:, merged_section:,
-                                before_content:, after_content:)
+        before_content:, after_content:)
         splice_plan = source_splice_plan_for(
           analysis: analysis,
           statements: statements,
@@ -419,7 +419,7 @@ module Ast
         return unless first_statement && last_statement
 
         previous_statement = section_start_idx.positive? ? statements[section_start_idx - 1] : nil
-        next_statement = (section_end_idx + 1) < statements.length ? statements[section_end_idx + 1] : nil
+        next_statement = ((section_end_idx + 1) < statements.length) ? statements[section_end_idx + 1] : nil
 
         replace_start_line = StructuralEdit::BoundarySupport.statement_start_line(first_statement)
         replace_end_line = StructuralEdit::BoundarySupport.statement_end_line(last_statement)
@@ -442,7 +442,7 @@ module Ast
             edge: :trailing,
             source: :partial_template_merger_base
           ),
-          metadata: { source: :partial_template_merger_base }
+          metadata: {source: :partial_template_merger_base}
         )
       rescue ArgumentError
         nil
@@ -450,7 +450,7 @@ module Ast
 
       def source_remove_plan_for(analysis:, statements:, section_start_idx:, section_end_idx:)
         previous_statement = section_start_idx.positive? ? statements[section_start_idx - 1] : nil
-        next_statement = (section_end_idx + 1) < statements.length ? statements[section_end_idx + 1] : nil
+        next_statement = ((section_end_idx + 1) < statements.length) ? statements[section_end_idx + 1] : nil
 
         StructuralEdit::RemovePlanSupport.build_remove_plan(
           analysis: analysis,

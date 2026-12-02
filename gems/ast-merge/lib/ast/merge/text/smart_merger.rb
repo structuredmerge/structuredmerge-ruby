@@ -51,7 +51,7 @@ module Ast
       #   )
       class SmartMerger < SmartMergerBase
         # Default freeze token for text merging
-        DEFAULT_FREEZE_TOKEN = 'text-merge'
+        DEFAULT_FREEZE_TOKEN = "text-merge"
 
         # Initialize a new SmartMerger
         #

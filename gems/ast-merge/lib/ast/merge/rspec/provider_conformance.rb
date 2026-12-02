@@ -40,9 +40,9 @@ module Ast
           provider_ids = @providers.map { |provider| fetch(provider, :provider_id) }
           covered = tested_provider_ids | blocked_provider_ids
           unless covered.sort == provider_ids.sort
-            raise ArgumentError, 'Conformance matrix does not cover every provider'
+            raise ArgumentError, "Conformance matrix does not cover every provider"
           end
-          raise ArgumentError, 'Conformance matrix contains unknown providers' unless (covered - provider_ids).empty?
+          raise ArgumentError, "Conformance matrix contains unknown providers" unless (covered - provider_ids).empty?
 
           self
         end
@@ -65,7 +65,7 @@ module Ast
               fetch(row, :dialect) == dialect.to_s &&
               fetch(row, :backend) == backend.to_s &&
               fetch(row, :profile_id) == profile_id.to_s &&
-              fetch(row, :status) == 'tested'
+              fetch(row, :status) == "tested"
           end
         end
 
@@ -73,7 +73,7 @@ module Ast
 
         def tested_provider_ids
           tested_rows.filter_map do |row|
-            next unless fetch(row, :status) == 'tested'
+            next unless fetch(row, :status) == "tested"
 
             fetch(row, :provider_id)
           end.uniq

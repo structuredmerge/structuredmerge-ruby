@@ -19,7 +19,7 @@ module Ast
         def build(operation:, success:, envelope: {}, **payload)
           reserved_payload_fields = ProviderContract::REQUIRED_RESULT_FIELDS & payload.keys
           unless reserved_payload_fields.empty?
-            raise ArgumentError, "Payload contains reserved fields: #{reserved_payload_fields.join(', ')}"
+            raise ArgumentError, "Payload contains reserved fields: #{reserved_payload_fields.join(", ")}"
           end
 
           payload.merge(DEFAULT_ENVELOPE).merge(envelope).merge(
@@ -50,7 +50,7 @@ module Ast
             success: false,
             envelope: {
               profile: profile,
-              diagnostics: [{ category: category, severity: :error, message: message, blocking: true }]
+              diagnostics: [{category: category, severity: :error, message: message, blocking: true}]
             }
           )
         end

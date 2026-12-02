@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'ast/merge/rspec/provider_snapshot'
+require "ast/merge/rspec/provider_snapshot"
 
 module ProviderSnapshotSpecSupport
   Point = Data.define(:row, :column)
@@ -21,12 +21,12 @@ end
 # rubocop:disable Metrics/BlockLength -- one cohesive contract-harness example group
 RSpec.describe Ast::Merge::RSpec::ProviderSnapshot do
   let(:source) { "# retained\nkey = true\n" }
-  let(:comment) { ProviderSnapshotSpecSupport::Comment.new('line_comment', 0, 10, :line, :leading) }
-  let(:child) { ProviderSnapshotSpecSupport::Node.new('pair', 'native_pair', 11, 21, [], true, false, false) }
+  let(:comment) { ProviderSnapshotSpecSupport::Comment.new("line_comment", 0, 10, :line, :leading) }
+  let(:child) { ProviderSnapshotSpecSupport::Node.new("pair", "native_pair", 11, 21, [], true, false, false) }
   let(:root) do
     ProviderSnapshotSpecSupport::Node.new(
-      'document',
-      'native_document',
+      "document",
+      "native_document",
       0,
       source.bytesize,
       [child],
@@ -36,22 +36,22 @@ RSpec.describe Ast::Merge::RSpec::ProviderSnapshot do
     )
   end
   let(:tree) { ProviderSnapshotSpecSupport::Tree.new(root, [comment], [], []) }
-  let(:parser) { instance_double('TreeHaver::Parser', parse: tree) }
+  let(:parser) { instance_double("TreeHaver::Parser", parse: tree) }
   let(:provider) do
     Class.new do
-      def provider_id = 'ruby.spec'
-      def family = 'spec'
+      def provider_id = "ruby.spec"
+      def family = "spec"
 
       def analyze(request)
         Ast::Merge::ProviderResult.build(
           operation: :analyze,
           success: true,
           envelope: {
-            provider: { provider_id: provider_id, family: family, backend: request.fetch(:backend) },
-            profile: { profile_id: request.fetch(:profile_id) },
-            verification: { source_parsed: true }
+            provider: {provider_id: provider_id, family: family, backend: request.fetch(:backend)},
+            profile: {profile_id: request.fetch(:profile_id)},
+            verification: {source_parsed: true}
           },
-          analysis: { owners: [{ id: 'key' }] }
+          analysis: {owners: [{id: "key"}]}
         )
       end
 
@@ -60,9 +60,9 @@ RSpec.describe Ast::Merge::RSpec::ProviderSnapshot do
           operation: :merge2,
           success: true,
           envelope: {
-            provider: { provider_id: provider_id, family: family },
-            profile: { profile_id: :source_preserving },
-            verification: { output_reparsed: true }
+            provider: {provider_id: provider_id, family: family},
+            profile: {profile_id: :source_preserving},
+            verification: {output_reparsed: true}
           },
           output: "#{request.fetch(:current_source)}#{request.fetch(:incoming_source)}"
         )
@@ -71,28 +71,28 @@ RSpec.describe Ast::Merge::RSpec::ProviderSnapshot do
   end
   let(:backend_identity) do
     {
-      id: 'spec',
-      family: 'native',
-      host_runtime: 'ruby',
-      package: 'spec-parser',
-      parser: 'SpecParser',
+      id: "spec",
+      family: "native",
+      host_runtime: "ruby",
+      package: "spec-parser",
+      parser: "SpecParser",
       capabilities: %w[comments normalized_tree exact_source_spans]
     }
   end
   let(:extension_builder) do
     lambda do |tree:, **|
       {
-        schema: 'structuredmerge.extension/spec/v1',
-        namespace: 'spec',
+        schema: "structuredmerge.extension/spec/v1",
+        namespace: "spec",
         capabilities: %w[native-kinds comments native-kinds],
-        payload: { comment_count: tree.comments.length }
+        payload: {comment_count: tree.comments.length}
       }
     end
   end
   let(:snapshot) do
     described_class.new(
-      snapshot_id: 'snapshot.spec',
-      source_id: 'fixture:spec:retained-key',
+      snapshot_id: "snapshot.spec",
+      source_id: "fixture:spec:retained-key",
       provider: provider,
       source: source,
       language: :spec,
@@ -105,35 +105,35 @@ RSpec.describe Ast::Merge::RSpec::ProviderSnapshot do
   end
 
   before do
-    allow(TreeHaver).to receive(:with_backend).with('spec').and_yield
+    allow(TreeHaver).to receive(:with_backend).with("spec").and_yield
     allow(TreeHaver).to receive(:parser_for).with(:spec, contract: :spec).and_return(parser)
     allow(TreeHaver).to receive(:registered_languages).with(:spec).and_return(
-      spec: { gem_name: 'spec-parser', contract: :spec }
+      spec: {gem_name: "spec-parser", contract: :spec}
     )
   end
 
-  it 'captures deterministic normalized parse and analysis projections through TreeHaver' do
+  it "captures deterministic normalized parse and analysis projections through TreeHaver" do
     capture = snapshot.capture
 
-    expect(capture.dig(:parse_request, :schema)).to eq('structuredmerge.parse-request/v1')
-    expect(capture.dig(:parse_result, :schema)).to eq('structuredmerge.parse-result/v1')
-    expect(capture.dig(:analysis_result, :schema)).to eq('structuredmerge.analysis-result/v1')
-    expect(capture.dig(:parse_result, :selection, :selected_backend)).to eq('spec')
-    expect(capture.dig(:parse_request, :source, :source_id)).to eq('fixture:spec:retained-key')
+    expect(capture.dig(:parse_request, :schema)).to eq("structuredmerge.parse-request/v1")
+    expect(capture.dig(:parse_result, :schema)).to eq("structuredmerge.parse-result/v1")
+    expect(capture.dig(:analysis_result, :schema)).to eq("structuredmerge.analysis-result/v1")
+    expect(capture.dig(:parse_result, :selection, :selected_backend)).to eq("spec")
+    expect(capture.dig(:parse_request, :source, :source_id)).to eq("fixture:spec:retained-key")
     expect(capture.dig(:parse_result, :request_id)).to end_with(Digest::SHA256.hexdigest(source)[0, 12])
     expect(capture.dig(:parse_result, :nodes).map { |node| node[:native_type] }).to eq(
       %w[native_document native_pair line_comment]
     )
     expect(capture.dig(:parse_result, :comments, 0)).to include(
-      node_id: 'node:2', native_kind: 'line_comment', attachment_hint: 'leading'
+      node_id: "node:2", native_kind: "line_comment", attachment_hint: "leading"
     )
-    expect(capture.dig(:analysis_result, :owners)).to eq([{ id: 'key' }])
-    expect(capture.dig(:parse_result, :extensions, 0, 'capabilities')).to eq(%w[comments native-kinds])
-    expect(capture.dig(:parse_result, :extensions, 0, 'opaque_forwarding_replay_sha256')).to match(/\A[0-9a-f]{64}\z/)
+    expect(capture.dig(:analysis_result, :owners)).to eq([{id: "key"}])
+    expect(capture.dig(:parse_result, :extensions, 0, "capabilities")).to eq(%w[comments native-kinds])
+    expect(capture.dig(:parse_result, :extensions, 0, "opaque_forwarding_replay_sha256")).to match(/\A[0-9a-f]{64}\z/)
     expect(described_class.canonical_json(snapshot.capture)).to eq(described_class.canonical_json(capture))
   end
 
-  it 'replays a serialized request without changing provider output' do
+  it "replays a serialized request without changing provider output" do
     evidence = snapshot.differential_replay(
       operation: :merge2,
       request: {
@@ -146,7 +146,7 @@ RSpec.describe Ast::Merge::RSpec::ProviderSnapshot do
       }
     )
 
-    expect(evidence).to include(operation: 'merge2', equivalent: true, output_bytes_equal: true)
+    expect(evidence).to include(operation: "merge2", equivalent: true, output_bytes_equal: true)
     expect(evidence[:original_sha256]).to eq(evidence[:replay_sha256])
     expect(evidence[:transported_request]).to eq(described_class.round_trip(evidence[:original_request]))
     expect(described_class.canonical_json(evidence[:transported_result])).to eq(
@@ -154,9 +154,9 @@ RSpec.describe Ast::Merge::RSpec::ProviderSnapshot do
     )
   end
 
-  it 'rejects extensions without a versioned StructuredMerge namespace' do
+  it "rejects extensions without a versioned StructuredMerge namespace" do
     invalid = described_class.new(
-      snapshot_id: 'snapshot.invalid',
+      snapshot_id: "snapshot.invalid",
       provider: provider,
       source: source,
       language: :spec,
@@ -164,7 +164,7 @@ RSpec.describe Ast::Merge::RSpec::ProviderSnapshot do
       backend_id: :spec,
       backend_identity: backend_identity,
       parser_contract: :spec,
-      extension_builder: ->(**) { { schema: 'invalid', namespace: 'spec', capabilities: [] } }
+      extension_builder: ->(**) { {schema: "invalid", namespace: "spec", capabilities: []} }
     )
 
     expect { invalid.capture }.to raise_error(described_class::Error, /Invalid extension schema/)

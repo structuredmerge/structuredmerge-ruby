@@ -41,7 +41,7 @@ plan = Ast::Merge::StructuralEdit::SplicePlan.new(
   source: source,
   replacement: replacement,
   replace_start_line: 10,
-  replace_end_line: 14,
+  replace_end_line: 14
 )
 
 plan.before_content
@@ -81,7 +81,7 @@ plan = Ast::Merge::StructuralEdit::RemovePlan.new(
   remove_end_line: 14,
   leading_boundary: leading_boundary,
   trailing_boundary: trailing_boundary,
-  removed_attachments: [removed_attachment],
+  removed_attachments: [removed_attachment]
 )
 
 plan.merged_content
@@ -107,18 +107,18 @@ replace_title = Ast::Merge::StructuralEdit::SplicePlan.new(
   source: source,
   replacement: "# New title\n",
   replace_start_line: 1,
-  replace_end_line: 1,
+  replace_end_line: 1
 )
 
 remove_old_block = Ast::Merge::StructuralEdit::RemovePlan.new(
   source: source,
   remove_start_line: 10,
-  remove_end_line: 14,
+  remove_end_line: 14
 )
 
 plan_set = Ast::Merge::StructuralEdit::PlanSet.new(
   source: source,
-  plans: [replace_title, remove_old_block],
+  plans: [replace_title, remove_old_block]
 )
 
 plan_set.merged_content

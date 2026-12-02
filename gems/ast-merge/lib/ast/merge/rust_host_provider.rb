@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'json'
+require "json"
 
 # rubocop:disable Metrics/AbcSize, Metrics/ClassLength, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/ParameterLists, Metrics/PerceivedComplexity
 
@@ -11,7 +11,7 @@ module Ast
     class RustHostProvider
       class << self
         def available?(required_methods = [])
-          require 'structuredmerge_core' unless defined?(::StructuredmergeCore)
+          require "structuredmerge_core" unless defined?(::StructuredmergeCore)
           required_methods.all? { |method_name| ::StructuredmergeCore.respond_to?(method_name) }
         rescue LoadError
           false
@@ -50,11 +50,11 @@ module Ast
         return unsupported_result(:analyze) unless operation_supported?(:analyze)
 
         raw = call_host(:analyze, request.fetch(:source), request.fetch(:dialect).to_s)
-        return failure(:analyze, request, raw) unless raw.fetch('ok')
+        return failure(:analyze, request, raw) unless raw.fetch("ok")
 
-        analysis = raw.fetch('analysis')
-        owners = Array(analysis['declarations'])
-        owners = Array(analysis['owners']) if owners.empty?
+        analysis = raw.fetch("analysis")
+        owners = Array(analysis["declarations"])
+        owners = Array(analysis["owners"]) if owners.empty?
         success(
           :analyze,
           request,
@@ -66,24 +66,24 @@ module Ast
                 path: logical_owner_path(owner),
                 signature: logical_owner_path(owner),
                 source_role: :source,
-                line_range: owner.fetch('line_range', line_range(request.fetch(:source), owner['source_fragment']))
+                line_range: owner.fetch("line_range", line_range(request.fetch(:source), owner["source_fragment"]))
               }
             end
           },
-          verification: { source_parsed: true, rust_host: true }
+          verification: {source_parsed: true, rust_host: true}
         )
       rescue KeyError, JSON::ParserError => e
-        failure(:analyze, request, error_payload('parse_error', e.message, 'source'))
+        failure(:analyze, request, error_payload("parse_error", e.message, "source"))
       end
 
       def diff2(request)
         return unsupported_result(:diff2) unless operation_supported?(:diff2)
 
         before = analysis_for(request.fetch(:before_source), request.fetch(:dialect).to_s)
-        return failure(:diff2, request, before) unless before.fetch('ok')
+        return failure(:diff2, request, before) unless before.fetch("ok")
 
         after = analysis_for(request.fetch(:after_source), request.fetch(:dialect).to_s)
-        return failure(:diff2, request, after) unless after.fetch('ok')
+        return failure(:diff2, request, after) unless after.fetch("ok")
 
         before_owners = owner_map(
           before,
@@ -101,10 +101,10 @@ module Ast
           next if same_owner?(before_owner, after_owner)
 
           change = if before_owners.key?(path)
-                     after_owners.key?(path) ? :edited : :deleted
-                   else
-                     :added
-                   end
+            after_owners.key?(path) ? :edited : :deleted
+          else
+            :added
+          end
           {
             path: path,
             before: revision_record(before_owner, :before),
@@ -117,12 +117,12 @@ module Ast
           request,
           envelope: {
             changes: changes,
-            verification: { before_parsed: true, after_parsed: true, rust_host: true }
+            verification: {before_parsed: true, after_parsed: true, rust_host: true}
           },
-          diff: { changes: changes }
+          diff: {changes: changes}
         )
       rescue KeyError, JSON::ParserError => e
-        failure(:diff2, request, error_payload('parse_error', e.message, 'source'))
+        failure(:diff2, request, error_payload("parse_error", e.message, "source"))
       end
 
       def merge2(request)
@@ -136,7 +136,7 @@ module Ast
         )
         merge_result(:merge2, request, raw)
       rescue KeyError, JSON::ParserError => e
-        failure(:merge2, request, error_payload('parse_error', e.message, 'source'))
+        failure(:merge2, request, error_payload("parse_error", e.message, "source"))
       end
 
       def merge3(request)
@@ -151,7 +151,7 @@ module Ast
         )
         merge_result(:merge3, request, raw)
       rescue KeyError, JSON::ParserError => e
-        failure(:merge3, request, error_payload('parse_error', e.message, 'source'))
+        failure(:merge3, request, error_payload("parse_error", e.message, "source"))
       end
 
       private
@@ -162,11 +162,11 @@ module Ast
 
       def unsupported_result(operation)
         ProviderResult.unsupported(operation: operation,
-                                   message: 'Rust host does not implement this operation')
+          message: "Rust host does not implement this operation")
       end
 
       def host
-        require 'structuredmerge_core' unless defined?(::StructuredmergeCore)
+        require "structuredmerge_core" unless defined?(::StructuredmergeCore)
         ::StructuredmergeCore
       end
 
@@ -179,25 +179,25 @@ module Ast
       end
 
       def owner_map(raw, source:, source_role:)
-        analysis = raw.fetch('analysis')
-        declarations = Array(analysis['declarations'])
+        analysis = raw.fetch("analysis")
+        declarations = Array(analysis["declarations"])
         unless declarations.empty?
           return declarations.to_h do |declaration|
             path = logical_owner_path(declaration)
             [path, declaration.merge(
-              'path' => path,
-              'line_range' => line_range(source, declaration['text'] || declaration['source_fragment']),
-              'source_role' => source_role
+              "path" => path,
+              "line_range" => line_range(source, declaration["text"] || declaration["source_fragment"]),
+              "source_role" => source_role
             )]
           end
         end
 
-        analysis.fetch('owners').to_h do |owner|
+        analysis.fetch("owners").to_h do |owner|
           path = logical_owner_path(owner)
           [path, owner.merge(
-            'path' => path,
-            'line_range' => line_range(source, owner['text'] || owner['source_fragment']),
-            'source_role' => source_role
+            "path" => path,
+            "line_range" => line_range(source, owner["text"] || owner["source_fragment"]),
+            "source_role" => source_role
           )]
         end
       end
@@ -206,19 +206,19 @@ module Ast
         return true if before_owner.nil? && after_owner.nil?
         return false if before_owner.nil? || after_owner.nil?
 
-        if before_owner.key?('text') || after_owner.key?('text') ||
-           before_owner.key?('source_fragment') || after_owner.key?('source_fragment')
-          (before_owner['text'] || before_owner['source_fragment']) ==
-            (after_owner['text'] || after_owner['source_fragment'])
+        if before_owner.key?("text") || after_owner.key?("text") ||
+            before_owner.key?("source_fragment") || after_owner.key?("source_fragment")
+          (before_owner["text"] || before_owner["source_fragment"]) ==
+            (after_owner["text"] || after_owner["source_fragment"])
         else
           before_owner == after_owner
         end
       end
 
       def revision_record(owner, source_role)
-        return { present: false, source_role: source_role, line_range: [nil, nil] } unless owner
+        return {present: false, source_role: source_role, line_range: [nil, nil]} unless owner
 
-        { present: true, source_role: source_role, line_range: owner.fetch('line_range', [nil, nil]) }
+        {present: true, source_role: source_role, line_range: owner.fetch("line_range", [nil, nil])}
       end
 
       def line_range(source, fragment)
@@ -227,7 +227,7 @@ module Ast
         # Host declaration fragments include their terminating newline. The
         # public provider contract reports the declaration's content lines,
         # not the separator owned by the following region.
-        content = fragment.sub(/\r?\n+\z/, '')
+        content = fragment.sub(/\r?\n+\z/, "")
         start = source.index(fragment)
         return [nil, nil] unless start
 
@@ -238,26 +238,26 @@ module Ast
       end
 
       def logical_owner_path(owner)
-        match_key = owner['match_key']
-        return owner.fetch('path') if match_key.nil? || match_key.empty?
+        match_key = owner["match_key"]
+        return owner.fetch("path") if match_key.nil? || match_key.empty?
 
-        kind = if owner['declaration_kind']
-                 owner['declaration_kind']
-               elsif owner['owner_kind'].nil? || owner['owner_kind'] == 'declaration'
-                 'function'
-               else
-                 owner.fetch('owner_kind')
-               end
+        kind = if owner["declaration_kind"]
+          owner["declaration_kind"]
+        elsif owner["owner_kind"].nil? || owner["owner_kind"] == "declaration"
+          "function"
+        else
+          owner.fetch("owner_kind")
+        end
         "[:#{kind}, #{match_key.inspect}]"
       end
 
       def merge_result(operation, request, raw)
-        diagnostics = raw.fetch('diagnostics', []).map { |diagnostic| normalize_diagnostic(diagnostic) }
-        conflicts = raw.fetch('conflicts', [])
-        success = operation == :merge2 ? raw.fetch('ok') : raw.fetch('outcome') == 'clean'
+        diagnostics = raw.fetch("diagnostics", []).map { |diagnostic| normalize_diagnostic(diagnostic) }
+        conflicts = raw.fetch("conflicts", [])
+        success = (operation == :merge2) ? raw.fetch("ok") : raw.fetch("outcome") == "clean"
         envelope = {
           provider: provider_metadata(request),
-          profile: { profile_id: request[:profile_id] || :source_preserving },
+          profile: {profile_id: request[:profile_id] || :source_preserving},
           diagnostics: diagnostics,
           conflicts: conflicts,
           verification: {
@@ -266,46 +266,46 @@ module Ast
             base_participated: operation == :merge3
           }
         }
-        ProviderResult.build(operation: operation, success: success, envelope: envelope, output: raw['output'])
+        ProviderResult.build(operation: operation, success: success, envelope: envelope, output: raw["output"])
       end
 
       def success(operation, request, envelope: {}, **payload)
         ProviderResult.build(operation: operation, success: true, envelope: {
           provider: provider_metadata(request),
-          profile: { profile_id: request[:profile_id] || :source_preserving },
+          profile: {profile_id: request[:profile_id] || :source_preserving},
           verification: payload.delete(:verification) || {}
         }.merge(envelope), **payload)
       end
 
       def failure(operation, request, raw)
-        diagnostics = Array(raw['diagnostics']).map { |diagnostic| normalize_diagnostic(diagnostic) }
+        diagnostics = Array(raw["diagnostics"]).map { |diagnostic| normalize_diagnostic(diagnostic) }
         diagnostics = [normalize_diagnostic(raw)] if diagnostics.empty?
         ProviderResult.build(
           operation: operation,
           success: false,
           envelope: {
             provider: provider_metadata(request),
-            profile: { profile_id: request[:profile_id] || :source_preserving },
+            profile: {profile_id: request[:profile_id] || :source_preserving},
             diagnostics: diagnostics,
-            verification: { rust_host: true }
+            verification: {rust_host: true}
           }
         )
       end
 
       def error_payload(category, message, source_role)
         {
-          'diagnostics' => [{
-            'category' => category,
-            'message' => "#{source_role} parse error: #{message}",
-            'severity' => 'error'
+          "diagnostics" => [{
+            "category" => category,
+            "message" => "#{source_role} parse error: #{message}",
+            "severity" => "error"
           }]
         }
       end
 
       def normalize_diagnostic(diagnostic)
         diagnostic.transform_keys(&:to_sym).merge(
-          category: diagnostic.fetch('category', 'parse_error').to_sym,
-          severity: diagnostic.fetch('severity', 'error').to_sym,
+          category: diagnostic.fetch("category", "parse_error").to_sym,
+          severity: diagnostic.fetch("severity", "error").to_sym,
           blocking: true
         )
       end

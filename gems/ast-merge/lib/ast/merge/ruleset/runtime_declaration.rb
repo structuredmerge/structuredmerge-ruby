@@ -6,14 +6,14 @@ module Ast
       # Merge-facing view of ruleset declarations after translation.
       class RuntimeDeclaration
         attr_reader :read_strategy,
-                    :attachment_strategy,
-                    :comment_style,
-                    :render_family,
-                    :capabilities,
-                    :logical_owners,
-                    :logical_owner_policies,
-                    :support_style,
-                    :metadata
+          :attachment_strategy,
+          :comment_style,
+          :render_family,
+          :capabilities,
+          :logical_owners,
+          :logical_owner_policies,
+          :support_style,
+          :metadata
 
         def initialize(
           read_strategy:,

@@ -97,7 +97,7 @@ module Ast
 
       def preference(registration, selectors)
         capabilities = registration.fetch(:capabilities)
-        backend_penalty = selectors[:backend] && !capabilities.fetch(:backends).include?(selectors[:backend]) ? 1 : 0
+        backend_penalty = (selectors[:backend] && !capabilities.fetch(:backends).include?(selectors[:backend])) ? 1 : 0
         priority = Integer(capabilities.fetch(:priority, 0))
         [backend_penalty, -priority, registration.fetch(:provider_id)]
       end
@@ -161,7 +161,7 @@ module Ast
       end
 
       def selection_summary(request)
-        selection_fields(request).map { |key, value| "#{key}=#{value.inspect}" }.join(', ')
+        selection_fields(request).map { |key, value| "#{key}=#{value.inspect}" }.join(", ")
       end
 
       def unsupported_result(operation, request)

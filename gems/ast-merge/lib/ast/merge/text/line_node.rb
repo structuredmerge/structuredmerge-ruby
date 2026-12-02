@@ -46,7 +46,7 @@ module Ast
         # TreeHaver::Node protocol: type
         # @return [String] "line_node"
         def type
-          'line_node'
+          "line_node"
         end
 
         # TreeHaver::Node protocol: children
@@ -83,7 +83,7 @@ module Ast
         #
         # @return [Boolean] True if line appears to be a comment
         def comment?
-          @content.strip.start_with?('#')
+          @content.strip.start_with?("#")
         end
 
         # Get the 1-based line number
@@ -114,7 +114,7 @@ module Ast
           other.is_a?(LineNode) && @content == other.content
         end
 
-        alias eql? ==
+        alias_method :eql?, :==
 
         # Hash code for use in Hash keys
         #

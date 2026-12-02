@@ -53,9 +53,9 @@ module Ast
       #
       module Mergeable
         # Default placeholder prefix for extracted regions
-        DEFAULT_PLACEHOLDER_PREFIX = '<<<AST_MERGE_REGION_'
+        DEFAULT_PLACEHOLDER_PREFIX = "<<<AST_MERGE_REGION_"
         # Default placeholder suffix for extracted regions.
-        DEFAULT_PLACEHOLDER_SUFFIX = '>>>'
+        DEFAULT_PLACEHOLDER_SUFFIX = ">>>"
 
         ##
         # Configuration for a single region type.
@@ -323,8 +323,8 @@ module Ast
           dest_region = dest_extracted&.region
 
           # Get the full text (including delimiters) for each region
-          template_text = template_region&.full_text || ''
-          dest_text = dest_region&.full_text || ''
+          template_text = template_region&.full_text || ""
+          dest_text = dest_region&.full_text || ""
 
           # If no merger class, prefer destination content (preserve customizations)
           unless config.merger_class
@@ -332,8 +332,8 @@ module Ast
           end
 
           # Extract just the content (without delimiters) for merging
-          template_content = template_region&.content || ''
-          dest_content = dest_region&.content || ''
+          template_content = template_region&.content || ""
+          dest_content = dest_region&.content || ""
 
           # Build merger options, including nested regions if configured
           merger_options = config.merger_options.dup

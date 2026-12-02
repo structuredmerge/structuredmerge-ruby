@@ -65,12 +65,16 @@ module Ast
 
       class Error < Ast::Merge::Error
       end
+
       class InvalidProviderError < Error
       end
+
       class DuplicateProviderError < Error
       end
+
       class InvalidRequestError < Error
       end
+
       class InvalidResultError < Error
       end
     end
@@ -99,6 +103,7 @@ module Ast
 
       class Error < Ast::Merge::Error
       end
+
       class InvalidPlanError < Error
       end
 

@@ -34,7 +34,7 @@ module Ast
         role
         source_preservation
       ].freeze
-      RESULT_SCHEMA = 'https://structuredmerge.org/schemas/provider-result/v1.json'
+      RESULT_SCHEMA = "https://structuredmerge.org/schemas/provider-result/v1.json"
       PROVIDER_ROLES = %i[workflow backend].freeze
 
       class Error < Ast::Merge::Error; end
@@ -112,30 +112,30 @@ module Ast
 
       def validate_provider_methods!(provider)
         missing = REQUIRED_METHODS.reject { |method_name| provider.respond_to?(method_name) }
-        raise InvalidProviderError, "Provider is missing required methods: #{missing.join(', ')}" unless missing.empty?
+        raise InvalidProviderError, "Provider is missing required methods: #{missing.join(", ")}" unless missing.empty?
       end
 
       def validate_provider_identity!(provider)
         provider_id = normalize_identifier(provider.provider_id)
         family = normalize_identifier(provider.family)
-        raise InvalidProviderError, 'provider_id must not be empty' if provider_id.empty?
-        raise InvalidProviderError, 'family must not be empty' if family.empty?
+        raise InvalidProviderError, "provider_id must not be empty" if provider_id.empty?
+        raise InvalidProviderError, "family must not be empty" if family.empty?
 
         [provider_id, family.to_sym]
       end
 
       def validate_capability_fields!(capabilities)
         missing = REQUIRED_CAPABILITY_FIELDS.reject { |field| capabilities.key?(field) }
-        raise InvalidProviderError, "Provider capabilities are missing: #{missing.join(', ')}" unless missing.empty?
+        raise InvalidProviderError, "Provider capabilities are missing: #{missing.join(", ")}" unless missing.empty?
       end
 
       def validate_operations!(values)
         operations = normalize_identifiers(values)
         unknown = operations - OPERATIONS
-        raise InvalidProviderError, "Unknown provider operations: #{unknown.join(', ')}" unless unknown.empty?
+        raise InvalidProviderError, "Unknown provider operations: #{unknown.join(", ")}" unless unknown.empty?
         # Methods remain required so direct unsupported calls fail consistently;
         # advertised capabilities must reflect only implemented operations.
-        raise InvalidProviderError, 'Provider must advertise at least one operation' if operations.empty?
+        raise InvalidProviderError, "Provider must advertise at least one operation" if operations.empty?
 
         operations
       end
@@ -167,12 +167,12 @@ module Ast
 
       def validate_request_roles!(operation, request)
         missing = REQUEST_ROLES.fetch(operation).select { |role| !request.key?(role) || request[role].nil? }
-        raise InvalidRequestError, "#{operation} request is missing roles: #{missing.join(', ')}" unless missing.empty?
+        raise InvalidRequestError, "#{operation} request is missing roles: #{missing.join(", ")}" unless missing.empty?
       end
 
       def validate_result_fields!(operation, result)
         missing = REQUIRED_RESULT_FIELDS.reject { |field| result.key?(field) }
-        raise InvalidResultError, "#{operation} result is missing fields: #{missing.join(', ')}" unless missing.empty?
+        raise InvalidResultError, "#{operation} result is missing fields: #{missing.join(", ")}" unless missing.empty?
       end
 
       def validate_result_operation!(expected, actual)
@@ -188,7 +188,7 @@ module Ast
         return unless operation == :merge3 && result[:ok]
         return if truthy_key?(result[:verification], :base_participated)
 
-        raise InvalidResultError, 'Successful merge3 result must verify base_participated'
+        raise InvalidResultError, "Successful merge3 result must verify base_participated"
       end
     end
     # rubocop:enable Metrics/ModuleLength

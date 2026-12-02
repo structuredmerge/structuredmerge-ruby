@@ -66,8 +66,8 @@ module Ast
         )
 
         matched_entries_by_template_position = alignment
-                                               .select { |entry| entry[:type] == :match }
-                                               .sort_by do |entry|
+          .select { |entry| entry[:type] == :match }
+          .sort_by do |entry|
           [
             entry[:template_index], entry[:dest_index]
           ]
@@ -115,13 +115,15 @@ module Ast
         analysis.signature_at(index)
       end
 
-      def add_signature_aliases(_map, _statement, _index, _analysis); end
+      def add_signature_aliases(_map, _statement, _index, _analysis)
+      end
 
       def sort_alignment(alignment)
         sort_alignment_with_template_position(alignment, alignment.count { |entry| entry[:type] != :template_only })
       end
 
-      def log_alignment(_alignment); end
+      def log_alignment(_alignment)
+      end
 
       def build_signature_map(statements, analysis)
         map = Hash.new { |h, k| h[k] = [] }
@@ -138,7 +140,7 @@ module Ast
       end
 
       def content_identity_signature(statement)
-        content = statement_value(statement, :normalized_content) || statement_value(statement, 'normalized_content')
+        content = statement_value(statement, :normalized_content) || statement_value(statement, "normalized_content")
         content = content.to_s
         return if content.empty?
 

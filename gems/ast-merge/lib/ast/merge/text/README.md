@@ -47,7 +47,7 @@ merger = Ast::Merge::Text::SmartMerger.new(
   template,
   destination,
   preference: :destination,
-  add_template_only_nodes: true,
+  add_template_only_nodes: true
 )
 
 merged_text = merger.merge
@@ -109,7 +109,7 @@ It splits text using a line regex and capture group.
 
 ```ruby
 splitter = Ast::Merge::Text::LineSectionSplitter.new(
-  pattern: /^##\s+(.+)$/,
+  pattern: /^##\s+(.+)$/
 )
 
 sections = splitter.split(markdown_text)

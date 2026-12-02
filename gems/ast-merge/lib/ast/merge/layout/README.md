@@ -80,7 +80,7 @@ second = Owner.new(start_line: 4, end_line: 4, label: :second)
 
 augmenter = Ast::Merge::Layout::Augmenter.new(
   lines: ["", "alpha", "", "beta", ""],
-  owners: [first, second],
+  owners: [first, second]
 )
 
 first_attachment = augmenter.attachment_for(first)

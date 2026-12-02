@@ -38,7 +38,7 @@ module Ast
         # TreeHaver::Node protocol: type
         # @return [String] "comment_line"
         def type
-          'comment_line'
+          "comment_line"
         end
 
         # Initialize a new Line.
@@ -94,10 +94,10 @@ module Ast
           return false unless token
 
           pattern = if action
-                      /#{Regexp.escape(token)}:#{action}/i
-                    else
-                      /#{Regexp.escape(token)}/i
-                    end
+            /#{Regexp.escape(token)}:#{action}/i
+          else
+            /#{Regexp.escape(token)}/i
+          end
           text.match?(pattern)
         end
 

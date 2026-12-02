@@ -60,10 +60,10 @@ module Ast
         def initialize(lines, tree_haver_comments: nil)
           @lines = Array(lines)
           @comments = if tree_haver_comments
-                        comments_from_tree_haver(tree_haver_comments)
-                      else
-                        extract_comments
-                      end
+            comments_from_tree_haver(tree_haver_comments)
+          else
+            extract_comments
+          end
           @comments_by_line = @comments.group_by { |c| c[:line] }
         end
 
@@ -276,17 +276,17 @@ module Ast
         # @param metadata [Hash] Additional metadata preserved on the attachment
         # @return [Ast::Merge::Comment::Attachment]
         def comment_attachment_for(owner, line_num: nil, leading_comments: nil, inline_comment: nil,
-                                   trailing_comments: nil, **metadata)
+          trailing_comments: nil, **metadata)
           resolved_line_num = line_num || owner_line_num(owner)
           resolved_end_line = owner_end_line(owner) || resolved_line_num
           leading_region = if resolved_line_num
-                             leading_comment_region_before(resolved_line_num, comments: leading_comments)
-                           end
+            leading_comment_region_before(resolved_line_num, comments: leading_comments)
+          end
           inline_region = (inline_comment_region_at(resolved_line_num, comment: inline_comment) if resolved_line_num)
           trailing_region = if resolved_end_line
-                              trailing_comment_region_after(resolved_end_line, comments: trailing_comments,
-                                                                               owner: owner)
-                            end
+            trailing_comment_region_after(resolved_end_line, comments: trailing_comments,
+              owner: owner)
+          end
 
           Attachment.new(
             owner: owner,
@@ -410,7 +410,7 @@ module Ast
         # @return [Array<Hash>]
         def extract_comments
           raise NotImplementedError,
-                "#{self.class}#extract_comments must be implemented by the format-specific subclass"
+            "#{self.class}#extract_comments must be implemented by the format-specific subclass"
         end
 
         # Convert a flat list of +TreeHaver::Base::Comment+ objects to the
@@ -442,7 +442,7 @@ module Ast
           indent = th_comment.start_point[:column]
           # Strip the leading `# ` or `#` prefix to get the bare content text.
           # tree_haver's #text includes the delimiter, matching Prism's #slice.
-          content = th_comment.text.sub(/\A#\s?/, '')
+          content = th_comment.text.sub(/\A#\s?/, "")
           # :inline means non-whitespace code appears before the # on the same line.
           # :leading and :trailing both represent full-line (standalone) comments.
           full_line = th_comment.attachment_hint != :inline
@@ -461,8 +461,8 @@ module Ast
           return line if line
 
           raise MissingTrackedLineError,
-                "tree_haver comment at line #{line_num} could not be mapped back to tracker source lines. " \
-                  'HashTrackerBase requires source lines and tree_haver comments to describe the same input.'
+            "tree_haver comment at line #{line_num} could not be mapped back to tracker source lines. " \
+              "HashTrackerBase requires source lines and tree_haver comments to describe the same input."
         end
 
         # Resolve a structural owner to a 1-based line number.

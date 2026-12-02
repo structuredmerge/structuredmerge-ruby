@@ -13,8 +13,8 @@ RSpec.describe Ast::Merge::StructuralEdit::SplicePlan do
     TEXT
   end
 
-  describe '#merged_content' do
-    it 'preserves untouched source outside the replaced line range exactly' do
+  describe "#merged_content" do
+    it "preserves untouched source outside the replaced line range exactly" do
       plan = described_class.new(
         source: source,
         replacement: "## Section\nNew body\n",
@@ -28,7 +28,7 @@ RSpec.describe Ast::Merge::StructuralEdit::SplicePlan do
       expect(plan.merged_content).to eq("# Before\n\n## Section\nNew body\n\n\n# After\n")
     end
 
-    it 'reports unchanged when the replacement matches the removed content' do
+    it "reports unchanged when the replacement matches the removed content" do
       plan = described_class.new(
         source: source,
         replacement: "## Section\nOld body\n",
@@ -39,7 +39,7 @@ RSpec.describe Ast::Merge::StructuralEdit::SplicePlan do
       expect(plan.changed?).to be false
     end
 
-    it 'preserves a trailing blank-line separator owned by the removed range when following content starts immediately' do
+    it "preserves a trailing blank-line separator owned by the removed range when following content starts immediately" do
       source = <<~TEXT
         ## Section
         Old body
@@ -57,7 +57,7 @@ RSpec.describe Ast::Merge::StructuralEdit::SplicePlan do
       expect(plan.merged_content).to eq("## Section\nNew body\n\n## After\n")
     end
 
-    it 'can disable preserved trailing blank-line separators for exact range deletion callers' do
+    it "can disable preserved trailing blank-line separators for exact range deletion callers" do
       source = <<~TEXT
         ## Section
         Old body
@@ -80,7 +80,7 @@ RSpec.describe Ast::Merge::StructuralEdit::SplicePlan do
     # any single contributor already had. Deletion is what exposes it -- the
     # separator that preceded the removed range and the separator that followed
     # it become adjacent once the range's own text is gone.
-    it 'does not stack the junction blanks when an empty replacement removes a range' do
+    it "does not stack the junction blanks when an empty replacement removes a range" do
       source = <<~TEXT
         ## Section
         Old body
@@ -90,7 +90,7 @@ RSpec.describe Ast::Merge::StructuralEdit::SplicePlan do
 
       plan = described_class.new(
         source: source,
-        replacement: '',
+        replacement: "",
         replace_start_line: 1,
         replace_end_line: 3
       )
@@ -98,12 +98,12 @@ RSpec.describe Ast::Merge::StructuralEdit::SplicePlan do
       expect(plan.merged_content).to eq("## After\n")
     end
 
-    it 'caps a junction where both sides of the removed range had a blank' do
+    it "caps a junction where both sides of the removed range had a blank" do
       source = "# Before\n\n## Section\nOld body\n\n# After\n"
 
       plan = described_class.new(
         source: source,
-        replacement: '',
+        replacement: "",
         replace_start_line: 3,
         replace_end_line: 5
       )
@@ -113,12 +113,12 @@ RSpec.describe Ast::Merge::StructuralEdit::SplicePlan do
       expect(plan.merged_content).to eq("# Before\n\n# After\n")
     end
 
-    it 'keeps a longer junction blank run that the source already had on one side' do
+    it "keeps a longer junction blank run that the source already had on one side" do
       source = "# Before\n\n\n## Section\nOld body\n\n# After\n"
 
       plan = described_class.new(
         source: source,
-        replacement: '',
+        replacement: "",
         replace_start_line: 4,
         replace_end_line: 6
       )
@@ -130,12 +130,12 @@ RSpec.describe Ast::Merge::StructuralEdit::SplicePlan do
     # The range's trailing blank belongs to the removed owner. With nothing
     # spliced in to separate, re-emitting it invents a blank the source never had
     # -- a leading one when the range starts the file.
-    it 'does not invent a leading blank when removing a range at the start of the file' do
+    it "does not invent a leading blank when removing a range at the start of the file" do
       source = "## Section\nOld body\n\n## After\n"
 
       plan = described_class.new(
         source: source,
-        replacement: '',
+        replacement: "",
         replace_start_line: 1,
         replace_end_line: 3
       )
@@ -144,12 +144,12 @@ RSpec.describe Ast::Merge::StructuralEdit::SplicePlan do
     end
   end
 
-  describe 'validation' do
-    it 'rejects a replace range that extends beyond the source' do
+  describe "validation" do
+    it "rejects a replace range that extends beyond the source" do
       expect do
         described_class.new(
           source: source,
-          replacement: 'x',
+          replacement: "x",
           replace_start_line: 3,
           replace_end_line: 99
         )
@@ -158,7 +158,7 @@ RSpec.describe Ast::Merge::StructuralEdit::SplicePlan do
   end
 
   describe Ast::Merge::StructuralEdit::Boundary do
-    it 'exposes layout gaps and comment regions from passive attachments' do
+    it "exposes layout gaps and comment regions from passive attachments" do
       owner = Struct.new(:label).new(:survivor)
       gap = instance_double(Ast::Merge::Layout::Gap)
       region = instance_double(Ast::Merge::Comment::Region)

@@ -220,17 +220,17 @@ module Ast
         # ----------------------------------------------------------------
 
         def comment_attachment_for(owner, line_num: nil, leading_comments: nil, inline_comment: nil,
-                                   trailing_comments: nil, **metadata)
+          trailing_comments: nil, **metadata)
           resolved_line_num = line_num || owner_line_num(owner)
           resolved_end_line = owner_end_line(owner) || resolved_line_num
           leading_region = if resolved_line_num
-                             leading_comment_region_before(resolved_line_num, comments: leading_comments)
-                           end
+            leading_comment_region_before(resolved_line_num, comments: leading_comments)
+          end
           inline_region = (inline_comment_region_at(resolved_line_num, comment: inline_comment) if resolved_line_num)
           trailing_region = if resolved_end_line
-                              trailing_comment_region_after(resolved_end_line, comments: trailing_comments,
-                                                                               owner: owner)
-                            end
+            trailing_comment_region_after(resolved_end_line, comments: trailing_comments,
+              owner: owner)
+          end
 
           Attachment.new(
             owner: owner,
@@ -358,21 +358,21 @@ module Ast
               current_block_comment[:raw_lines] << line if current_block_comment
               current_block_comment[:raw] = current_block_comment[:raw_lines].join("\n") if current_block_comment
 
-              if line.include?('*/')
+              if line.include?("*/")
                 in_block_comment = false
                 current_block_comment = nil
               end
               next
             end
 
-            if line.include?('/*') && !line.include?('*/')
+            if line.include?("/*") && !line.include?("*/")
               in_block_comment = true
               indent_match = line.match(/\A(?<indent>\s*)/)
               current_block_comment = {
                 line: line_num,
                 end_line: line_num,
                 indent: indent_match ? indent_match[:indent].length : 0,
-                text: line.sub(%r{\A\s*/\*\s?}, '').strip,
+                text: line.sub(%r{\A\s*/\*\s?}, "").strip,
                 full_line: true,
                 block: true,
                 raw: line,
@@ -416,9 +416,9 @@ module Ast
         end
 
         def extract_inline_comment(line, line_num)
-          return unless line.include?('//')
+          return unless line.include?("//")
 
-          before_comment, after_comment = line.split('//', 2)
+          before_comment, after_comment = line.split("//", 2)
           return unless after_comment
           return if before_comment.to_s.strip.empty?
           return unless inline_comment_candidate?(before_comment, after_comment, line: line, line_num: line_num)

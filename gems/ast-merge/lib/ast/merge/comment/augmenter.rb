@@ -11,15 +11,15 @@ module Ast
       # objects that format gems can adopt incrementally.
       class Augmenter
         attr_reader :lines,
-                    :owners,
-                    :tracked_comments,
-                    :style,
-                    :attachment_policy,
-                    :capability,
-                    :attachments_by_owner,
-                    :preamble_region,
-                    :postlude_region,
-                    :orphan_regions
+          :owners,
+          :tracked_comments,
+          :style,
+          :attachment_policy,
+          :capability,
+          :attachments_by_owner,
+          :preamble_region,
+          :postlude_region,
+          :orphan_regions
 
         class << self
           # Build an augmenter and run augmentation immediately.
@@ -32,7 +32,7 @@ module Ast
         end
 
         def initialize(lines: nil, source: nil, comments: [], owners: [], style: nil, capability: nil,
-                       attachment_policy: :preceding_owner, **options)
+          attachment_policy: :preceding_owner, **options)
           @lines = normalize_lines(lines, source)
           @style = resolve_style(style)
           @attachment_policy = normalize_attachment_policy(attachment_policy)
@@ -73,7 +73,7 @@ module Ast
             leading.each { |comment| claimed << comment.object_id }
             inline.each { |comment| claimed << comment.object_id }
             trailing.each { |comment| claimed << comment.object_id }
-            [owner, { leading: leading, inline: inline, trailing: trailing }]
+            [owner, {leading: leading, inline: inline, trailing: trailing}]
           end
           layout_attachments = build_layout_attachments_by_owner
 
@@ -217,10 +217,10 @@ module Ast
             end
 
             kind = if first_owner_start && group.last[:line] < first_owner_start
-                     @preamble_region.nil? ? :preamble : :orphan
-                   else
-                     :orphan
-                   end
+              @preamble_region.nil? ? :preamble : :orphan
+            else
+              :orphan
+            end
 
             region = build_region(kind, group)
             if kind == :preamble && @preamble_region.nil?
@@ -309,7 +309,7 @@ module Ast
               ((previous_line + 1)...comment[:line]).each do |line_number|
                 if blank_line?(line_number)
                   nodes << Empty.new(line_number: line_number,
-                                     text: line_at(line_number).to_s)
+                    text: line_at(line_number).to_s)
                 end
               end
             end
@@ -373,7 +373,7 @@ module Ast
         end
 
         def normalize_comment_hash(comment)
-          raise ArgumentError, 'comment must be a Hash' unless comment.is_a?(Hash)
+          raise ArgumentError, "comment must be a Hash" unless comment.is_a?(Hash)
 
           comment.each_with_object({}) do |(key, value), result|
             result[key.to_sym] = value
@@ -389,7 +389,7 @@ module Ast
         def validate_owner!(owner)
           return if owner.respond_to?(:start_line) && owner.respond_to?(:end_line)
 
-          raise ArgumentError, 'owner must respond to #start_line and #end_line'
+          raise ArgumentError, "owner must respond to #start_line and #end_line"
         end
 
         def blank_line?(line_number)

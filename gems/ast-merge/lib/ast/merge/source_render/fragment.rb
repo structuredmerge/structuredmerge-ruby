@@ -30,8 +30,8 @@ module Ast
           unless REVISION_ROLES.include?(revision)
             raise InvalidPlanError, "Unknown source revision: #{revision.inspect}"
           end
-          raise InvalidPlanError, 'start_line must be >= 1' if start_line < 1
-          raise InvalidPlanError, 'end_line must be >= start_line' if end_line < start_line
+          raise InvalidPlanError, "start_line must be >= 1" if start_line < 1
+          raise InvalidPlanError, "end_line must be >= start_line" if end_line < start_line
         end
       end
 
@@ -95,7 +95,7 @@ module Ast
         end
 
         def default_labels
-          { base: 'base', ours: 'ours', theirs: 'theirs' }
+          {base: "base", ours: "ours", theirs: "theirs"}
         end
 
         def symbolize_keys(hash)
@@ -103,15 +103,15 @@ module Ast
         end
 
         def validate!
-          raise InvalidPlanError, 'conflict_id must not be empty' if conflict_id.empty?
-          raise InvalidPlanError, 'marker_size must be >= 1' if marker_size < 1
+          raise InvalidPlanError, "conflict_id must not be empty" if conflict_id.empty?
+          raise InvalidPlanError, "marker_size must be >= 1" if marker_size < 1
 
           invalid = [*base, *ours, *theirs].reject do |fragment|
             fragment.is_a?(SourceFragment) || fragment.is_a?(SynthesizedFragment)
           end
           return if invalid.empty?
 
-          raise InvalidPlanError, 'Conflict sides may contain only source or synthesized fragments'
+          raise InvalidPlanError, "Conflict sides may contain only source or synthesized fragments"
         end
       end
     end

@@ -11,7 +11,7 @@
 # Optional let blocks:
 # - unsupported_recursive_retained_blank_gap_reason: Reason string for formats
 #   that expose the shared contract but do not support recursive owner scopes.
-RSpec.shared_examples('Ast::Merge::RecursiveRetainedBlankGapCompliance') do
+RSpec.shared_examples("Ast::Merge::RecursiveRetainedBlankGapCompliance") do
   def merge_recursive_retained_blank_gap_case(example_case, destination_override: nil)
     merger_class.new(
       example_case.fetch(:template),
@@ -20,7 +20,7 @@ RSpec.shared_examples('Ast::Merge::RecursiveRetainedBlankGapCompliance') do
     ).merge.to_s
   end
 
-  it 'preserves retained blank gaps inside recursive owner scopes' do
+  it "preserves retained blank gaps inside recursive owner scopes" do
     if respond_to?(:unsupported_recursive_retained_blank_gap_reason)
       skip unsupported_recursive_retained_blank_gap_reason
     end
@@ -30,7 +30,7 @@ RSpec.shared_examples('Ast::Merge::RecursiveRetainedBlankGapCompliance') do
     expect(merge_recursive_retained_blank_gap_case(example_case)).to(eq(example_case.fetch(:expected)))
   end
 
-  it 'preserves retained blank gaps inside recursive owner scopes idempotently' do
+  it "preserves retained blank gaps inside recursive owner scopes idempotently" do
     if respond_to?(:unsupported_recursive_retained_blank_gap_reason)
       skip unsupported_recursive_retained_blank_gap_reason
     end
@@ -39,6 +39,6 @@ RSpec.shared_examples('Ast::Merge::RecursiveRetainedBlankGapCompliance') do
     first_result = merge_recursive_retained_blank_gap_case(example_case)
 
     expect(merge_recursive_retained_blank_gap_case(example_case,
-                                                   destination_override: first_result)).to(eq(first_result))
+      destination_override: first_result)).to(eq(first_result))
   end
 end

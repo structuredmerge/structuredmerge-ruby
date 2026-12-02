@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'digest'
+require "digest"
 
 module Ast
   module Merge
@@ -201,7 +201,7 @@ module Ast
       # @return [Integer] Number of blank lines removed
       def normalize_blank_line_runs!(max: 1)
         max = Integer(max)
-        raise ArgumentError, 'max must be >= 0' if max.negative?
+        raise ArgumentError, "max must be >= 0" if max.negative?
 
         normalized_lines = []
         normalized_metadata = [] if instance_variable_defined?(:@line_metadata) && @line_metadata.respond_to?(:each)
@@ -232,7 +232,7 @@ module Ast
         @unresolved_cases.any?
       end
 
-      alias review_required? unresolved?
+      alias_method :review_required?, :unresolved?
 
       def add_unresolved_case(resolution_case)
         @unresolved_cases << resolution_case
@@ -365,7 +365,7 @@ module Ast
           current_case = unresolved_case(case_id)
           unless current_case
             raise ArgumentError,
-                  "cannot apply review state: case #{case_id} is not present in the current unresolved result"
+              "cannot apply review state: case #{case_id} is not present in the current unresolved result"
           end
 
           validate_review_state_selection_identity!(case_id, current_case, selection_identities[case_id])
@@ -384,7 +384,7 @@ module Ast
         return if current_identity.nil? || expected_identity == current_identity
 
         raise ArgumentError,
-              "cannot apply review state: case #{case_id} no longer matches the current unresolved surface"
+          "cannot apply review state: case #{case_id} no longer matches the current unresolved surface"
       end
 
       def validate_review_state_case_identity!(case_id, current_case, persisted_case)
@@ -395,38 +395,38 @@ module Ast
         return if current_identity.nil? || persisted_identity == current_identity
 
         raise ArgumentError,
-              "cannot apply review state: case #{case_id} no longer matches the current unresolved surface"
+          "cannot apply review state: case #{case_id} no longer matches the current unresolved surface"
       end
 
       def persisted_selection_identities(metadata)
-        review_state = metadata.fetch(:review_state, metadata.fetch('review_state', {})).to_h
-        review_state.fetch(:selection_identities, review_state.fetch('selection_identities', {})).to_h
-                    .transform_keys(&:to_s)
+        review_state = metadata.fetch(:review_state, metadata.fetch("review_state", {})).to_h
+        review_state.fetch(:selection_identities, review_state.fetch("selection_identities", {})).to_h
+          .transform_keys(&:to_s)
       end
 
       def persisted_review_state_replay_context(metadata)
-        review_state = metadata.fetch(:review_state, metadata.fetch('review_state', {})).to_h
-        review_state.fetch(:replay_context, review_state.fetch('replay_context', {})).to_h
+        review_state = metadata.fetch(:review_state, metadata.fetch("review_state", {})).to_h
+        review_state.fetch(:replay_context, review_state.fetch("replay_context", {})).to_h
       end
 
       def review_identity_for_case(resolution_case)
         return unless resolution_case
 
-        resolution_case.metadata[:review_identity] || resolution_case.metadata['review_identity']
+        resolution_case.metadata[:review_identity] || resolution_case.metadata["review_identity"]
       end
 
       def review_state_metadata(metadata, normalized_selections)
         metadata_hash = metadata.to_h
         selection_identities = selection_review_identities(normalized_selections)
-        review_state = metadata_hash.fetch(:review_state, metadata_hash.fetch('review_state', {})).to_h
+        review_state = metadata_hash.fetch(:review_state, metadata_hash.fetch("review_state", {})).to_h
         replay_context = review_state_replay_context
         return metadata_hash if selection_identities.empty? && replay_context.empty?
 
         merged_review_state = review_state.dup
         merged_review_state[:selection_identities] = selection_identities unless selection_identities.empty?
         unless replay_context.empty?
-          merged_review_state[:replay_context] = review_state.fetch(:replay_context, review_state.fetch('replay_context', {})).to_h
-                                                             .merge(replay_context)
+          merged_review_state[:replay_context] = review_state.fetch(:replay_context, review_state.fetch("replay_context", {})).to_h
+            .merge(replay_context)
         end
 
         metadata_hash.merge(
@@ -460,19 +460,19 @@ module Ast
           persisted_context: persisted_context,
           current_context: current_context,
           key: :merge_result_class,
-          mismatch_message: "cannot apply review state exported from #{persisted_context[:merge_result_class] || persisted_context['merge_result_class']} to #{self.class.name}"
+          mismatch_message: "cannot apply review state exported from #{persisted_context[:merge_result_class] || persisted_context["merge_result_class"]} to #{self.class.name}"
         )
         compare_review_state_replay_context!(
           persisted_context: persisted_context,
           current_context: current_context,
           key: :template_input_fingerprint,
-          mismatch_message: 'cannot apply review state: template input fingerprint no longer matches'
+          mismatch_message: "cannot apply review state: template input fingerprint no longer matches"
         )
         compare_review_state_replay_context!(
           persisted_context: persisted_context,
           current_context: current_context,
           key: :destination_input_fingerprint,
-          mismatch_message: 'cannot apply review state: destination input fingerprint no longer matches'
+          mismatch_message: "cannot apply review state: destination input fingerprint no longer matches"
         )
       end
 
@@ -517,7 +517,7 @@ module Ast
         line = resolution_case.metadata[:line]
         unless line && line >= 1 && line <= @lines.length
           raise ArgumentError,
-                "cannot apply non-provisional resolution for case #{resolution_case.case_id} without line metadata"
+            "cannot apply non-provisional resolution for case #{resolution_case.case_id} without line metadata"
         end
 
         @lines[line - 1] = selected_candidate

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-require 'ast/merge/typed_core_provider'
+require "spec_helper"
+require "ast/merge/typed_core_provider"
 
 # rubocop:disable Metrics/BlockLength -- provider protocol behavior is kept in one cohesive contract spec
 RSpec.describe Ast::Merge::ProviderRegistry do
@@ -37,10 +37,10 @@ RSpec.describe Ast::Merge::ProviderRegistry do
             operation: operation,
             success: true,
             envelope: {
-              provider: { provider_id: provider_id, family: family },
-              verification: { base_participated: operation == :merge3 }
+              provider: {provider_id: provider_id, family: family},
+              verification: {base_participated: operation == :merge3}
             },
-            output: request.values_at(:base_source, :ours_source, :theirs_source).compact.join('|')
+            output: request.values_at(:base_source, :ours_source, :theirs_source).compact.join("|")
           )
         end
       end
@@ -48,35 +48,35 @@ RSpec.describe Ast::Merge::ProviderRegistry do
   end
 
   let(:workflow_provider) do
-    provider_class.new(provider_id: 'ruby.json', family: 'json', backends: [:prism])
+    provider_class.new(provider_id: "ruby.json", family: "json", backends: [:prism])
   end
 
   before do
     registry.register(workflow_provider)
   end
 
-  it 'registers and resolves a workflow provider by family, dialect, and operation' do
+  it "registers and resolves a workflow provider by family, dialect, and operation" do
     expect(
       registry.resolve(family: :json, dialect: :json, operation: :merge3)
     ).to equal(workflow_provider)
   end
 
-  it 'selects a partial-capability provider only for its advertised operations' do
-    provider = provider_class.new(provider_id: 'git.json', family: 'json')
+  it "selects a partial-capability provider only for its advertised operations" do
+    provider = provider_class.new(provider_id: "git.json", family: "json")
     provider.capabilities[:operations] = [:merge3]
     registry.register(provider)
-    expect(registry.resolve(provider_id: 'git.json', operation: :merge3)).to equal(provider)
-    expect(registry.resolve(provider_id: 'git.json', operation: :analyze)).to be_nil
+    expect(registry.resolve(provider_id: "git.json", operation: :merge3)).to equal(provider)
+    expect(registry.resolve(provider_id: "git.json", operation: :analyze)).to be_nil
     provider.capabilities[:operations] = []
     expect { Ast::Merge::ProviderContract.validate_provider!(provider) }.to raise_error(Ast::Merge::ProviderContract::InvalidProviderError)
     provider.capabilities[:operations] = [:invented]
     expect { Ast::Merge::ProviderContract.validate_provider!(provider) }.to raise_error(Ast::Merge::ProviderContract::InvalidProviderError)
   end
 
-  it 'selects an explicitly requested backend instead of the workflow provider' do
+  it "selects an explicitly requested backend instead of the workflow provider" do
     backend_provider = provider_class.new(
-      provider_id: 'ruby.json.alternate',
-      family: 'json',
+      provider_id: "ruby.json.alternate",
+      family: "json",
       role: :backend,
       backends: [:alternate]
     )
@@ -87,27 +87,27 @@ RSpec.describe Ast::Merge::ProviderRegistry do
     ).to equal(backend_provider)
   end
 
-  it 'does not bypass dialect capabilities when resolving an explicit provider ID' do
+  it "does not bypass dialect capabilities when resolving an explicit provider ID" do
     expect(
-      registry.resolve(provider_id: 'ruby.json', dialect: :json5, operation: :merge3)
+      registry.resolve(provider_id: "ruby.json", dialect: :json5, operation: :merge3)
     ).to be_nil
   end
 
-  it 'rejects duplicate provider IDs unless replacement is explicit' do
-    replacement = provider_class.new(provider_id: 'ruby.json', family: 'json')
+  it "rejects duplicate provider IDs unless replacement is explicit" do
+    replacement = provider_class.new(provider_id: "ruby.json", family: "json")
 
     expect { registry.register(replacement) }
       .to raise_error(Ast::Merge::ProviderContract::DuplicateProviderError)
 
     expect(registry.register(replacement, replace: true)).to equal(replacement)
-    expect(registry.fetch('ruby.json').fetch(:provider)).to equal(replacement)
+    expect(registry.fetch("ruby.json").fetch(:provider)).to equal(replacement)
   end
 
-  it 'rejects providers that do not implement every operation' do
+  it "rejects providers that do not implement every operation" do
     incomplete_provider = Object.new
     allow(incomplete_provider).to receive_messages(
-      provider_id: 'ruby.incomplete',
-      family: 'incomplete',
+      provider_id: "ruby.incomplete",
+      family: "incomplete",
       capabilities: {}
     )
 
@@ -115,7 +115,7 @@ RSpec.describe Ast::Merge::ProviderRegistry do
       .to raise_error(Ast::Merge::ProviderContract::InvalidProviderError, /analyze, diff2, merge2, merge3/)
   end
 
-  it 'dispatches merge3 with distinct base, ours, and theirs roles' do
+  it "dispatches merge3 with distinct base, ours, and theirs roles" do
     result = registry.dispatch(
       :merge3,
       family: :json,
@@ -144,19 +144,19 @@ RSpec.describe Ast::Merge::ProviderRegistry do
 
   {
     analyze: {
-      source: 'source'
+      source: "source"
     },
     diff2: {
-      before_source: 'before',
-      after_source: 'after'
+      before_source: "before",
+      after_source: "after"
     },
     merge2: {
-      incoming_source: 'incoming',
-      current_source: 'current'
+      incoming_source: "incoming",
+      current_source: "current"
     }
   }.each do |operation, roles|
     it "dispatches #{operation} with its distinct source roles" do
-      result = registry.dispatch(operation, { family: :json, dialect: :json }.merge(roles))
+      result = registry.dispatch(operation, {family: :json, dialect: :json}.merge(roles))
 
       expect(result).to include(operation: operation, ok: true)
       expect(workflow_provider.requests.last).to match([operation, hash_including(roles)])
@@ -170,13 +170,13 @@ RSpec.describe Ast::Merge::ProviderRegistry do
     end
   end
 
-  it 'returns an invalid request result without invoking the provider when merge3 omits the base' do
+  it "returns an invalid request result without invoking the provider when merge3 omits the base" do
     result = registry.dispatch(
       :merge3,
       family: :json,
       dialect: :json,
-      ours_source: '{}',
-      theirs_source: '{}'
+      ours_source: "{}",
+      theirs_source: "{}"
     )
 
     expect(result).to include(operation: :merge3, ok: false)
@@ -184,21 +184,21 @@ RSpec.describe Ast::Merge::ProviderRegistry do
     expect(workflow_provider.requests).to be_empty
   end
 
-  it 'returns an unsupported result when no provider matches the requested dialect' do
+  it "returns an unsupported result when no provider matches the requested dialect" do
     result = registry.dispatch(
       :merge3,
       family: :json,
       dialect: :json5,
-      base_source: '{}',
-      ours_source: '{}',
-      theirs_source: '{}'
+      base_source: "{}",
+      ours_source: "{}",
+      theirs_source: "{}"
     )
 
     expect(result).to include(operation: :merge3, ok: false)
     expect(result.fetch(:diagnostics)).to include(hash_including(category: :unsupported_capability))
   end
 
-  it 'returns invalid_request for malformed direct typed-core provider input' do
+  it "returns invalid_request for malformed direct typed-core provider input" do
     provider = Class.new(Ast::Merge::TypedCoreProvider).new
 
     result = provider.analyze(nil)
@@ -207,11 +207,11 @@ RSpec.describe Ast::Merge::ProviderRegistry do
     expect(result.fetch(:diagnostics)).to include(hash_including(category: :invalid_request))
   end
 
-  it 'advertises only the operations implemented by the generic Rust host adapter' do
+  it "advertises only the operations implemented by the generic Rust host adapter" do
     provider = Ast::Merge::RustHostProvider.new(
-      provider_id: 'rust.partial', family: :json, dialect: :json,
-      package: 'json-merge', package_version: '0.0.0',
-      host_methods: { 'analyze' => 'analyze_json' }
+      provider_id: "rust.partial", family: :json, dialect: :json,
+      package: "json-merge", package_version: "0.0.0",
+      host_methods: {"analyze" => "analyze_json"}
     )
 
     expect(provider.capabilities.fetch(:operations)).to eq(%i[analyze diff2])
@@ -221,12 +221,12 @@ RSpec.describe Ast::Merge::ProviderRegistry do
     expect(result.fetch(:diagnostics)).to include(hash_including(category: :unsupported_capability))
   end
 
-  it 'rejects a successful merge3 result that does not verify base participation' do
+  it "rejects a successful merge3 result that does not verify base participation" do
     allow(workflow_provider).to receive(:merge3).and_return(
       Ast::Merge::ProviderResult.build(
         operation: :merge3,
         success: true,
-        envelope: { provider: { provider_id: 'ruby.json', family: 'json' }, verification: {} }
+        envelope: {provider: {provider_id: "ruby.json", family: "json"}, verification: {}}
       )
     )
 
@@ -235,14 +235,14 @@ RSpec.describe Ast::Merge::ProviderRegistry do
         :merge3,
         family: :json,
         dialect: :json,
-        base_source: '{}',
-        ours_source: '{}',
-        theirs_source: '{}'
+        base_source: "{}",
+        ours_source: "{}",
+        theirs_source: "{}"
       )
     end.to raise_error(Ast::Merge::ProviderContract::InvalidResultError, /base_participated/)
   end
 
-  it 'prevents operation payloads from overriding mandatory result fields' do
+  it "prevents operation payloads from overriding mandatory result fields" do
     expect do
       Ast::Merge::ProviderResult.build(operation: :analyze, success: true, ok: false)
     end.to raise_error(ArgumentError, /reserved fields: ok/)

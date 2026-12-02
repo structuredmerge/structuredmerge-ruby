@@ -21,7 +21,7 @@ module Ast
         end
 
         def initialize(lines: nil, source: nil, owners: [], start_line_for: nil, end_line_for: nil, metadata: {},
-                       comment_boundaries: [], **options)
+          comment_boundaries: [], **options)
           @lines = normalize_lines(lines, source)
           @start_line_for = start_line_for
           @end_line_for = end_line_for
@@ -55,7 +55,7 @@ module Ast
 
         def build!
           attachment_state = owners.each_with_object({}) do |owner, hash|
-            hash[owner] = { leading_gap: nil, trailing_gap: nil }
+            hash[owner] = {leading_gap: nil, trailing_gap: nil}
           end
 
           blank_runs.each do |run|
@@ -68,20 +68,20 @@ module Ast
             next unless before_owner || after_owner
 
             kind = if before_owner && after_owner
-                     :interstitial
-                   elsif before_owner
-                     :postlude
-                   else
-                     :preamble
-                   end
+              :interstitial
+            elsif before_owner
+              :postlude
+            else
+              :preamble
+            end
 
             controller_side = if structural_before && !structural_after && comment_after
-                                :before
-                              elsif structural_after || after_owner
-                                :after
-                              else
-                                :before
-                              end
+              :before
+            elsif structural_after || after_owner
+              :after
+            else
+              :before
+            end
 
             gap = Gap.new(
               kind: kind,
@@ -91,7 +91,7 @@ module Ast
               before_owner: before_owner,
               after_owner: after_owner,
               controller_side: controller_side,
-              metadata: { source: :layout_augmenter }
+              metadata: {source: :layout_augmenter}
             )
 
             attachment_state[before_owner][:trailing_gap] = gap if before_owner
@@ -113,7 +113,7 @@ module Ast
               owner: owner,
               leading_gap: state[:leading_gap],
               trailing_gap: state[:trailing_gap],
-              metadata: { source: :layout_augmenter }
+              metadata: {source: :layout_augmenter}
             )
           end
         end
@@ -125,18 +125,18 @@ module Ast
             start_line = Integer(boundary.fetch(:start_line))
             end_line = Integer(boundary.fetch(:end_line))
             unless owners.include?(owner) && %i[leading trailing].include?(kind) &&
-                   start_line.positive? && end_line >= start_line && end_line <= lines.length
-              raise ArgumentError, 'comment boundary has an invalid owner, kind, or line range'
+                start_line.positive? && end_line >= start_line && end_line <= lines.length
+              raise ArgumentError, "comment boundary has an invalid owner, kind, or line range"
             end
 
             outside_owner = if kind == :leading
-                              end_line < owner_start_line(owner)
-                            else
-                              start_line > owner_end_line(owner)
-                            end
-            raise ArgumentError, 'comment boundary overlaps its structural owner' unless outside_owner
+              end_line < owner_start_line(owner)
+            else
+              start_line > owner_end_line(owner)
+            end
+            raise ArgumentError, "comment boundary overlaps its structural owner" unless outside_owner
 
-            { owner: owner, kind: kind, start_line: start_line, end_line: end_line }.freeze
+            {owner: owner, kind: kind, start_line: start_line, end_line: end_line}.freeze
           end.freeze
         end
 
@@ -187,10 +187,10 @@ module Ast
 
         def validate_owner!(owner)
           unless owner_line_reader_available?(owner, :start_line,
-                                              @start_line_for) && owner_line_reader_available?(owner, :end_line,
-                                                                                               @end_line_for)
+            @start_line_for) && owner_line_reader_available?(owner, :end_line,
+              @end_line_for)
             raise ArgumentError,
-                  'owner must respond to #start_line and #end_line or be supported by configured line extractors'
+              "owner must respond to #start_line and #end_line or be supported by configured line extractors"
           end
         end
 

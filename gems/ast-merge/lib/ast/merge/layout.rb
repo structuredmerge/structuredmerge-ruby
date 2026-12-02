@@ -8,10 +8,10 @@ module Ast
     # adjacent nodes both be aware of the same gap while ensuring only one side
     # controls output at a time.
     module Layout
-      autoload :Attachment, 'ast/merge/layout/attachment'
-      autoload :Augmenter, 'ast/merge/layout/augmenter'
-      autoload :Gap, 'ast/merge/layout/gap'
-      autoload :Policy, 'ast/merge/layout/policy'
+      autoload :Attachment, "ast/merge/layout/attachment"
+      autoload :Augmenter, "ast/merge/layout/augmenter"
+      autoload :Gap, "ast/merge/layout/gap"
+      autoload :Policy, "ast/merge/layout/policy"
 
       module_function
 

@@ -67,7 +67,7 @@ module Ast
         #
         # @return [String] The complete section with header and body
         def full_text
-          result = +''
+          result = +""
           result << header.to_s if header
           result << body.to_s
           result
@@ -85,10 +85,10 @@ module Ast
         #
         # @return [String] Normalized name for matching
         def normalized_name
-          return '' if name.nil?
+          return "" if name.nil?
           return name.to_s if name.is_a?(Symbol)
 
-          name.to_s.strip.downcase.gsub(/\s+/, ' ')
+          name.to_s.strip.downcase.gsub(/\s+/, " ")
         end
       end
     end

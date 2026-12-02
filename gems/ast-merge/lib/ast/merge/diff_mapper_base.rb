@@ -101,9 +101,9 @@ module Ast
             hunks << current_hunk if current_hunk
 
             old_start = ::Regexp.last_match(1).to_i
-            old_count = (::Regexp.last_match(2) || '1').to_i
+            old_count = (::Regexp.last_match(2) || "1").to_i
             new_start = ::Regexp.last_match(3).to_i
-            new_count = (::Regexp.last_match(4) || '1').to_i
+            new_count = (::Regexp.last_match(4) || "1").to_i
 
             current_hunk = DiffHunk.new(
               old_start: old_start,
@@ -188,7 +188,7 @@ module Ast
       # @return [Object] A FileAnalysis object for the format
       # @abstract
       def create_analysis(content)
-        raise NotImplementedError, 'Subclasses must implement #create_analysis'
+        raise NotImplementedError, "Subclasses must implement #create_analysis"
       end
 
       # Map a single hunk to AST paths.
@@ -199,7 +199,7 @@ module Ast
       # @return [Array<DiffMapping>] Mappings for this hunk
       # @abstract
       def map_hunk_to_paths(hunk, original_analysis)
-        raise NotImplementedError, 'Subclasses must implement #map_hunk_to_paths'
+        raise NotImplementedError, "Subclasses must implement #map_hunk_to_paths"
       end
 
       protected
@@ -211,8 +211,8 @@ module Ast
       def extract_file_path(path_string)
         # Remove common prefixes: a/, b/, or timestamp suffixes
         path_string
-          .sub(%r{^[ab]/}, '')
-          .sub(/\t.*$/, '') # Remove timestamp suffix
+          .sub(%r{^[ab]/}, "")
+          .sub(/\t.*$/, "") # Remove timestamp suffix
           .strip
       end
 
@@ -238,7 +238,7 @@ module Ast
       # @param analysis [Object] The file analysis
       # @return [Array<String, Integer>] Path components
       def build_path_for_node(node, analysis)
-        raise NotImplementedError, 'Subclasses must implement #build_path_for_node'
+        raise NotImplementedError, "Subclasses must implement #build_path_for_node"
       end
     end
   end

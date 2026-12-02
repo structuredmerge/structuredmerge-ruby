@@ -18,10 +18,10 @@ module Ast
         return unless owner && analysis.respond_to?(:comment_attachment_for)
 
         attachment = if owners.nil?
-                       analysis.comment_attachment_for(owner)
-                     else
-                       analysis.comment_attachment_for(owner, owners: owners)
-                     end
+          analysis.comment_attachment_for(owner)
+        else
+          analysis.comment_attachment_for(owner, owners: owners)
+        end
         attachment.leading_region if attachment.respond_to?(:leading_region)
       end
 
@@ -29,10 +29,10 @@ module Ast
         return unless owner && analysis.respond_to?(:comment_attachment_for)
 
         attachment = if owners.nil?
-                       analysis.comment_attachment_for(owner)
-                     else
-                       analysis.comment_attachment_for(owner, owners: owners)
-                     end
+          analysis.comment_attachment_for(owner)
+        else
+          analysis.comment_attachment_for(owner, owners: owners)
+        end
         attachment.trailing_region if attachment.respond_to?(:trailing_region)
       end
 
@@ -86,7 +86,7 @@ module Ast
       end
 
       def leading_segment_start_for_output(output_owner:, output_analysis:, source_region_start:, source_analysis:,
-                                           source_region: nil, owners: nil)
+        source_region: nil, owners: nil)
         source_region_start - desired_blank_line_count_before_leading_region(
           output_owner: output_owner,
           output_analysis: output_analysis,
@@ -98,7 +98,7 @@ module Ast
       end
 
       def desired_blank_line_count_before_leading_region(output_owner:, output_analysis:, source_region_start:,
-                                                         source_analysis:, source_region: nil, owners: nil)
+        source_analysis:, source_region: nil, owners: nil)
         target_region = leading_region_for(output_owner, output_analysis, owners: owners)
         target_region_start = region_start_line(target_region)
         output_start_line = owner_start_line(output_owner)
@@ -106,7 +106,7 @@ module Ast
         if target_region_start && output_start_line && target_region_start < output_start_line
           blank_line_count_before(target_region_start, output_analysis)
         elsif source_region && previous_owner_trailing_region_matches?(output_owner, output_analysis, source_region,
-                                                                       owners: owners)
+          owners: owners)
           0
         else
           blank_line_count_before(source_region_start, source_analysis)
@@ -194,10 +194,10 @@ module Ast
         return unless owner && analysis.respond_to?(:layout_attachment_for)
 
         attachment = if owners.nil?
-                       analysis.layout_attachment_for(owner)
-                     else
-                       analysis.layout_attachment_for(owner, owners: owners)
-                     end
+          analysis.layout_attachment_for(owner)
+        else
+          analysis.layout_attachment_for(owner, owners: owners)
+        end
         gap = attachment&.leading_gap
         return unless gap&.kind == :interstitial
 
@@ -295,7 +295,7 @@ module Ast
         augmenter = root_comment_augmenter_for(analysis, owners: owners, augmenter_cache: augmenter_cache)
         return unless augmenter
 
-        kind == :preamble ? augmenter.preamble_region : augmenter.postlude_region
+        (kind == :preamble) ? augmenter.preamble_region : augmenter.postlude_region
       end
 
       def root_comment_augmenter_for(analysis, owners: nil, augmenter_cache: nil)
@@ -312,19 +312,19 @@ module Ast
         case kind
         when :preamble
           end_line = if owner_list.any?
-                       owner_list.filter_map do |owner|
-                         root_boundary_owner_start_line_for(owner, analysis)
-                       end.min.to_i - 1
-                     else
-                       analysis.lines.length
-                     end
+            owner_list.filter_map do |owner|
+              root_boundary_owner_start_line_for(owner, analysis)
+            end.min.to_i - 1
+          else
+            analysis.lines.length
+          end
           [1, end_line]
         when :postlude
           start_line = if owner_list.any?
-                         owner_list.filter_map { |owner| owner_end_line(owner) }.max.to_i + 1
-                       else
-                         region.start_line || 1
-                       end
+            owner_list.filter_map { |owner| owner_end_line(owner) }.max.to_i + 1
+          else
+            region.start_line || 1
+          end
           [start_line, analysis.lines.length]
         end
       end

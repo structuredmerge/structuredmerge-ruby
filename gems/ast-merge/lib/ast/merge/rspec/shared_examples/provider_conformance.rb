@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 # rubocop:disable Metrics/BlockLength -- complete executable provider contract is intentionally shared
-RSpec.shared_examples 'Ast::Merge::ProviderConformance' do
+RSpec.shared_examples "Ast::Merge::ProviderConformance" do
   def skip_for_tslp_backend
     return unless %w[tslp kreuzberg-language-pack].include?(provider_conformance.fetch(:backend).to_s)
 
     skip_for(
-      engine: 'ruby',
-      versions: 'head',
-      reason: 'Ruby head is permanently unsupported by ' \
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by " \
         "tree_sitter_language_pack's released-ABI-only native gem policy"
     )
   end
@@ -28,7 +28,7 @@ RSpec.shared_examples 'Ast::Merge::ProviderConformance' do
     Ast::Merge.register_provider(provider, replace: true)
   end
 
-  it 'validates and resolves every advertised selector in the conformance row' do
+  it "validates and resolves every advertised selector in the conformance row" do
     registration = Ast::Merge::ProviderContract.validate_provider!(provider)
 
     expect(registration.fetch(:capabilities)).to include(
@@ -41,7 +41,7 @@ RSpec.shared_examples 'Ast::Merge::ProviderConformance' do
     expect(Ast::Merge.resolve_provider(**provider_selectors, operation: :merge3)).to equal(provider)
   end
 
-  it 'executes every advertised operation with its required source roles' do
+  it "executes every advertised operation with its required source roles" do
     skip_for_tslp_backend
     provider_conformance.fetch(:requests).each do |operation, request|
       result = Ast::Merge.dispatch_provider(operation, provider_selectors.merge(request))
@@ -53,7 +53,7 @@ RSpec.shared_examples 'Ast::Merge::ProviderConformance' do
     end
   end
 
-  it 'reports missing request roles instead of invoking another operation' do
+  it "reports missing request roles instead of invoking another operation" do
     provider_conformance.fetch(:requests).each_key do |operation|
       result = Ast::Merge.dispatch_provider(operation, provider_selectors)
 
@@ -64,7 +64,7 @@ RSpec.shared_examples 'Ast::Merge::ProviderConformance' do
     end
   end
 
-  it 'reports a source-role parse diagnostic' do
+  it "reports a source-role parse diagnostic" do
     skip_for_tslp_backend if provider_conformance[:invalid_merge3]
     if provider_conformance[:invalid_merge3]
       invalid = provider_conformance.fetch(:invalid_merge3)
@@ -77,7 +77,7 @@ RSpec.shared_examples 'Ast::Merge::ProviderConformance' do
     end
   end
 
-  it 'uses the base in an adversarial merge3 that merge2 substitution gets wrong' do
+  it "uses the base in an adversarial merge3 that merge2 substitution gets wrong" do
     skip_for_tslp_backend
     adversarial = provider_conformance.fetch(:base_adversarial_merge3)
     proof = Ast::Merge::RSpec::ProviderConformance.new(
@@ -93,7 +93,7 @@ RSpec.shared_examples 'Ast::Merge::ProviderConformance' do
     expect(proof.actual_value).to eq(adversarial.fetch(:expected_value))
   end
 
-  it 'reports source preservation, synthesis, reparsing, and semantic verification' do
+  it "reports source preservation, synthesis, reparsing, and semantic verification" do
     skip_for_tslp_backend if provider_conformance[:synthesized_merge3]
     if provider_conformance[:synthesized_merge3]
       synthesis = provider_conformance.fetch(:synthesized_merge3)
@@ -109,7 +109,7 @@ RSpec.shared_examples 'Ast::Merge::ProviderConformance' do
     end
   end
 
-  it 'rejects selectors outside advertised dialect capabilities' do
+  it "rejects selectors outside advertised dialect capabilities" do
     request = provider_selectors.merge(
       provider_conformance.fetch(:requests).fetch(:merge3),
       dialect: :unadvertised

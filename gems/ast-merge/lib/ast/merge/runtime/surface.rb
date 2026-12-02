@@ -6,13 +6,13 @@ module Ast
       # Value object describing one owned merge surface.
       class Surface
         attr_reader :surface_kind,
-                    :declared_language,
-                    :effective_language,
-                    :address,
-                    :parent_address,
-                    :span,
-                    :reconstruction_strategy,
-                    :metadata
+          :declared_language,
+          :effective_language,
+          :address,
+          :parent_address,
+          :span,
+          :reconstruction_strategy,
+          :metadata
 
         def initialize(
           surface_kind:,
@@ -60,7 +60,7 @@ module Ast
         def normalize_language(language)
           return if language.nil?
 
-          language.to_s.strip.downcase.tr('-', '_').to_sym
+          language.to_s.strip.downcase.tr("-", "_").to_sym
         end
       end
     end

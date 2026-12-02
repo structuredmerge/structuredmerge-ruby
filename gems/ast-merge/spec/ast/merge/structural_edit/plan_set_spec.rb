@@ -11,8 +11,8 @@ RSpec.describe Ast::Merge::StructuralEdit::PlanSet do
     TEXT
   end
 
-  describe '#merged_content' do
-    it 'applies multiple non-overlapping splice plans against the same original source' do
+  describe "#merged_content" do
+    it "applies multiple non-overlapping splice plans against the same original source" do
       first = Ast::Merge::StructuralEdit::SplicePlan.new(
         source: source,
         replacement: "BETA\n",
@@ -41,7 +41,7 @@ RSpec.describe Ast::Merge::StructuralEdit::PlanSet do
       expect(plan_set).to be_changed
     end
 
-    it 'normalizes remove plans via #to_splice_plan' do
+    it "normalizes remove plans via #to_splice_plan" do
       remove = Ast::Merge::StructuralEdit::RemovePlan.new(
         source: source,
         remove_start_line: 2,
@@ -65,7 +65,7 @@ RSpec.describe Ast::Merge::StructuralEdit::PlanSet do
       )
     end
 
-    it 'applies plans in descending line order so original-source coordinates stay valid' do
+    it "applies plans in descending line order so original-source coordinates stay valid" do
       late = Ast::Merge::StructuralEdit::SplicePlan.new(
         source: source,
         replacement: "delta\nDELTA-2\n",
@@ -94,8 +94,8 @@ RSpec.describe Ast::Merge::StructuralEdit::PlanSet do
     end
   end
 
-  describe 'metadata aggregation' do
-    it 'exposes promoted fragments from remove plans' do
+  describe "metadata aggregation" do
+    it "exposes promoted fragments from remove plans" do
       owner_before = Struct.new(:label).new(:before)
       owner_after = Struct.new(:label).new(:after)
       removed_owner = Struct.new(:label).new(:removed)
@@ -125,8 +125,8 @@ RSpec.describe Ast::Merge::StructuralEdit::PlanSet do
     end
   end
 
-  describe 'validation' do
-    it 'rejects plans with different source text' do
+  describe "validation" do
+    it "rejects plans with different source text" do
       first = Ast::Merge::StructuralEdit::SplicePlan.new(
         source: source,
         replacement: "BETA\n",
@@ -145,7 +145,7 @@ RSpec.describe Ast::Merge::StructuralEdit::PlanSet do
       end.to raise_error(ArgumentError, /must share the same source/)
     end
 
-    it 'rejects overlapping plans' do
+    it "rejects overlapping plans" do
       first = Ast::Merge::StructuralEdit::SplicePlan.new(
         source: source,
         replacement: "BETA\n",
@@ -164,7 +164,7 @@ RSpec.describe Ast::Merge::StructuralEdit::PlanSet do
       end.to raise_error(ArgumentError, /must not overlap/)
     end
 
-    it 'rejects objects that are not splice-compatible' do
+    it "rejects objects that are not splice-compatible" do
       expect do
         described_class.new(source: source, plans: [Object.new])
       end.to raise_error(ArgumentError, /SplicePlan instances or respond to #to_splice_plan/)
@@ -172,8 +172,8 @@ RSpec.describe Ast::Merge::StructuralEdit::PlanSet do
   end
 
   describe Ast::Merge::StructuralEdit::SplicePlan do
-    describe '#apply_to' do
-      it 'applies the same line-range replacement to alternate source text' do
+    describe "#apply_to" do
+      it "applies the same line-range replacement to alternate source text" do
         original = "one\ntwo\nthree\n"
         plan = described_class.new(
           source: original,
@@ -188,8 +188,8 @@ RSpec.describe Ast::Merge::StructuralEdit::PlanSet do
   end
 
   describe Ast::Merge::StructuralEdit::RemovePlan do
-    describe '#to_splice_plan' do
-      it 'exposes a splice-compatible representation with an empty replacement' do
+    describe "#to_splice_plan" do
+      it "exposes a splice-compatible representation with an empty replacement" do
         plan = described_class.new(
           source: "one\ntwo\nthree\n",
           remove_start_line: 2,
@@ -198,7 +198,7 @@ RSpec.describe Ast::Merge::StructuralEdit::PlanSet do
 
         splice_plan = plan.to_splice_plan
         expect(splice_plan).to be_a(Ast::Merge::StructuralEdit::SplicePlan)
-        expect(splice_plan.replacement).to eq('')
+        expect(splice_plan.replacement).to eq("")
         expect(plan.apply_to).to eq("one\nthree\n")
       end
     end

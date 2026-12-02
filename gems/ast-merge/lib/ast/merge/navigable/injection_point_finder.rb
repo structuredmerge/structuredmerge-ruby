@@ -43,7 +43,7 @@ module Ast
         # @yield [Statement] Optional custom matcher
         # @return [InjectionPoint, nil] Injection point if anchor found
         def find(position:, type: nil, text: nil, boundary_type: nil, boundary_text: nil, boundary_matcher: nil,
-                 boundary_same_or_shallower: false, &block)
+          boundary_same_or_shallower: false, &block)
           anchor = Statement.find_first(statements, type: type, text: text, &block)
           return unless anchor
 
@@ -80,7 +80,7 @@ module Ast
             anchor: anchor,
             position: position,
             boundary: boundary,
-            match: { type: type, text: text }
+            match: {type: type, text: text}
           )
         end
 

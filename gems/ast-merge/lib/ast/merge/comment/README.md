@@ -32,7 +32,7 @@ You can inspect available styles with `Style.available_styles` and register cust
 line = Ast::Merge::Comment::Line.new(
   text: "# frozen_string_literal: true",
   line_number: 1,
-  style: :hash_comment,
+  style: :hash_comment
 )
 
 line.content
@@ -49,8 +49,8 @@ It can be built either from child line nodes or from raw block-comment text.
 block = Ast::Merge::Comment::Block.new(
   children: [
     Ast::Merge::Comment::Line.new(text: "# one", line_number: 1),
-    Ast::Merge::Comment::Line.new(text: "# two", line_number: 2),
-  ],
+    Ast::Merge::Comment::Line.new(text: "# two", line_number: 2)
+  ]
 )
 ```
 
@@ -69,7 +69,7 @@ empty = Ast::Merge::Comment::Empty.new(line_number: 3, text: "")
 ```ruby
 nodes = Ast::Merge::Comment::Parser.parse(
   ["# heading", "", "# details"],
-  style: :hash_comment,
+  style: :hash_comment
 )
 ```
 

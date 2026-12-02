@@ -39,7 +39,7 @@ module Ast
       end
 
       def filter_items(items, mode:, kind:, message:, prefix:, error_class: CorruptionDetectedError, warner: nil,
-                       on_filter: nil)
+        on_filter: nil)
         matches = Array(items).map { |item| [item, yield(item)] }
         return items unless matches.any? { |_, matched| matched }
         return items unless handle(

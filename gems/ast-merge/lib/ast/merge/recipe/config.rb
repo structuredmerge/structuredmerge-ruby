@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'yaml'
+require "yaml"
 
 module Ast
   module Merge
@@ -96,12 +96,12 @@ module Ast
           effective_path = preset_path || recipe_path
           super(config, preset_path: effective_path)
 
-          @template_path = config['template']
-          @targets = Array(config.fetch('targets', default_targets_for(@template_path)))
-          @when_missing = (config['when_missing'] || 'skip').to_sym
+          @template_path = config["template"]
+          @targets = Array(config.fetch("targets", default_targets_for(@template_path)))
+          @when_missing = (config["when_missing"] || "skip").to_sym
           validate_top_level_step_contract!(config)
-          @injection = parse_injection(config['injection'] || {})
-          @steps = parse_steps(config['steps'])
+          @injection = parse_injection(config["injection"] || {})
+          @steps = parse_steps(config["steps"])
         end
 
         # Get the absolute path to the template file.
@@ -240,16 +240,16 @@ module Ast
         STEP_KINDS = %i[partial_merge smart_merge ruby_script].freeze
 
         def default_targets_for(template_path)
-          template_path ? ['*.md'] : []
+          template_path ? ["*.md"] : []
         end
 
         def parse_injection(config)
           return {} if config.empty?
 
-          anchor = parse_matcher(config['anchor'] || {})
-          boundary = parse_matcher(config['boundary'] || {})
-          key_path = parse_key_path(config['key_path'])
-          position = config['position']
+          anchor = parse_matcher(config["anchor"] || {})
+          boundary = parse_matcher(config["boundary"] || {})
+          key_path = parse_key_path(config["key_path"])
+          position = config["position"]
 
           validate_injection!(anchor: anchor, boundary: boundary, key_path: key_path, position: position)
 
@@ -261,7 +261,7 @@ module Ast
 
           result = {}
           result[:anchor] = anchor if anchor
-          result[:position] = (position || 'replace').to_sym if anchor
+          result[:position] = (position || "replace").to_sym if anchor
           result[:boundary] = boundary if boundary
           result
         end
@@ -270,17 +270,17 @@ module Ast
           return [].freeze if config.nil?
 
           steps = Array(config)
-          raise ArgumentError, 'Recipe steps cannot be empty' if steps.empty?
+          raise ArgumentError, "Recipe steps cannot be empty" if steps.empty?
 
           steps.map { |step_config| parse_step(step_config) }.freeze
         end
 
         def parse_step(step_config)
-          raise ArgumentError, 'Each recipe step must be a Hash' unless step_config.is_a?(Hash)
+          raise ArgumentError, "Each recipe step must be a Hash" unless step_config.is_a?(Hash)
 
           kind = config_value(step_config, :kind)&.to_sym
           unless STEP_KINDS.include?(kind)
-            allowed = STEP_KINDS.map(&:inspect).join(', ')
+            allowed = STEP_KINDS.map(&:inspect).join(", ")
             raise ArgumentError, "Recipe step kind must be one of: #{allowed}"
           end
 
@@ -307,7 +307,7 @@ module Ast
           partial_target = build_partial_target(injection)
           unless partial_target
             raise ArgumentError,
-                  'partial_merge step requires injection.anchor or injection.key_path'
+              "partial_merge step requires injection.anchor or injection.key_path"
           end
 
           step[:partial_target] = partial_target
@@ -323,7 +323,7 @@ module Ast
 
         def parse_ruby_script_step!(step, step_config)
           script = config_value(step_config, :script)
-          raise ArgumentError, 'ruby_script step requires script' if script.nil? || script.to_s.strip.empty?
+          raise ArgumentError, "ruby_script step requires script" if script.nil? || script.to_s.strip.empty?
 
           step[:script] = script
         end
@@ -338,32 +338,32 @@ module Ast
         def parse_step_merge_overrides(config)
           result = {}
 
-          if config.key?('preference') || config.key?(:preference)
+          if config.key?("preference") || config.key?(:preference)
             result[:preference] = parse_preference(config_value(config, :preference))
           end
-          if config.key?('add_missing') || config.key?(:add_missing)
+          if config.key?("add_missing") || config.key?(:add_missing)
             result[:add_missing] = config_value(config, :add_missing)
           end
-          if config.key?('replace_mode') || config.key?(:replace_mode)
+          if config.key?("replace_mode") || config.key?(:replace_mode)
             result[:replace_mode] = config_value(config, :replace_mode) == true
           end
-          if config.key?('match_by') || config.key?(:match_by)
+          if config.key?("match_by") || config.key?(:match_by)
             result[:match_by] = Array(config_value(config, :match_by)).map(&:to_sym)
           end
-          result[:deep] = config_value(config, :deep) == true if config.key?('deep') || config.key?(:deep)
-          if config.key?('signature_generator') || config.key?(:signature_generator)
+          result[:deep] = config_value(config, :deep) == true if config.key?("deep") || config.key?(:deep)
+          if config.key?("signature_generator") || config.key?(:signature_generator)
             result[:signature_generator] = config_value(config, :signature_generator)
           end
-          if config.key?('node_typing') || config.key?(:node_typing)
+          if config.key?("node_typing") || config.key?(:node_typing)
             result[:node_typing] = config_value(config, :node_typing)
           end
-          if config.key?('match_refiner') || config.key?(:match_refiner)
+          if config.key?("match_refiner") || config.key?(:match_refiner)
             result[:match_refiner] = config_value(config, :match_refiner)
           end
-          if config.key?('normalize_whitespace') || config.key?(:normalize_whitespace)
+          if config.key?("normalize_whitespace") || config.key?(:normalize_whitespace)
             result[:normalize_whitespace] = config_value(config, :normalize_whitespace) == true
           end
-          if config.key?('rehydrate_link_references') || config.key?(:rehydrate_link_references)
+          if config.key?("rehydrate_link_references") || config.key?(:rehydrate_link_references)
             result[:rehydrate_link_references] = config_value(config, :rehydrate_link_references) == true
           end
 
@@ -409,11 +409,11 @@ module Ast
         end
 
         def validate_top_level_step_contract!(config)
-          return unless config.key?('steps') || config.key?(:steps)
-          return unless config['injection'] || config[:injection]
-          return if (config['injection'] || config[:injection]).empty?
+          return unless config.key?("steps") || config.key?(:steps)
+          return unless config["injection"] || config[:injection]
+          return if (config["injection"] || config[:injection]).empty?
 
-          raise ArgumentError, 'Recipe must use either top-level injection or explicit steps, not both'
+          raise ArgumentError, "Recipe must use either top-level injection or explicit steps, not both"
         end
 
         def config_value(config, key)
@@ -435,12 +435,12 @@ module Ast
           return if config.empty?
 
           {
-            type: config['type']&.to_sym,
-            text: parse_text_pattern(config['text']),
-            level: config['level'],
-            level_lte: config['level_lte'],
-            level_gte: config['level_gte'],
-            same_or_shallower: config['same_or_shallower'] == true
+            type: config["type"]&.to_sym,
+            text: parse_text_pattern(config["text"]),
+            level: config["level"],
+            level_lte: config["level_lte"],
+            level_gte: config["level_gte"],
+            same_or_shallower: config["same_or_shallower"] == true
           }.compact
         end
 
@@ -449,7 +449,7 @@ module Ast
           return text if text.is_a?(Regexp)
 
           # Handle /regex/ syntax in YAML strings
-          if text.is_a?(String) && text.start_with?('/') && text.end_with?('/')
+          if text.is_a?(String) && text.start_with?("/") && text.end_with?("/")
             Regexp.new(text[1..-2])
           else
             text
@@ -464,16 +464,16 @@ module Ast
 
           if has_anchor && has_key_path
             raise ArgumentError,
-                  'Recipe injection must choose exactly one partial target shape: anchor/boundary or key_path'
+              "Recipe injection must choose exactly one partial target shape: anchor/boundary or key_path"
           end
 
-          raise ArgumentError, 'Recipe injection.boundary requires injection.anchor' if boundary && !has_anchor
+          raise ArgumentError, "Recipe injection.boundary requires injection.anchor" if boundary && !has_anchor
 
-          raise ArgumentError, 'Recipe injection.position requires injection.anchor' if !position.nil? && !has_anchor
+          raise ArgumentError, "Recipe injection.position requires injection.anchor" if !position.nil? && !has_anchor
 
           return unless has_key_path && key_path.empty?
 
-          raise ArgumentError, 'Recipe injection.key_path cannot be empty'
+          raise ArgumentError, "Recipe injection.key_path cannot be empty"
         end
       end
     end

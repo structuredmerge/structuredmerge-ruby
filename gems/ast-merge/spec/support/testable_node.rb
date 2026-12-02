@@ -9,7 +9,7 @@ module TreeHaver
 
       def self.create(
         type:,
-        text: '',
+        text: "",
         start_line: 1,
         end_line: nil,
         start_column: 0,
@@ -38,7 +38,7 @@ module TreeHaver
       end
 
       def initialize(type:, text:, start_line:, end_line:, start_column:, end_column:, start_byte:, end_byte:,
-                     children:, source:)
+        children:, source:)
         @type = type.to_s
         @text = text.to_s
         @source = source || @text

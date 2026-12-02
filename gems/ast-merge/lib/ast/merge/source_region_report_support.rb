@@ -11,8 +11,8 @@ module Ast
       private
 
       def source_comment_block_attachment_report(lines:, owners:, comment_line:, owner_address: nil,
-                                                 owner_start_index: nil, owner_end_index: nil,
-                                                 owner_declaration_start_index: nil)
+        owner_start_index: nil, owner_end_index: nil,
+        owner_declaration_start_index: nil)
         owner_address ||= ->(owner) { owner_address_for_report(owner) }
         owner_start_index ||= ->(owner) { owner_index_for_report(owner, :start_index) }
         owner_end_index ||= ->(owner) { owner_index_for_report(owner, :end_index) }
@@ -41,33 +41,33 @@ module Ast
 
         regions.flat_map do |region|
           child_regions = if region[:child_regions]
-                            source_blank_line_ownership_regions(regions: region[:child_regions],
-                                                                blank_content: blank_content,
-                                                                compact: compact)
-                          else
-                            []
-                          end
-          current = if region[:region_kind] == 'interstitial' && blank_content.call(region[:content])
-                      [
-                        compact.call(
-                          region_id: region[:region_id],
-                          position: region[:position],
-                          previous_owner: region[:previous_owner],
-                          next_owner: region[:next_owner],
-                          span: region[:span],
-                          ownership: 'declared_interstitial_region'
-                        )
-                      ]
-                    else
-                      []
-                    end
+            source_blank_line_ownership_regions(regions: region[:child_regions],
+              blank_content: blank_content,
+              compact: compact)
+          else
+            []
+          end
+          current = if region[:region_kind] == "interstitial" && blank_content.call(region[:content])
+            [
+              compact.call(
+                region_id: region[:region_id],
+                position: region[:position],
+                previous_owner: region[:previous_owner],
+                next_owner: region[:next_owner],
+                span: region[:span],
+                ownership: "declared_interstitial_region"
+              )
+            ]
+          else
+            []
+          end
 
           current + child_regions
         end
       end
 
       def source_interleaved_regions_for_report(lines:, owners:, container_name: nil, container_start_index: 0,
-                                                container_end_index: nil)
+        container_end_index: nil)
         container_end_index ||= lines.length - 1
         regions = []
         cursor = container_start_index
@@ -107,35 +107,35 @@ module Ast
       end
 
       def source_interstitial_region_for_report(lines:, start_index:, end_index:, previous_owner:, next_owner:,
-                                                container_name: nil)
+        container_name: nil)
         position = if previous_owner.nil? && next_owner
-                     container_name ? 'container_header' : 'file_header'
-                   elsif previous_owner && next_owner
-                     'between'
-                   elsif container_name
-                     'container_footer'
-                   else
-                     'file_footer'
-                   end
+          container_name ? "container_header" : "file_header"
+        elsif previous_owner && next_owner
+          "between"
+        elsif container_name
+          "container_footer"
+        else
+          "file_footer"
+        end
 
         region_id = case position
-                    when 'container_header'
-                      "class_header:#{container_name}"
-                    when 'container_footer'
-                      "class_footer:#{container_name}"
-                    when 'file_header'
-                      'file_header'
-                    when 'file_footer'
-                      'file_footer'
-                    else
-                      previous_id = owner_index_for_report(previous_owner, :region_id)
-                      next_id = owner_index_for_report(next_owner, :region_id)
-                      "between:#{previous_id}:#{next_id}"
-                    end
+        when "container_header"
+          "class_header:#{container_name}"
+        when "container_footer"
+          "class_footer:#{container_name}"
+        when "file_header"
+          "file_header"
+        when "file_footer"
+          "file_footer"
+        else
+          previous_id = owner_index_for_report(previous_owner, :region_id)
+          next_id = owner_index_for_report(next_owner, :region_id)
+          "between:#{previous_id}:#{next_id}"
+        end
 
         source_report_compact_region(
           region_id: region_id,
-          region_kind: 'interstitial',
+          region_kind: "interstitial",
           position: position,
           previous_owner: owner_address_for_report(previous_owner),
           next_owner: owner_address_for_report(next_owner),
@@ -157,7 +157,7 @@ module Ast
 
         [
           {
-            attachment: 'leading',
+            attachment: "leading",
             start_line: start_index + 1,
             end_line: declaration_index,
             content: source_report_region_content(lines, start_index, declaration_index - 1)
@@ -176,28 +176,28 @@ module Ast
 
           start_index = index
           index += 1 while index < lines.length && comment_line.call(lines[index])
-          blocks << { start_index: start_index, end_index: index - 1 }
+          blocks << {start_index: start_index, end_index: index - 1}
         end
         blocks
       end
 
       def source_comment_block_attachment(lines:, owners:, block:, owner_address:, owner_end_index:,
-                                          owner_declaration_start_index:)
+        owner_declaration_start_index:)
         previous_owner = owners.reverse.find { |owner| owner_end_index.call(owner) < block[:start_index] }
         next_owner = owners.find { |owner| owner_declaration_start_index.call(owner) > block[:end_index] }
         next_owner_index = next_owner && owner_declaration_start_index.call(next_owner)
 
         attachment = if next_owner_index && block[:end_index] + 1 == next_owner_index
-                       'following_owner'
-                     elsif previous_owner && next_owner_index && (block[:end_index] + 1...next_owner_index).any? do |idx|
-                       lines[idx].to_s.strip.empty?
-                     end
-                       'preceding_owner'
-                     elsif previous_owner && next_owner.nil?
-                       'preceding_owner'
-                     else
-                       'standalone'
-                     end
+          "following_owner"
+        elsif previous_owner && next_owner_index && (block[:end_index] + 1...next_owner_index).any? do |idx|
+          lines[idx].to_s.strip.empty?
+        end
+          "preceding_owner"
+        elsif previous_owner && next_owner.nil?
+          "preceding_owner"
+        else
+          "standalone"
+        end
 
         source_report_compact_region(
           attachment: attachment,

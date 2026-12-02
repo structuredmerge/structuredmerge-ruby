@@ -48,7 +48,7 @@ module Ast
               analysis,
               statement_list
             ),
-            metadata: source ? { source: source } : {}
+            metadata: source ? {source: source} : {}
           )
         rescue ArgumentError
           nil

@@ -27,8 +27,8 @@
 #       it_behaves_like "Ast::Merge::Ruleset::FeatureProfile"
 #     end
 #   end
-RSpec.shared_examples('Ast::Merge::Ruleset::FeatureProfile') do
-  it 'exposes the expected ruleset-shaped axes' do
+RSpec.shared_examples("Ast::Merge::Ruleset::FeatureProfile") do
+  it "exposes the expected ruleset-shaped axes" do
     expect(feature_profile).to(be_a(Ast::Merge::Ruleset::FeatureProfile))
     expect(feature_profile.owner_selector).to(eq(expected_feature_profile.fetch(:owner_selector)))
     expect(feature_profile.match_key).to(eq(expected_feature_profile.fetch(:match_key)))
@@ -43,7 +43,7 @@ RSpec.shared_examples('Ast::Merge::Ruleset::FeatureProfile') do
     expect(feature_profile.delegation_policies.map(&:to_h)).to(eq(expected_feature_profile.fetch(:delegation_policies)))
   end
 
-  it 'derives vocabulary metadata from the shared registry' do
+  it "derives vocabulary metadata from the shared registry" do
     owner_selector_metadata = Ast::Merge::Ruleset::ProfileVocabulary.owner_selector_metadata(
       expected_feature_profile.fetch(:owner_selector)
     )
@@ -62,16 +62,16 @@ RSpec.shared_examples('Ast::Merge::Ruleset::FeatureProfile') do
     expect(feature_profile.attachment_strategy_family).to(eq(attachment_strategy_metadata&.fetch(:family, nil)))
   end
 
-  it 'surfaces derived awareness booleans consistently' do
+  it "surfaces derived awareness booleans consistently" do
     attachment_strategy_metadata = Ast::Merge::Ruleset::ProfileVocabulary.attachment_strategy_metadata(
       expected_feature_profile.fetch(:attachment_strategy)
     ) || {}
 
     expect(feature_profile.layout_aware?).to(eq(expected_feature_profile.fetch(:capabilities).fetch(:layout_aware,
-                                                                                                    false)))
+      false)))
     expect(feature_profile.logical_owner?).to(eq(
                                                 expected_feature_profile.fetch(:capabilities).fetch(:logical_owner,
-                                                                                                    false) ||
+                                                  false) ||
                                                   expected_feature_profile.fetch(:logical_owners).any?
                                               ))
     expect(feature_profile.repair_aware?).to(eq(expected_feature_profile.fetch(:repair_policies).any?))

@@ -12,7 +12,7 @@ module Ast
           operation_id:, delegate_name:, declared_language: nil,
           effective_language: nil,
           requested_strategy: :merge,
-          surface_address: 'document[0]',
+          surface_address: "document[0]",
           surface_metadata: {},
           policy_context: {},
           metadata: {},
@@ -33,7 +33,7 @@ module Ast
             priority: delegate_priority,
             surface_kinds: [root_surface.surface_kind],
             languages: [root_surface.effective_language || root_surface.declared_language].compact,
-            capabilities: { merge: true },
+            capabilities: {merge: true},
             metadata: delegate_metadata
           )
           session = Session.new(
@@ -98,7 +98,7 @@ module Ast
             operation_id: root_operation.operation_id,
             surface_path: root_operation.surface.address,
             message: error.message,
-            metadata: { error_class: error.class.name }.merge(metadata)
+            metadata: {error_class: error.class.name}.merge(metadata)
           )
           root_operation.fail!(diagnostic: diagnostic)
         end

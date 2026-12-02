@@ -74,8 +74,8 @@ module Ast
         def full_text
           return content if delimiters.nil? || delimiters.empty?
 
-          opening = delimiters[0] || ''
-          closing = delimiters[1] || ''
+          opening = delimiters[0] || ""
+          closing = delimiters[1] || ""
           "#{opening}\n#{content}#{closing}"
         end
 
@@ -103,10 +103,10 @@ module Ast
         # @return [String]
         def inspect
           truncated = if content && content.length > 30
-                        "#{content[0, 30]}..."
-                      else
-                        content.inspect
-                      end
+            "#{content[0, 30]}..."
+          else
+            content.inspect
+          end
           "#{self} #{truncated}"
         end
       end
@@ -160,7 +160,7 @@ module Ast
         # A human-readable name for this detector.
         # @return [String]
         def name
-          self.class.name || 'AnonymousDetector'
+          self.class.name || "AnonymousDetector"
         end
 
         # @return [String]
@@ -184,10 +184,10 @@ module Ast
         end
       end
 
-      autoload :FencedCodeBlock, 'ast/merge/detector/fenced_code_block'
-      autoload :YamlFrontmatter, 'ast/merge/detector/yaml_frontmatter'
-      autoload :TomlFrontmatter, 'ast/merge/detector/toml_frontmatter'
-      autoload :Mergeable, 'ast/merge/detector/mergeable'
+      autoload :FencedCodeBlock, "ast/merge/detector/fenced_code_block"
+      autoload :YamlFrontmatter, "ast/merge/detector/yaml_frontmatter"
+      autoload :TomlFrontmatter, "ast/merge/detector/toml_frontmatter"
+      autoload :Mergeable, "ast/merge/detector/mergeable"
     end
   end
 end

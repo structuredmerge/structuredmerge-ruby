@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'digest'
+require "digest"
 
 module Ast
   module Merge
@@ -24,23 +24,23 @@ module Ast
         unresolved_path_segments.pop if segment
       end
 
-      def unresolved_surface_path(*segments, root: 'document[0]')
-        ([root] + unresolved_path_segments + segments.compact).join(' > ')
+      def unresolved_surface_path(*segments, root: "document[0]")
+        ([root] + unresolved_path_segments + segments.compact).join(" > ")
       end
 
       def unresolved_case_id_for(prefix, *parts, node: nil)
         line = node.respond_to?(:start_line) ? node.start_line : nil
-        ([prefix] + parts + [line]).compact.join('-')
+        ([prefix] + parts + [line]).compact.join("-")
       end
 
       def unresolved_line_span(node)
         return unless node.respond_to?(:start_line)
 
         end_line = if node.respond_to?(:effective_end_line)
-                     node.effective_end_line
-                   elsif node.respond_to?(:end_line)
-                     node.end_line
-                   end
+          node.effective_end_line
+        elsif node.respond_to?(:end_line)
+          node.end_line
+        end
         return unless node.start_line && end_line
 
         [node.start_line, end_line]
@@ -70,7 +70,7 @@ module Ast
         fallback
       end
 
-      def unresolved_surface_path_for(segment = nil, fallback_segment: nil, root: 'document[0]')
+      def unresolved_surface_path_for(segment = nil, fallback_segment: nil, root: "document[0]")
         return unresolved_surface_path(segment, root: root) if segment
         return unresolved_surface_path(fallback_segment, root: root) if fallback_segment
 
@@ -102,7 +102,7 @@ module Ast
           destination_text: destination_text,
           provisional_winner: provisional_winner,
           case_id: case_id || unresolved_case_id_for(case_prefix, *Array(case_parts),
-                                                     node: case_node || destination_node),
+            node: case_node || destination_node),
           surface_path: surface_path,
           reason: reason,
           metadata: {
@@ -136,8 +136,8 @@ module Ast
         case value
         when Hash
           value.sort_by { |key, _component| key.to_s }
-               .map { |key, component| "#{key}=#{serialize_review_identity_components(component)}" }
-               .join("\u001f")
+            .map { |key, component| "#{key}=#{serialize_review_identity_components(component)}" }
+            .join("\u001f")
         when Array
           value.map { |component| serialize_review_identity_components(component) }.join("\u001e")
         else

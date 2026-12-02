@@ -72,7 +72,7 @@ module Ast
               start_line: start_line,
               end_line: end_line,
               delimiters: [opening_delimiter.strip, closing_delimiter.strip],
-              metadata: { format: :yaml }
+              metadata: {format: :yaml}
             )
           ]
         end

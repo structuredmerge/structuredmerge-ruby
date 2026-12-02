@@ -10,12 +10,12 @@ module Ast
       class Error < Ast::Merge::Error; end
       class InvalidPlanError < Error; end
 
-      autoload :ConflictFragment, 'ast/merge/source_render/fragment'
-      autoload :SourceFragment, 'ast/merge/source_render/fragment'
-      autoload :SynthesizedFragment, 'ast/merge/source_render/fragment'
-      autoload :Plan, 'ast/merge/source_render/plan'
-      autoload :Renderer, 'ast/merge/source_render/renderer'
-      autoload :Result, 'ast/merge/source_render/result'
+      autoload :ConflictFragment, "ast/merge/source_render/fragment"
+      autoload :SourceFragment, "ast/merge/source_render/fragment"
+      autoload :SynthesizedFragment, "ast/merge/source_render/fragment"
+      autoload :Plan, "ast/merge/source_render/plan"
+      autoload :Renderer, "ast/merge/source_render/renderer"
+      autoload :Result, "ast/merge/source_render/result"
     end
   end
 end

@@ -21,8 +21,8 @@ module Ast
         # @param metadata [Hash] base metadata
         # @param options [Hash] extra metadata merged into +metadata+
         def initialize(target_boundary:, source_owner: nil, comment_regions: [], layout_gaps: [], metadata: {},
-                       **options)
-          raise ArgumentError, 'target_boundary is required' unless target_boundary
+          **options)
+          raise ArgumentError, "target_boundary is required" unless target_boundary
 
           @state = {
             source_owner: source_owner,
@@ -102,7 +102,7 @@ module Ast
           options = {
             owner: target_owner,
             orphan_regions: orphan_regions,
-            metadata: { source: :structural_edit_rehome_plan }.merge(metadata)
+            metadata: {source: :structural_edit_rehome_plan}.merge(metadata)
           }
 
           if leading?
@@ -119,7 +119,7 @@ module Ast
           primary_gap = layout_gaps.first
           options = {
             owner: target_owner,
-            metadata: { source: :structural_edit_rehome_plan }.merge(metadata)
+            metadata: {source: :structural_edit_rehome_plan}.merge(metadata)
           }
 
           if leading?

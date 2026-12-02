@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'ast/merge/rspec/shared_examples/removal_mode_compliance'
+require "ast/merge/rspec/shared_examples/removal_mode_compliance"
 
 class TestRemovalModeMerger
   REGISTERED_CASES = {}
@@ -15,7 +15,7 @@ class TestRemovalModeMerger
     end
 
     def register_case(example_case)
-      options = normalized_options({ remove_template_missing_nodes: true }.merge(example_case.fetch(:options, {})))
+      options = normalized_options({remove_template_missing_nodes: true}.merge(example_case.fetch(:options, {})))
       template = example_case.fetch(:template)
       destination = example_case.fetch(:destination)
       expected = example_case.fetch(:expected)
@@ -41,8 +41,8 @@ class TestRemovalModeMerger
 end
 
 # -- shared example self-test
-RSpec.describe 'RemovalModeCompliance shared examples' do
-  it_behaves_like 'Ast::Merge::RemovalModeCompliance' do
+RSpec.describe "RemovalModeCompliance shared examples" do
+  it_behaves_like "Ast::Merge::RemovalModeCompliance" do
     let(:merger_class) { TestRemovalModeMerger }
 
     let(:removal_mode_leading_comments_case) do
@@ -74,7 +74,7 @@ RSpec.describe 'RemovalModeCompliance shared examples' do
         template: "outer\n  keep\n",
         destination: "outer\n  # nested docs\n  remove\n  keep\n",
         expected: "outer\n  # nested docs\n  keep\n",
-        options: { recursive: true }
+        options: {recursive: true}
       }
     end
 
@@ -91,8 +91,8 @@ RSpec.describe 'RemovalModeCompliance shared examples' do
     end
   end
 
-  describe 'without optional cases' do
-    it_behaves_like 'Ast::Merge::RemovalModeCompliance' do
+  describe "without optional cases" do
+    it_behaves_like "Ast::Merge::RemovalModeCompliance" do
       let(:merger_class) { TestRemovalModeMerger }
 
       let(:removal_mode_leading_comments_case) do
@@ -113,8 +113,8 @@ RSpec.describe 'RemovalModeCompliance shared examples' do
 
       let(:unsupported_removal_mode_case_reasons) do
         {
-          removal_mode_inline_comments_case: 'inline comments are unsupported in this synthetic merger',
-          removal_mode_recursive_case: 'recursive merge is unsupported in this synthetic merger'
+          removal_mode_inline_comments_case: "inline comments are unsupported in this synthetic merger",
+          removal_mode_recursive_case: "recursive merge is unsupported in this synthetic merger"
         }
       end
 

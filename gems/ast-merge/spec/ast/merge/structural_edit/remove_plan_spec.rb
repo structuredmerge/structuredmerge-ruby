@@ -7,7 +7,7 @@ RSpec.describe Ast::Merge::StructuralEdit::RemovePlan do
   let(:leading_boundary) { Ast::Merge::StructuralEdit::Boundary.new(edge: :leading, owner: survivor_before) }
   let(:trailing_boundary) { Ast::Merge::StructuralEdit::Boundary.new(edge: :trailing, owner: survivor_after) }
 
-  describe 'source-preserving removal' do
+  describe "source-preserving removal" do
     let(:source) do
       <<~TEXT
         # Before
@@ -19,7 +19,7 @@ RSpec.describe Ast::Merge::StructuralEdit::RemovePlan do
       TEXT
     end
 
-    it 'removes the requested line range while preserving untouched source exactly' do
+    it "removes the requested line range while preserving untouched source exactly" do
       plan = described_class.new(
         source: source,
         remove_start_line: 3,
@@ -41,7 +41,7 @@ RSpec.describe Ast::Merge::StructuralEdit::RemovePlan do
       expect(plan.changed?).to be true
     end
 
-    it 'preserves a genuine multi-blank separator that lies outside the removed range' do
+    it "preserves a genuine multi-blank separator that lies outside the removed range" do
       double_blank = "# Before\n\n\n## Section\nOld body\n\n## After\n"
       plan = described_class.new(source: double_blank, remove_start_line: 4, remove_end_line: 6)
 
@@ -50,7 +50,7 @@ RSpec.describe Ast::Merge::StructuralEdit::RemovePlan do
       expect(plan.merged_content).to eq("# Before\n\n\n## After\n")
     end
 
-    it 'caps the junction when the removed range consumes only part of a double blank' do
+    it "caps the junction when the removed range consumes only part of a double blank" do
       double_blank = "# Before\n\n## Section\nOld body\n\n\n## After\n"
       plan = described_class.new(source: double_blank, remove_start_line: 3, remove_end_line: 5)
 
@@ -60,7 +60,7 @@ RSpec.describe Ast::Merge::StructuralEdit::RemovePlan do
     end
   end
 
-  describe 'rehome planning' do
+  describe "rehome planning" do
     let(:leading_region) { instance_double(Ast::Merge::Comment::Region) }
     let(:inline_region) { instance_double(Ast::Merge::Comment::Region) }
     let(:orphan_region) { instance_double(Ast::Merge::Comment::Region) }
@@ -79,7 +79,7 @@ RSpec.describe Ast::Merge::StructuralEdit::RemovePlan do
       )
     end
 
-    it 'derives retained and removed owners and splits promoted fragments by surviving boundary side' do
+    it "derives retained and removed owners and splits promoted fragments by surviving boundary side" do
       plan = described_class.new(
         source: "before\nremove\nafter\n",
         remove_start_line: 2,
@@ -112,7 +112,7 @@ RSpec.describe Ast::Merge::StructuralEdit::RemovePlan do
       expect(trailing_plan.layout_attachment.leading_gap).to equal(trailing_gap)
     end
 
-    it 'falls back to the surviving trailing boundary when no leading boundary exists' do
+    it "falls back to the surviving trailing boundary when no leading boundary exists" do
       plan = described_class.new(
         source: "before\nremove\nafter\n",
         remove_start_line: 2,
@@ -133,7 +133,7 @@ RSpec.describe Ast::Merge::StructuralEdit::RemovePlan do
       expect(plan.rehome_plans.first.layout_attachment.leading_gap).to equal(leading_gap)
     end
 
-    it 'ignores empty removed attachments and produces no rehome plans when nothing survives' do
+    it "ignores empty removed attachments and produces no rehome plans when nothing survives" do
       plan = described_class.new(
         source: "before\nremove\nafter\n",
         remove_start_line: 2,
@@ -142,9 +142,9 @@ RSpec.describe Ast::Merge::StructuralEdit::RemovePlan do
         removed_attachments: [Ast::Merge::Comment::Attachment.new(owner: removed_owner)]
       )
 
-      expect(plan.rehome_plans).to eq([])
-      expect(plan.promoted_comment_regions).to eq([])
-      expect(plan.promoted_layout_gaps).to eq([])
+      expect(plan.rehome_plans).to be_empty
+      expect(plan.promoted_comment_regions).to be_empty
+      expect(plan.promoted_layout_gaps).to be_empty
     end
   end
 
@@ -154,7 +154,7 @@ RSpec.describe Ast::Merge::StructuralEdit::RemovePlan do
     let(:region) { instance_double(Ast::Merge::Comment::Region) }
     let(:gap) { instance_double(Ast::Merge::Layout::Gap) }
 
-    it 'retargets promoted fragments onto the trailing side of a leading boundary owner' do
+    it "retargets promoted fragments onto the trailing side of a leading boundary owner" do
       boundary = Ast::Merge::StructuralEdit::Boundary.new(edge: :leading, owner: target_owner)
 
       plan = described_class.new(
@@ -170,7 +170,7 @@ RSpec.describe Ast::Merge::StructuralEdit::RemovePlan do
       expect(plan.layout_attachment.trailing_gap).to equal(gap)
     end
 
-    it 'retargets promoted fragments onto the leading side of a trailing boundary owner' do
+    it "retargets promoted fragments onto the leading side of a trailing boundary owner" do
       boundary = Ast::Merge::StructuralEdit::Boundary.new(edge: :trailing, owner: target_owner)
 
       plan = described_class.new(

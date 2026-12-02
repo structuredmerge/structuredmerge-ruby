@@ -266,7 +266,7 @@ module Ast
 
           # Fallback: derive type from class name (handle anonymous classes)
           class_name = node.class.name
-          class_name ? class_name.split('::').last : 'Anonymous'
+          class_name ? class_name.split("::").last : "Anonymous"
         end
 
         # @return [Array, Object, nil] Node signature for matching

@@ -116,7 +116,7 @@ module Ast
         # universe before RSpec filters examples. Runtime provider gems should
         # still call {register} when loaded.
         def register_known_gem(tag_name, require_path:, merger_class:, test_source:, category: :other,
-                               skip_instantiation: false)
+          skip_instantiation: false)
           raise ArgumentError, "Invalid category: #{category}" unless CATEGORIES.include?(category)
 
           @mutex.synchronize do
@@ -202,7 +202,7 @@ module Ast
             tag_sym = tag_name.to_sym
 
             unless known_gems.key?(tag_sym)
-              warn("Unknown gem: #{tag_name}. Available: #{known_gems.keys.join(', ')}")
+              warn("Unknown gem: #{tag_name}. Available: #{known_gems.keys.join(", ")}")
               next
             end
 
@@ -351,7 +351,7 @@ module Ast
 
           if skip_instantiation
             # Just check that the class exists and looks like a SmartMerger
-            klass.is_a?(Class) && klass.ancestors.any? { |a| a.name&.include?('SmartMergerBase') }
+            klass.is_a?(Class) && klass.ancestors.any? { |a| a.name&.include?("SmartMergerBase") }
           else
             klass.new(test_source, test_source)
             true
