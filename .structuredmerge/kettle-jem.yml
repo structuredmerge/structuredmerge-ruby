@@ -340,6 +340,12 @@ files:
   # architecture, TSLP-on-head policy) that accept_template would drop.
   CONTRIBUTING.md:
     strategy: keep_destination
+  # Root coverage spans gems/*/lib and the aggregate spec_helper boots every
+  # member; the single-gem templates for these would break both.
+  .simplecov:
+    strategy: keep_destination
+  spec/spec_helper.rb:
+    strategy: keep_destination
   FUNDING.md:
     strategy: accept_template
   Gemfile:

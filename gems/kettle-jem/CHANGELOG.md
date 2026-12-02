@@ -52,6 +52,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Plugin callbacks no longer crash when they declare only some keywords (e.g. `do |context:|` raised `unknown keywords: :actor, :phase, :phase_stats, :plugin_name`); each callback now receives just the keywords it declares, or all of them with `**`. `PluginContext` also supports Hash-style reads (`context[:project_root]`) for plugins written against a Hash context, such as kettle-family <= 1.3.57.
 
+- `files:` template strategies are now always honored: `.simplecov: {strategy: keep_destination}` is no longer silently stripped (in memory and from the config file) as a legacy migration, the implicit SimpleCov bootstrap entries for `.simplecov`/`spec/spec_helper.rb` use the configured strategy instead of a hard-coded `merge`, and flat keys such as `spec/spec_helper.rb:` match as well as nested ones.
+
 ### Security
 
 ## [7.1.45] - 2026-12-01

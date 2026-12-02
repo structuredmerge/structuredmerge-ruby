@@ -13813,19 +13813,9 @@ module Kettle
     end
 
     def prune_legacy_kettle_config_keys(content)
-      pruned = KETTLE_CONFIG_LEGACY_KEY_PATHS.reduce(content.to_s) do |updated, legacy_key|
+      KETTLE_CONFIG_LEGACY_KEY_PATHS.reduce(content.to_s) do |updated, legacy_key|
         remove_yaml_scalar_path(updated, legacy_key.fetch(:path))
       end
-      remove_obsolete_simplecov_keep_destination_config(pruned)
-    end
-
-    def remove_obsolete_simplecov_keep_destination_config(content)
-      config = YAML.safe_load(content.to_s, permitted_classes: [], aliases: true) || {}
-      simplecov_config = config.dig("files", ".simplecov")
-      return content unless simplecov_config.is_a?(Hash)
-      return content unless simplecov_config.keys == ["strategy"] && simplecov_config["strategy"].to_s == "keep_destination"
-
-      remove_yaml_mapping_path(content, %w[files .simplecov])
     end
 
     def migrate_readme_logo_config(content)
@@ -15052,27 +15042,10 @@ module Kettle
       return {} unless File.exist?(path)
 
       config = YAML.safe_load_file(path, permitted_classes: [Date], aliases: false) || {}
-      config = normalize_kettle_jem_config(config)
       validate_kettle_jem_config!(config)
       config
     rescue Psych::SyntaxError => error
       raise Error, "Invalid #{kettle_jem_config_relative_path(project_root)}: #{error.message}"
-    end
-
-    def normalize_kettle_jem_config(config)
-      return config unless config.is_a?(Hash)
-
-      files = config["files"]
-      return config unless files.is_a?(Hash)
-
-      simplecov_config = files[".simplecov"]
-      return config unless simplecov_config.is_a?(Hash)
-      return config unless simplecov_config.keys == ["strategy"] && simplecov_config["strategy"].to_s == "keep_destination"
-
-      normalized = config.dup
-      normalized["files"] = files.dup
-      normalized["files"].delete(".simplecov")
-      normalized
     end
 
     def kettle_jem_config_path(project_root)
@@ -20282,7 +20255,7 @@ module Kettle
           source_root: root.fetch(:kind),
           source_root_path: root.fetch(:path),
           migration: "simplecov_bootstrap"
-        }
+        }.tap { |preference| apply_configured_template_strategy!(preference, template_strategy_config(config, target_path)) }
       end
     end
 
@@ -20621,14 +20594,7 @@ module Kettle
         selection_reason: template_source_selection_reason(source_path, template_source_display_path(template_root, selected_source)),
         apply: template_entry_apply?(entry, apply_templates)
       }
-      preference[:strategy] = strategy_config.fetch(:strategy).to_s if strategy_config
-      if strategy_config
-        %i[file_type preference freeze_token method_move_policy max_recursion_depth comment_merge_policy].each do |key|
-          preference[key] = strategy_config.fetch(key).to_s if strategy_config.key?(key)
-        end
-        preference[:add_template_only_nodes] = strategy_config.fetch(:add_template_only_nodes) if strategy_config.key?(:add_template_only_nodes)
-        preference[:skip_unresolved_scan] = strategy_config.fetch(:skip_unresolved_scan) if strategy_config.key?(:skip_unresolved_scan)
-      end
+      apply_configured_template_strategy!(preference, strategy_config)
       if copy_only_when_missing_template_path?(target_path) && File.exist?(File.join(project_root, target_path))
         preference[:strategy] = "keep_destination"
         preference[:policy] = "copy_only_when_missing"
@@ -20640,6 +20606,21 @@ module Kettle
         preference[:source_root] = template_root.fetch(:kind)
         preference[:source_root_path] = template_root.fetch(:path)
       end
+      preference
+    end
+
+    # Copies a resolved `files:`/default strategy onto a template preference.
+    # Shared by configured entries and implicitly added ones (the SimpleCov
+    # bootstrap migration) so neither can bypass the project's config.
+    def apply_configured_template_strategy!(preference, strategy_config)
+      return preference unless strategy_config
+
+      preference[:strategy] = strategy_config.fetch(:strategy).to_s
+      %i[file_type preference freeze_token method_move_policy max_recursion_depth comment_merge_policy].each do |key|
+        preference[key] = strategy_config.fetch(key).to_s if strategy_config.key?(key)
+      end
+      preference[:add_template_only_nodes] = strategy_config.fetch(:add_template_only_nodes) if strategy_config.key?(:add_template_only_nodes)
+      preference[:skip_unresolved_scan] = strategy_config.fetch(:skip_unresolved_scan) if strategy_config.key?(:skip_unresolved_scan)
       preference
     end
 
@@ -20692,18 +20673,22 @@ module Kettle
       template_file_strategy_config(config, target_path) || template_preference_only_file_config(config, target_path) || template_pattern_strategy_config(config, target_path)
     end
 
+    # `files:` entries may be nested by path segment (`spec: {spec_helper.rb: ...}`)
+    # or written as one flat key (`spec/spec_helper.rb: ...`); a flat key wins.
+    def template_file_config_entry(files, target_path)
+      path = target_path.to_s.delete_prefix("./")
+      return files[path] if files.key?(path)
+
+      path.split("/").reduce(files) do |memo, part|
+        memo[part] if memo.is_a?(Hash) && memo.key?(part)
+      end
+    end
+
     def template_file_strategy_config(config, target_path)
       files = config["files"]
       return unless files.is_a?(Hash)
 
-      current = files
-      parts = target_path.to_s.delete_prefix("./").split("/")
-      until parts.empty?
-        part = parts.shift
-        return unless current.is_a?(Hash) && current.key?(part)
-
-        current = current[part]
-      end
+      current = template_file_config_entry(files, target_path)
       return unless current.is_a?(Hash) && current.key?("strategy")
 
       template_strategy_entry(config, nil, current)
@@ -20713,11 +20698,7 @@ module Kettle
       files = config["files"]
       return unless files.is_a?(Hash)
 
-      current = target_path.to_s.delete_prefix("./").split("/").reduce(files) do |memo, part|
-        if memo.is_a?(Hash) && memo.key?(part)
-          memo[part]
-        end
-      end
+      current = template_file_config_entry(files, target_path)
       return unless current.is_a?(Hash) && !current.key?("strategy")
       return unless current.keys.any? { |key| %w[preference add_template_only_nodes file_type].include?(key) }
 

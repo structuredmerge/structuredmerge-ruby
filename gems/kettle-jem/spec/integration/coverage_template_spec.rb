@@ -122,7 +122,7 @@ RSpec.describe Kettle::Jem, "coverage bootstrap template behavior" do
     expect(output).not_to include("SimpleCov::Configuration.method_defined?(:cover)")
   end
 
-  it "removes obsolete .simplecov keep_destination config during config sync" do
+  it "keeps a configured .simplecov keep_destination during config sync" do
     content = <<~YAML
       defaults:
         preference: "template"
@@ -139,7 +139,16 @@ RSpec.describe Kettle::Jem, "coverage bootstrap template behavior" do
 
     expect(output).to include("AGENTS.md:")
     expect(output).to include("Rakefile:")
-    expect(output).not_to include(".simplecov:")
+    expect(output).to include(".simplecov:")
+  end
+
+  it "resolves flat and nested files: keys for nested paths" do
+    flat = {"files" => {"spec/spec_helper.rb" => {"strategy" => "keep_destination"}}}
+    nested = {"files" => {"spec" => {"spec_helper.rb" => {"strategy" => "keep_destination"}}}}
+
+    [flat, nested].each do |config|
+      expect(described_class.send(:template_strategy_config, config, "spec/spec_helper.rb")).to eq(strategy: :keep_destination)
+    end
   end
 
   it "normalizes stale spec helper SimpleCov bootstrap without dropping local wiring" do
@@ -226,7 +235,7 @@ RSpec.describe Kettle::Jem, "coverage bootstrap template behavior" do
     expect(output).not_to include("`.simplecov` is run here")
   end
 
-  it "updates old generated SimpleCov files in the same templating pass that removes keep_destination" do
+  it "honors keep_destination for SimpleCov bootstrap files instead of migrating them" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
     Dir.mktmpdir("kettle-jem-simplecov-migration", tmp_root) do |root|
@@ -252,6 +261,8 @@ RSpec.describe Kettle::Jem, "coverage bootstrap template behavior" do
             namespace: "Example"
           files:
             .simplecov:
+              strategy: keep_destination
+            spec/spec_helper.rb:
               strategy: keep_destination
         YAML
         ".simplecov" => <<~RUBY,
@@ -285,14 +296,11 @@ RSpec.describe Kettle::Jem, "coverage bootstrap template behavior" do
       spec_helper = apply.fetch(:recipe_reports).find { |candidate| candidate.fetch(:relative_path) == "spec/spec_helper.rb" }
       kettle_config = apply.fetch(:recipe_reports).find { |candidate| candidate.fetch(:relative_path) == ".structuredmerge/kettle-jem.yml" }
 
-      expect(simplecov.fetch(:final_content)).to include('track_files "lib/**/*.rb"')
-      expect(simplecov.fetch(:final_content)).not_to include("SimpleCov.start")
-      expect(simplecov.fetch(:final_content)).not_to include('require "kettle-soup-cover"')
-      expect(simplecov.fetch(:final_content)).not_to include('require "kettle/soup/cover/config"')
-      expect(spec_helper.fetch(:final_content).scan('require "simplecov"').size).to eq(1)
-      expect(spec_helper.fetch(:final_content)).to include('require "kettle/soup/cover/config"')
-      expect(spec_helper.fetch(:final_content)).to include("SimpleCov.start")
-      expect(kettle_config.fetch(:final_content)).not_to include(".simplecov:")
+      expect(simplecov).to be_nil.or(satisfy { |report| report.fetch(:final_content) == File.read(File.join(root, ".simplecov")) })
+      expect(File.read(File.join(root, ".simplecov"))).to include('require "kettle-soup-cover"', "SimpleCov.start do")
+      expect(spec_helper).to be_nil.or(satisfy { |report| report.fetch(:final_content) == File.read(File.join(root, "spec/spec_helper.rb")) })
+      expect(File.read(File.join(root, "spec/spec_helper.rb")).scan('require "simplecov"').size).to eq(2)
+      expect(kettle_config.fetch(:final_content)).to include(".simplecov:", "spec/spec_helper.rb:")
     end
   end
 
