@@ -1,0 +1,713 @@
+{
+  "- Use `git diff --no-ext-diff` to compare against Git's built-in diff output.\n- Use `git diff --no-textconv` when a textconv projection obscures the raw file bytes you need to inspect.": [
+    {
+      "file": "CONTRIBUTING.md",
+      "lines": [
+        135,
+        195
+      ]
+    }
+  ],
+  "- Use `git diff --no-textconv` when a textconv projection obscures the raw file bytes you need to inspect.\n- If Git reports a missing `smorg-*` executable, rerun `bundle install` and the setup command above, then check `git config --local --get-regexp '^diff\\.smorg-'`.": [
+    {
+      "file": "CONTRIBUTING.md",
+      "lines": [
+        136,
+        196
+      ]
+    }
+  ],
+  "- name: Checkout\nuses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        32,
+        135,
+        343,
+        413,
+        494,
+        551,
+        691,
+        733
+      ]
+    }
+  ],
+  "- name: Checkout kernel for the local core override\nuses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        555,
+        735
+      ]
+    }
+  ],
+  "- name: Clone sibling fixtures repo\nshell: bash": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        137,
+        345,
+        415,
+        496
+      ]
+    }
+  ],
+  "- name: Compile the kernel Ruby binding\nworking-directory: kernel/packages/ruby": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        592,
+        759
+      ]
+    }
+  ],
+  "- name: Install dependencies\nworking-directory: ${{ matrix.gem }}": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        160,
+        368,
+        438
+      ]
+    }
+  ],
+  "- name: Install verified typed core artifact\nuses: ./.github/actions/typed-core": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        158,
+        366,
+        436
+      ]
+    }
+  ],
+  "- name: Run checks\nworking-directory: ${{ matrix.gem }}": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        183,
+        391
+      ]
+    }
+  ],
+  "- name: Setup Ruby\nuses: appraisal-rb/setup-ruby-flash@b04c0c9f2e443c909968abc828a0b53e77567cf9 # v2.15": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        149,
+        357,
+        427,
+        508,
+        575,
+        742
+      ]
+    }
+  ],
+  "- name: Setup Ruby\nuses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        223,
+        693
+      ]
+    }
+  ],
+  "BUNDLE_GEMFILE: ${{ github.workspace }}/${{ matrix.gem }}/ci_core.gemfile\nKETTLE_FAMILY_BUNDLE_GEMFILE: ${{ github.workspace }}/${{ matrix.gem }}/ci_core.gemfile": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        130,
+        338,
+        408
+      ]
+    }
+  ],
+  "BUNDLE_GEMFILE: ${{ github.workspace }}/gems/ast-merge-git/Appraisal.root.gemfile\nK_JEM_TEMPLATING: true": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        546,
+        578
+      ]
+    }
+  ],
+  "BUNDLE_GEMFILE: ${{ github.workspace }}/gems/tree_haver/Appraisal.root.gemfile\nK_JEM_TEMPLATING: true": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        728,
+        745
+      ]
+    }
+  ],
+  "KETTLE_FAMILY_BUNDLE_GEMFILE: ${{ github.workspace }}/${{ matrix.gem }}/ci_core.gemfile\nSTRUCTUREDMERGE_CI_GEM_DIR: ${{ github.workspace }}/${{ matrix.gem }}": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        131,
+        339,
+        409
+      ]
+    }
+  ],
+  "K_JEM_TEMPLATING: true\nK_SOUP_COV_DO: false": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        186,
+        394,
+        775
+      ]
+    }
+  ],
+  "K_JEM_TEMPLATING: true\nSTRUCTUREDMERGE_DEV: ${{ github.workspace }}/gems": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        163,
+        180,
+        371,
+        388,
+        441,
+        458,
+        518,
+        547,
+        579,
+        609,
+        729,
+        746
+      ]
+    }
+  ],
+  "K_SOUP_COV_DO: false\nSTRUCTUREDMERGE_DEV: ${{ github.workspace }}/gems": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        187,
+        395,
+        776
+      ]
+    }
+  ],
+  "STRUCTUREDMERGE_CI_GEM_DIR: ${{ github.workspace }}/${{ matrix.gem }}\nSTRUCTUREDMERGE_CI_DEP_HEADS: \"false\"": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        132,
+        410
+      ]
+    }
+  ],
+  "STRUCTUREDMERGE_DEV: ${{ github.workspace }}/gems\nSTRUCTUREDMERGE_CORE_DEV: ${{ github.workspace }}/kernel": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        548,
+        580,
+        610,
+        730,
+        747,
+        777
+      ]
+    }
+  ],
+  "STRUCTUREDMERGE_DEV: ${{ github.workspace }}/gems\nrun: bundle exec ruby .github/verify_typed_core.rb": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        181,
+        389,
+        459
+      ]
+    }
+  ],
+  "STRUCTUREDMERGE_DEV: ${{ github.workspace }}/gems\nrun: timeout 12m bundle exec kettle-test": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        188,
+        396
+      ]
+    }
+  ],
+  "STRUCTUREDMERGE_DEV: ${{ github.workspace }}/gems\nrun: timeout 20m bundle exec kettle-test": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        480,
+        537
+      ]
+    }
+  ],
+  "Troubleshooting Git diffs\n- Use `git diff --no-ext-diff` to compare against Git's built-in diff output.": [
+    {
+      "file": "CONTRIBUTING.md",
+      "lines": [
+        134,
+        194
+      ]
+    }
+  ],
+  "appraisal-root-gemfile: Appraisal.root.gemfile\npre-bundle-gems: |": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        589,
+        756
+      ]
+    }
+  ],
+  "base_sha=\"${BASE_SHA:-}\"\nif [[ -z \"${base_sha}\" || \"${base_sha}\" =~ ^0+$ ]]; then": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        49,
+        615
+      ]
+    }
+  ],
+  "bundle config set frozen false\nfor attempt in 1 2 3; do": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        166,
+        374,
+        444,
+        521
+      ]
+    }
+  ],
+  "bundle install --jobs 4 --retry 8\nbundle exec rake compile": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        236,
+        603,
+        770
+      ]
+    }
+  ],
+  "bundler-cache: false\nmain-bundle-install: false": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        585,
+        752
+      ]
+    }
+  ],
+  "bundler-cache: false\nworking-directory: ${{ matrix.gem }}": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        154,
+        362,
+        432
+      ]
+    }
+  ],
+  "bundler: latest\nbundler-cache: false": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        153,
+        361,
+        431,
+        512,
+        584,
+        751
+      ]
+    }
+  ],
+  "description = \"Update dependencies from released sources and commit lockfiles\"\nrun = \"STRUCTUREDMERGE_DEV=false STRUCTUREDMERGE_CORE_DEV=false KETTLE_DEV_DEV=false K_JEM_TEMPLATING=false bundle exec kettle-family bup --execute --commit\"": [
+    {
+      "file": "mise.toml",
+      "lines": [
+        26,
+        31
+      ]
+    }
+  ],
+  "fail-fast: false\nmatrix: ${{ fromJson(needs.detect.outputs.matrix) }}": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        127,
+        335,
+        405
+      ]
+    }
+  ],
+  "fixtures_branch=\"$(ruby -ryaml -e 'puts YAML.load_file(\".structuredmerge/fixtures.lock\").fetch(\"branch\")')\"\nfixtures_revision=\"$(ruby -ryaml -e 'puts YAML.load_file(\".structuredmerge/fixtures.lock\").fetch(\"revision\")')\"": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        142,
+        350,
+        420,
+        501
+      ]
+    }
+  ],
+  "fixtures_repository=\"$(ruby -ryaml -e 'puts YAML.load_file(\".structuredmerge/fixtures.lock\").fetch(\"repository\")')\"\nfixtures_branch=\"$(ruby -ryaml -e 'puts YAML.load_file(\".structuredmerge/fixtures.lock\").fetch(\"branch\")')\"": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        141,
+        349,
+        419,
+        500
+      ]
+    }
+  ],
+  "fixtures_revision=\"$(ruby -ryaml -e 'puts YAML.load_file(\".structuredmerge/fixtures.lock\").fetch(\"revision\")')\"\ngit clone --filter=blob:none --no-checkout \"${fixtures_repository}\" ../fixtures": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        143,
+        351,
+        421,
+        502
+      ]
+    }
+  ],
+  "for attempt in 1 2 3; do\nif bundle install --jobs 4 --retry 8; then": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        167,
+        375,
+        445,
+        522
+      ]
+    }
+  ],
+  "gem 'erb', '~> 6.0', '>= 6.0.6'\ngem 'mutex_m', '~> 0.2'": [
+    {
+      "file": "Gemfile",
+      "lines": [
+        164,
+        169
+      ]
+    }
+  ],
+  "gem 'mutex_m', '~> 0.2'\ngem 'stringio', '>= 3.0'": [
+    {
+      "file": "Gemfile",
+      "lines": [
+        165,
+        170,
+        173,
+        177
+      ]
+    }
+  ],
+  "git -C ../fixtures checkout --detach \"${fixtures_revision}\"\ntest \"$(git -C ../fixtures rev-parse HEAD)\" = \"${fixtures_revision}\"": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        146,
+        354,
+        424,
+        505
+      ]
+    }
+  ],
+  "git -C ../fixtures fetch origin \"refs/heads/${fixtures_branch}:refs/remotes/origin/${fixtures_branch}\"\ngit -C ../fixtures checkout --detach \"${fixtures_revision}\"": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        145,
+        353,
+        423,
+        504
+      ]
+    }
+  ],
+  "git -C ../fixtures merge-base --is-ancestor \"${fixtures_revision}\" \"refs/remotes/origin/${fixtures_branch}\"\n- name: Setup Ruby": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        148,
+        356,
+        426,
+        507
+      ]
+    }
+  ],
+  "git clone --filter=blob:none --no-checkout \"${fixtures_repository}\" ../fixtures\ngit -C ../fixtures fetch origin \"refs/heads/${fixtures_branch}:refs/remotes/origin/${fixtures_branch}\"": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        144,
+        352,
+        422,
+        503
+      ]
+    }
+  ],
+  "if [[ \"${attempt}\" -lt 3 ]]; then\nsleep \"$((attempt * 5))\"": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        172,
+        380,
+        450,
+        527
+      ]
+    }
+  ],
+  "if: ${{ needs.detect.outputs.count != '0' && needs.detect.outputs.release_mode == '' }}\nruns-on: ubuntu-latest": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        124,
+        194,
+        332,
+        402
+      ]
+    }
+  ],
+  "if: ${{ needs.detect.outputs.release_mode == '' }}\nruns-on: ubuntu-latest": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        543,
+        688,
+        725
+      ]
+    }
+  ],
+  "mkdir -p ../../tmp\nbundle install --jobs 4 --retry 8": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        602,
+        769
+      ]
+    }
+  ],
+  "needs: [detect, typed-core]\nif: ${{ needs.detect.outputs.count != '0' && needs.detect.outputs.release_mode == '' }}": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        123,
+        401
+      ]
+    }
+  ],
+  "needs: detect\nif: ${{ needs.detect.outputs.release_mode == '' }}": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        542,
+        687,
+        724
+      ]
+    }
+  ],
+  "nomono --source https://gem.coop --source https://rubygems.org\n- name: Compile the kernel Ruby binding": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        591,
+        758
+      ]
+    }
+  ],
+  "nomono --source https://gem.coop --source https://rubygems.org\n- name: Install verified typed core artifact": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        157,
+        365,
+        435
+      ]
+    }
+  ],
+  "path: kernel\npersist-credentials: false": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        214,
+        560,
+        740
+      ]
+    }
+  ],
+  "pre-bundle-gems: |\nnomono --source https://gem.coop --source https://rubygems.org": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        156,
+        364,
+        434,
+        514,
+        590,
+        757
+      ]
+    }
+  ],
+  "raw = true\ndescription = \"Update dependencies from released sources and commit lockfiles\"": [
+    {
+      "file": "mise.toml",
+      "lines": [
+        25,
+        30
+      ]
+    }
+  ],
+  "ref: main\npath: kernel": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        213,
+        559,
+        739
+      ]
+    }
+  ],
+  "repository: structuredmerge/structuredmerge\nref: main": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        212,
+        558,
+        738
+      ]
+    }
+  ],
+  "ruby-version: \"4.0\"\nbundler: latest": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        152,
+        360,
+        430
+      ]
+    }
+  ],
+  "ruby-version: ruby\nbundler: latest": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        511,
+        583,
+        750
+      ]
+    }
+  ],
+  "run: bundle exec ruby .github/verify_typed_core.rb\n- name: Run checks": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        182,
+        390
+      ]
+    }
+  ],
+  "runs-on: ubuntu-latest\nstrategy:": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        125,
+        333,
+        403
+      ]
+    }
+  ],
+  "set -euo pipefail\nfixtures_repository=\"$(ruby -ryaml -e 'puts YAML.load_file(\".structuredmerge/fixtures.lock\").fetch(\"repository\")')\"": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        140,
+        348,
+        418,
+        499
+      ]
+    }
+  ],
+  "set -euo pipefail\nulimit -c 0": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        232,
+        245,
+        291,
+        598,
+        765
+      ]
+    }
+  ],
+  "strategy:\nfail-fast: false": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        126,
+        334,
+        404
+      ]
+    }
+  ],
+  "test \"$(git -C ../fixtures rev-parse HEAD)\" = \"${fixtures_revision}\"\ngit -C ../fixtures merge-base --is-ancestor \"${fixtures_revision}\" \"refs/remotes/origin/${fixtures_branch}\"": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        147,
+        355,
+        425,
+        506
+      ]
+    }
+  ],
+  "ulimit -c 0\nexport CARGO_BUILD_JOBS=\"1\" CARGO_INCREMENTAL=\"0\"": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        599,
+        766
+      ]
+    }
+  ],
+  "uses: ./.github/actions/typed-core\n- name: Install dependencies": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        159,
+        367,
+        437
+      ]
+    }
+  ],
+  "uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n- name: Clone sibling fixtures repo": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        136,
+        344,
+        414,
+        495
+      ]
+    }
+  ],
+  "working-directory: ${{ matrix.gem }}\npre-bundle-gems: |": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        155,
+        363,
+        433
+      ]
+    }
+  ],
+  "working-directory: kernel/packages/ruby\nshell: bash": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        229,
+        593,
+        760
+      ]
+    }
+  ]
+}
