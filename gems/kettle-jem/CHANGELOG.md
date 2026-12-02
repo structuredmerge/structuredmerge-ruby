@@ -48,6 +48,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Monorepo root templating now resolves RubyForum tokens (CONTRIBUTING.md no longer aborts with unresolved `{KJ|RUBYFORUM:*}`) and prunes `.github/FUNDING.yml` (including the retired `tidelift` key) during template source application.
 
+- `tokens.funding.open_collective` (where the config template puts it) is now honored for the Open Collective opt-out and org lookup; the legacy top-level `funding.open_collective` still works as a fallback. Previously only the legacy key was read, so `open_collective: false` in the templated config had no effect.
+
 ### Security
 
 ## [7.1.45] - 2026-12-01
