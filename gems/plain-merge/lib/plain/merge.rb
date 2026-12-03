@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-require 'ast/merge'
-require 'tree_haver'
-require_relative 'merge/version'
+require "ast/merge"
+require "tree_haver"
+require_relative "merge/version"
 
 module Plain
   module Merge
-    PACKAGE_NAME = 'plain-merge'
+    PACKAGE_NAME = "plain-merge"
     DEFAULT_TEXT_REFINEMENT_THRESHOLD = 0.7
     DEFAULT_TEXT_REFINEMENT_WEIGHTS = {
       content: 0.7,
@@ -14,13 +14,13 @@ module Plain
       position: 0.15
     }.freeze
 
-    autoload :Provider, 'plain/merge/provider'
+    autoload :Provider, "plain/merge/provider"
 
     module_function
 
     def text_feature_profile
       {
-        family: 'text',
+        family: "text",
         supported_dialects: [],
         supported_policies: []
       }
@@ -35,7 +35,7 @@ module Plain
     end
 
     def text_parse_request(source)
-      TreeHaver::ParserRequest.new(source: source, language: 'text')
+      TreeHaver::ParserRequest.new(source: source, language: "text")
     end
 
     def normalize_text(source)
@@ -43,7 +43,7 @@ module Plain
         .gsub(/\r\n?/, "\n")
         .strip
         .split(/\n\s*\n+/)
-        .map { |block| block.strip.gsub(/\s+/, ' ') }
+        .map { |block| block.strip.gsub(/\s+/, " ") }
         .reject(&:empty?)
         .join("\n\n")
     end
@@ -69,7 +69,7 @@ module Plain
       end
 
       {
-        kind: 'text',
+        kind: "text",
         normalized_source: normalized_source,
         blocks: blocks
       }
@@ -119,7 +119,7 @@ module Plain
           matched << {
             template_index: template_index,
             destination_index: destination_index,
-            phase: 'exact',
+            phase: "exact",
             score: 1.0
           }
           next
@@ -149,7 +149,7 @@ module Plain
         matched << {
           template_index: best_template_index,
           destination_index: destination_index,
-          phase: 'refined',
+          phase: "refined",
           score: best_score
         }
       end
@@ -182,7 +182,7 @@ module Plain
     end
 
     def refined_text_similarity(template_block, destination_block, template_total, destination_total,
-                                weights = DEFAULT_TEXT_REFINEMENT_WEIGHTS)
+      weights = DEFAULT_TEXT_REFINEMENT_WEIGHTS)
       content = string_similarity(template_block[:normalized], destination_block[:normalized])
       length = length_similarity(template_block[:normalized], destination_block[:normalized])
       position = position_similarity(
@@ -223,7 +223,7 @@ module Plain
         current[0] = right_index
 
         (1..left.length).each do |left_index|
-          cost = left[left_index - 1] == right[right_index - 1] ? 0 : 1
+          cost = (left[left_index - 1] == right[right_index - 1]) ? 0 : 1
           current[left_index] = [
             current[left_index - 1] + 1,
             previous[left_index] + 1,
@@ -258,7 +258,7 @@ module Plain
     private_class_method :length_similarity
 
     def relative_position(index, total)
-      total > 1 ? index.to_f / (total - 1) : 0.5
+      (total > 1) ? index.to_f / (total - 1) : 0.5
     end
     private_class_method :relative_position
 
@@ -272,6 +272,6 @@ module Plain
   end
 end
 
-require_relative 'merge/backend'
+require_relative "merge/backend"
 Plain::Merge.register_backend!
 Plain::Merge.register_provider!

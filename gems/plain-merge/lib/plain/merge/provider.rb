@@ -5,8 +5,8 @@ module Plain
     # Coarse whole-document provider for unstructured plain text.
     # rubocop:disable Metrics/ClassLength, Metrics/MethodLength, Metrics/ParameterLists -- provider operations and envelopes form one cohesive boundary
     class Provider
-      def provider_id = 'ruby.text'
-      def family = 'text'
+      def provider_id = "ruby.text"
+      def family = "text"
 
       def capabilities
         {
@@ -26,8 +26,8 @@ module Plain
       def diff2(request)
         before = request.fetch(:before_source)
         after = request.fetch(:after_source)
-        changes = before == after ? [] : [classification(before, before, after)]
-        result(:diff2, request, changes: changes, diff: { before: before, after: after, changes: changes })
+        changes = (before == after) ? [] : [classification(before, before, after)]
+        result(:diff2, request, changes: changes, diff: {before: before, after: after, changes: changes})
       end
 
       def merge2(request)
@@ -36,8 +36,8 @@ module Plain
           :merge2,
           request,
           output: merged.fetch(:output),
-          render_report: { strategy: :normalized_block_merge },
-          verification: { output_rendered: true }
+          render_report: {strategy: :normalized_block_merge},
+          verification: {output_rendered: true}
         )
       end
 
@@ -61,15 +61,15 @@ module Plain
           output: rendered.content,
           changes: [classification(base, ours, theirs)],
           render_report: render_report(rendered, :exact_revision),
-          verification: { base_participated: true, output_reparsed: true, semantic_match: rendered.content == output }
+          verification: {base_participated: true, output_reparsed: true, semantic_match: rendered.content == output}
         )
       end
 
       def conflicted_merge3(request, base, ours, theirs)
         conflict = {
-          conflict_id: 'text-conflict-root',
+          conflict_id: "text-conflict-root",
           category: :edit_edit,
-          path: '',
+          path: "",
           change_classification: classification(base, ours, theirs)
         }
         rendered = render(
@@ -82,7 +82,7 @@ module Plain
               theirs: [conflict_side(:theirs, theirs)],
               labels: request.fetch(:labels, {}),
               marker_size: request.fetch(:conflict_marker_size, 7),
-              metadata: { path: '', category: :edit_edit }
+              metadata: {path: "", category: :edit_edit}
             )
           ]
         )
@@ -90,20 +90,20 @@ module Plain
           :merge3,
           request,
           category: :merge_conflict,
-          message: 'Plain text changed independently on both sides.',
+          message: "Plain text changed independently on both sides.",
           changes: [conflict.fetch(:change_classification)],
           conflicts: [conflict],
           conflicted_output: rendered.content,
           render_report: render_report(rendered, :whole_document_conflict),
-          verification: { base_participated: true }
+          verification: {base_participated: true}
         )
       end
 
       def classification(base, ours, theirs)
         {
-          path: '',
-          ours: base == ours ? :unchanged : :edited,
-          theirs: base == theirs ? :unchanged : :edited
+          path: "",
+          ours: (base == ours) ? :unchanged : :edited,
+          theirs: (base == theirs) ? :unchanged : :edited
         }.freeze
       end
 
@@ -116,7 +116,7 @@ module Plain
               theirs: request[:theirs_source].to_s
             },
             fragments: fragments,
-            metadata: { provider_id: provider_id }
+            metadata: {provider_id: provider_id}
           )
         )
       end
@@ -124,10 +124,10 @@ module Plain
       def source_fragment(role, source)
         if source.empty?
           return Ast::Merge::SourceRender::SynthesizedFragment.new(
-            content: '',
+            content: "",
             reason: :exact_empty_source,
             producer: provider_id,
-            metadata: { source_role: role }
+            metadata: {source_role: role}
           )
         end
 
@@ -135,7 +135,7 @@ module Plain
           revision: role,
           start_line: 1,
           end_line: [source.lines.length, 1].max,
-          metadata: { source_role: role }
+          metadata: {source_role: role}
         )
       end
 
@@ -143,10 +143,10 @@ module Plain
         return source_fragment(role, source) if !source.empty? && source.end_with?("\n")
 
         Ast::Merge::SourceRender::SynthesizedFragment.new(
-          content: source.empty? ? '' : "#{source}\n",
+          content: source.empty? ? "" : "#{source}\n",
           reason: :conflict_line_boundary,
           producer: provider_id,
-          metadata: { source_role: role, copied_source: true }
+          metadata: {source_role: role, copied_source: true}
         )
       end
 
@@ -170,7 +170,7 @@ module Plain
       end
 
       def failure(operation, request, category:, message:, changes: [], conflicts: [], render_report: {},
-                  verification: {}, **payload)
+        verification: {}, **payload)
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: false,
@@ -178,7 +178,7 @@ module Plain
             request,
             changes: changes,
             conflicts: conflicts,
-            diagnostics: [{ category: category, severity: :error, message: message, blocking: true }],
+            diagnostics: [{category: category, severity: :error, message: message, blocking: true}],
             render_report: render_report,
             verification: verification
           ),
@@ -196,7 +196,7 @@ module Plain
             package: Plain::Merge::PACKAGE_NAME,
             package_version: Plain::Merge::Version::VERSION
           },
-          profile: { profile_id: request[:profile_id] || :coarse_document }
+          profile: {profile_id: request[:profile_id] || :coarse_document}
         }.merge(fields)
       end
     end

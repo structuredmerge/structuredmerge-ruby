@@ -1,17 +1,17 @@
 # frozen_string_literal: true
 
 RSpec.describe Plain::Merge do
-  it 'does not advertise or select an unimplemented Rust operation provider' do
+  it "does not advertise or select an unimplemented Rust operation provider" do
     result = Ast::Merge.dispatch_provider(
       :merge3,
-      provider_id: 'rust.text',
+      provider_id: "rust.text",
       family: :text,
       dialect: :text,
       backend: :rust_tslp,
       profile_id: :coarse_document,
-      base_source: 'base',
-      ours_source: 'ours',
-      theirs_source: 'theirs'
+      base_source: "base",
+      ours_source: "ours",
+      theirs_source: "theirs"
     )
 
     expect(result).to include(operation: :merge3, ok: false)
@@ -19,7 +19,7 @@ RSpec.describe Plain::Merge do
   end
 
   def fixtures_root
-    Pathname(__dir__).join('..', '..', '..', '..', 'fixtures').expand_path
+    Pathname(__dir__).join("..", "..", "..", "..", "fixtures").expand_path
   end
 
   def read_json(path)
@@ -27,16 +27,16 @@ RSpec.describe Plain::Merge do
   end
 
   def manifest
-    @manifest ||= read_json(fixtures_root.join('conformance', 'slice-24-manifest', 'family-feature-profiles.json'))
+    @manifest ||= read_json(fixtures_root.join("conformance", "slice-24-manifest", "family-feature-profiles.json"))
   end
 
   def family_profile_fixture
-    path = Ast::Merge.conformance_family_feature_profile_path(manifest, 'text')
+    path = Ast::Merge.conformance_family_feature_profile_path(manifest, "text")
     read_json(fixtures_root.join(*path))
   end
 
   def text_fixture(role)
-    path = Ast::Merge.conformance_fixture_path(manifest, 'text', role)
+    path = Ast::Merge.conformance_fixture_path(manifest, "text", role)
     raise "missing text fixture for #{role}" unless path
 
     read_json(fixtures_root.join(*path))
@@ -46,8 +46,8 @@ RSpec.describe Plain::Merge do
     Ast::Merge.json_ready(value)
   end
 
-  it 'conforms to the slice-03 analysis fixture' do
-    fixture = text_fixture('analysis')
+  it "conforms to the slice-03 analysis fixture" do
+    fixture = text_fixture("analysis")
     analysis = described_class.analyze_text(fixture[:source])
 
     expect(analysis[:normalized_source]).to eq(fixture.dig(:expected, :normalized_source))
@@ -56,8 +56,8 @@ RSpec.describe Plain::Merge do
     ).to eq(json_ready(fixture.dig(:expected, :blocks)))
   end
 
-  it 'conforms to the slice-11 exact matching fixture' do
-    fixture = text_fixture('matching_exact')
+  it "conforms to the slice-11 exact matching fixture" do
+    fixture = text_fixture("matching_exact")
     result = described_class.match_text_blocks(fixture[:template], fixture[:destination])
 
     expect(
@@ -67,8 +67,8 @@ RSpec.describe Plain::Merge do
     expect(json_ready(result[:unmatched_destination])).to eq(json_ready(fixture.dig(:expected, :unmatched_destination)))
   end
 
-  it 'conforms to the slice-05 similarity fixture' do
-    fixture = text_fixture('similarity')
+  it "conforms to the slice-05 similarity fixture" do
+    fixture = text_fixture("similarity")
 
     fixture[:cases].each do |test_case|
       expect(described_class.similarity_score(test_case[:left], test_case[:right])).to eq(test_case[:expected_score])
@@ -84,8 +84,8 @@ RSpec.describe Plain::Merge do
     end
   end
 
-  it 'conforms to the slice-13 refined matching fixture' do
-    fixture = text_fixture('merge_refined')
+  it "conforms to the slice-13 refined matching fixture" do
+    fixture = text_fixture("merge_refined")
     result = described_class.match_text_blocks(fixture[:template], fixture[:destination])
 
     expect(
@@ -108,39 +108,39 @@ RSpec.describe Plain::Merge do
     expect(merged[:output]).to eq(fixture.dig(:expected, :output))
   end
 
-  it 'conforms to the shared text family feature profile fixture' do
+  it "conforms to the shared text family feature profile fixture" do
     expect(json_ready(described_class.text_feature_profile)).to eq(json_ready(family_profile_fixture[:feature_profile]))
   end
 end
 
-RSpec.describe 'Plain::Merge TreeHaver backend registration' do
-  it 'registers text and plain line backends through TreeHaver parser lookup' do
+RSpec.describe "Plain::Merge TreeHaver backend registration" do
+  it "registers text and plain line backends through TreeHaver parser lookup" do
     source = "First paragraph\n\nSecond paragraph\n"
 
     text_analysis = TreeHaver.parser_for(:text, backend_type: :line).parse(source)
     plain_analysis = TreeHaver.parser_for(:plain, backend_type: :line).parse(source)
 
-    expect(text_analysis[:kind]).to eq('text')
-    expect(text_analysis[:blocks].map { |block| block[:normalized] }).to eq(['First paragraph', 'Second paragraph'])
+    expect(text_analysis[:kind]).to eq("text")
+    expect(text_analysis[:blocks].map { |block| block[:normalized] }).to eq(["First paragraph", "Second paragraph"])
     expect(plain_analysis).to eq(text_analysis)
   end
 end
 
 # rubocop:disable Metrics/BlockLength -- complete portable provider operation matrix
-RSpec.describe 'Plain::Merge provider conformance' do
+RSpec.describe "Plain::Merge provider conformance" do
   subject(:provider) { Plain::Merge.merge_provider }
 
   let(:provider_conformance) do
     {
       dialect: :text,
-      backend: :'plain-line',
+      backend: :"plain-line",
       profile_id: :coarse_document,
       role: :workflow,
       parse_failures: false,
       requests: {
-        analyze: { source: "stable\n" },
-        diff2: { before_source: "stable\n", after_source: "changed\n" },
-        merge2: { current_source: "ours\n", incoming_source: "theirs\n" },
+        analyze: {source: "stable\n"},
+        diff2: {before_source: "stable\n", after_source: "changed\n"},
+        merge2: {current_source: "ours\n", incoming_source: "theirs\n"},
         merge3: {
           base_source: "base\n",
           ours_source: "base\n",
@@ -159,9 +159,9 @@ RSpec.describe 'Plain::Merge provider conformance' do
     }
   end
 
-  it_behaves_like 'Ast::Merge::ProviderConformance'
+  it_behaves_like "Ast::Merge::ProviderConformance"
 
-  it 'reports a whole-document conflict when both sides differ from base' do
+  it "reports a whole-document conflict when both sides differ from base" do
     result = provider.merge3(
       base_source: "base\n",
       ours_source: "ours\n",
@@ -172,7 +172,7 @@ RSpec.describe 'Plain::Merge provider conformance' do
 
     expect(result).to include(ok: false, operation: :merge3)
     expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :edit_edit, path: '')
+      hash_including(category: :edit_edit, path: "")
     )
     expect(result.fetch(:conflicted_output)).to include(
       "<<<<<<< ours\nours\n||||||| base\nbase\n=======\ntheirs\n>>>>>>> theirs\n"

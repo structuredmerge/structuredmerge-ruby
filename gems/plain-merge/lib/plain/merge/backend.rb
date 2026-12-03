@@ -3,7 +3,7 @@
 module Plain
   # StructuredMerge plain text fallback behavior.
   module Merge
-    BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: 'plain-line', family: 'line')
+    BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: "plain-line", family: "line")
 
     module Backend
       # TreeHaver language wrapper for plain text parsed into normalized line
@@ -26,7 +26,7 @@ module Plain
       # normalized backend registry.
       class Parser < TreeHaver::Base::Parser
         def parse(source)
-          raise 'Language not set' unless language
+          raise "Language not set" unless language
 
           Plain::Merge.analyze_text(source)
         end
@@ -50,7 +50,7 @@ module Plain
         language_name,
         backend_module: Backend,
         backend_type: :line,
-        gem_name: 'plain-merge',
+        gem_name: "plain-merge",
         contract: :line
       )
     end
