@@ -22,7 +22,7 @@ module Yaml
       end
 
       def mapping_pair?
-        type.to_s.end_with?('mapping_pair')
+        type.to_s.end_with?("mapping_pair")
       end
 
       def comment?
@@ -93,7 +93,7 @@ module Yaml
 
         @node.children.select do |child|
           (!child.respond_to?(:named?) || child.named?) &&
-            child.type.to_s != 'comment'
+            child.type.to_s != "comment"
         end
       end
 
@@ -115,11 +115,11 @@ module Yaml
 
       def compute_signature(node)
         case node.type.to_s
-        when 'document'
+        when "document"
           [:document, @document_index]
         when /mapping_pair\z/
           [:pair, key_name]
-        when 'block_mapping', 'flow_mapping'
+        when "block_mapping", "flow_mapping"
           [:mapping, mapping_pairs.map(&:key_name).compact.sort]
         else
           [node.type.to_sym, text.to_s.strip]

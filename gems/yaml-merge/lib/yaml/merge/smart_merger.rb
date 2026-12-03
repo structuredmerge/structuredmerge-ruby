@@ -77,7 +77,7 @@ module Yaml
         private
 
         def merge_node_lists(template_nodes, dest_nodes, template_analysis, dest_analysis, template_boundary_line: nil,
-                             dest_boundary_line: nil)
+          dest_boundary_line: nil)
           dest_by_sig = build_signature_map(dest_nodes, dest_analysis)
           consumed_dest = Set.new
 
@@ -106,7 +106,7 @@ module Yaml
               consumed_dest << dest_info[:index]
             elsif @add_template_only_nodes
               emit_node_with_leading_gap(template_node, template_analysis, template_nodes,
-                                         boundary_line: template_boundary_line)
+                boundary_line: template_boundary_line)
             end
           end
 
@@ -124,7 +124,7 @@ module Yaml
         end
 
         def merge_matched_nodes(template_node, dest_node, template_analysis, dest_analysis, template_owners: nil,
-                                dest_owners: nil, template_boundary_line: nil, dest_boundary_line: nil)
+          dest_owners: nil, template_boundary_line: nil, dest_boundary_line: nil)
           if node_kind?(template_node, :document?) && node_kind?(dest_node, :document?)
             dest_header_end = emit_document_header(dest_node, dest_analysis)
             template_header_end = document_header_end_line(template_node)
@@ -138,9 +138,9 @@ module Yaml
             )
           elsif node_kind?(template_node, :mapping_pair?) && node_kind?(dest_node, :mapping_pair?)
             merge_mapping_pair(template_node, dest_node, template_analysis, dest_analysis, template_owners: template_owners,
-                                                                                           dest_owners: dest_owners,
-                                                                                           template_boundary_line: template_boundary_line,
-                                                                                           dest_boundary_line: dest_boundary_line)
+              dest_owners: dest_owners,
+              template_boundary_line: template_boundary_line,
+              dest_boundary_line: dest_boundary_line)
           elsif node_kind?(template_node, :mapping?) && node_kind?(dest_node, :mapping?)
             merge_node_lists(
               template_node.mergeable_children,
@@ -172,7 +172,7 @@ module Yaml
         end
 
         def merge_mapping_pair(template_node, dest_node, template_analysis, dest_analysis, template_owners: nil,
-                               dest_owners: nil, template_boundary_line: nil, dest_boundary_line: nil)
+          dest_owners: nil, template_boundary_line: nil, dest_boundary_line: nil)
           template_value = template_node.value_node&.unwrap_value_node
           dest_value = dest_node.value_node&.unwrap_value_node
 
@@ -221,8 +221,8 @@ module Yaml
         end
 
         def preferred_atomic_emit_sources(template_node, dest_node, template_analysis, dest_analysis,
-                                          template_owners: nil, dest_owners: nil, template_boundary_line: nil,
-                                          dest_boundary_line: nil)
+          template_owners: nil, dest_owners: nil, template_boundary_line: nil,
+          dest_boundary_line: nil)
           if @preference == :template
             [template_node, template_analysis, dest_node, dest_analysis, dest_owners, dest_boundary_line]
           else
@@ -280,10 +280,10 @@ module Yaml
           header_end = document_header_end_line(document)
           body = document.body_node
           header_lines = if body
-                           document.header_lines_before(body).select { |line| document_boundary_line?(line) }
-                         else
-                           []
-                         end
+            document.header_lines_before(body).select { |line| document_boundary_line?(line) }
+          else
+            []
+          end
           @emitter.emit_raw_lines(header_lines, metadata: emitter_block_metadata(analysis, document.start_line))
           header_end
         end

@@ -5,7 +5,8 @@ module Yaml
     module DebugLogger
       module_function
 
-      def debug(_message, _details = nil); end
+      def debug(_message, _details = nil)
+      end
 
       def time(_label)
         yield

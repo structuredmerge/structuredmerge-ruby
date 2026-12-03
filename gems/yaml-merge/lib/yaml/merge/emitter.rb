@@ -14,11 +14,11 @@ module Yaml
       end
 
       def emit_blank_line
-        append_line('')
+        append_line("")
       end
 
       def emit_tracked_comment(comment)
-        indent = ' ' * (comment[:indent] || 0)
+        indent = " " * (comment[:indent] || 0)
         append_line("#{indent}# #{comment[:text]}")
       end
 

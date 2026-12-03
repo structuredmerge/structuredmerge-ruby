@@ -14,7 +14,7 @@ module Yaml
         @parser_path = parser_path
         @errors = []
 
-        DebugLogger.time('FileAnalysis#parse_yaml') { parse_yaml }
+        DebugLogger.time("FileAnalysis#parse_yaml") { parse_yaml }
         @statements = valid? ? documents : []
       end
 
@@ -33,7 +33,7 @@ module Yaml
 
         index = 0
         @ast.root_node.children.filter_map do |child|
-          next unless child.type.to_s == 'document'
+          next unless child.type.to_s == "document"
 
           wrapper = NodeWrapper.new(child, lines: @lines, source: @source, document_index: index)
           index += 1
@@ -41,7 +41,7 @@ module Yaml
         end
       end
 
-      alias nodes statements
+      alias_method :nodes, :statements
 
       def fallthrough_node?(value)
         value.is_a?(NodeWrapper) || super
@@ -77,9 +77,9 @@ module Yaml
       end
 
       def collect_parse_errors(node, found_errors = [])
-        if node.type.to_s == 'ERROR' ||
-           (node.respond_to?(:has_error?) && node.has_error?) ||
-           (node.respond_to?(:missing?) && node.missing?)
+        if node.type.to_s == "ERROR" ||
+            (node.respond_to?(:has_error?) && node.has_error?) ||
+            (node.respond_to?(:missing?) && node.missing?)
           found_errors << node
         end
 

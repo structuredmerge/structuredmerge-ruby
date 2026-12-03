@@ -12,7 +12,7 @@ module Yaml
       attr_reader :statistics
 
       def initialize(**options)
-        super(**options)
+        super
         @statistics = {
           template_lines: 0,
           dest_lines: 0,
@@ -39,8 +39,8 @@ module Yaml
         content
       end
 
-      alias content to_yaml
-      alias to_s to_yaml
+      alias_method :content, :to_yaml
+      alias_method :to_s, :to_yaml
 
       def line_count
         @lines.size

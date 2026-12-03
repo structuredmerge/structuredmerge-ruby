@@ -6,7 +6,7 @@ module Yaml
     # TSLP projection for the shared YAML source-preserving provider.
     # rubocop:disable Metrics/AbcSize, Metrics/ClassLength, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/ParameterLists, Metrics/PerceivedComplexity -- tree-sitter YAML validation and projection remain one adapter boundary
     class Provider < SourcePreservingProvider
-      PROVIDER_ID = 'ruby.yaml'
+      PROVIDER_ID = "ruby.yaml"
       BACKEND = BACKEND_REFERENCE
       PACKAGE_NAME = Merge::PACKAGE_NAME
       PACKAGE_VERSION = Version::VERSION
@@ -20,13 +20,13 @@ module Yaml
 
         documents = analysis.documents
         issues = []
-        issues << issue(:multiple_documents, 'YAML input must contain exactly one document') unless documents.one?
+        issues << issue(:multiple_documents, "YAML input must contain exactly one document") unless documents.one?
         document = documents.first
         root = document&.body_node
-        issues << issue(:non_mapping_root, 'YAML document root must be a mapping') unless root&.mapping?
+        issues << issue(:non_mapping_root, "YAML document root must be a mapping") unless root&.mapping?
         issues.concat(node_issues(root)) if root
 
-        parsed = Yaml::Merge.parse_yaml(source, 'yaml', backend: backend_id)
+        parsed = Yaml::Merge.parse_yaml(source, "yaml", backend: backend_id)
         unless parsed[:ok]
           diagnostic = parsed.fetch(:diagnostics).first || {}
           return invalid_document(role, source, diagnostic[:category] || :parse_error, diagnostic[:message])
@@ -47,24 +47,24 @@ module Yaml
         )
       rescue TreeHaver::Error => e
         invalid_document(role, source, :parse_error, e.message)
-      rescue StandardError => e
+      rescue => e
         invalid_document(role, source, :structural_error, e.message)
       end
 
       def invalid_analysis(role, source, analysis)
-        message = analysis.errors.map(&:to_s).join('; ')
-        invalid_document(role, source, :parse_error, message.empty? ? 'YAML parse failed' : message)
+        message = analysis.errors.map(&:to_s).join("; ")
+        invalid_document(role, source, :parse_error, message.empty? ? "YAML parse failed" : message)
       end
 
       def node_issues(root)
         issues = []
         walk_nodes(root.node) do |node|
           type = node.type.to_s
-          issues << issue(:alias, 'YAML aliases require an exact one-sided merge') if type == 'alias'
-          issues << issue(:anchor, 'YAML anchors require an exact one-sided merge') if type == 'anchor'
-          issues << issue(:directive, 'YAML directives require an exact one-sided merge') if type.include?('directive')
+          issues << issue(:alias, "YAML aliases require an exact one-sided merge") if type == "alias"
+          issues << issue(:anchor, "YAML anchors require an exact one-sided merge") if type == "anchor"
+          issues << issue(:directive, "YAML directives require an exact one-sided merge") if type.include?("directive")
           if %w[flow_mapping flow_sequence].include?(type)
-            issues << issue(:flow_collection, 'Flow-style collections require an exact one-sided merge')
+            issues << issue(:flow_collection, "Flow-style collections require an exact one-sided merge")
           end
         end
         issues.uniq.freeze

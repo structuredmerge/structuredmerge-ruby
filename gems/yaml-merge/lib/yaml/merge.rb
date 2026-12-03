@@ -1,19 +1,19 @@
 # frozen_string_literal: true
 
-require 'json'
-require 'tree_haver'
-require 'ast/merge'
-require_relative 'merge/version'
+require "json"
+require "tree_haver"
+require "ast/merge"
+require_relative "merge/version"
 
 module Yaml
   # The YAML language layer owns this parser-neutral contract. Keep this
   # facade co-located so psych-merge can depend on it without a reverse edge.
   # rubocop:disable Metrics/ModuleLength -- the public YAML facade owns this structural boundary
   module Merge
-    PACKAGE_NAME = 'yaml-merge'
+    PACKAGE_NAME = "yaml-merge"
     DESTINATION_WINS_ARRAY_POLICY = {
-      surface: 'array',
-      name: 'destination_wins_array'
+      surface: "array",
+      name: "destination_wins_array"
     }.freeze
     BACKEND_REFERENCE = TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
@@ -25,13 +25,13 @@ module Yaml
     }.freeze
     YAML_DOUBLE_QUOTE_ESCAPES = {
       '"' => '"',
-      '\\' => '\\',
-      '/' => '/',
-      'b' => "\b",
-      'f' => "\f",
-      'n' => "\n",
-      'r' => "\r",
-      't' => "\t"
+      "\\" => "\\",
+      "/" => "/",
+      "b" => "\b",
+      "f" => "\f",
+      "n" => "\n",
+      "r" => "\r",
+      "t" => "\t"
     }.freeze
 
     class Error < Ast::Merge::Error; end
@@ -39,14 +39,14 @@ module Yaml
     class TemplateParseError < ParseError; end
     class DestinationParseError < ParseError; end
 
-    autoload :DebugLogger, 'yaml/merge/debug_logger'
-    autoload :Emitter, 'yaml/merge/emitter'
-    autoload :FileAnalysis, 'yaml/merge/file_analysis'
-    autoload :MergeResult, 'yaml/merge/merge_result'
-    autoload :NodeWrapper, 'yaml/merge/node_wrapper'
-    autoload :SmartMerger, 'yaml/merge/smart_merger'
-    autoload :SourcePreservingProvider, 'yaml/merge/source_preserving_provider'
-    autoload :Provider, 'yaml/merge/provider'
+    autoload :DebugLogger, "yaml/merge/debug_logger"
+    autoload :Emitter, "yaml/merge/emitter"
+    autoload :FileAnalysis, "yaml/merge/file_analysis"
+    autoload :MergeResult, "yaml/merge/merge_result"
+    autoload :NodeWrapper, "yaml/merge/node_wrapper"
+    autoload :SmartMerger, "yaml/merge/smart_merger"
+    autoload :SourcePreservingProvider, "yaml/merge/source_preserving_provider"
+    autoload :Provider, "yaml/merge/provider"
 
     module_function
 
@@ -65,8 +65,8 @@ module Yaml
 
     def yaml_feature_profile
       {
-        family: 'yaml',
-        supported_dialects: ['yaml'],
+        family: "yaml",
+        supported_dialects: ["yaml"],
         supported_policies: [DESTINATION_WINS_ARRAY_POLICY]
       }
     end
@@ -102,11 +102,11 @@ module Yaml
     end
 
     def parse_yaml(source, dialect, backend: nil)
-      return unsupported_feature_parse_result("Unsupported YAML dialect #{dialect}.") unless dialect == 'yaml'
+      return unsupported_feature_parse_result("Unsupported YAML dialect #{dialect}.") unless dialect == "yaml"
 
       requested = backend.to_s.empty? ? nil : backend.to_s
       unless yaml_backend_available_for_analysis?(requested)
-        diagnostic_backend = requested || TreeHaver.current_backend_id || 'tree-sitter'
+        diagnostic_backend = requested || TreeHaver.current_backend_id || "tree-sitter"
         return unsupported_feature_parse_result("Unsupported YAML backend #{diagnostic_backend}.")
       end
 
@@ -123,10 +123,10 @@ module Yaml
     private_class_method :parse_yaml_tree
 
     def analyze_yaml_document(parsed, dialect)
-      return unsupported_feature_parse_result("Unsupported YAML dialect #{dialect}.") unless dialect == 'yaml'
-      return parse_error_result('YAML documents must parse to a mapping root.') unless parsed.is_a?(Hash)
+      return unsupported_feature_parse_result("Unsupported YAML dialect #{dialect}.") unless dialect == "yaml"
+      return parse_error_result("YAML documents must parse to a mapping root.") unless parsed.is_a?(Hash)
 
-      validated = validate_yaml_node(parsed, '')
+      validated = validate_yaml_node(parsed, "")
       return invalid_yaml_analysis(validated) unless validated[:ok]
 
       yaml_analysis_result(validated[:value])
@@ -144,18 +144,18 @@ module Yaml
 
     def yaml_document_analysis(value)
       {
-        kind: 'yaml',
-        dialect: 'yaml',
+        kind: "yaml",
+        dialect: "yaml",
         normalized_source: canonical_yaml(value),
         document: value,
-        root_kind: 'mapping',
+        root_kind: "mapping",
         owners: collect_yaml_owners(value)
       }
     end
     private_class_method :yaml_document_analysis
 
     def invalid_yaml_analysis(validated)
-      { ok: false, diagnostics: [validated[:diagnostic]], policies: [] }
+      {ok: false, diagnostics: [validated[:diagnostic]], policies: []}
     end
     private_class_method :invalid_yaml_analysis
 
@@ -166,12 +166,12 @@ module Yaml
     def merge_yaml(template_source, destination_source, dialect, backend: nil)
       requested = backend.to_s.empty? ? nil : backend.to_s
       unless yaml_backend_available_for_analysis?(requested)
-        diagnostic_backend = requested || TreeHaver.current_backend_id || 'tree-sitter'
+        diagnostic_backend = requested || TreeHaver.current_backend_id || "tree-sitter"
         return unsupported_feature_merge_result("Unsupported YAML backend #{diagnostic_backend}.")
       end
 
       merge_yaml_with_parser(template_source, destination_source, dialect,
-                             backend: requested) do |source, parse_dialect|
+        backend: requested) do |source, parse_dialect|
         parse_yaml(source, parse_dialect, backend: requested)
       end
     end
@@ -183,18 +183,18 @@ module Yaml
       destination = yield(destination_source, dialect)
       return parser_failure_result(destination, :destination) unless destination[:ok]
 
-      return parse_error_merge_result('YAML documents must parse to a mapping root.') unless
+      return parse_error_merge_result("YAML documents must parse to a mapping root.") unless
         yaml_parse_results_valid?(template, destination)
 
       yaml_merge_result(template_source, destination_source, backend)
-    rescue StandardError => e
+    rescue => e
       parser_exception_result(e)
     end
 
     def parser_exception_result(error)
       {
         ok: false,
-        diagnostics: [{ severity: 'error', category: 'destination_parse_error', message: error.message }],
+        diagnostics: [{severity: "error", category: "destination_parse_error", message: error.message}],
         policies: []
       }
     end
@@ -204,11 +204,11 @@ module Yaml
       diagnostics = result[:diagnostics]
       if role == :destination
         diagnostics = diagnostics.map do |diagnostic|
-          diagnostic[:category] == 'parse_error' ? diagnostic.merge(category: 'destination_parse_error') : diagnostic
+          (diagnostic[:category] == "parse_error") ? diagnostic.merge(category: "destination_parse_error") : diagnostic
         end
       end
 
-      { ok: false, diagnostics: diagnostics, policies: [] }
+      {ok: false, diagnostics: diagnostics, policies: []}
     end
     private_class_method :parser_failure_result
 
@@ -247,8 +247,8 @@ module Yaml
     def resolve_backend(backend)
       return backend.to_s unless backend.to_s.empty?
 
-      contextual = TreeHaver.current_backend_id || ENV['TREE_HAVER_BACKEND']
-      contextual.to_s.empty? || contextual.to_s == 'auto' ? BACKEND_REFERENCE.id : contextual.to_s
+      contextual = TreeHaver.current_backend_id || ENV["TREE_HAVER_BACKEND"]
+      (contextual.to_s.empty? || contextual.to_s == "auto") ? BACKEND_REFERENCE.id : contextual.to_s
     end
     private_class_method :resolve_backend
 
@@ -283,11 +283,11 @@ module Yaml
     private_class_method :with_tree_sitter_backend
 
     def collect_parse_errors(node)
-      raise TreeHaver::NotAvailable, 'YAML parse returned no root node' unless node
+      raise TreeHaver::NotAvailable, "YAML parse returned no root node" unless node
       return unless node.respond_to?(:has_error?) && node.has_error?
 
       raise TreeHaver::NotAvailable,
-            'YAML parse contains syntax errors'
+        "YAML parse contains syntax errors"
     end
     private_class_method :collect_parse_errors
 
@@ -302,10 +302,10 @@ module Yaml
 
     def yaml_tree_node_kind(type)
       case type
-      when 'stream', 'document', 'block_node', 'flow_node', 'block_sequence_item' then :child
-      when 'block_mapping', 'flow_mapping' then :mapping
-      when 'block_sequence', 'flow_sequence' then :sequence
-      when 'plain_scalar', 'string_scalar', 'double_quote_scalar', 'single_quote_scalar' then :scalar
+      when "stream", "document", "block_node", "flow_node", "block_sequence_item" then :child
+      when "block_mapping", "flow_mapping" then :mapping
+      when "block_sequence", "flow_sequence" then :sequence
+      when "plain_scalar", "string_scalar", "double_quote_scalar", "single_quote_scalar" then :scalar
       end
     end
     private_class_method :yaml_tree_node_kind
@@ -350,7 +350,7 @@ module Yaml
 
     def yaml_mapping_from_node(node, source)
       yaml_named_children(node).each_with_object({}) do |child, mapping|
-        next unless child.type.end_with?('mapping_pair')
+        next unless child.type.end_with?("mapping_pair")
 
         pair_children = yaml_named_children(child)
         key_node = pair_children.first
@@ -374,7 +374,7 @@ module Yaml
 
     def yaml_named_children(node)
       node.children.select do |child|
-        (!child.respond_to?(:named?) || child.named?) && child.type != 'comment'
+        (!child.respond_to?(:named?) || child.named?) && child.type != "comment"
       end
     end
     private_class_method :yaml_named_children
@@ -382,9 +382,9 @@ module Yaml
     def yaml_scalar_from_text(text)
       stripped = text.to_s.strip
       case stripped.downcase
-      when '', '~', 'null' then nil
-      when 'true' then true
-      when 'false' then false
+      when "", "~", "null" then nil
+      when "true" then true
+      when "false" then false
       else yaml_numeric_or_quoted_scalar(stripped)
       end
     end
@@ -408,12 +408,12 @@ module Yaml
     private_class_method :unescape_yaml_double_quoted_scalar
 
     def validate_yaml_node(value, path)
-      return { ok: true, value: value } if scalar?(value)
+      return {ok: true, value: value} if scalar?(value)
       return validate_yaml_collection(value, path) if value.is_a?(Array) || value.is_a?(Hash)
 
       unsupported_feature_result(
         "Unsupported YAML value at #{display_path(path)}. " \
-        'Only mappings, scalar values, and sequences are supported.'
+        "Only mappings, scalar values, and sequences are supported."
       )
     end
     private_class_method :validate_yaml_node
@@ -424,7 +424,7 @@ module Yaml
     private_class_method :validate_yaml_collection
 
     def validate_yaml_array(value, path)
-      value.each_with_index.each_with_object({ ok: true, value: [] }) do |(item, index), memo|
+      value.each_with_index.each_with_object({ok: true, value: []}) do |(item, index), memo|
         validated = validate_yaml_node(item, "#{path}/#{index}")
         return validated unless validated[:ok]
 
@@ -434,7 +434,7 @@ module Yaml
     private_class_method :validate_yaml_array
 
     def validate_yaml_hash(value, path)
-      value.each_with_object({ ok: true, value: {} }) do |(key, item), memo|
+      value.each_with_object({ok: true, value: {}}) do |(key, item), memo|
         validated = validate_yaml_node(item, "#{path}/#{key}")
         return validated unless validated[:ok]
 
@@ -449,17 +449,17 @@ module Yaml
     private_class_method :scalar?
 
     def display_path(path)
-      path.empty? ? '/' : path
+      path.empty? ? "/" : path
     end
     private_class_method :display_path
 
     def render_yaml_scalar(value)
       if value.nil?
-        ''
+        ""
       elsif value.is_a?(String)
         value.match?(/\A[A-Za-z0-9_.-]+\z/) ? value : JSON.generate(value)
       elsif [true, false].include?(value)
-        value ? 'true' : 'false'
+        value ? "true" : "false"
       else
         value.to_s
       end
@@ -467,7 +467,7 @@ module Yaml
     private_class_method :render_yaml_scalar
 
     def render_yaml_node(key, value, indent)
-      prefix = ' ' * indent
+      prefix = " " * indent
       if value.is_a?(Array)
         ["#{prefix}#{key}:"] + render_yaml_sequence(value, indent + 2)
       elsif value.is_a?(Hash)
@@ -488,7 +488,7 @@ module Yaml
     private_class_method :render_yaml_mapping
 
     def render_yaml_sequence(sequence, indent)
-      prefix = ' ' * indent
+      prefix = " " * indent
       sequence.flat_map { |item| render_yaml_sequence_item(item, prefix, indent) }
     end
     private_class_method :render_yaml_sequence
@@ -511,7 +511,7 @@ module Yaml
     end
     private_class_method :canonical_yaml
 
-    def collect_yaml_owners(mapping, prefix = '')
+    def collect_yaml_owners(mapping, prefix = "")
       mapping.keys.sort.flat_map { |key| collect_yaml_owners_for_value(key, mapping[key], prefix) }
     end
     private_class_method :collect_yaml_owners
@@ -520,18 +520,18 @@ module Yaml
       path = "#{prefix}/#{key}"
       case value
       when Array then collect_yaml_sequence_owners(key, value, path)
-      when Hash then [{ path: path, owner_kind: 'mapping', match_key: key }] + collect_yaml_owners(value, path)
-      else [{ path: path, owner_kind: 'key_value', match_key: key }]
+      when Hash then [{path: path, owner_kind: "mapping", match_key: key}] + collect_yaml_owners(value, path)
+      else [{path: path, owner_kind: "key_value", match_key: key}]
       end
     end
     private_class_method :collect_yaml_owners_for_value
 
     def collect_yaml_sequence_owners(key, value, path)
-      [{ path: path, owner_kind: 'key_value', match_key: key }] +
+      [{path: path, owner_kind: "key_value", match_key: key}] +
         value.each_with_index.flat_map do |item, index|
           item_path = "#{path}/#{index}"
           nested = item.is_a?(Hash) ? collect_yaml_owners(item, item_path) : []
-          [{ path: item_path, owner_kind: 'sequence_item' }] + nested
+          [{path: item_path, owner_kind: "sequence_item"}] + nested
         end
     end
     private_class_method :collect_yaml_sequence_owners
@@ -548,7 +548,7 @@ module Yaml
       return template[key] unless destination.key?(key)
       if template[key].is_a?(Hash) && destination[key].is_a?(Hash)
         return merge_yaml_mappings(template[key],
-                                   destination[key])
+          destination[key])
       end
 
       destination[key]
@@ -561,29 +561,29 @@ module Yaml
     private_class_method :ordered_merge_keys
 
     def parse_error_result(message)
-      { ok: false, diagnostics: [{ severity: 'error', category: 'parse_error', message: message }], policies: [] }
+      {ok: false, diagnostics: [{severity: "error", category: "parse_error", message: message}], policies: []}
     end
     private_class_method :parse_error_result
 
     def unsupported_feature_parse_result(message)
-      { ok: false, diagnostics: [{ severity: 'error', category: 'unsupported_feature', message: message }],
-        policies: [] }
+      {ok: false, diagnostics: [{severity: "error", category: "unsupported_feature", message: message}],
+       policies: []}
     end
     private_class_method :unsupported_feature_parse_result
 
     def unsupported_feature_merge_result(message)
-      { ok: false, diagnostics: [{ severity: 'error', category: 'unsupported_feature', message: message }],
-        policies: [] }
+      {ok: false, diagnostics: [{severity: "error", category: "unsupported_feature", message: message}],
+       policies: []}
     end
     private_class_method :unsupported_feature_merge_result
 
     def parse_error_merge_result(message)
-      { ok: false, diagnostics: [{ severity: 'error', category: 'parse_error', message: message }], policies: [] }
+      {ok: false, diagnostics: [{severity: "error", category: "parse_error", message: message}], policies: []}
     end
     private_class_method :parse_error_merge_result
 
     def unsupported_feature_result(message)
-      { ok: false, diagnostic: { severity: 'error', category: 'unsupported_feature', message: message } }
+      {ok: false, diagnostic: {severity: "error", category: "unsupported_feature", message: message}}
     end
     private_class_method :unsupported_feature_result
   end
@@ -591,5 +591,5 @@ module Yaml
 end
 
 Yaml::Merge.register_backend!
-require_relative 'merge/provider'
+require_relative "merge/provider"
 Yaml::Merge.register_provider!

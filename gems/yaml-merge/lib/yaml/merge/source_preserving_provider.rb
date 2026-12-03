@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'digest'
+require "digest"
 
 module Yaml
   # Parser-neutral YAML structural merge provider integration.
@@ -33,7 +33,7 @@ module Yaml
       Decision = Data.define(:key, :base, :ours, :theirs, :selected_role, :classification, :conflict)
 
       def provider_id = self.class::PROVIDER_ID
-      def family = 'yaml'
+      def family = "yaml"
       def backend_reference = self.class::BACKEND
       def backend_id = backend_reference.id.to_sym
       def package_name = self.class::PACKAGE_NAME
@@ -68,7 +68,7 @@ module Yaml
           request,
           analysis: analysis_payload(document),
           extensions: analysis_extensions(document),
-          verification: { source_parsed: true, structurally_unambiguous: true }
+          verification: {source_parsed: true, structurally_unambiguous: true}
         )
       end
 
@@ -82,9 +82,9 @@ module Yaml
         result(
           :diff2,
           request,
-          diff: { before: analysis_payload(before), after: analysis_payload(after), changes: changes },
+          diff: {before: analysis_payload(before), after: analysis_payload(after), changes: changes},
           changes: changes,
-          verification: { before_parsed: true, after_parsed: true }
+          verification: {before_parsed: true, after_parsed: true}
         )
       end
 
@@ -150,7 +150,7 @@ module Yaml
 
       def analysis_payload(document)
         {
-          dialect: 'yaml',
+          dialect: "yaml",
           backend: backend_id.to_s,
           document_attributes: document.document_attributes,
           entries: document.entries.map do |entry|
@@ -206,10 +206,10 @@ module Yaml
       end
 
       def recursive_merge2_line_fragment(line, documents)
-        role = line.fetch(:source) == :template ? :theirs : :ours
+        role = (line.fetch(:source) == :template) ? :theirs : :ours
         original_line = line[:original_line]
         content = "#{line.fetch(:content)}\n"
-        source = documents.fetch(role == :theirs ? :incoming : :current).source
+        source = documents.fetch((role == :theirs) ? :incoming : :current).source
         if original_line && source.lines[original_line - 1] == content
           return range_fragment(role, original_line, original_line)
         end
@@ -218,7 +218,7 @@ module Yaml
           content: content,
           reason: :structured_emitter_line,
           producer: provider_id,
-          metadata: { source_role: role, original_line: original_line }.compact
+          metadata: {source_role: role, original_line: original_line}.compact
         )
       end
 
@@ -294,7 +294,7 @@ module Yaml
           right = after.by_key[key]
           next if semantic_entry_state(left) == semantic_entry_state(right)
 
-          { path: "/#{key}", ours: :unchanged, theirs: change_kind(left, right) }.freeze
+          {path: "/#{key}", ours: :unchanged, theirs: change_kind(left, right)}.freeze
         end.freeze
       end
 
@@ -344,7 +344,7 @@ module Yaml
       end
 
       def side_change(base, side)
-        entry_state(base) == entry_state(side) ? :unchanged : change_kind(base, side)
+        (entry_state(base) == entry_state(side)) ? :unchanged : change_kind(base, side)
       end
 
       def unmanaged_unchanged?(documents)
@@ -483,7 +483,7 @@ module Yaml
           theirs: conflict_side(:theirs, decision.theirs),
           labels: request.fetch(:labels, {}),
           marker_size: request.fetch(:conflict_marker_size, 7),
-          metadata: { path: decision.classification[:path], category: conflict_category(decision) }
+          metadata: {path: decision.classification[:path], category: conflict_category(decision)}
         )
       end
 
@@ -494,7 +494,7 @@ module Yaml
       end
 
       def conflict_category(decision)
-        decision.ours.nil? || decision.theirs.nil? ? :delete_edit : :edit_edit
+        (decision.ours.nil? || decision.theirs.nil?) ? :delete_edit : :edit_edit
       end
 
       def conflict_id(key)
@@ -506,13 +506,13 @@ module Yaml
           :merge3,
           request,
           category: :merge_conflict,
-          message: 'YAML mapping entries changed incompatibly.',
+          message: "YAML mapping entries changed incompatibly.",
           changes: decisions.map(&:classification),
           conflicts: conflicts.map { |decision| conflict_payload(decision) },
           conflicted_output: rendered.content,
           conflicted_source: rendered.content,
           render_report: render_report(rendered, strategy),
-          verification: { base_participated: true }
+          verification: {base_participated: true}
         )
       end
 
@@ -553,14 +553,14 @@ module Yaml
           diagnostics: [{
             category: :unmanaged_source_change,
             severity: :error,
-            message: 'Unmanaged YAML layout or comments changed independently.',
+            message: "Unmanaged YAML layout or comments changed independently.",
             blocking: true
           }]
         )
       end
 
       def full_file_conflict(request, documents, decisions, conflicts, reason, diagnostics: nil)
-        conflict = { conflict_id: 'yaml-conflict-root', category: reason, path: '<document>' }.freeze
+        conflict = {conflict_id: "yaml-conflict-root", category: reason, path: "<document>"}.freeze
         rendered = render_plan(
           request,
           [
@@ -571,7 +571,7 @@ module Yaml
               theirs: conflict_source(:theirs, documents[:theirs].source),
               labels: request.fetch(:labels, {}),
               marker_size: request.fetch(:conflict_marker_size, 7),
-              metadata: { category: reason }
+              metadata: {category: reason}
             )
           ]
         )
@@ -579,15 +579,15 @@ module Yaml
           :merge3,
           request,
           category: reason,
-          message: 'YAML source cannot be safely combined structurally.',
+          message: "YAML source cannot be safely combined structurally.",
           diagnostics: diagnostics,
           changes: decisions.map(&:classification),
           conflicts: conflicts.empty? ? [conflict] : conflicts.map { |item| conflict_payload(item) },
-          fallbacks: [{ from: :mapping_entry_composite, to: :full_file_conflict, reason: reason }],
+          fallbacks: [{from: :mapping_entry_composite, to: :full_file_conflict, reason: reason}],
           conflicted_output: rendered.content,
           conflicted_source: rendered.content,
           render_report: render_report(rendered, :full_file_conflict),
-          verification: { base_participated: true },
+          verification: {base_participated: true},
           source_role: diagnostics&.first&.fetch(:source_role, nil)
         )
       end
@@ -636,10 +636,10 @@ module Yaml
       def whole_source_fragment(role, source, line_bounded: false)
         if source.empty?
           return Ast::Merge::SourceRender::SynthesizedFragment.new(
-            content: '',
+            content: "",
             reason: :exact_empty_source,
             producer: provider_id,
-            metadata: { source_role: role }
+            metadata: {source_role: role}
           )
         end
         fragment = range_fragment(role, 1, source.lines.length)
@@ -649,7 +649,7 @@ module Yaml
           content: "#{source}\n",
           reason: :conflict_line_boundary,
           producer: provider_id,
-          metadata: { source_role: role, copied_source: true }
+          metadata: {source_role: role, copied_source: true}
         )
       end
 
@@ -662,7 +662,7 @@ module Yaml
           content: "#{entry.fragment}\n",
           reason: :conflict_line_boundary,
           producer: provider_id,
-          metadata: { source_role: role, yaml_key: entry.key, copied_source: true }
+          metadata: {source_role: role, yaml_key: entry.key, copied_source: true}
         )
       end
 
@@ -673,12 +673,12 @@ module Yaml
           revision: role,
           start_line: start_line,
           end_line: end_line,
-          metadata: { source_role: role }.merge(metadata)
+          metadata: {source_role: role}.merge(metadata)
         )
       end
 
       def source_lines(source, start_line, end_line)
-        return '' if end_line < start_line
+        return "" if end_line < start_line
 
         source.lines.slice(start_line - 1, end_line - start_line + 1).to_a.join
       end
@@ -692,7 +692,7 @@ module Yaml
               theirs: request[:theirs_source] || request[:incoming_source].to_s
             },
             fragments: fragments,
-            metadata: { provider_id: provider_id }
+            metadata: {provider_id: provider_id}
           )
         )
       end
@@ -708,7 +708,7 @@ module Yaml
       end
 
       def issue(category, message, **metadata)
-        { category: category, message: message, **metadata }.freeze
+        {category: category, message: message, **metadata}.freeze
       end
 
       def diagnostics_for(*documents)
@@ -736,15 +736,15 @@ module Yaml
           operation,
           request,
           category: :verification_failure,
-          message: 'Rendered YAML did not preserve planned ordered semantics, AST attributes, and source fragments.',
+          message: "Rendered YAML did not preserve planned ordered semantics, AST attributes, and source fragments.",
           changes: decisions.map(&:classification),
           render_report: render_report(rendered, :exact_mapping_entry_composite),
-          verification: operation == :merge3 ? verification.merge(base_participated: true) : verification
+          verification: (operation == :merge3) ? verification.merge(base_participated: true) : verification
         )
       end
 
       def result(operation, request, diagnostics: [], changes: [], conflicts: [], fallbacks: [],
-                 render_report: {}, verification: {}, **payload)
+        render_report: {}, verification: {}, **payload)
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: true,
@@ -762,8 +762,8 @@ module Yaml
       end
 
       def failure(operation, request, category:, message:, diagnostics: nil, changes: [], conflicts: [],
-                  fallbacks: [], render_report: {}, verification: {}, **payload)
-        diagnostics ||= [{ category: category, severity: :error, message: message, blocking: true }]
+        fallbacks: [], render_report: {}, verification: {}, **payload)
+        diagnostics ||= [{category: category, severity: :error, message: message, blocking: true}]
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: false,
@@ -790,7 +790,7 @@ module Yaml
             package: package_name,
             package_version: package_version
           },
-          profile: { profile_id: request[:profile_id] || DEFAULT_PROFILE }
+          profile: {profile_id: request[:profile_id] || DEFAULT_PROFILE}
         }.merge(fields)
       end
     end
