@@ -161,11 +161,28 @@ module Markdown
         definitions
       end
 
+      # Fast-path matcher for standard link reference definitions without nested
+      # brackets in the label or empty labels/titles. Complex cases fall back to
+      # DefinitionGrammar so parsing stays bit-for-bit compatible.
+      SIMPLE_DEFINITION_RE = /\A[ \t]*\[([^\[\]]+)\]:[ \t]*(?:<([^>]+)>|([^\s>]+))(?:[ \t]+(?:"([^"]+)"|'([^']+)'|\(([^)]+)\)))?[ \t]*\z/
+
       # Parse a single line as a link reference definition.
       #
       # @param line [String] A single line
       # @return [Hash, nil] { label:, url:, title: } or nil
       def parse_definition_line(line)
+        return nil unless line.include?("]:")
+
+        if (match = SIMPLE_DEFINITION_RE.match(line))
+          definition = {
+            label: match[1],
+            url: match[2] || match[3]
+          }
+          title = match[4] || match[5] || match[6]
+          definition[:title] = title if title
+          return definition
+        end
+
         result = @definition_grammar.parse(line)
 
         url = result[:url].to_s

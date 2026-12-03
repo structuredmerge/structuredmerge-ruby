@@ -487,24 +487,28 @@ module Markdown
       end
 
       def inline_references_for_line(line, line_number)
+        return [] unless line.include?("[")
+
         owners = []
         index = 0
-        while index < line.length
-          image = inline_image_reference_at(line, index, line_number)
-          if image
-            owners << image
-            index = image.end_column
-            next
+        while (bracket = line.index("[", index))
+          if bracket > index && line[bracket - 1] == "!"
+            image = inline_image_reference_at(line, bracket - 1, line_number)
+            if image
+              owners << image
+              index = image.end_column
+              next
+            end
           end
 
-          link = inline_link_reference_at(line, index, line_number)
+          link = inline_link_reference_at(line, bracket, line_number)
           if link
             owners << link
             index = link.end_column
             next
           end
 
-          index += 1
+          index = bracket + 1
         end
         owners
       end
