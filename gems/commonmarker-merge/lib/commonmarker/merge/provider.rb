@@ -8,7 +8,7 @@ module Commonmarker
       # rubocop:disable Metrics/MethodLength -- constructor declares the complete backend boundary
       def initialize
         super(
-          provider_id: 'ruby.markdown.commonmarker',
+          provider_id: "ruby.markdown.commonmarker",
           role: :backend,
           backend: Markdown::Merge::ProviderBackend.new(
             id: :commonmarker,

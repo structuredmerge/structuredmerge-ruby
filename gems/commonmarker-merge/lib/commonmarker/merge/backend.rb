@@ -20,8 +20,8 @@ module Commonmarker
       Markdown::Merge::BackendSupport.install!(
         backend_module: self,
         backend_name: :commonmarker,
-        gem_name: 'commonmarker',
-        require_path: 'commonmarker/merge'
+        gem_name: "commonmarker",
+        require_path: "commonmarker/merge"
       )
 
       # Commonmarker language wrapper
@@ -60,7 +60,7 @@ module Commonmarker
 
         Markdown::Merge::BackendSupport.configure_markdown_only_language_class!(
           self,
-          backend_label: 'Commonmarker'
+          backend_label: "Commonmarker"
         )
       end
 
@@ -71,9 +71,9 @@ module Commonmarker
         # @param source [String] Markdown source to parse
         # @return [Tree] Parsed tree
         def parse(source)
-          raise 'Language not set' unless language
+          raise "Language not set" unless language
 
-          Backend.available? or raise 'Commonmarker not available'
+          Backend.available? or raise "Commonmarker not available"
 
           opts = language.options || {}
           doc = ::Commonmarker.parse(source, options: opts)
@@ -92,8 +92,8 @@ module Commonmarker
         )
         Markdown::Merge::BackendSupport.configure_node_heading_and_code_block_helpers!(
           self,
-          heading_matcher: ->(node) { node.type == 'heading' },
-          code_block_matcher: ->(node) { node.type == 'code_block' }
+          heading_matcher: ->(node) { node.type == "heading" },
+          code_block_matcher: ->(node) { node.type == "code_block" }
         )
 
         # Get the node type as a string
@@ -104,7 +104,7 @@ module Commonmarker
         end
 
         # Alias for TreeHaver compatibility
-        alias kind type
+        alias_method :kind, :type
 
         # Get the text content of this node
         #
@@ -151,7 +151,7 @@ module Commonmarker
             begin
               pos = inner_node.source_position
               return Point.new(pos[:start_line] - 1, (pos[:start_column] || 1) - 1) if pos && pos[:start_line]
-            rescue StandardError
+            rescue
               nil
             end
           end
@@ -160,7 +160,7 @@ module Commonmarker
           begin
             pos = inner_node.sourcepos
             return Point.new(pos[0] - 1, pos[1] - 1) if pos
-          rescue StandardError
+          rescue
             nil
           end
 
@@ -174,7 +174,7 @@ module Commonmarker
             begin
               pos = inner_node.source_position
               return Point.new(pos[:end_line] - 1, (pos[:end_column] || 1) - 1) if pos && pos[:end_line]
-            rescue StandardError
+            rescue
               nil
             end
           end
@@ -182,7 +182,7 @@ module Commonmarker
           begin
             pos = inner_node.sourcepos
             return Point.new(pos[2] - 1, pos[3] - 1) if pos
-          rescue StandardError
+          rescue
             nil
           end
 

@@ -1,24 +1,24 @@
 # frozen_string_literal: true
 
-require 'markdown-merge'
-require 'commonmarker'
-require_relative 'merge/version'
-require_relative 'merge/backend'
+require "markdown-merge"
+require "commonmarker"
+require_relative "merge/version"
+require_relative "merge/backend"
 
 module Commonmarker
   module Merge
     module_function
 
-    PACKAGE_NAME = 'commonmarker-merge'
-    BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: 'commonmarker', family: 'native').freeze
+    PACKAGE_NAME = "commonmarker-merge"
+    BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: "commonmarker", family: "native").freeze
     TreeHaver::BackendRegistry.register(BACKEND_REFERENCE)
     Markdown::Merge::WrapperSupport.install!(
       wrapper_module: self,
-      require_prefix: 'commonmarker/merge',
-      default_freeze_token: 'commonmarker-merge',
+      require_prefix: "commonmarker/merge",
+      default_freeze_token: "commonmarker-merge",
       default_inner_merge_code_blocks: false,
       registry_tag: :commonmarker_merge,
-      merger_class: 'Commonmarker::Merge::SmartMerger'
+      merger_class: "Commonmarker::Merge::SmartMerger"
     )
 
     def markdown_feature_profile
@@ -64,18 +64,18 @@ module Commonmarker
         ok: true,
         diagnostics: [],
         analysis: {
-          kind: 'markdown',
+          kind: "markdown",
           dialect: dialect,
           normalized_source: normalized,
-          root_kind: 'document',
+          root_kind: "document",
           owners: Markdown::Merge.collect_markdown_owners(normalized)
         },
         policies: []
       }
-    rescue StandardError => e
+    rescue => e
       {
         ok: false,
-        diagnostics: [{ severity: 'error', category: 'parse_error', message: e.message }],
+        diagnostics: [{severity: "error", category: "parse_error", message: e.message}],
         policies: []
       }
     end
@@ -106,9 +106,9 @@ module Commonmarker
       )
       destination_paths = destination_sections.to_h { |section| [section[:path], true] }
       merged_sections = destination_sections.map { |section| section[:text] }.reject(&:empty?) +
-                        template_sections
-                        .reject { |section| destination_paths[section[:path]] || section[:text].empty? }
-                        .map { |section| section[:text] }
+        template_sections
+          .reject { |section| destination_paths[section[:path]] || section[:text].empty? }
+          .map { |section| section[:text] }
 
       {
         ok: true,
@@ -119,7 +119,7 @@ module Commonmarker
     end
 
     def merge_markdown_with_reviewed_nested_outputs(template_source, destination_source, dialect, review_state,
-                                                    applied_children, backend: nil)
+      applied_children, backend: nil)
       requested = backend.to_s.empty? ? BACKEND_REFERENCE.id : backend.to_s
       unless requested == BACKEND_REFERENCE.id
         return unsupported_feature_result("Unsupported Markdown backend #{requested}.")
@@ -135,7 +135,7 @@ module Commonmarker
     end
 
     def merge_markdown_with_reviewed_nested_outputs_from_replay_bundle(template_source, destination_source, dialect,
-                                                                       replay_bundle, backend: nil)
+      replay_bundle, backend: nil)
       requested = backend.to_s.empty? ? BACKEND_REFERENCE.id : backend.to_s
       unless requested == BACKEND_REFERENCE.id
         return unsupported_feature_result("Unsupported Markdown backend #{requested}.")
@@ -150,7 +150,7 @@ module Commonmarker
     end
 
     def merge_markdown_with_reviewed_nested_outputs_from_replay_bundle_envelope(template_source, destination_source,
-                                                                                dialect, envelope, backend: nil)
+      dialect, envelope, backend: nil)
       requested = backend.to_s.empty? ? BACKEND_REFERENCE.id : backend.to_s
       unless requested == BACKEND_REFERENCE.id
         return unsupported_feature_result("Unsupported Markdown backend #{requested}.")
@@ -165,7 +165,7 @@ module Commonmarker
     end
 
     def merge_markdown_with_reviewed_nested_outputs_from_review_state(template_source, destination_source, dialect,
-                                                                      review_state, backend: nil)
+      review_state, backend: nil)
       requested = backend.to_s.empty? ? BACKEND_REFERENCE.id : backend.to_s
       unless requested == BACKEND_REFERENCE.id
         return unsupported_feature_result("Unsupported Markdown backend #{requested}.")
@@ -180,7 +180,7 @@ module Commonmarker
     end
 
     def merge_markdown_with_reviewed_nested_outputs_from_review_state_envelope(template_source, destination_source,
-                                                                               dialect, envelope, backend: nil)
+      dialect, envelope, backend: nil)
       requested = backend.to_s.empty? ? BACKEND_REFERENCE.id : backend.to_s
       unless requested == BACKEND_REFERENCE.id
         return unsupported_feature_result("Unsupported Markdown backend #{requested}.")
@@ -201,7 +201,7 @@ module Commonmarker
     def unsupported_feature_result(message)
       {
         ok: false,
-        diagnostics: [{ severity: 'error', category: 'unsupported_feature', message: message }],
+        diagnostics: [{severity: "error", category: "unsupported_feature", message: message}],
         policies: []
       }
     end
@@ -225,7 +225,7 @@ module Commonmarker
   end
 end
 
-require_relative 'merge/provider'
+require_relative "merge/provider"
 Commonmarker::Merge.register_provider!
 
 Commonmarker::Merge.ensure_backend_loaded!
