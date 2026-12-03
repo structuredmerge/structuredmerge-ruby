@@ -20395,13 +20395,16 @@ module Kettle
       return {strategy: :merge, preference: :destination, add_template_only_nodes: true} if target_path.to_s == KETTLE_CONFIG_PATH
       return {strategy: :merge, preference: :destination, add_template_only_nodes: true} if target_path.to_s == ".gitignore"
       return {strategy: :accept_template} if target_path.to_s == "CITATION.cff"
-      # FUNDING.md and SECURITY.md are generated from config/template. The
-      # section-level markdown merge keeps destination sections whole, so
-      # updates inside an existing section (e.g. Cloudroom referral, replacing
-      # Tidelift with GitHub Private Vulnerability Reporting) are dropped while
-      # the new template checksum still gets recorded. Projects that hand-edit
-      # either file can opt back in with `strategy: merge` in kettle-jem.yml.
-      return {strategy: :accept_template} if %w[FUNDING.md SECURITY.md].include?(target_path.to_s)
+      # Boilerplate/generated Markdown files (policy docs, LICENSE.md, agent
+      # instructions, spec/RuboCop guides) default to accept_template. Section-
+      # level markdown merge keeps destination sections whole, so updates inside
+      # existing headings (e.g. Cloudroom referral, replacing Tidelift in
+      # SECURITY.md, new RUBOCOP.md/CONTRIBUTING.md guidance) are silently
+      # dropped while the new template checksum still gets recorded. Projects
+      # that hand-edit any of these can opt into `strategy: merge` or
+      # `keep_destination` in kettle-jem.yml. README.md, CHANGELOG.md, and
+      # verbatim SPDX license texts stay on `merge`.
+      return {strategy: :accept_template} if ACCEPT_TEMPLATE_DEFAULT_MARKDOWN_PATHS.include?(target_path.to_s)
       return {strategy: :merge, preference: :destination, add_template_only_nodes: true} if target_path.to_s == "Rakefile"
       return {strategy: :accept_template} if version_gem_template_target_path?(target_path)
       return {strategy: :accept_template} if target_path.to_s.start_with?(".github/workflows/")
@@ -20409,6 +20412,19 @@ module Kettle
 
       nil
     end
+
+    ACCEPT_TEMPLATE_DEFAULT_MARKDOWN_PATHS = %w[
+      AGENTS.md
+      CODE_OF_CONDUCT.md
+      CONTRIBUTING.md
+      FUNDING.md
+      IRP.md
+      LICENSE.md
+      RUBOCOP.md
+      SECURITY.md
+      .github/copilot_instructions.md
+      spec/README.md
+    ].freeze
 
     def version_gem_template_target_path?(target_path)
       target = target_path.to_s

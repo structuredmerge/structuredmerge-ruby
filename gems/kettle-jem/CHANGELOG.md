@@ -69,7 +69,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Monorepo subgem template profiles now include `.rubocop`, `.rubocop.yml`, and `.rubocop_rspec.yml` so post-template `rubocop-gradual` runs use `rubocop-lts` (double quotes) instead of RuboCop's default single-quote style, eliminating the recurring 38-file checksum-protected churn on every template run.
 
-- `SECURITY.md` now defaults to `strategy: accept_template` (matching `FUNDING.md`), so template updates inside existing sections—such as replacing the retired Tidelift security contact with GitHub Private Vulnerability Reporting—actually land on already-templated projects instead of being kept untouched by section-level markdown merge. Set `strategy: merge` in `kettle-jem.yml` to keep hand edits.
+- Boilerplate/generated Markdown templates (`AGENTS.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `FUNDING.md`, `IRP.md`, `LICENSE.md`, `RUBOCOP.md`, `SECURITY.md`, `.github/copilot_instructions.md`, and `spec/README.md`) now default to `strategy: accept_template`, so template updates inside existing sections—such as replacing the retired Tidelift security contact in `SECURITY.md` or updated guidance in `RUBOCOP.md` and `CONTRIBUTING.md`—actually land on already-templated projects instead of being kept untouched by section-level markdown merge. `README.md`, `CHANGELOG.md`, and verbatim SPDX license texts remain on `strategy: merge`; projects that hand-edit any boilerplate file can set `strategy: merge` or `keep_destination` in `kettle-jem.yml`.
 
 ### Security
 

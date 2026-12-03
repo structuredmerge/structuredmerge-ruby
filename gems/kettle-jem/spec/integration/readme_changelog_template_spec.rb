@@ -1429,16 +1429,27 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
       end
     end
 
-    it "replaces FUNDING.md wholesale by default so new template paragraphs reach existing projects" do
+    it "replaces boilerplate Markdown files wholesale by default while keeping README.md, CHANGELOG.md, and license texts on merge" do
       packaged = {kind: "packaged", path: "unused"}
 
-      expect(described_class.send(:default_template_strategy_config, packaged, "FUNDING.md")).to eq(strategy: :accept_template)
-    end
+      %w[
+        AGENTS.md
+        CODE_OF_CONDUCT.md
+        CONTRIBUTING.md
+        FUNDING.md
+        IRP.md
+        LICENSE.md
+        RUBOCOP.md
+        SECURITY.md
+        .github/copilot_instructions.md
+        spec/README.md
+      ].each do |path|
+        expect(described_class.send(:default_template_strategy_config, packaged, path)).to eq(strategy: :accept_template)
+      end
 
-    it "replaces SECURITY.md wholesale by default so contact updates (e.g. removing Tidelift) reach existing projects" do
-      packaged = {kind: "packaged", path: "unused"}
-
-      expect(described_class.send(:default_template_strategy_config, packaged, "SECURITY.md")).to eq(strategy: :accept_template)
+      expect(described_class.send(:default_template_strategy_config, packaged, "README.md")).to be_nil
+      expect(described_class.send(:default_template_strategy_config, packaged, "CHANGELOG.md")).to be_nil
+      expect(described_class.send(:default_template_strategy_config, packaged, "AGPL-3.0-only.md")).to be_nil
     end
 
     it "places the referral outside the Open Collective and license-gated sections of every template" do
