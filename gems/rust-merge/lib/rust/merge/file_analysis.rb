@@ -14,7 +14,7 @@ module Rust
         @backend = TREE_SITTER_BACKEND.id.to_sym
         @errors = []
         parse!
-      rescue StandardError => e
+      rescue => e
         @root_node = nil
         @declarations = [].freeze
         @errors = [e].freeze
@@ -24,8 +24,8 @@ module Rust
 
       def parse!
         @root_node = TreeHaver.parser_for(:rust, backend_type: :tree_sitter).parse(source).root_node
-        raise TreeHaver::NotAvailable, 'Rust parse returned no root node' unless root_node
-        raise TreeHaver::NotAvailable, 'Rust parse contains syntax errors' if root_node.has_error?
+        raise TreeHaver::NotAvailable, "Rust parse returned no root node" unless root_node
+        raise TreeHaver::NotAvailable, "Rust parse contains syntax errors" if root_node.has_error?
 
         wrappers = []
         pending = []
@@ -84,11 +84,11 @@ module Rust
       def structural_attribute?(item)
         return true if NodeWrapper::ATTRIBUTE_TYPES.include?(item.type)
 
-        !find_descendant(item, 'outer_doc_comment_marker').nil?
+        !find_descendant(item, "outer_doc_comment_marker").nil?
       end
 
       def inner_document_comment?(item)
-        comment?(item) && !find_descendant(item, 'inner_doc_comment_marker').nil?
+        comment?(item) && !find_descendant(item, "inner_doc_comment_marker").nil?
       end
 
       def find_descendant(parent, type)

@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-require 'tree_haver'
-require 'ast/merge'
-require_relative 'merge/version'
+require "tree_haver"
+require "ast/merge"
+require_relative "merge/version"
 
 module Rust
   module Merge
-    PACKAGE_NAME = 'rust-merge'
+    PACKAGE_NAME = "rust-merge"
     TREE_SITTER_BACKEND = TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND
-    DESTINATION_WINS_ARRAY_POLICY = { surface: 'array', name: 'destination_wins_array' }.freeze
+    DESTINATION_WINS_ARRAY_POLICY = {surface: "array", name: "destination_wins_array"}.freeze
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
 
     module_function
@@ -26,7 +26,7 @@ module Rust
       end
     end
 
-    autoload :RustHostProvider, 'rust/merge/rust_host_provider'
+    autoload :RustHostProvider, "rust/merge/rust_host_provider"
 
     def rust_host_provider
       @rust_host_provider ||= RustHostProvider.new
@@ -37,7 +37,7 @@ module Rust
     end
 
     def rust_feature_profile
-      { family: 'rust', supported_dialects: ['rust'], supported_policies: [DESTINATION_WINS_ARRAY_POLICY] }
+      {family: "rust", supported_dialects: ["rust"], supported_policies: [DESTINATION_WINS_ARRAY_POLICY]}
     end
 
     def available_rust_backends
@@ -73,14 +73,14 @@ module Rust
 
     def parse_rust(source, dialect)
       unless rust_backend_available_for_analysis?(nil)
-        diagnostic_backend = TreeHaver.current_backend_id || 'tree-sitter'
+        diagnostic_backend = TreeHaver.current_backend_id || "tree-sitter"
         return unsupported_feature_result("Unsupported Rust backend #{diagnostic_backend}.")
       end
 
-      return analyze_rust_module(source) if dialect == 'rust'
+      return analyze_rust_module(source) if dialect == "rust"
 
-      { ok: false,
-        diagnostics: [{ severity: 'error', category: 'unsupported_feature', message: "Unsupported Rust dialect #{dialect}." }], policies: [] }
+      {ok: false,
+       diagnostics: [{severity: "error", category: "unsupported_feature", message: "Unsupported Rust dialect #{dialect}."}], policies: []}
     end
 
     def rust_backend_available_for_analysis?(backend_id)
@@ -99,9 +99,9 @@ module Rust
     def requested_tree_sitter_backend_id(backend)
       return backend.to_s unless backend.to_s.empty?
 
-      contextual = TreeHaver.current_backend_id || ENV['TREE_HAVER_BACKEND']
-      return TREE_SITTER_BACKEND.id if contextual.to_s.empty? || contextual.to_s == 'auto'
-      return TREE_SITTER_BACKEND.id if contextual.to_s == 'rust_tslp'
+      contextual = TreeHaver.current_backend_id || ENV["TREE_HAVER_BACKEND"]
+      return TREE_SITTER_BACKEND.id if contextual.to_s.empty? || contextual.to_s == "auto"
+      return TREE_SITTER_BACKEND.id if contextual.to_s == "rust_tslp"
 
       contextual.to_s
     end
@@ -113,14 +113,14 @@ module Rust
 
     def merge_rust(template_source, destination_source, dialect)
       template = parse_rust(template_source, dialect)
-      return { ok: false, diagnostics: template[:diagnostics], policies: [] } unless template[:ok]
+      return {ok: false, diagnostics: template[:diagnostics], policies: []} unless template[:ok]
 
       destination = parse_rust(destination_source, dialect)
       unless destination[:ok]
         return {
           ok: false,
           diagnostics: destination[:diagnostics].map do |diagnostic|
-            diagnostic[:category] == 'parse_error' ? diagnostic.merge(category: 'destination_parse_error') : diagnostic
+            (diagnostic[:category] == "parse_error") ? diagnostic.merge(category: "destination_parse_error") : diagnostic
           end,
           policies: []
         }
@@ -128,22 +128,22 @@ module Rust
 
       destination_declarations = destination.dig(:analysis, :declarations).to_h { |item| [item[:path], item] }
       merged_declaration_texts = destination.dig(:analysis, :declarations).map { |item| item[:text] } +
-                                 template.dig(:analysis, :declarations).reject do |item|
-                                   destination_declarations[item[:path]]
-                                 end.map { |item| item[:text] }
+        template.dig(:analysis, :declarations).reject do |item|
+          destination_declarations[item[:path]]
+        end.map { |item| item[:text] }
       import_block = destination.dig(:analysis, :imports).map { |item| item[:text] }.join
       declaration_block = merged_declaration_texts.join("\n").rstrip
       sections = [import_block.rstrip, declaration_block].reject(&:empty?)
-      { ok: true, diagnostics: [], output: "#{sections.join("\n\n").rstrip}\n",
-        policies: [DESTINATION_WINS_ARRAY_POLICY] }
+      {ok: true, diagnostics: [], output: "#{sections.join("\n\n").rstrip}\n",
+       policies: [DESTINATION_WINS_ARRAY_POLICY]}
     end
 
     # Owner paths are namespace-specific, matching the syn-backed typed core, so a type and a
     # function with the same spelling remain distinct owners.
     RUST_OWNER_NAMESPACES = {
-      'function_item' => 'function', 'struct_item' => 'struct', 'enum_item' => 'enum',
-      'trait_item' => 'trait', 'impl_item' => 'impl', 'const_item' => 'const',
-      'static_item' => 'static', 'type_item' => 'type', 'mod_item' => 'mod'
+      "function_item" => "function", "struct_item" => "struct", "enum_item" => "enum",
+      "trait_item" => "trait", "impl_item" => "impl", "const_item" => "const",
+      "static_item" => "static", "type_item" => "type", "mod_item" => "mod"
     }.freeze
     private_constant :RUST_OWNER_NAMESPACES
 
@@ -156,22 +156,22 @@ module Rust
       declarations = []
       tree.root_node.children.each do |node|
         case node.type
-        when 'use_declaration'
+        when "use_declaration"
           import_source = line_anchored_slice(source, node)
           imports << {
             path: "/imports/#{imports.length}",
-            owner_kind: 'import',
+            owner_kind: "import",
             match_key: normalize_rust_import_path(import_source),
             text: import_text(source, node)
           }
-        when 'function_item', 'struct_item', 'enum_item', 'trait_item', 'impl_item', 'const_item', 'static_item',
-             'type_item', 'mod_item'
+        when "function_item", "struct_item", "enum_item", "trait_item", "impl_item", "const_item", "static_item",
+             "type_item", "mod_item"
           name = first_named_descendant_text(source, node, %w[identifier type_identifier])
           next unless name
 
           declarations << {
             path: "/#{RUST_OWNER_NAMESPACES.fetch(node.type)}:#{name}",
-            owner_kind: 'declaration',
+            owner_kind: "declaration",
             match_key: name,
             text: declaration_text(source, node)
           }
@@ -182,8 +182,8 @@ module Rust
         ok: true,
         diagnostics: [],
         analysis: {
-          kind: 'rust',
-          dialect: 'rust',
+          kind: "rust",
+          dialect: "rust",
           imports: imports,
           declarations: declarations,
           owners: owner_views(imports + declarations.sort_by { |item| item[:path] })
@@ -196,32 +196,32 @@ module Rust
     private_class_method :analyze_rust_module
 
     def collect_parse_errors(node)
-      raise TreeHaver::NotAvailable, 'Rust parse returned no root node' unless node
+      raise TreeHaver::NotAvailable, "Rust parse returned no root node" unless node
       return unless node.respond_to?(:has_error?) && node.has_error?
 
       raise TreeHaver::NotAvailable,
-            'Rust parse contains syntax errors'
+        "Rust parse contains syntax errors"
     end
     private_class_method :collect_parse_errors
 
     def parse_failure_result(error)
-      { ok: false,
-        diagnostics: [{ severity: 'error', category: 'parse_error', message: error.message }],
-        policies: [] }
+      {ok: false,
+       diagnostics: [{severity: "error", category: "parse_error", message: error.message}],
+       policies: []}
     end
     private_class_method :parse_failure_result
 
     def unsupported_feature_result(message)
       {
         ok: false,
-        diagnostics: [{ severity: 'error', category: 'unsupported_feature', message: message }],
+        diagnostics: [{severity: "error", category: "unsupported_feature", message: message}],
         policies: []
       }
     end
     private_class_method :unsupported_feature_result
 
     def normalize_rust_import_path(import_source)
-      import_source.sub(/\Ause\s+/, '').sub(/;\z/, '').strip
+      import_source.sub(/\Ause\s+/, "").sub(/;\z/, "").strip
     end
     private_class_method :normalize_rust_import_path
 
@@ -261,5 +261,5 @@ module Rust
 end
 
 Rust::Merge.register_backend!
-require_relative 'merge/provider'
+require_relative "merge/provider"
 Rust::Merge.register_provider!

@@ -22,16 +22,16 @@ module Rust
         use_declaration
       ].freeze
       NAMED_ITEMS = {
-        'const_item' => [:const, %w[identifier]],
-        'enum_item' => [:enum, %w[type_identifier]],
-        'function_item' => [:function, %w[identifier]],
-        'macro_definition' => [:macro, %w[identifier]],
-        'mod_item' => [:module, %w[identifier]],
-        'static_item' => [:static, %w[identifier]],
-        'struct_item' => [:struct, %w[type_identifier]],
-        'trait_item' => [:trait, %w[type_identifier]],
-        'type_item' => [:type, %w[type_identifier]],
-        'union_item' => [:union, %w[type_identifier]]
+        "const_item" => [:const, %w[identifier]],
+        "enum_item" => [:enum, %w[type_identifier]],
+        "function_item" => [:function, %w[identifier]],
+        "macro_definition" => [:macro, %w[identifier]],
+        "mod_item" => [:module, %w[identifier]],
+        "static_item" => [:static, %w[identifier]],
+        "struct_item" => [:struct, %w[type_identifier]],
+        "trait_item" => [:trait, %w[type_identifier]],
+        "type_item" => [:type, %w[type_identifier]],
+        "union_item" => [:union, %w[type_identifier]]
       }.freeze
       COMMENT_TYPES = %w[block_comment line_comment].freeze
       ATTRIBUTE_TYPES = %w[attribute_item].freeze
@@ -47,12 +47,12 @@ module Rust
 
       def signature
         value = case node.type
-                when 'use_declaration' then use_signature
-                when 'extern_crate_declaration' then extern_crate_signature
-                when 'impl_item' then impl_signature
-                when 'expression_statement' then macro_invocation_signature
-                else named_signature(node)
-                end
+        when "use_declaration" then use_signature
+        when "extern_crate_declaration" then extern_crate_signature
+        when "impl_item" then impl_signature
+        when "expression_statement" then macro_invocation_signature
+        else named_signature(node)
+        end
         value.freeze
       end
 
@@ -92,35 +92,35 @@ module Rust
 
       def use_body
         node.children.find do |child|
-          child.named? && child.type != 'visibility_modifier'
-        end || raise(ArgumentError, 'use declaration has no structural tree')
+          child.named? && child.type != "visibility_modifier"
+        end || raise(ArgumentError, "use declaration has no structural tree")
       end
 
       def compound_use?
-        node.type == 'use_declaration' && !find_descendant(use_body, %w[use_list]).nil?
+        node.type == "use_declaration" && !find_descendant(use_body, %w[use_list]).nil?
       end
 
       def use_tree_root(body)
-        return :root if body.type == 'use_list'
+        return :root if body.type == "use_list"
 
-        child = body.children.find { |candidate| candidate.named? && candidate.type != 'use_list' }
-        raise ArgumentError, 'compound use tree has no structural root' unless child
+        child = body.children.find { |candidate| candidate.named? && candidate.type != "use_list" }
+        raise ArgumentError, "compound use tree has no structural root" unless child
 
         path_head(child)
       end
 
       def use_target(body)
         case body.type
-        when 'use_as_clause'
+        when "use_as_clause"
           target = body.children.find(&:named?)
-          raise ArgumentError, 'use alias has no structural target' unless target
+          raise ArgumentError, "use alias has no structural target" unless target
 
           path_head(target)
-        when 'scoped_identifier'
+        when "scoped_identifier"
           path_head(body)
-        when 'use_wildcard'
+        when "use_wildcard"
           [:wildcard, path_head(body)]
-        when 'identifier', 'self', 'super', 'crate'
+        when "identifier", "self", "super", "crate"
           text(body)
         else
           [:tree, semantic_node(body)]
@@ -128,26 +128,26 @@ module Rust
       end
 
       def extern_crate_signature
-        identifiers = node.children.select { |child| child.type == 'identifier' }
-        raise ArgumentError, 'extern crate declaration has no crate name' if identifiers.empty?
+        identifiers = node.children.select { |child| child.type == "identifier" }
+        raise ArgumentError, "extern crate declaration has no crate name" if identifiers.empty?
 
         [:extern_crate, text(identifiers.first)]
       end
 
       def impl_signature
         children = node.children
-        for_index = children.index { |child| child.type == 'for' }
+        for_index = children.index { |child| child.type == "for" }
         type_nodes = children.select { |child| rust_type_node?(child) }
         target = for_index ? children[(for_index + 1)..].find { |child| rust_type_node?(child) } : type_nodes.last
         trait = for_index && children[...for_index].reverse.find { |child| rust_type_node?(child) }
-        raise ArgumentError, 'impl item has no structural target' unless target
+        raise ArgumentError, "impl item has no structural target" unless target
 
-        polarity = children.any? { |child| child.type == '!' } ? :negative : :positive
+        polarity = (children.any? { |child| child.type == "!" }) ? :negative : :positive
         [:impl, trait && path_head(trait), path_head(target), polarity, generic_arity]
       end
 
       def generic_arity
-        parameters = node.children.find { |child| child.type == 'type_parameters' }
+        parameters = node.children.find { |child| child.type == "type_parameters" }
         return 0 unless parameters
 
         parameters.children.count do |child|
@@ -159,30 +159,30 @@ module Rust
         return false unless value.named?
 
         excluded = %w[type_parameters where_clause declaration_list visibility_modifier] +
-                   COMMENT_TYPES + ATTRIBUTE_TYPES
+          COMMENT_TYPES + ATTRIBUTE_TYPES
         !excluded.include?(value.type)
       end
 
       def macro_invocation_signature
-        invocation = node.children.find { |child| child.type == 'macro_invocation' }
-        raise ArgumentError, 'expression statement is not a top-level macro invocation' unless invocation
+        invocation = node.children.find { |child| child.type == "macro_invocation" }
+        raise ArgumentError, "expression statement is not a top-level macro invocation" unless invocation
 
         path = invocation.children.find do |child|
           %w[identifier scoped_identifier].include?(child.type)
         end
-        raise ArgumentError, 'macro invocation has no structural path' unless path
+        raise ArgumentError, "macro invocation has no structural path" unless path
 
         [:macro_invocation, path_head(path)]
       end
 
       def path_head(value)
         case value.type
-        when 'generic_type', 'reference_type', 'pointer_type'
+        when "generic_type", "reference_type", "pointer_type"
           child = value.children.find(&:named?)
           child ? path_head(child) : value.type
-        when 'scoped_identifier', 'scoped_type_identifier'
+        when "scoped_identifier", "scoped_type_identifier"
           value.children.select(&:named?).map { |child| path_head(child) }
-        when 'use_wildcard'
+        when "use_wildcard"
           child = value.children.find(&:named?)
           child ? path_head(child) : :wildcard
         else
