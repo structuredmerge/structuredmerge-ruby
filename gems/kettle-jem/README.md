@@ -645,6 +645,29 @@ derive its pessimistic requirement from `Kettle::Jem::Version.major` and
 `.minor`, and use the running full version as the minimum. This makes a major
 release emit the matching major requirement without a second version to update.
 
+### Transferable Changelogs (`CHANGELOG.transfer.md`)
+
+Template changes that affect downstream gems (behavior, configuration,
+compatibility, packaging, documentation, or developer workflow) are recorded as
+destination release notes in
+`lib/kettle/jem/templates/CHANGELOG.transfer.md`.
+
+- **Replay:** When `kettle-jem` templates a destination project, any new
+  applicable entries after the destination's recorded `changelog_replay`
+  watermark in `.structuredmerge/kettle-jem.lock` are inserted into the
+  destination's `CHANGELOG.md` under `## [Unreleased]` (stripped of their
+  `[if ...]` applicability filter).
+- **Format:** Under `## Added`, `## Changed`, `## Deprecated`, `## Removed`,
+  `## Fixed`, or `## Security`:
+  `- kettle-jem-template-YYYYMMDD-NNN [if <filter>] - <release note>`
+- **Applicability filters:** Optional `[if field=value & ...]` guards restrict
+  an entry to matching projects (`profile`, `topology`, `version_gem.mode`,
+  `ruby.min`, `engine.*`, `feature.*`, `workflow.*`). See the header of
+  `CHANGELOG.transfer.md` for the full list of allowed fields and values.
+- **Scope:** Add entries only for genuine downstream impact; internal template
+  refactors and merge-engine fixes belong only in `kettle-jem`'s own
+  `CHANGELOG.md`.
+
 ## 🏢 Corporate Sponsorship
 
 <!-- kettle-sponsors:cards:start -->

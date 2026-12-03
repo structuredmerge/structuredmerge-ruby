@@ -17,15 +17,25 @@ filters against a fixed project context, never transfers them to a destination
 changelog, and rejects unknown fields, values, and operators. Use filters only
 for genuine destination applicability boundaries.
 
-Available fields are `profile`, `topology`, `ruby.min`, `engine.jruby`,
-`engine.truffleruby`, `engine.alternates`, `feature.appraisals`,
-`feature.rubyforum`, `feature.rubyforum_project_tag`,
-`feature.corporate_sponsors`, `feature.organization_logo`,
-`feature.structuredmerge_driver`, `feature.dedicated_version_gem`,
-`workflow.dep_heads`, `workflow.jruby_94`, `workflow.duel`, and
-`version_gem.mode`. Boolean
-fields accept `true` or `false`; `ruby.min` accepts normal version comparisons;
-the other fields accept `=` or `!=`.
+Supported `##` sections are the standard Keep-a-Changelog headings: `Added`,
+`Changed`, `Deprecated`, `Removed`, `Fixed`, and `Security`.
+
+Available filter fields:
+- `profile` (`=` / `!=`): `full`, `monorepo-root`, `monorepo-subgem-package`,
+  `monorepo-subgem-release`, `monorepo-subgem-full`, `shim`
+- `topology` (`=` / `!=`): `standalone` (includes monorepo roots),
+  `monorepo-subproject`
+- `version_gem.mode` (`=` / `!=`): `inline`, `dedicated`, `disabled`
+- `ruby.min`: version comparisons (`<`, `<=`, `=`, `!=`, `>=`, `>`)
+- Booleans (`=true` / `=false`): `engine.jruby`, `engine.truffleruby`,
+  `engine.alternates`, `feature.appraisals`, `feature.rubyforum`,
+  `feature.rubyforum_project_tag`, `feature.corporate_sponsors`,
+  `feature.organization_logo`, `feature.structuredmerge_driver`,
+  `feature.dedicated_version_gem`, `workflow.dep_heads`, `workflow.jruby_94`,
+  `workflow.duel`
+
+Validate entries after editing with:
+`bundle exec rspec spec/integration/readme_changelog_template_spec.rb -e "transfer"`.
 
 ## Added
 
