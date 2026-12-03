@@ -30,6 +30,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - CODE_OF_CONDUCT.md and README.md badges updated from Contributor Covenant 2.1 to Contributor Covenant 3.0.
 
+- AGENTS.md template trimmed from ~10.6k to ~4k characters: removed duplicate `Modular Gemfile Architecture` section, hardcoded local path (`/home/pboling/src/my/prism-merge`), and IDE-specific tool names, pointing to `CONTRIBUTING.md`, `RUBOCOP.md`, and `spec/README.md` for reference tables.
+
 - [kc] kettle-jem/template: updated 9 project files since the last release:
   - code and tests (1)
   - dependencies (4)

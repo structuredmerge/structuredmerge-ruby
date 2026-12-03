@@ -87,6 +87,9 @@ Validate entries after editing with:
 - kettle-jem-template-20261203-004 - Development Gemfiles now pass
   `relative_paths: true` to `nomono` (`>= 1.1.20`) so sibling `Gemfile.lock`
   PATH remotes stay relative and checkout-independent.
+- kettle-jem-template-20261203-006 [if topology=standalone] - Trimmed generated `AGENTS.md` to ~4k
+  characters by removing duplicate sections, a hardcoded local path, and
+  IDE-specific tool names.
 
 ## Removed
 
