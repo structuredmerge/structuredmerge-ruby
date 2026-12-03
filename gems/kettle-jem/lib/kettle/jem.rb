@@ -20395,12 +20395,13 @@ module Kettle
       return {strategy: :merge, preference: :destination, add_template_only_nodes: true} if target_path.to_s == KETTLE_CONFIG_PATH
       return {strategy: :merge, preference: :destination, add_template_only_nodes: true} if target_path.to_s == ".gitignore"
       return {strategy: :accept_template} if target_path.to_s == "CITATION.cff"
-      # FUNDING.md is generated entirely from funding config. The section-level
-      # markdown merge keeps destination sections whole, so a new paragraph
-      # inside an existing section (e.g. the Cloudroom referral) is dropped
-      # while its link definition still lands. Projects that hand-edit it can
-      # opt back in with `strategy: merge` in kettle-jem.yml.
-      return {strategy: :accept_template} if target_path.to_s == "FUNDING.md"
+      # FUNDING.md and SECURITY.md are generated from config/template. The
+      # section-level markdown merge keeps destination sections whole, so
+      # updates inside an existing section (e.g. Cloudroom referral, replacing
+      # Tidelift with GitHub Private Vulnerability Reporting) are dropped while
+      # the new template checksum still gets recorded. Projects that hand-edit
+      # either file can opt back in with `strategy: merge` in kettle-jem.yml.
+      return {strategy: :accept_template} if %w[FUNDING.md SECURITY.md].include?(target_path.to_s)
       return {strategy: :merge, preference: :destination, add_template_only_nodes: true} if target_path.to_s == "Rakefile"
       return {strategy: :accept_template} if version_gem_template_target_path?(target_path)
       return {strategy: :accept_template} if target_path.to_s.start_with?(".github/workflows/")

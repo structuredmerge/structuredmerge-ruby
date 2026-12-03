@@ -1435,6 +1435,12 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
       expect(described_class.send(:default_template_strategy_config, packaged, "FUNDING.md")).to eq(strategy: :accept_template)
     end
 
+    it "replaces SECURITY.md wholesale by default so contact updates (e.g. removing Tidelift) reach existing projects" do
+      packaged = {kind: "packaged", path: "unused"}
+
+      expect(described_class.send(:default_template_strategy_config, packaged, "SECURITY.md")).to eq(strategy: :accept_template)
+    end
+
     it "places the referral outside the Open Collective and license-gated sections of every template" do
       templates = File.expand_path("../../lib/kettle/jem/templates", __dir__)
       readme = File.read(File.join(templates, "README.md.example"))

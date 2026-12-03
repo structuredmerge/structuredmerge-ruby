@@ -69,6 +69,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Monorepo subgem template profiles now include `.rubocop`, `.rubocop.yml`, and `.rubocop_rspec.yml` so post-template `rubocop-gradual` runs use `rubocop-lts` (double quotes) instead of RuboCop's default single-quote style, eliminating the recurring 38-file checksum-protected churn on every template run.
 
+- `SECURITY.md` now defaults to `strategy: accept_template` (matching `FUNDING.md`), so template updates inside existing sections—such as replacing the retired Tidelift security contact with GitHub Private Vulnerability Reporting—actually land on already-templated projects instead of being kept untouched by section-level markdown merge. Set `strategy: merge` in `kettle-jem.yml` to keep hand edits.
+
 ### Security
 
 ## [7.1.45] - 2026-12-01
