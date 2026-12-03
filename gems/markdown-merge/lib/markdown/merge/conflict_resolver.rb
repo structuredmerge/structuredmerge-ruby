@@ -116,7 +116,7 @@ module Markdown
           fallback: preferred_resolution[:source]
         )
         line = node_line_range(dest_node)&.first || node_line_range(template_node)&.first
-        case_id = ['markdown', 'matched_block', line].compact.join('-')
+        case_id = ["markdown", "matched_block", line].compact.join("-")
         surface_path = unresolved_surface_path("matched_block[line=#{line}]")
 
         unresolved_case = Ast::Merge::Runtime::ResolutionCase.new(
@@ -192,7 +192,7 @@ module Markdown
       def markdown_node_type(node)
         return node.type.to_sym if node.respond_to?(:type) && !node.type.nil?
 
-        node.class.name.split('::').last
+        node.class.name.split("::").last
       end
     end
   end

@@ -97,11 +97,11 @@ module Markdown
         # Check raw type (string comparison for tree_haver nodes)
         if node.respond_to?(:type)
           node_type = node.type
-          return [:table, 'table'].include?(node_type) || node_type.to_s == 'table'
+          return [:table, "table"].include?(node_type) || node_type.to_s == "table"
         end
 
         # Fallback: class name check
-        return true if node.class.name.to_s.include?('Table')
+        return true if node.class.name.to_s.include?("Table")
 
         false
       end

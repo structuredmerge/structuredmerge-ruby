@@ -14,7 +14,7 @@ module Markdown
       private
 
       def normalized_preserved_fragment_text(text)
-        text.to_s.sub(/\n+\z/, '')
+        text.to_s.sub(/\n+\z/, "")
       end
 
       def standalone_comment_text?(text)
@@ -51,12 +51,12 @@ module Markdown
         return node.blank? if node.respond_to?(:blank?)
 
         text = if node.respond_to?(:text)
-                 node.text
-               elsif node.respond_to?(:content)
-                 node.content
-               else
-                 ''
-               end
+          node.text
+        elsif node.respond_to?(:content)
+          node.content
+        else
+          ""
+        end
 
         text.to_s.strip.empty?
       end
@@ -252,10 +252,10 @@ module Markdown
 
       def attachment_owner_key(owner_or_attachment)
         owner = if owner_or_attachment.respond_to?(:owner)
-                  owner_or_attachment.owner
-                else
-                  owner_or_attachment
-                end
+          owner_or_attachment.owner
+        else
+          owner_or_attachment
+        end
 
         owner&.object_id
       end
@@ -264,12 +264,12 @@ module Markdown
         if respond_to?(:node_to_source, true)
           node_to_source(node, analysis)
         else
-          ''
+          ""
         end
       end
 
       def append_remove_plan_comment_insertion_spec(specs, region:, insertion_index:, gap_count:, allowed_region_keys:,
-                                                    seen_region_keys:)
+        seen_region_keys:)
         return unless region && insertion_index
 
         region_key = preserved_comment_region_key(region)

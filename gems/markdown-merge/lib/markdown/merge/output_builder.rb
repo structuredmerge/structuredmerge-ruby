@@ -58,9 +58,9 @@ module Markdown
         # The original source formatting is correct — no blank line was there.
         if !(%i[gap_line freeze_block].include?(current_type) ||
                        @last_node_type == :gap_line) && @auto_spacing && @last_node_type && current_type && MarkdownStructure.needs_blank_between?(@last_node_type,
-                                                                                                                                                   current_type) && !same_source_adjacent?(
-                                                                                                                                                     node, analysis
-                                                                                                                                                   ) && !(@parts.empty? || blank_line_terminated?)
+                         current_type) && !same_source_adjacent?(
+                           node, analysis
+                         ) && !(@parts.empty? || blank_line_terminated?)
           # Only add spacing if we don't already have adequate blank lines
           # Check the last part to see if it already ends with blank line(s)
           add_gap_line(count: 1)

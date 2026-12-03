@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'digest'
+require "digest"
 
 module Markdown
   module Merge
@@ -39,7 +39,7 @@ module Markdown
 
       # Default freeze token for identifying freeze blocks
       # @return [String]
-      DEFAULT_FREEZE_TOKEN = 'markdown-merge'
+      DEFAULT_FREEZE_TOKEN = "markdown-merge"
 
       # @return [Object] The root document node
       attr_reader :document
@@ -63,7 +63,7 @@ module Markdown
         # But remove the final empty string if source ends with newline
         # (that empty string represents the "line after the last newline" which doesn't exist)
         @lines = source.split("\n", -1)
-        @lines.pop if @lines.last == '' && source.end_with?("\n")
+        @lines.pop if @lines.last == "" && source.end_with?("\n")
         @comment_tracker = CommentTracker.new(@lines)
 
         @freeze_token = freeze_token
@@ -72,19 +72,19 @@ module Markdown
         @errors = []
 
         # Parse the Markdown source - subclasses implement this
-        @document = DebugLogger.time('FileAnalysisBase#parse') do
+        @document = DebugLogger.time("FileAnalysisBase#parse") do
           parse_document(source)
         end
 
         # Extract and integrate all nodes including freeze blocks
         @statements = extract_and_integrate_all_nodes
 
-        DebugLogger.debug('FileAnalysisBase initialized', {
-                            signature_generator: signature_generator ? 'custom' : 'default',
-                            document_children: count_children(@document),
-                            statements_count: @statements.size,
-                            freeze_blocks: freeze_blocks.size
-                          })
+        DebugLogger.debug("FileAnalysisBase initialized", {
+          signature_generator: signature_generator ? "custom" : "default",
+          document_children: count_children(@document),
+          statements_count: @statements.size,
+          freeze_blocks: freeze_blocks.size
+        })
       end
 
       # Parse the source document.
@@ -191,13 +191,13 @@ module Markdown
 
       def ruleset_surfaces
         [
-          { name: :fenced_code_block, selector: :language_tag }
+          {name: :fenced_code_block, selector: :language_tag}
         ]
       end
 
       def ruleset_delegation_policies
         [
-          { surface_name: :fenced_code_block, strategy: :by_language }
+          {surface_name: :fenced_code_block, strategy: :by_language}
         ]
       end
 
@@ -292,11 +292,11 @@ module Markdown
           items_text = []
           child = node.first_child
           while child
-            items_text << extract_text_content(child).downcase.gsub(/\W+/, ' ').strip
+            items_text << extract_text_content(child).downcase.gsub(/\W+/, " ").strip
             child = next_sibling(child)
             break if items_text.size >= 5
           end
-          fingerprint = Digest::SHA256.hexdigest(items_text.sort.join('|'))[0, 16]
+          fingerprint = Digest::SHA256.hexdigest(items_text.sort.join("|"))[0, 16]
           [:list, list_type, fingerprint]
         when :block_quote, :blockquote
           # Content-based: Match block quotes by content hash
@@ -362,10 +362,10 @@ module Markdown
       # @param end_line [Integer] End line (1-indexed)
       # @return [String] Source text
       def source_range(start_line, end_line)
-        return '' if start_line < 1 || end_line < start_line
+        return "" if start_line < 1 || end_line < start_line
 
         extracted_lines = @lines[(start_line - 1)..(end_line - 1)]
-        return '' if extracted_lines.empty?
+        return "" if extracted_lines.empty?
 
         # Add newlines between and after lines, but not after the last line of the file
         # unless it originally had one
@@ -391,7 +391,7 @@ module Markdown
       def extract_table_header_content(node)
         # First row of a table is typically the header
         first_row = node.first_child
-        return '' unless first_row
+        return "" unless first_row
 
         extract_text_content(first_row)
       end
@@ -507,7 +507,7 @@ module Markdown
       # @return [Array<Object>] Gap nodes
       def create_gap_nodes(line_numbers)
         line_numbers.map do |line_num|
-          content = @lines[line_num - 1] || ''
+          content = @lines[line_num - 1] || ""
 
           # Try to parse as link definition first
           link_node = LinkDefinitionNode.parse(content, line_number: line_num)
@@ -542,7 +542,7 @@ module Markdown
 
           node.preceding_signature = begin
             compute_node_signature(preceding)
-          rescue StandardError
+          rescue
             nil
           end
         end
@@ -575,7 +575,7 @@ module Markdown
 
           # Check HTML nodes for freeze markers
           # Handle both raw Markly (:html) and TreeHaver normalized ("html_block", :html_block) types
-          if [:html, :html_block, 'html_block', 'html'].include?(node_type)
+          if [:html, :html_block, "html_block", "html"].include?(node_type)
             # Try multiple content extraction methods:
             # 1. string_content (raw Markly/Commonmarker)
             # 2. to_commonmark on wrapper
@@ -599,7 +599,7 @@ module Markdown
               content = inner.to_commonmark.to_s if inner.respond_to?(:to_commonmark)
             end
 
-            content ||= ''
+            content ||= ""
             match = content.match(pattern)
 
             if match
@@ -620,7 +620,7 @@ module Markdown
           child = next_sibling(child)
         end
 
-        DebugLogger.debug('Found freeze markers', { count: markers.size })
+        DebugLogger.debug("Found freeze markers", {count: markers.size})
         markers
       end
 
@@ -640,14 +640,14 @@ module Markdown
               start_marker = stack.pop
               blocks << create_freeze_block(start_marker, marker)
             else
-              DebugLogger.debug('Unmatched unfreeze marker', { line: marker[:line] })
+              DebugLogger.debug("Unmatched unfreeze marker", {line: marker[:line]})
             end
           end
         end
 
         # Warn about unclosed freeze blocks
         stack.each do |unclosed|
-          DebugLogger.debug('Unclosed freeze marker', { line: unclosed[:line] })
+          DebugLogger.debug("Unclosed freeze marker", {line: unclosed[:line]})
         end
 
         blocks.sort_by(&:start_line)
@@ -669,10 +669,10 @@ module Markdown
         content_end = end_line - 1
 
         content = if content_start <= content_end
-                    source_range(content_start, content_end)
-                  else
-                    ''
-                  end
+          source_range(content_start, content_end)
+        else
+          ""
+        end
 
         # Parse the content to get nodes (for nested analysis)
         parsed_nodes = parse_freeze_block_content(content)
@@ -715,9 +715,9 @@ module Markdown
             child = next_sibling(child)
           end
           nodes
-        rescue StandardError => e
+        rescue => e
           # simplecov:disable defensive - parser rarely fails on valid markdown subset
-          DebugLogger.debug('Failed to parse freeze block content', { error: e.message })
+          DebugLogger.debug("Failed to parse freeze block content", {error: e.message})
           []
           # simplecov:enable
         end

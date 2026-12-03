@@ -36,44 +36,44 @@ module Markdown
       # simplecov:disable integration - DEFAULT_MERGERS lambdas require external gems
       DEFAULT_MERGERS = {
         # Ruby code blocks
-        'ruby' => lambda { |template, dest, preference, **opts|
-          require 'prism/merge'
+        "ruby" => lambda { |template, dest, preference, **opts|
+          require "prism/merge"
           CodeBlockMerger.merge_with_prism(template, dest, preference, **opts)
         },
-        'rb' => lambda { |template, dest, preference, **opts|
-          require 'prism/merge'
+        "rb" => lambda { |template, dest, preference, **opts|
+          require "prism/merge"
           CodeBlockMerger.merge_with_prism(template, dest, preference, **opts)
         },
 
         # YAML code blocks
-        'yaml' => lambda { |template, dest, preference, **opts|
-          require 'psych/merge'
+        "yaml" => lambda { |template, dest, preference, **opts|
+          require "psych/merge"
           CodeBlockMerger.merge_with_psych(template, dest, preference, **opts)
         },
-        'yml' => lambda { |template, dest, preference, **opts|
-          require 'psych/merge'
+        "yml" => lambda { |template, dest, preference, **opts|
+          require "psych/merge"
           CodeBlockMerger.merge_with_psych(template, dest, preference, **opts)
         },
 
         # JSON code blocks
-        'json' => lambda { |template, dest, preference, **opts|
-          require 'json/merge'
+        "json" => lambda { |template, dest, preference, **opts|
+          require "json/merge"
           CodeBlockMerger.merge_with_json(template, dest, preference, **opts)
         },
 
         # Markdown code blocks
-        'markdown' => lambda { |template, dest, preference, **opts|
-          require 'markdown/merge'
+        "markdown" => lambda { |template, dest, preference, **opts|
+          require "markdown/merge"
           CodeBlockMerger.merge_with_markdown(template, dest, preference, **opts)
         },
-        'md' => lambda { |template, dest, preference, **opts|
-          require 'markdown/merge'
+        "md" => lambda { |template, dest, preference, **opts|
+          require "markdown/merge"
           CodeBlockMerger.merge_with_markdown(template, dest, preference, **opts)
         },
 
         # TOML code blocks
-        'toml' => lambda { |template, dest, preference, **opts|
-          require 'toml/merge'
+        "toml" => lambda { |template, dest, preference, **opts|
+          require "toml/merge"
           CodeBlockMerger.merge_with_toml(template, dest, preference, **opts)
         }
       }.freeze
@@ -133,10 +133,10 @@ module Markdown
       end
 
       def merge_code_blocks_without_runtime(template_node, dest_node, preference:, **opts)
-        return not_merged('inner-merge disabled') unless @enabled
+        return not_merged("inner-merge disabled") unless @enabled
 
         language = extract_language(template_node) || extract_language(dest_node)
-        return not_merged('no language specified') unless language
+        return not_merged("no language specified") unless language
 
         template_content = extract_content(template_node)
         dest_content = extract_content(dest_node)
@@ -154,7 +154,7 @@ module Markdown
       private
 
       def merge_code_blocks_with_runtime(template_node, dest_node, preference:, runtime_session:, parent_operation:,
-                                         **opts)
+        **opts)
         operation = build_runtime_operation(
           template_node: template_node,
           dest_node: dest_node,
@@ -175,7 +175,7 @@ module Markdown
             depth: parent_frame ? parent_frame.depth + 1 : 1,
             surface_path: operation.surface.address,
             language_chain: [*(parent_frame&.language_chain || [:markdown]),
-                             operation.surface.effective_language].compact
+              operation.surface.effective_language].compact
           ),
           delegate: delegate
         )
@@ -217,7 +217,7 @@ module Markdown
             metadata: child_result.metadata
           }
         else
-          not_merged(child_result.metadata[:reason] || 'merger declined').merge(
+          not_merged(child_result.metadata[:reason] || "merger declined").merge(
             stats: child_result.metadata[:stats] || {},
             runtime_operation_id: operation.operation_id
           )
@@ -290,11 +290,11 @@ module Markdown
       def build_runtime_delegates
         [
           Ast::Merge::Runtime::Delegate.new(
-            name: 'markdown-code-block-inner-merge',
+            name: "markdown-code-block-inner-merge",
             priority: 100,
             surface_kinds: [:markdown_fenced_code_block],
             languages: mergers.keys,
-            capabilities: { merge: [:markdown_fenced_code_block] },
+            capabilities: {merge: [:markdown_fenced_code_block]},
             merge: method(:merge_runtime_surface),
             metadata: {
               source: :markdown_merge,
@@ -346,7 +346,7 @@ module Markdown
           )
 
           Ast::Merge::Runtime::ChildResult.new(
-            replacement_text: '',
+            replacement_text: "",
             diagnostics: operation.diagnostics,
             capabilities_used: [:delegated_child_merge],
             capabilities_missing: [:language_specific_merge],
@@ -363,7 +363,7 @@ module Markdown
       end
 
       def perform_code_block_merge(language:, template_content:, dest_content:, preference:, reference_node:, **opts)
-        return not_merged('no language specified') unless language
+        return not_merged("no language specified") unless language
 
         merger = @mergers[language.to_s.downcase]
         return not_merged("no merger for language: #{language}") unless merger
@@ -372,7 +372,7 @@ module Markdown
           return {
             merged: true,
             content: rebuild_code_block(language, dest_content, reference_node),
-            stats: { decision: :identical }
+            stats: {decision: :identical}
           }
         end
 
@@ -407,7 +407,7 @@ module Markdown
               metadata: metadata
             }
           else
-            not_merged(result[:reason] || 'merger declined').merge(
+            not_merged(result[:reason] || "merger declined").merge(
               stats: result[:stats] || {},
               metadata: result[:metadata] || {}
             )
@@ -416,7 +416,7 @@ module Markdown
           not_merged("merger gem not available: #{e.message}")
         rescue TreeHaver::Error => e
           not_merged("backend not available: #{e.message}")
-        rescue StandardError => e
+        rescue => e
           if defined?(::Prism::Merge::ParseError) && e.is_a?(::Prism::Merge::ParseError)
             not_merged("Ruby parse error: #{e.message}")
           else
@@ -427,13 +427,13 @@ module Markdown
 
       def unsupported_runtime_reason_for(surface)
         language = surface.effective_language || surface.declared_language
-        return 'no language specified' unless language
+        return "no language specified" unless language
 
         "no merger for language: #{language}"
       end
 
       def root_apply_candidates_by_case_id(merger:, unresolved_cases:, language:, template_content:, dest_content:,
-                                           preference:, reference_node:, **opts)
+        preference:, reference_node:, **opts)
         cases = Array(unresolved_cases)
         return {} unless cases.one?
 
@@ -471,7 +471,7 @@ module Markdown
       end
 
       def delegated_apply_renderer(merger:, language:, template_content:, dest_content:, preference:, reference_node:,
-                                   **opts)
+        **opts)
         lambda do |selections|
           delegated_result = delegated_merge_result_for(
             merger: merger,
@@ -490,7 +490,7 @@ module Markdown
       end
 
       def merged_delegate_content_for(merger:, template_content:, dest_content:, preference:, case_id: nil, selection: nil,
-                                      apply_unresolved_resolutions: nil, **opts)
+        apply_unresolved_resolutions: nil, **opts)
         delegated_merge_result_for(
           merger: merger,
           template_content: template_content,
@@ -504,13 +504,13 @@ module Markdown
       end
 
       def delegated_merge_result_for(merger:, template_content:, dest_content:, preference:, case_id: nil, selection: nil,
-                                     apply_unresolved_resolutions: nil, **opts)
+        apply_unresolved_resolutions: nil, **opts)
         merger.call(
           template_content,
           dest_content,
           preference,
           **opts,
-          apply_unresolved_resolutions: apply_unresolved_resolutions || { case_id => selection }
+          apply_unresolved_resolutions: apply_unresolved_resolutions || {case_id => selection}
         )
       end
 
@@ -547,7 +547,7 @@ module Markdown
         content = "#{content.chomp}\n" unless content.end_with?("\n")
 
         # Use backticks as default fence
-        fence = '```'
+        fence = "```"
 
         "#{fence}#{language}\n#{content}#{fence}\n"
       end
@@ -557,7 +557,7 @@ module Markdown
       # @param reason [String] Why merge was not performed
       # @return [Hash] Not-merged result hash
       def not_merged(reason)
-        { merged: false, reason: reason }
+        {merged: false, reason: reason}
       end
 
       def unwrap_code_block_node(node)

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'digest'
+require "digest"
 
 module Markdown
   module Merge
@@ -41,7 +41,7 @@ module Markdown
     class FileAnalysis < FileAnalysisBase
       # Default freeze token for identifying freeze blocks
       # @return [String]
-      DEFAULT_FREEZE_TOKEN = 'markdown-merge'
+      DEFAULT_FREEZE_TOKEN = "markdown-merge"
 
       class << self
         def default_backend
@@ -186,10 +186,10 @@ module Markdown
       def compute_parser_signature(node)
         # Get canonical type from wrapper or normalize raw type
         canonical_type = if Ast::Merge::NodeTyping.typed_node?(node)
-                           Ast::Merge::NodeTyping.merge_type_for(node)
-                         else
-                           NodeTypeNormalizer.canonical_type(node.type, @backend)
-                         end
+          Ast::Merge::NodeTyping.merge_type_for(node)
+        else
+          NodeTypeNormalizer.canonical_type(node.type, @backend)
+        end
 
         # Unwrap to access underlying node methods
         raw_node = Ast::Merge::NodeTyping.unwrap(node)
@@ -356,7 +356,7 @@ module Markdown
         ast_table_lines = {}
         ast_rows = Array(statements).flat_map do |statement|
           node = unwrap_markdown_statement(statement)
-          next [] unless node.respond_to?(:type) && node.type.to_s == 'table'
+          next [] unless node.respond_to?(:type) && node.type.to_s == "table"
 
           table_position = node.source_position
           if table_position
@@ -365,7 +365,7 @@ module Markdown
             end
           end
           Array(node.children).filter_map do |child|
-            next unless child.respond_to?(:type) && child.type.to_s == 'table_row'
+            next unless child.respond_to?(:type) && child.type.to_s == "table_row"
 
             position = child.source_position
             next unless position
@@ -397,9 +397,9 @@ module Markdown
 
       def loose_table_row_line?(line)
         stripped = line.to_s.lstrip
-        return false unless stripped.start_with?('|')
+        return false unless stripped.start_with?("|")
 
-        stripped.include?(' |') || stripped.include?('| ')
+        stripped.include?(" |") || stripped.include?("| ")
       end
 
       def collect_list_item_owners(node, depth:)
@@ -430,18 +430,18 @@ module Markdown
 
       def list_item_marker(source_text)
         stripped = source_text.to_s.lines.first.to_s.lstrip
-        return stripped[0, 2].strip if stripped.start_with?('- ', '* ')
+        return stripped[0, 2].strip if stripped.start_with?("- ", "* ")
 
-        marker = stripped.split(' ', 2).first.to_s
-        marker.end_with?('.') ? marker : nil
+        marker = stripped.split(" ", 2).first.to_s
+        marker.end_with?(".") ? marker : nil
       end
 
       def heading_statement?(statement)
         merge_type = if statement.respond_to?(:merge_type)
-                       statement.merge_type
-                     else
-                       unwrap_markdown_statement(statement)&.type
-                     end
+          statement.merge_type
+        else
+          unwrap_markdown_statement(statement)&.type
+        end
 
         %w[heading header].include?(merge_type.to_s)
       end
@@ -451,8 +451,8 @@ module Markdown
         position = node&.source_position
         return unless node && position
 
-        heading_source = source_range(position[:start_line], position[:end_line]).sub(/\n\z/, '')
-        heading_text = node.to_plaintext.to_s.sub(/\n+\z/, '')
+        heading_source = source_range(position[:start_line], position[:end_line]).sub(/\n\z/, "")
+        heading_text = node.to_plaintext.to_s.sub(/\n+\z/, "")
         HeadingSectionOwner.new(
           location: Location.new(start_line: position[:start_line], end_line: position[:end_line]),
           heading_text: heading_text,
@@ -460,7 +460,7 @@ module Markdown
           level: node.header_level,
           base: normalize_heading_base(heading_text)
         )
-      rescue StandardError
+      rescue
         nil
       end
 
@@ -478,12 +478,12 @@ module Markdown
 
       def unwrap_markdown_statement(statement)
         Ast::Merge::NodeTyping.unwrap(statement)
-      rescue StandardError
+      rescue
         statement
       end
 
       def normalize_heading_base(text)
-        text.to_s.sub(/\A(?:\d\uFE0F?\u20E3|[^[:alnum:][:space:]])+[ \t]*/u, '').strip.downcase
+        text.to_s.sub(/\A(?:\d\uFE0F?\u20E3|[^[:alnum:][:space:]])+[ \t]*/u, "").strip.downcase
       end
 
       def inline_references_for_line(line, line_number)
@@ -510,10 +510,10 @@ module Markdown
       end
 
       def inline_image_reference_at(line, index, line_number)
-        return unless line[index] == '!' && line[index + 1] == '['
+        return unless line[index] == "!" && line[index + 1] == "["
 
         alt_end = closing_bracket_index(line, index + 1)
-        return unless alt_end && line[alt_end + 1] == '['
+        return unless alt_end && line[alt_end + 1] == "["
 
         label_end = closing_bracket_index(line, alt_end + 1)
         return unless label_end
@@ -531,10 +531,10 @@ module Markdown
       end
 
       def inline_link_reference_at(line, index, line_number)
-        return unless line[index] == '['
+        return unless line[index] == "["
 
         text_end = closing_bracket_index(line, index)
-        return unless text_end && line[text_end + 1] == '['
+        return unless text_end && line[text_end + 1] == "["
 
         label_end = closing_bracket_index(line, text_end + 1)
         return unless label_end
@@ -549,7 +549,7 @@ module Markdown
           line_number: line_number,
           start_column: index,
           end_column: label_end + 1,
-          reference_kind: labels.length > 1 ? :linked_image_reference : :link_reference,
+          reference_kind: (labels.length > 1) ? :linked_image_reference : :link_reference,
           label: label,
           labels: labels
         )
@@ -573,9 +573,9 @@ module Markdown
         index = opening_index
         while index < text.length
           case text[index]
-          when '['
+          when "["
             depth += 1
-          when ']'
+          when "]"
             depth -= 1
             return index if depth.zero?
           end
@@ -604,12 +604,12 @@ module Markdown
         # Collect text from text and code nodes
         if %i[text code].include?(canonical_type)
           content = if node.respond_to?(:string_content)
-                      node.string_content.to_s
-                    elsif node.respond_to?(:text)
-                      node.text.to_s
-                    else
-                      ''
-                    end
+            node.string_content.to_s
+          elsif node.respond_to?(:text)
+            node.text.to_s
+          else
+            ""
+          end
           text_parts << content unless content.empty?
         end
 
@@ -661,7 +661,7 @@ module Markdown
       # @return [Commonmarker::Merge::Backend::Language]
       def commonmarker_language
         # Default options enable table extension for GFM compatibility
-        default_options = { extension: { table: true } }
+        default_options = {extension: {table: true}}
         options = default_options.merge(@parser_options[:options] || {})
         Commonmarker::Merge::Backend::Language.markdown(options: options)
       end

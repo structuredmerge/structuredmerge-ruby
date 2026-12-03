@@ -61,7 +61,7 @@ module Markdown
 
       # Alias for compatibility with wrapped nodes that have merge_type
       # @return [Symbol] :gap_line
-      alias merge_type type
+      alias_method :merge_type, :type
 
       # Generate a signature for matching gap lines.
       # Gap lines are matched by their position relative to the preceding structural node.

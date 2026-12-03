@@ -154,7 +154,7 @@ module Markdown
           destination_section_analysis: section_context&.fetch(:analysis, nil)
         )
 
-        return [template, { mode: :replace }] if preserved_fragment_insertions.empty?
+        return [template, {mode: :replace}] if preserved_fragment_insertions.empty?
 
         preservation_stats = replace_mode_preservation_stats(preserved_fragment_insertions)
 
@@ -172,7 +172,7 @@ module Markdown
         valid_backends = %i[auto markly commonmarker kramdown]
         return if valid_backends.include?(backend.to_sym)
 
-        raise ArgumentError, "Unknown backend: #{backend}. Supported: #{valid_backends.join(', ')}"
+        raise ArgumentError, "Unknown backend: #{backend}. Supported: #{valid_backends.join(", ")}"
       end
 
       # Create a FileAnalysis for the given content.
@@ -237,7 +237,7 @@ module Markdown
         # provide a custom signature_generator.
         lambda do |node|
           type_str = node.type.to_s
-          if type_str == 'table'
+          if type_str == "table"
             # All tables within a section merge get the same signature.
             # This ensures template table replaces destination table.
             %i[table section_table]
@@ -334,11 +334,11 @@ module Markdown
         elsif inner.respond_to?(:to_s)
           inner.to_s
         else
-          ''
+          ""
         end
       end
 
-      alias node_to_text node_to_source
+      alias_method :node_to_text, :node_to_source
 
       private
 
@@ -365,16 +365,16 @@ module Markdown
       end
 
       def preserved_destination_insertions(destination_analysis, template_analysis, source_remove_plan: nil,
-                                           destination_section_statements: nil, destination_section_analysis: nil)
+        destination_section_statements: nil, destination_section_analysis: nil)
         insertions = Hash.new { |hash, key| hash[key] = [] }
         remove_plan_owned_comment_region_keys = if source_remove_plan
-                                                  rebase_preserved_comment_keys(
-                                                    remove_plan_preserved_comment_keys(source_remove_plan),
-                                                    line_offset: source_remove_plan.remove_start_line - 1
-                                                  )
-                                                else
-                                                  Set.new
-                                                end
+          rebase_preserved_comment_keys(
+            remove_plan_preserved_comment_keys(source_remove_plan),
+            line_offset: source_remove_plan.remove_start_line - 1
+          )
+        else
+          Set.new
+        end
         template_has_standalone_comments = template_analysis.statements.any? do |statement|
           standalone_comment_node?(statement, template_analysis)
         end
@@ -424,12 +424,12 @@ module Markdown
       end
 
       def preserve_comment_insertions_from_remove_plan(insertions, source_remove_plan, destination_section_statements,
-                                                       destination_section_analysis, template_has_standalone_comments:)
+        destination_section_analysis, template_has_standalone_comments:)
         return if template_has_standalone_comments
         return unless source_remove_plan && destination_section_statements && destination_section_analysis
 
         structural_index_by_owner, final_structural_index = structural_index_lookup(destination_section_statements,
-                                                                                    destination_section_analysis)
+          destination_section_analysis)
         remove_plan_comment_insertion_specs(
           source_remove_plan,
           insertion_index_by_owner: structural_index_by_owner,
@@ -473,7 +473,7 @@ module Markdown
       end
 
       def render_template_with_preserved_insertions(template_analysis, insertions)
-        result = +''
+        result = +""
         structural_index = 0
         statements = template_analysis.statements
         index = 0
@@ -519,7 +519,7 @@ module Markdown
       end
 
       def render_preserved_fragment_block(fragments)
-        fragments.each_with_object(+'').with_index do |(fragment, result), index|
+        fragments.each_with_object(+"").with_index do |(fragment, result), index|
           result << fragment[:separator] if index.positive?
           result << fragment.fetch(:text)
         end
@@ -534,7 +534,7 @@ module Markdown
       # @param type [Symbol, String] The node type
       # @return [Boolean] true if this is a heading type
       def heading_type?(type)
-        type.to_s == 'heading' || type == :heading || type == :header
+        type.to_s == "heading" || type == :heading || type == :header
       end
 
       # Get the heading level from a statement.

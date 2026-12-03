@@ -109,7 +109,7 @@ module Markdown
 
       # Alias for compatibility with wrapped nodes that have merge_type
       # @return [Symbol] :link_definition
-      alias merge_type type
+      alias_method :merge_type, :type
 
       # Generate a signature for matching link definitions.
       # Link definitions are matched by their label (case-insensitive in Markdown).

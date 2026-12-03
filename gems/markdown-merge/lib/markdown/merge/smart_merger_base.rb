@@ -184,28 +184,28 @@ module Markdown
 
         # Set up code block merger
         @code_block_merger = case inner_merge_code_blocks
-                             when true
-                               CodeBlockMerger.new
-                             when false
-                               nil
-                             when CodeBlockMerger
-                               inner_merge_code_blocks
-                             else
-                               raise ArgumentError,
-                                     'inner_merge_code_blocks must be true, false, or a CodeBlockMerger instance'
-                             end
+        when true
+          CodeBlockMerger.new
+        when false
+          nil
+        when CodeBlockMerger
+          inner_merge_code_blocks
+        else
+          raise ArgumentError,
+            "inner_merge_code_blocks must be true, false, or a CodeBlockMerger instance"
+        end
 
         # Set up list merger
         @list_merger = case inner_merge_lists
-                       when true
-                         ListMerger.new
-                       when false
-                         nil
-                       when ListMerger
-                         inner_merge_lists
-                       else
-                         raise ArgumentError, 'inner_merge_lists must be true, false, or a ListMerger instance'
-                       end
+        when true
+          ListMerger.new
+        when false
+          nil
+        when ListMerger
+          inner_merge_lists
+        else
+          raise ArgumentError, "inner_merge_lists must be true, false, or a ListMerger instance"
+        end
 
         # Parse template
         begin
@@ -215,7 +215,7 @@ module Markdown
             signature_generator: signature_generator,
             **parser_options
           )
-        rescue StandardError => e
+        rescue => e
           raise template_parse_error_class.new(errors: [e])
         end
 
@@ -227,7 +227,7 @@ module Markdown
             signature_generator: signature_generator,
             **parser_options
           )
-        rescue StandardError => e
+        rescue => e
           raise destination_parse_error_class.new(errors: [e])
         end
 
@@ -294,21 +294,21 @@ module Markdown
       def merge_result
         return @merge_result if @merge_result
 
-        @merge_result = DebugLogger.time('SmartMergerBase#merge') do
+        @merge_result = DebugLogger.time("SmartMergerBase#merge") do
           prepare_runtime_session!
-          alignment = DebugLogger.time('SmartMergerBase#align') do
+          alignment = DebugLogger.time("SmartMergerBase#align") do
             @aligner.align
           end
 
-          DebugLogger.debug('Alignment complete', {
-                              total_entries: alignment.size,
-                              matches: alignment.count { |e| e[:type] == :match },
-                              template_only: alignment.count { |e| e[:type] == :template_only },
-                              dest_only: alignment.count { |e| e[:type] == :dest_only }
-                            })
+          DebugLogger.debug("Alignment complete", {
+            total_entries: alignment.size,
+            matches: alignment.count { |e| e[:type] == :match },
+            template_only: alignment.count { |e| e[:type] == :template_only },
+            dest_only: alignment.count { |e| e[:type] == :dest_only }
+          })
 
           # Process alignment using OutputBuilder
-          builder, stats, frozen_blocks, conflicts, unresolved_cases = DebugLogger.time('SmartMergerBase#process') do
+          builder, stats, frozen_blocks, conflicts, unresolved_cases = DebugLogger.time("SmartMergerBase#process") do
             process_alignment(alignment)
           end
 
@@ -322,7 +322,7 @@ module Markdown
           # Apply post-processing transformations
           content, problems = apply_post_processing(content, problems)
           complete_runtime_session!(content: content, stats: stats, problems: problems,
-                                    unresolved_cases: unresolved_cases)
+            unresolved_cases: unresolved_cases)
 
           # Get final content from OutputBuilder
           MergeResult.new(
@@ -385,7 +385,7 @@ module Markdown
           surface_kind: :markdown_document,
           declared_language: :markdown,
           effective_language: :markdown,
-          address: 'document[0]',
+          address: "document[0]",
           reconstruction_strategy: :portable_write,
           metadata: {
             backend: @template_analysis.respond_to?(:backend) ? @template_analysis.backend : nil
@@ -404,7 +404,7 @@ module Markdown
           delegation_registry: registry
         )
         @runtime_root_operation = Ast::Merge::Runtime::Operation.new(
-          operation_id: 'markdown-document-root',
+          operation_id: "markdown-document-root",
           surface: root_surface,
           template_fragment: @template_analysis.source.to_s,
           destination_fragment: @dest_analysis.source.to_s,
@@ -471,8 +471,8 @@ module Markdown
         return if Ast::Merge::MergerConfig::VALID_RESOLUTION_MODES.include?(resolution_mode)
 
         raise ArgumentError,
-              "Invalid resolution_mode: #{resolution_mode.inspect}. " \
-                "Must be one of: #{Ast::Merge::MergerConfig::VALID_RESOLUTION_MODES.map(&:inspect).join(', ')}"
+          "Invalid resolution_mode: #{resolution_mode.inspect}. " \
+            "Must be one of: #{Ast::Merge::MergerConfig::VALID_RESOLUTION_MODES.map(&:inspect).join(", ")}"
       end
 
       def runtime_metadata
@@ -489,12 +489,12 @@ module Markdown
 
       def runtime_markdown_delegate
         Ast::Merge::Runtime::Delegate.new(
-          name: 'markdown-document',
+          name: "markdown-document",
           priority: 10,
           surface_kinds: [:markdown_document],
           languages: [:markdown],
           feature_profile: safe_runtime_feature_profile_for(@dest_analysis),
-          capabilities: { merge: [:markdown_document] },
+          capabilities: {merge: [:markdown_document]},
           metadata: {
             source: :markdown_merge
           }
@@ -505,7 +505,7 @@ module Markdown
         return unless analysis&.respond_to?(:feature_profile)
 
         analysis.feature_profile
-      rescue StandardError
+      rescue
         nil
       end
 
@@ -532,7 +532,7 @@ module Markdown
         # Apply whitespace normalization if enabled
         if @normalize_whitespace
           # Support both boolean and symbol modes
-          mode = @normalize_whitespace == true ? :basic : @normalize_whitespace
+          mode = (@normalize_whitespace == true) ? :basic : @normalize_whitespace
           normalizer = WhitespaceNormalizer.new(content, mode: mode)
           content = normalizer.normalize
           problems.merge!(normalizer.problems)
@@ -563,20 +563,20 @@ module Markdown
         should_heal = ::Ast::Merge::Healer.handle(
           mode: @corruption_handling,
           kind: :duplicate_template_preamble_prefix,
-          message: 'merged Markdown preamble begins with duplicated template-owned standalone comment lines',
-          prefix: '[markdown-merge]',
+          message: "merged Markdown preamble begins with duplicated template-owned standalone comment lines",
+          prefix: "[markdown-merge]",
           error_class: Markdown::Merge::CorruptionDetectedError,
           warner: lambda { |formatted|
             DebugLogger.debug_warning(formatted, {
-                                        template_comment_lines: template_comments.length,
-                                        merged_comment_lines: merged_comments.length,
-                                        destination_specific_comment_lines: destination_specific_comments.length
-                                      })
+              template_comment_lines: template_comments.length,
+              merged_comment_lines: merged_comments.length,
+              destination_specific_comment_lines: destination_specific_comments.length
+            })
           }
         )
         return content unless should_heal
 
-        remainder = remainder.sub(/\A(?:\s*\n)+/, '')
+        remainder = remainder.sub(/\A(?:\s*\n)+/, "")
         rebuilt = destination_specific_comments.join("\n")
         return rebuilt if remainder.empty?
 
@@ -616,7 +616,7 @@ module Markdown
         frozen_blocks = []
         conflicts = []
         unresolved_cases = []
-        stats = { nodes_added: 0, nodes_removed: 0, nodes_modified: 0 }
+        stats = {nodes_added: 0, nodes_removed: 0, nodes_modified: 0}
         preserve_removed_separator_gap = false
         link_ownership_context = removal_mode_link_ownership_context(alignment) if @remove_template_missing_nodes
         removal_comment_ownership = removal_mode_comment_ownership_context(alignment) if @remove_template_missing_nodes
@@ -660,14 +660,14 @@ module Markdown
         # Try inner-merge for code blocks first
         if @code_block_merger && code_block_node?(template_node) && code_block_node?(dest_node)
           inner_result = try_inner_merge_code_block_to_builder(template_node, dest_node, builder, stats, conflicts,
-                                                               unresolved_cases)
+            unresolved_cases)
           return if inner_result
         end
 
         # Try inner-merge for lists
         if @list_merger && list_node?(template_node) && list_node?(dest_node)
           inner_result = try_inner_merge_list_to_builder(template_node, dest_node, builder, stats, conflicts,
-                                                         unresolved_cases)
+            unresolved_cases)
           return if inner_result
         end
 
@@ -688,7 +688,7 @@ module Markdown
         case resolution[:source]
         when :template
           preserved_link_definitions = preserved_destination_link_definitions_for_match(raw_template_node,
-                                                                                        raw_dest_node)
+            raw_dest_node)
           preserved_link_definitions.each do |link_definition|
             builder.add_node_source(link_definition, @dest_analysis)
           end
@@ -711,7 +711,7 @@ module Markdown
 
         if resolution[:unresolved_case]
           unresolved_cases << unresolved_case_with_output_range(resolution[:unresolved_case],
-                                                                emitted_range)
+            emitted_range)
         end
 
         frozen_info
@@ -753,8 +753,8 @@ module Markdown
         return [] if destination_link_definitions.empty?
 
         template_signatures = consumed_link_definitions_within(template_node, @template_analysis)
-                              .map(&:signature)
-                              .to_set
+          .map(&:signature)
+          .to_set
 
         destination_link_definitions.reject do |link_definition|
           template_signatures.include?(link_definition.signature)
@@ -772,14 +772,14 @@ module Markdown
         (start_line..end_line).filter_map do |line_number|
           LinkDefinitionNode.parse(analysis.source_range(line_number, line_number), line_number: line_number)
         end.then { |definitions| unique_link_definitions_by_signature(definitions) }
-      rescue StandardError => e
+      rescue => e
         return [] if missing_source_position_protocol_error?(e)
 
         raise
       end
 
       def missing_source_position_protocol_error?(error)
-        error.is_a?(NoMethodError) || error.class.name == 'RSpec::Mocks::MockExpectationError'
+        error.is_a?(NoMethodError) || error.class.name == "RSpec::Mocks::MockExpectationError"
       end
 
       # Apply node typing to a node if node_typing is configured.
@@ -803,8 +803,8 @@ module Markdown
         if node.respond_to?(:type)
           canonical_type = node.type
           callable = @node_typing[canonical_type] ||
-                     @node_typing[canonical_type.to_s] ||
-                     @node_typing[canonical_type.to_sym]
+            @node_typing[canonical_type.to_s] ||
+            @node_typing[canonical_type.to_sym]
           if callable
             # Call the custom lambda - it may return a refined typed node
             # or the original node unchanged
@@ -826,7 +826,7 @@ module Markdown
       def code_block_node?(node)
         return false if node.respond_to?(:freeze_node?) && node.freeze_node?
 
-        node.respond_to?(:type) && node.type.to_s == 'code_block'
+        node.respond_to?(:type) && node.type.to_s == "code_block"
       end
 
       # Check if a node is an ordered or unordered list.
@@ -836,7 +836,7 @@ module Markdown
       def list_node?(node)
         return false if node.respond_to?(:freeze_node?) && node.freeze_node?
 
-        node.respond_to?(:type) && node.type.to_s == 'list'
+        node.respond_to?(:type) && node.type.to_s == "list"
       end
 
       # Try to inner-merge two list nodes at the item level, adding to OutputBuilder.
@@ -870,7 +870,7 @@ module Markdown
           conflicts.concat(remapped_cases.map { |resolution_case| conflict_for_resolution_case(resolution_case) })
           true
         else
-          DebugLogger.debug('List inner-merge skipped', { reason: result[:reason] })
+          DebugLogger.debug("List inner-merge skipped", {reason: result[:reason]})
           false
         end
       end
@@ -910,13 +910,13 @@ module Markdown
           conflicts.concat(remapped_cases.map { |resolution_case| conflict_for_resolution_case(resolution_case) })
           true
         else
-          DebugLogger.debug('Inner-merge skipped', { reason: result[:reason] })
+          DebugLogger.debug("Inner-merge skipped", {reason: result[:reason]})
           false # Fall back to standard resolution
         end
       end
 
       def remap_delegated_unresolved_cases(unresolved_cases, runtime_operation_id, runtime_surface_path,
-                                           output_range = nil, delegated_metadata = nil)
+        output_range = nil, delegated_metadata = nil)
         root_apply_candidates = delegated_metadata.to_h[:root_apply_candidates_by_case_id].to_h
         delegated_apply_renderer = delegated_metadata.to_h[:delegated_apply_renderer]
         Array(unresolved_cases).map do |resolution_case|
@@ -948,7 +948,7 @@ module Markdown
             reason: resolution_case.reason,
             candidates: resolution_case.candidates,
             provisional_winner: resolution_case.provisional_winner,
-            surface_path: [runtime_surface_path, suffix].compact.join(' > '),
+            surface_path: [runtime_surface_path, suffix].compact.join(" > "),
             operation_id: runtime_operation_id,
             metadata: metadata
           )
@@ -957,9 +957,9 @@ module Markdown
 
       def delegated_surface_suffix_for(surface_path)
         path = surface_path.to_s
-        return if path.empty? || path == 'document[0]'
+        return if path.empty? || path == "document[0]"
 
-        path.sub(/\Adocument\[0\]\s*>\s*/, '')
+        path.sub(/\Adocument\[0\]\s*>\s*/, "")
       end
 
       def conflict_for_resolution_case(resolution_case)
@@ -994,7 +994,7 @@ module Markdown
           stats[:inner_merges] += 1
           [result[:content], nil]
         else
-          DebugLogger.debug('Inner-merge skipped', { reason: result[:reason] })
+          DebugLogger.debug("Inner-merge skipped", {reason: result[:reason]})
           nil # Fall back to standard resolution
         end
       end
@@ -1051,7 +1051,7 @@ module Markdown
       # @param stats [Hash] Statistics hash to update
       # @return [Hash, nil] Frozen block info if applicable
       def process_dest_only_to_builder(entry, builder, stats, preserve_separator_gap: false, remaining_entries: [],
-                                       link_ownership_context: nil, removal_comment_ownership: nil)
+        link_ownership_context: nil, removal_comment_ownership: nil)
         node = entry[:dest_node]
 
         frozen_info = nil
@@ -1077,8 +1077,8 @@ module Markdown
           end
 
           if standalone_comment_node?(node,
-                                      @dest_analysis) && preserved_removal_comment_node?(node,
-                                                                                         removal_comment_ownership)
+            @dest_analysis) && preserved_removal_comment_node?(node,
+              removal_comment_ownership)
             stats[:preserved_destination_comment_fragments] ||= 0
             stats[:preserved_destination_comment_fragments] += 1
           end
@@ -1100,7 +1100,7 @@ module Markdown
 
         if removable_destination_only_node?(node)
           preserved_link_definitions = preserved_destination_link_definitions_for_removed_node(node,
-                                                                                               link_ownership_context)
+            link_ownership_context)
 
           if preserved_link_definitions.any?
             builder.add_gap_line(count: 1) unless builder.empty? || builder.blank_line_terminated?
@@ -1157,7 +1157,7 @@ module Markdown
         end
 
         next_entry && next_entry[:type] == :dest_only && standalone_comment_node?(next_entry[:dest_node],
-                                                                                  @dest_analysis)
+          @dest_analysis)
       end
 
       def separator_gap_needed_after_removed_node?(remaining_entries)
@@ -1198,7 +1198,7 @@ module Markdown
           link_definition_signatures_within(kept_node, analysis).each { |signature| available << signature }
         end
 
-        { needed: needed, available: available, preserved: Set.new }
+        {needed: needed, available: available, preserved: Set.new}
       end
 
       def removal_mode_comment_ownership_context(alignment)
@@ -1311,7 +1311,7 @@ module Markdown
           removal_comment_ownership.fetch(:remove_plan),
           preserved_comment_keys: removal_comment_ownership.fetch(:owned_comment_region_keys)
         ) || removal_comment_ownership.fetch(:owned_comment_node_keys).include?(preserved_comment_node_key(node,
-                                                                                                           @dest_analysis))
+          @dest_analysis))
       end
 
       def kept_node_for_link_ownership(entry)
@@ -1459,11 +1459,11 @@ module Markdown
         statements = analysis.statements
         gap_index = statements.index(gap_line)
 
-        DebugLogger.debug('Checking if gap line is document-trailing', {
-                            gap_line_number: gap_line.line_number,
-                            gap_index: gap_index,
-                            total_statements: statements.length
-                          })
+        DebugLogger.debug("Checking if gap line is document-trailing", {
+          gap_line_number: gap_line.line_number,
+          gap_index: gap_index,
+          total_statements: statements.length
+        })
 
         return true if gap_index.nil? # Shouldn't happen, but treat as trailing if missing
 
@@ -1474,15 +1474,15 @@ module Markdown
           # If we find a non-gap-line node, this gap line is NOT document-trailing
           next if gap_line_node?(node)
 
-          DebugLogger.debug('Found content after gap line', {
-                              next_node_index: i,
-                              next_node_type: node.class.name
-                            })
+          DebugLogger.debug("Found content after gap line", {
+            next_node_index: i,
+            next_node_type: node.class.name
+          })
           return false
         end
 
         # All remaining nodes are gap lines (or no nodes after), so this is document-trailing
-        DebugLogger.debug('Gap line IS document-trailing - no content after it')
+        DebugLogger.debug("Gap line IS document-trailing - no content after it")
         true
       end
     end

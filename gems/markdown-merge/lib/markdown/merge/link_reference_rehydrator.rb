@@ -105,8 +105,8 @@ module Markdown
         result = content.dup
         replacements.sort_by { |r| -r[:start_pos] }.each do |replacement|
           result = result[0...replacement[:start_pos]] +
-                   replacement[:replacement] +
-                   result[replacement[:end_pos]..]
+            replacement[:replacement] +
+            result[replacement[:end_pos]..]
         end
 
         result
@@ -158,10 +158,10 @@ module Markdown
           else
             # Leaf node - process directly
             replacement = if item[:type] == :image
-                            process_image(item)
-                          else
-                            process_link(item)
-                          end
+              process_image(item)
+            else
+              process_link(item)
+            end
             replacements << replacement if replacement
           end
         end
@@ -197,7 +197,7 @@ module Markdown
 
         # Build the new link text by applying child replacements to the original text
         # Extract the original "text" part of the link (between [ and ])
-        original_text = item[:text] || ''
+        original_text = item[:text] || ""
 
         # Apply child replacements to build the new text content
         # Children positions are relative to the document, so we need to adjust

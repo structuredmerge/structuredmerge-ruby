@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require 'digest'
-require 'json'
+require "digest"
+require "json"
 
 module Markdown
   module Merge
@@ -24,9 +24,9 @@ module Markdown
       def parse(source)
         tree = @parser.call(source)
         root = tree.root_node
-        raise TreeHaver::NotAvailable, 'Markdown parser returned no root node' unless root
+        raise TreeHaver::NotAvailable, "Markdown parser returned no root node" unless root
         if root.respond_to?(:has_error?) && root.has_error?
-          raise TreeHaver::NotAvailable, 'Markdown parser reported a syntax error'
+          raise TreeHaver::NotAvailable, "Markdown parser reported a syntax error"
         end
 
         [root, @headings.call(root, source)]
@@ -35,17 +35,17 @@ module Markdown
       class << self
         def native_headings(root, source, kramdown: false)
           root.children.filter_map do |node|
-            next unless node.type.to_s == 'heading'
+            next unless node.type.to_s == "heading"
 
             start_line = point_row(node.start_point)
             end_line = point_row(node.end_point)
             level = node.header_level.to_i
             text = node.text.to_s.chomp
             style = if kramdown
-                      kramdown_atx?(node, source, start_line, level, text) ? :atx : :setext
-                    else
-                      start_line == end_line ? :atx : :setext
-                    end
+              kramdown_atx?(node, source, start_line, level, text) ? :atx : :setext
+            else
+              (start_line == end_line) ? :atx : :setext
+            end
             Heading.new(level: level, text: text, start_line: start_line, end_line: end_line, style: style)
           end
         end
@@ -62,9 +62,9 @@ module Markdown
                 end_line: point_row(node.end_point),
                 style: :atx
               )
-            elsif type.start_with?('setext_') && type.end_with?('_heading')
+            elsif type.start_with?("setext_") && type.end_with?("_heading")
               Heading.new(
-                level: type.include?('h1') ? 1 : 2,
+                level: type.include?("h1") ? 1 : 2,
                 text: heading_inline_text(node),
                 start_line: point_row(node.start_point),
                 end_line: point_row(node.end_point),
@@ -81,9 +81,9 @@ module Markdown
           visit = lambda do |node|
             node.children.each do |child|
               type = child.type.to_s
-              if type == 'atx_heading' || (type.start_with?('setext_') && type.end_with?('_heading'))
+              if type == "atx_heading" || (type.start_with?("setext_") && type.end_with?("_heading"))
                 output << child
-              elsif type == 'section'
+              elsif type == "section"
                 visit.call(child)
               end
             end
@@ -93,21 +93,21 @@ module Markdown
         end
 
         def atx_level(node)
-          return unless node.type.to_s == 'atx_heading'
+          return unless node.type.to_s == "atx_heading"
 
           marker = node.children.first&.type.to_s
           {
-            'atx_h1_marker' => 1,
-            'atx_h2_marker' => 2,
-            'atx_h3_marker' => 3,
-            'atx_h4_marker' => 4,
-            'atx_h5_marker' => 5,
-            'atx_h6_marker' => 6
+            "atx_h1_marker" => 1,
+            "atx_h2_marker" => 2,
+            "atx_h3_marker" => 3,
+            "atx_h4_marker" => 4,
+            "atx_h5_marker" => 5,
+            "atx_h6_marker" => 6
           }[marker]
         end
 
         def heading_inline_text(node)
-          inline = node.children.find { |child| child.type.to_s == 'inline' }
+          inline = node.children.find { |child| child.type.to_s == "inline" }
           inline&.text.to_s
         end
 
@@ -149,7 +149,7 @@ module Markdown
         @backend = backend
       end
 
-      def family = 'markdown'
+      def family = "markdown"
 
       def capabilities
         {
@@ -176,7 +176,7 @@ module Markdown
             valid: true,
             owners: document.owners.map { |owner| owner_description(owner) }
           },
-          verification: { source_parsed: true, ast_headings_verified: true }
+          verification: {source_parsed: true, ast_headings_verified: true}
         )
       end
 
@@ -191,9 +191,9 @@ module Markdown
         result(
           :diff2,
           request,
-          diff: { changes: changes },
+          diff: {changes: changes},
           changes: changes,
-          verification: { before_parsed: true, after_parsed: true, ast_headings_verified: true }
+          verification: {before_parsed: true, after_parsed: true, ast_headings_verified: true}
         )
       end
 
@@ -207,7 +207,7 @@ module Markdown
         choices = current.owners.to_h { |owner| [owner.id, :current] }
         incoming.owners.each { |owner| choices[owner.id] ||= :incoming }
         decision = Decision.new(changes: [], conflicts: [], choices: choices.freeze)
-        documents = { current: current, incoming: incoming }.freeze
+        documents = {current: current, incoming: incoming}.freeze
         ordered = merged_order(documents, decision)
         return unsafe_merge2_order_failure(request) unless ordered
 
@@ -262,7 +262,7 @@ module Markdown
       end
 
       def parse_document(operation, request, role)
-        key = role == :source ? :source : :"#{role}_source"
+        key = (role == :source) ? :source : :"#{role}_source"
         parsed = parse_source(request.fetch(key), role)
         return parse_failure(operation, request, role, parsed) if provider_failure?(parsed)
 
@@ -274,25 +274,25 @@ module Markdown
         return parsed if provider_failure?(parsed)
 
         headings = parsed.fetch(:headings)
-        return { unsafe: :headingless_document, source_role: role } if headings.empty?
-        return { unsafe: :setext_heading, source_role: role } unless headings.all? { |heading| heading.style == :atx }
+        return {unsafe: :headingless_document, source_role: role} if headings.empty?
+        return {unsafe: :setext_heading, source_role: role} unless headings.all? { |heading| heading.style == :atx }
 
         headings = independently_ownable_headings(headings)
-        return { unsafe: :nested_heading_hierarchy, source_role: role } if headings.empty?
+        return {unsafe: :nested_heading_hierarchy, source_role: role} if headings.empty?
 
         starts = headings.map(&:start_line).map { |line| line_start_byte(source, line) }
         if starts.any?(&:nil?) || starts != starts.sort.uniq
-          return { unsafe: :invalid_heading_start, source_role: role }
+          return {unsafe: :invalid_heading_start, source_role: role}
         end
         unless starts.first.zero? || heading_only_prefix?(source, parsed.fetch(:headings), starts.first)
-          return { unsafe: :source_before_first_section, source_role: role }
+          return {unsafe: :source_before_first_section, source_role: role}
         end
 
         owners = headings.each_with_index.map do |heading, index|
           signature = [heading.level, heading.text].freeze
           start_byte = starts.fetch(index)
           end_byte = starts[index + 1] || source.bytesize
-          return { unsafe: :overlapping_heading_sections, source_role: role } unless end_byte > start_byte
+          return {unsafe: :overlapping_heading_sections, source_role: role} unless end_byte > start_byte
 
           source_text = source.byteslice(start_byte...end_byte).to_s
           Owner.new(
@@ -306,7 +306,7 @@ module Markdown
           )
         end
         duplicate = owners.group_by(&:id).find { |_id, matches| matches.length > 1 }
-        return { ambiguous: duplicate.first, source_role: role } if duplicate
+        return {ambiguous: duplicate.first, source_role: role} if duplicate
 
         Document.new(
           source: source,
@@ -314,8 +314,8 @@ module Markdown
           by_id: owners.to_h { |owner| [owner.id, owner] }.freeze,
           role: role
         )
-      rescue StandardError => e
-        { parse_error: e.message, source_role: role }
+      rescue => e
+        {parse_error: e.message, source_role: role}
       end
 
       # A nested heading is ownable when it has no descendant headings. Ancestor
@@ -346,30 +346,30 @@ module Markdown
         headings = parsed.fetch(:headings)
         issues = []
         duplicates = headings.group_by { |heading| [heading.level, heading.text] }
-                             .select { |_signature, matches| matches.length > 1 }
+          .select { |_signature, matches| matches.length > 1 }
         duplicates.each_key do |signature|
-          issues << { category: :ambiguous_owner, heading: signature,
-                      message: "Duplicate Markdown heading #{signature.inspect}" }.freeze
+          issues << {category: :ambiguous_owner, heading: signature,
+                     message: "Duplicate Markdown heading #{signature.inspect}"}.freeze
         end
-        issues << { category: :unsafe_source_range, message: 'Setext heading is not independently ownable.' }.freeze if
+        issues << {category: :unsafe_source_range, message: "Setext heading is not independently ownable."}.freeze if
           headings.any? { |heading| heading.style != :atx }
         ExactDocument.new(source: source, headings: headings.freeze, issues: issues.freeze, role: role)
-      rescue StandardError => e
-        { parse_error: e.message, source_role: role }
+      rescue => e
+        {parse_error: e.message, source_role: role}
       end
 
       def parse_ast(source, role)
-        return { parse_error: 'Markdown source must be a String', source_role: role } unless source.is_a?(String)
+        return {parse_error: "Markdown source must be a String", source_role: role} unless source.is_a?(String)
 
         parser_source = source.dup.force_encoding(Encoding::UTF_8)
-        return { parse_error: 'Markdown source must be valid UTF-8', source_role: role } unless
+        return {parse_error: "Markdown source must be valid UTF-8", source_role: role} unless
           parser_source.valid_encoding?
-        return { parse_error: 'Markdown source contains a NUL byte', source_role: role } if source.include?("\0")
+        return {parse_error: "Markdown source contains a NUL byte", source_role: role} if source.include?("\0")
 
         _root, headings = backend.parse(parser_source)
-        { headings: headings }
-      rescue StandardError => e
-        { parse_error: e.message, source_role: role }
+        {headings: headings}
+      rescue => e
+        {parse_error: e.message, source_role: role}
       end
 
       def line_start_byte(source, line)
@@ -439,11 +439,11 @@ module Markdown
             request,
             category: :unstable_owner_identity,
             message: "#{role} both removes and adds heading identities; rename or level change cannot be excluded.",
-            conflicts: [{ category: :unstable_owner_identity, source_role: role, path: '<document>' }],
+            conflicts: [{category: :unstable_owner_identity, source_role: role, path: "<document>"}],
             conflicted_output: whole_document_conflict(request),
             source_role: role,
-            render_report: { strategy: :full_file_conflict },
-            verification: { base_participated: true }
+            render_report: {strategy: :full_file_conflict},
+            verification: {base_participated: true}
           )
         end
         nil
@@ -463,7 +463,7 @@ module Markdown
           choices[id] = choice unless choice == :conflict
           next if ours_change == :unchanged && theirs_change == :unchanged
 
-          change = { path: owner_path(base || ours || theirs), ours: ours_change, theirs: theirs_change }.freeze
+          change = {path: owner_path(base || ours || theirs), ours: ours_change, theirs: theirs_change}.freeze
           changes << change
           conflicts << conflict_for(id, base, ours, theirs, change) if choice == :conflict
         end
@@ -490,7 +490,7 @@ module Markdown
       def conflict_for(id, base, ours, theirs, change)
         {
           conflict_id: "markdown-owner-#{id[0, 16]}",
-          category: base && (!ours || !theirs) ? :delete_edit : :edit_edit,
+          category: (base && (!ours || !theirs)) ? :delete_edit : :edit_edit,
           path: change.fetch(:path),
           owner_id: id,
           base: owner_state(base),
@@ -501,7 +501,7 @@ module Markdown
       end
 
       def owner_state(owner)
-        { present: !owner.nil?, fingerprint: owner&.fingerprint, source_role: owner&.role }
+        {present: !owner.nil?, fingerprint: owner&.fingerprint, source_role: owner&.role}
       end
 
       def exact_revision_role(request)
@@ -528,7 +528,7 @@ module Markdown
           diagnostics: winner.issues.map { |issue| nonblocking_issue(issue, role) },
           render_report: {
             strategy: :exact_revision,
-            provenance: [{ source_role: role, byte_range: [0, output.bytesize], copied_source: true }],
+            provenance: [{source_role: role, byte_range: [0, output.bytesize], copied_source: true}],
             synthesized_fragments: []
           },
           verification: verification.merge(base_participated: true)
@@ -537,7 +537,7 @@ module Markdown
 
       def verify_exact(output, expected)
         parsed = parse_exact_source(output, :output)
-        return { output_reparsed: false, byte_exact: output == expected.source, semantic_match: false } if
+        return {output_reparsed: false, byte_exact: output == expected.source, semantic_match: false} if
           provider_failure?(parsed)
 
         {
@@ -609,14 +609,14 @@ module Markdown
           end
           ready.sort_by! { |candidate| rank.fetch(candidate) }
         end
-        output.length == selected.length ? output : nil
+        (output.length == selected.length) ? output : nil
       end
 
       def verify_composite(output, expected)
         return verify_empty_composite(output) if expected.empty?
 
         parsed = parse_source(output, :output)
-        return { output_reparsed: false, semantic_match: false, parse_error: failure_detail(parsed) } if
+        return {output_reparsed: false, semantic_match: false, parse_error: failure_detail(parsed)} if
           provider_failure?(parsed)
 
         actual = parsed.owners.map { |owner| [owner.signature, owner.fingerprint] }
@@ -660,7 +660,7 @@ module Markdown
           end,
           output_bytes: output.bytesize,
           line_records: fragments.map.with_index do |(owner, role), index|
-            { output_index: index, source_role: role, owner_id: owner.id }
+            {output_index: index, source_role: role, owner_id: owner.id}
           end,
           synthesized_fragments: []
         }
@@ -669,7 +669,7 @@ module Markdown
       def composite_prefix(documents, role = :ours)
         document = documents.fetch(role)
         first_owner = document.owners.first
-        return '' unless first_owner
+        return "" unless first_owner
 
         document.source.byteslice(0...first_owner.start_byte).to_s
       end
@@ -682,8 +682,8 @@ module Markdown
           decision,
           localized || whole_document_conflict(request),
           strategy,
-          localized ? [] : [{ from: :section_localization, to: :full_file_conflict,
-                              reason: :source_ownership_unproven }]
+          localized ? [] : [{from: :section_localization, to: :full_file_conflict,
+                             reason: :source_ownership_unproven}]
         )
       end
 
@@ -703,16 +703,16 @@ module Markdown
       def conflict_text(request, documents, conflict)
         marker = request.fetch(:conflict_marker_size, 7).to_i
         marker = 7 unless marker.positive?
-        labels = { ours: 'ours', base: 'base', theirs: 'theirs' }.merge(request.fetch(:labels, {}))
+        labels = {ours: "ours", base: "base", theirs: "theirs"}.merge(request.fetch(:labels, {}))
         sides = %i[ours base theirs].to_h do |role|
           owner = documents.fetch(role).by_id[conflict.fetch(:owner_id)]
           [role, owner&.source_text.to_s]
         end
         [
-          "#{'<' * marker} #{labels[:ours]}\n", sides[:ours],
-          "#{'|' * marker} #{labels[:base]}\n", sides[:base],
-          "#{'=' * marker}\n", sides[:theirs],
-          "#{'>' * marker} #{labels[:theirs]}\n"
+          "#{"<" * marker} #{labels[:ours]}\n", sides[:ours],
+          "#{"|" * marker} #{labels[:base]}\n", sides[:base],
+          "#{"=" * marker}\n", sides[:theirs],
+          "#{">" * marker} #{labels[:theirs]}\n"
         ].join
       end
 
@@ -720,10 +720,10 @@ module Markdown
         marker = request.fetch(:conflict_marker_size, 7).to_i
         marker = 7 unless marker.positive?
         [
-          "#{'<' * marker} ours\n", request.fetch(:ours_source),
-          "#{'|' * marker} base\n", request.fetch(:base_source),
-          "#{'=' * marker}\n", request.fetch(:theirs_source),
-          "#{'>' * marker} theirs\n"
+          "#{"<" * marker} ours\n", request.fetch(:ours_source),
+          "#{"|" * marker} base\n", request.fetch(:base_source),
+          "#{"=" * marker}\n", request.fetch(:theirs_source),
+          "#{">" * marker} theirs\n"
         ].join
       end
 
@@ -732,13 +732,13 @@ module Markdown
           :merge3,
           request,
           category: :merge_conflict,
-          message: 'Markdown heading section changed incompatibly on both sides.',
+          message: "Markdown heading section changed incompatibly on both sides.",
           changes: decision.changes,
           conflicts: decision.conflicts,
           conflicted_output: output,
           fallbacks: fallbacks,
-          render_report: { strategy: strategy, provenance: :exact_source_bytes },
-          verification: { base_participated: true }
+          render_report: {strategy: strategy, provenance: :exact_source_bytes},
+          verification: {base_participated: true}
         )
       end
 
@@ -751,11 +751,11 @@ module Markdown
           request,
           category: category,
           message: "#{role} Markdown ownership is unsafe: #{failure_detail(parsed)}",
-          conflicts: [{ category: category, source_role: role, path: '<document>' }],
+          conflicts: [{category: category, source_role: role, path: "<document>"}],
           conflicted_output: whole_document_conflict(request),
           source_role: role,
-          render_report: { strategy: :full_file_conflict, provenance: :exact_source_bytes },
-          verification: { base_participated: true }
+          render_report: {strategy: :full_file_conflict, provenance: :exact_source_bytes},
+          verification: {base_participated: true}
         )
       end
 
@@ -764,12 +764,12 @@ module Markdown
           :merge3,
           request,
           category: :unsafe_source_range,
-          message: 'Markdown section order cannot be proven across revisions.',
+          message: "Markdown section order cannot be proven across revisions.",
           changes: decision.changes,
-          conflicts: [{ category: reason, path: '<document>' }],
+          conflicts: [{category: reason, path: "<document>"}],
           conflicted_output: whole_document_conflict(request),
-          render_report: { strategy: :full_file_conflict },
-          verification: { base_participated: true }
+          render_report: {strategy: :full_file_conflict},
+          verification: {base_participated: true}
         )
       end
 
@@ -778,9 +778,9 @@ module Markdown
           :merge2,
           request,
           category: :unsafe_source_range,
-          message: 'Markdown section order cannot be proven across current and incoming sources.',
-          conflicts: [{ category: :incompatible_section_order, path: '<document>' }],
-          render_report: { strategy: :no_output, provenance: :exact_source_bytes }
+          message: "Markdown section order cannot be proven across current and incoming sources.",
+          conflicts: [{category: :incompatible_section_order, path: "<document>"}],
+          render_report: {strategy: :no_output, provenance: :exact_source_bytes}
         )
       end
 
@@ -789,15 +789,15 @@ module Markdown
           operation,
           request,
           category: :render_failure,
-          message: 'Markdown output failed backend reparse and ordered semantic verification.',
+          message: "Markdown output failed backend reparse and ordered semantic verification.",
           changes: changes,
-          render_report: { strategy: strategy },
+          render_report: {strategy: strategy},
           verification: verification.merge(base_participated: true)
         )
       end
 
       def owner_path(owner)
-        owner ? owner.signature.inspect : '<document>'
+        owner ? owner.signature.inspect : "<document>"
       end
 
       def owner_description(owner)
@@ -811,10 +811,10 @@ module Markdown
 
       def parse_failure(operation, request, role, parsed)
         category = if parsed[:parse_error]
-                     :parse_error
-                   else
-                     parsed[:ambiguous] ? :ambiguous_owner : :unsafe_source_range
-                   end
+          :parse_error
+        else
+          parsed[:ambiguous] ? :ambiguous_owner : :unsafe_source_range
+        end
         failure(
           operation,
           request,
@@ -849,7 +849,7 @@ module Markdown
       end
 
       def failure(operation, request, category:, message:, changes: [], conflicts: [], fallbacks: [],
-                  render_report: {}, verification: {}, **payload)
+        render_report: {}, verification: {}, **payload)
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: false,
@@ -858,7 +858,7 @@ module Markdown
             changes: changes,
             conflicts: conflicts,
             fallbacks: fallbacks,
-            diagnostics: [{ category: category, severity: :error, message: message, blocking: true }],
+            diagnostics: [{category: category, severity: :error, message: message, blocking: true}],
             render_report: render_report,
             verification: verification
           ),
@@ -875,7 +875,7 @@ module Markdown
             backend: request[:backend] || backend.id,
             package: backend.package
           },
-          profile: { profile_id: request[:profile_id] || DEFAULT_PROFILE }
+          profile: {profile_id: request[:profile_id] || DEFAULT_PROFILE}
         }.merge(fields)
       end
     end

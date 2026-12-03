@@ -107,7 +107,7 @@ module Markdown
         when false
           :basic # Still do basic normalization
         when Symbol
-          raise ArgumentError, "Unknown mode: #{mode}. Valid modes: #{MODES.join(', ')}" unless MODES.include?(mode)
+          raise ArgumentError, "Unknown mode: #{mode}. Valid modes: #{MODES.join(", ")}" unless MODES.include?(mode)
 
           mode
         else

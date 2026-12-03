@@ -40,7 +40,7 @@ module Markdown
       # @param dest_analysis [FileAnalysisBase] Analysis of the destination file
       # @param match_refiner [#call, nil] Optional match refiner for fuzzy matching
       def initialize(template_analysis, dest_analysis, match_refiner: nil, **options)
-        super(template_analysis, dest_analysis, match_refiner: match_refiner, **options)
+        super
       end
 
       private
@@ -146,7 +146,7 @@ module Markdown
             level = signature[1]
             stack.pop while stack.any? && stack.last[:level] >= level
             paths << stack.map { |entry| entry[:signature] }.freeze
-            stack << { level: level, signature: signature }
+            stack << {level: level, signature: signature}
           else
             paths << stack.map { |entry| entry[:signature] }.freeze
           end
@@ -254,8 +254,8 @@ module Markdown
         return unless statement && signature
 
         if heading_signature?(signature)
-          { heading_index: index, level: signature[1], owner_path: heading_owner_path_for(analysis, index),
-            signature: signature }
+          {heading_index: index, level: signature[1], owner_path: heading_owner_path_for(analysis, index),
+           signature: signature}
         else
           owner_path = heading_owner_path_for(analysis, index)
           return if owner_path.empty?
@@ -264,7 +264,7 @@ module Markdown
           owner_index = nearest_owner_heading_index_for(analysis, index, owner_signature)
           return unless owner_index
 
-          { heading_index: owner_index, level: owner_signature[1], owner_path: owner_path, signature: owner_signature }
+          {heading_index: owner_index, level: owner_signature[1], owner_path: owner_path, signature: owner_signature}
         end
       end
 
@@ -279,12 +279,12 @@ module Markdown
       end
 
       def log_alignment(alignment)
-        DebugLogger.debug('Alignment complete', {
-                            total: alignment.size,
-                            matches: alignment.count { |e| e[:type] == :match },
-                            template_only: alignment.count { |e| e[:type] == :template_only },
-                            dest_only: alignment.count { |e| e[:type] == :dest_only }
-                          })
+        DebugLogger.debug("Alignment complete", {
+          total: alignment.size,
+          matches: alignment.count { |e| e[:type] == :match },
+          template_only: alignment.count { |e| e[:type] == :template_only },
+          dest_only: alignment.count { |e| e[:type] == :dest_only }
+        })
       end
 
       def match_sort_key(entry)
@@ -312,10 +312,10 @@ module Markdown
         preceding_context_index = nearest_list_context_index(analysis, index)
         preceding_context = preceding_context_index ? analysis.signature_at(preceding_context_index) : nil
         owner_path = if preceding_context_index && synthetic_section_label_paragraph?(analysis, preceding_context_index)
-                       EMPTY_HEADING_OWNER_PATH
-                     else
-                       heading_owner_path_for(analysis, index)
-                     end
+          EMPTY_HEADING_OWNER_PATH
+        else
+          heading_owner_path_for(analysis, index)
+        end
         first_anchor = first_list_item_anchor(statement, analysis)
         [:list, owner_path, list_type, preceding_context, first_anchor]
       end
@@ -474,20 +474,20 @@ module Markdown
           break
         end
 
-        return '' unless first_item
+        return "" unless first_item
 
         text = if analysis && first_item.respond_to?(:source_position) && first_item.source_position
-                 pos = first_item.source_position
-                 analysis.source_range(pos[:start_line], pos[:end_line]).to_s
-               else
-                 first_item.respond_to?(:text) ? first_item.text.to_s : ''
-               end
+          pos = first_item.source_position
+          analysis.source_range(pos[:start_line], pos[:end_line]).to_s
+        else
+          first_item.respond_to?(:text) ? first_item.text.to_s : ""
+        end
 
         text
           .strip
-          .sub(/\A(?:[-*+]|\d+\.)\s+/, '')
-          .gsub(/[^\p{L}\p{N}]+/u, ' ')
-          .gsub(/\s+/, ' ')
+          .sub(/\A(?:[-*+]|\d+\.)\s+/, "")
+          .gsub(/[^\p{L}\p{N}]+/u, " ")
+          .gsub(/\s+/, " ")
           .downcase
           .strip
       end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'parslet'
+require "parslet"
 
 module Markdown
   module Merge
@@ -75,23 +75,23 @@ module Markdown
         ].freeze
 
         # Pattern to match opening block-level HTML tags
-        HTML_BLOCK_OPEN = /\A\s*<(#{HTML_BLOCK_ELEMENTS.join('|')})(?:\s|>)/i
+        HTML_BLOCK_OPEN = /\A\s*<(#{HTML_BLOCK_ELEMENTS.join("|")})(?:\s|>)/i
 
         # Pattern to match closing block-level HTML tags
-        HTML_BLOCK_CLOSE = %r{\A\s*</(#{HTML_BLOCK_ELEMENTS.join('|')})>}i
+        HTML_BLOCK_CLOSE = %r{\A\s*</(#{HTML_BLOCK_ELEMENTS.join("|")})>}i
 
         # HTML elements that contain markdown content (not HTML content)
         # These should have blank lines before their closing tags
         MARKDOWN_CONTAINER_ELEMENTS = %w[details].freeze
 
         # Pattern to match closing tags for markdown containers
-        MARKDOWN_CONTAINER_CLOSE = %r{\A\s*</(#{MARKDOWN_CONTAINER_ELEMENTS.join('|')})>}i
+        MARKDOWN_CONTAINER_CLOSE = %r{\A\s*</(#{MARKDOWN_CONTAINER_ELEMENTS.join("|")})>}i
 
         # Markdown content: anything that's not blank, not HTML, and not a link ref def
         MARKDOWN_CONTENT = lambda { |line|
           stripped = line.strip
           return false if stripped.empty?
-          return false if stripped.start_with?('<')
+          return false if stripped.start_with?("<")
           return false if line.match?(LINK_REF_DEF)
 
           true
@@ -201,7 +201,7 @@ module Markdown
           @issues << {
             type: :thematic_break_needs_blank,
             line: idx + 1,
-            description: 'Thematic break should be followed by blank line'
+            description: "Thematic break should be followed by blank line"
           }
         end
 
@@ -212,7 +212,7 @@ module Markdown
           @issues << {
             type: :list_before_heading,
             line: idx + 1,
-            description: 'List item should be followed by blank line before heading'
+            description: "List item should be followed by blank line before heading"
           }
         end
 
@@ -226,7 +226,7 @@ module Markdown
           @issues << {
             type: :html_before_markdown,
             line: idx + 1,
-            description: 'HTML close tag should be followed by blank line before markdown'
+            description: "HTML close tag should be followed by blank line before markdown"
           }
         end
 
@@ -239,7 +239,7 @@ module Markdown
           @issues << {
             type: :markdown_before_html,
             line: idx, # Insert blank line BEFORE this line (so after prev_line)
-            description: 'Markdown content should be followed by blank line before HTML'
+            description: "Markdown content should be followed by blank line before HTML"
           }
         end
       end

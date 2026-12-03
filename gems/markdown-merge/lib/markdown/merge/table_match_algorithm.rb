@@ -69,7 +69,7 @@ module Markdown
       # @param weights [Hash] Custom weights for scoring factors
       # @param backend [Symbol] Markdown backend for type normalization (default: :commonmarker)
       def initialize(position_a: nil, position_b: nil, total_tables_a: 1, total_tables_b: 1, weights: {},
-                     backend: :commonmarker)
+        backend: :commonmarker)
         @position_a = position_a
         @position_b = position_b
         @total_tables_a = [total_tables_a, 1].max
@@ -127,7 +127,7 @@ module Markdown
           curr_row[0] = j
 
           (1..m).each do |i|
-            cost = str_a[i - 1] == str_b[j - 1] ? 0 : 1
+            cost = (str_a[i - 1] == str_b[j - 1]) ? 0 : 1
             curr_row[i] = [
               curr_row[i - 1] + 1,      # insertion
               prev_row[i] + 1,          # deletion
@@ -268,12 +268,12 @@ module Markdown
         # Collect text from text and code nodes
         if %i[text code].include?(canonical_type)
           content = if node.respond_to?(:string_content)
-                      node.string_content.to_s
-                    elsif node.respond_to?(:text)
-                      node.text.to_s
-                    else
-                      ''
-                    end
+            node.string_content.to_s
+          elsif node.respond_to?(:text)
+            node.text.to_s
+          else
+            ""
+          end
           text_parts << content unless content.empty?
         end
 
@@ -287,10 +287,10 @@ module Markdown
           while child
             collect_text_recursive(child, text_parts)
             child = if child.respond_to?(:next_sibling)
-                      child.next_sibling
-                    else
-                      (child.respond_to?(:next) ? child.next : nil)
-                    end
+              child.next_sibling
+            else
+              (child.respond_to?(:next) ? child.next : nil)
+            end
           end
         end
       end
@@ -349,7 +349,7 @@ module Markdown
 
         # Average over total cells
         total_cells = col_a.size + col_b.size
-        total_cells > 0 ? total_similarity / total_cells : 0.0
+        (total_cells > 0) ? total_similarity / total_cells : 0.0
       end
 
       # (C) Compute average match percentage for rows with matching first column.

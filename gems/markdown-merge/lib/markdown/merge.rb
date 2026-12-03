@@ -1,17 +1,17 @@
 # frozen_string_literal: true
 
-require 'ast/merge'
-require 'tree_haver'
-require_relative 'merge/version'
+require "ast/merge"
+require "tree_haver"
+require_relative "merge/version"
 
 module Markdown
   module Merge
-    PACKAGE_NAME = 'markdown-merge'
+    PACKAGE_NAME = "markdown-merge"
     BACKEND_REFERENCES = {
-      'kreuzberg-language-pack' => TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND,
-      'commonmarker' => TreeHaver::BackendReference.new(id: 'commonmarker', family: 'native').freeze,
-      'markly' => TreeHaver::BackendReference.new(id: 'markly', family: 'native').freeze,
-      'kramdown' => TreeHaver::BackendReference.new(id: 'kramdown', family: 'native').freeze
+      "kreuzberg-language-pack" => TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND,
+      "commonmarker" => TreeHaver::BackendReference.new(id: "commonmarker", family: "native").freeze,
+      "markly" => TreeHaver::BackendReference.new(id: "markly", family: "native").freeze,
+      "kramdown" => TreeHaver::BackendReference.new(id: "kramdown", family: "native").freeze
     }.freeze
     # Order in which an unspecified (:auto) backend is chosen from those available.
     # Markly is the most capable Markdown parser; the language pack is the last
@@ -33,54 +33,54 @@ module Markdown
 
     class CorruptionDetectedError < Error; end
 
-    autoload :BackendSupport, 'markdown/merge/backend_support'
-    autoload :Cleanse, 'markdown/merge/cleanse'
-    autoload :CodeBlockMatchRefiner, 'markdown/merge/code_block_match_refiner'
-    autoload :CodeBlockMerger, 'markdown/merge/code_block_merger'
-    autoload :CommentTracker, 'markdown/merge/comment_tracker'
-    autoload :ConflictResolver, 'markdown/merge/conflict_resolver'
-    autoload :DebugLogger, 'markdown/merge/debug_logger'
-    autoload :DocumentProblems, 'markdown/merge/document_problems'
-    autoload :FileAligner, 'markdown/merge/file_aligner'
-    autoload :FileAnalysis, 'markdown/merge/file_analysis'
-    autoload :FileAnalysisBase, 'markdown/merge/file_analysis_base'
-    autoload :FreezeNode, 'markdown/merge/freeze_node'
-    autoload :GapLineNode, 'markdown/merge/gap_line_node'
-    autoload :LinkDefinitionFormatter, 'markdown/merge/link_definition_formatter'
-    autoload :LinkDefinitionNode, 'markdown/merge/link_definition_node'
-    autoload :LinkParser, 'markdown/merge/link_parser'
-    autoload :LinkReferenceRehydrator, 'markdown/merge/link_reference_rehydrator'
-    autoload :ListMatchRefiner, 'markdown/merge/list_match_refiner'
-    autoload :ListMerger, 'markdown/merge/list_merger'
-    autoload :MarkdownStructure, 'markdown/merge/markdown_structure'
-    autoload :MergeResult, 'markdown/merge/merge_result'
-    autoload :NodeTypeNormalizer, 'markdown/merge/node_type_normalizer'
-    autoload :OutputBuilder, 'markdown/merge/output_builder'
-    autoload :PartialTemplateMerger, 'markdown/merge/partial_template_merger'
-    autoload :PreservationSupport, 'markdown/merge/preservation_support'
-    autoload :ProviderBackend, 'markdown/merge/source_preserving_provider'
-    autoload :SourcePreservingProvider, 'markdown/merge/source_preserving_provider'
-    autoload :SmartMerger, 'markdown/merge/smart_merger'
-    autoload :SmartMergerBase, 'markdown/merge/smart_merger_base'
-    autoload :TableMatchAlgorithm, 'markdown/merge/table_match_algorithm'
-    autoload :TableMatchRefiner, 'markdown/merge/table_match_refiner'
-    autoload :WhitespaceNormalizer, 'markdown/merge/whitespace_normalizer'
-    autoload :WrapperSupport, 'markdown/merge/wrapper_support'
+    autoload :BackendSupport, "markdown/merge/backend_support"
+    autoload :Cleanse, "markdown/merge/cleanse"
+    autoload :CodeBlockMatchRefiner, "markdown/merge/code_block_match_refiner"
+    autoload :CodeBlockMerger, "markdown/merge/code_block_merger"
+    autoload :CommentTracker, "markdown/merge/comment_tracker"
+    autoload :ConflictResolver, "markdown/merge/conflict_resolver"
+    autoload :DebugLogger, "markdown/merge/debug_logger"
+    autoload :DocumentProblems, "markdown/merge/document_problems"
+    autoload :FileAligner, "markdown/merge/file_aligner"
+    autoload :FileAnalysis, "markdown/merge/file_analysis"
+    autoload :FileAnalysisBase, "markdown/merge/file_analysis_base"
+    autoload :FreezeNode, "markdown/merge/freeze_node"
+    autoload :GapLineNode, "markdown/merge/gap_line_node"
+    autoload :LinkDefinitionFormatter, "markdown/merge/link_definition_formatter"
+    autoload :LinkDefinitionNode, "markdown/merge/link_definition_node"
+    autoload :LinkParser, "markdown/merge/link_parser"
+    autoload :LinkReferenceRehydrator, "markdown/merge/link_reference_rehydrator"
+    autoload :ListMatchRefiner, "markdown/merge/list_match_refiner"
+    autoload :ListMerger, "markdown/merge/list_merger"
+    autoload :MarkdownStructure, "markdown/merge/markdown_structure"
+    autoload :MergeResult, "markdown/merge/merge_result"
+    autoload :NodeTypeNormalizer, "markdown/merge/node_type_normalizer"
+    autoload :OutputBuilder, "markdown/merge/output_builder"
+    autoload :PartialTemplateMerger, "markdown/merge/partial_template_merger"
+    autoload :PreservationSupport, "markdown/merge/preservation_support"
+    autoload :ProviderBackend, "markdown/merge/source_preserving_provider"
+    autoload :SourcePreservingProvider, "markdown/merge/source_preserving_provider"
+    autoload :SmartMerger, "markdown/merge/smart_merger"
+    autoload :SmartMergerBase, "markdown/merge/smart_merger_base"
+    autoload :TableMatchAlgorithm, "markdown/merge/table_match_algorithm"
+    autoload :TableMatchRefiner, "markdown/merge/table_match_refiner"
+    autoload :WhitespaceNormalizer, "markdown/merge/whitespace_normalizer"
+    autoload :WrapperSupport, "markdown/merge/wrapper_support"
 
     # Default acyclic Markdown workflow provider backed by the language pack.
     class Provider < SourcePreservingProvider
       # rubocop:disable Metrics/MethodLength -- constructor declares the complete provider boundary
       def initialize
         super(
-          provider_id: 'ruby.markdown',
+          provider_id: "ruby.markdown",
           role: :workflow,
           backend: ProviderBackend.new(
-            id: :'kreuzberg-language-pack',
+            id: :"kreuzberg-language-pack",
             package: PACKAGE_NAME,
             dialects: %i[markdown],
             parser: lambda { |source|
               Markdown::Merge.register_backend!
-              TreeHaver.with_backend('kreuzberg-language-pack') { TreeHaver.parser_for(:markdown).parse(source) }
+              TreeHaver.with_backend("kreuzberg-language-pack") { TreeHaver.parser_for(:markdown).parse(source) }
             },
             headings: ProviderBackend.method(:tree_sitter_headings)
           )
@@ -105,7 +105,7 @@ module Markdown
       BACKEND_REGISTRY.mutex.synchronize do
         return if BACKEND_REGISTRY.registered
 
-        TreeHaver::BackendRegistry.register(BACKEND_REFERENCES.fetch('kreuzberg-language-pack'))
+        TreeHaver::BackendRegistry.register(BACKEND_REFERENCES.fetch("kreuzberg-language-pack"))
 
         grammar_finder = TreeHaver::GrammarFinder.new(:markdown)
         grammar_finder.register! if grammar_finder.available?
@@ -116,8 +116,8 @@ module Markdown
 
     def markdown_feature_profile
       {
-        family: 'markdown',
-        supported_dialects: ['markdown'],
+        family: "markdown",
+        supported_dialects: ["markdown"],
         supported_policies: []
       }
     end
@@ -155,7 +155,7 @@ module Markdown
     end
 
     def parse_markdown(source, dialect, backend: nil)
-      return unsupported_feature_result("Unsupported Markdown dialect #{dialect}.") unless dialect == 'markdown'
+      return unsupported_feature_result("Unsupported Markdown dialect #{dialect}.") unless dialect == "markdown"
 
       resolved_backend = resolve_backend(backend)
       unless BACKEND_REFERENCES.key?(resolved_backend)
@@ -172,10 +172,10 @@ module Markdown
         ok: true,
         diagnostics: [],
         analysis: {
-          kind: 'markdown',
+          kind: "markdown",
           dialect: dialect,
           normalized_source: normalized_source,
-          root_kind: 'document',
+          root_kind: "document",
           owners: collect_markdown_owners(normalized_source)
         },
         policies: []
@@ -190,8 +190,8 @@ module Markdown
 
       {
         matched: template[:owners]
-                 .filter { |owner| destination_paths[owner[:path]] }
-                 .map { |owner| { template_path: owner[:path], destination_path: owner[:path] } },
+          .filter { |owner| destination_paths[owner[:path]] }
+          .map { |owner| {template_path: owner[:path], destination_path: owner[:path]} },
         unmatched_template: template[:owners].map { |owner| owner[:path] }.reject { |path| destination_paths[path] },
         unmatched_destination: destination[:owners].map { |owner| owner[:path] }.reject { |path| template_paths[path] }
       }
@@ -216,9 +216,9 @@ module Markdown
       )
       destination_paths = destination_sections.to_h { |section| [section[:path], true] }
       merged_sections = destination_sections.map { |section| section[:text] }.reject(&:empty?) +
-                        template_sections
-                        .reject { |section| destination_paths[section[:path]] || section[:text].empty? }
-                        .map { |section| section[:text] }
+        template_sections
+          .reject { |section| destination_paths[section[:path]] || section[:text].empty? }
+          .map { |section| section[:text] }
 
       {
         ok: true,
@@ -230,7 +230,7 @@ module Markdown
 
     def markdown_embedded_families(analysis)
       analysis[:owners].filter_map do |owner|
-        next unless owner[:owner_kind] == 'code_fence'
+        next unless owner[:owner_kind] == "code_fence"
         next if owner[:info_string].to_s.empty?
 
         family = code_fence_family(owner[:info_string])
@@ -249,13 +249,13 @@ module Markdown
     def markdown_discovered_surfaces(analysis)
       markdown_embedded_families(analysis).map do |candidate|
         Ast::Merge.discovered_surface(
-          surface_kind: 'markdown_fenced_code_block',
+          surface_kind: "markdown_fenced_code_block",
           declared_language: candidate[:language],
           effective_language: candidate[:dialect],
           address: "document[0] > fenced_code_block[#{candidate[:path]}]",
-          parent_address: 'document[0]',
-          owner: Ast::Merge.surface_owner_ref(kind: 'structural_owner', address: candidate[:path]),
-          reconstruction_strategy: 'portable_write',
+          parent_address: "document[0]",
+          owner: Ast::Merge.surface_owner_ref(kind: "structural_owner", address: candidate[:path]),
+          reconstruction_strategy: "portable_write",
           metadata: {
             family: candidate[:family],
             dialect: candidate[:dialect],
@@ -265,13 +265,13 @@ module Markdown
       end
     end
 
-    def markdown_delegated_child_operations(analysis, parent_operation_id: 'markdown-document-0')
+    def markdown_delegated_child_operations(analysis, parent_operation_id: "markdown-document-0")
       markdown_discovered_surfaces(analysis).each_with_index.map do |surface, index|
         Ast::Merge.delegated_child_operation(
           operation_id: "markdown-fence-#{index}",
           parent_operation_id: parent_operation_id,
-          requested_strategy: 'delegate_child_surface',
-          language_chain: ['markdown', surface[:effective_language]],
+          requested_strategy: "delegate_child_surface",
+          language_chain: ["markdown", surface[:effective_language]],
           surface: surface
         )
       end
@@ -293,24 +293,24 @@ module Markdown
         if range.nil?
           return {
             ok: false,
-            diagnostics: [{ severity: 'error', category: 'configuration_error',
-                            message: "missing fenced-code range for #{owner_path}" }],
+            diagnostics: [{severity: "error", category: "configuration_error",
+                           message: "missing fenced-code range for #{owner_path}"}],
             policies: []
           }
         end
 
-        { range: range, output: output }
+        {range: range, output: output}
       end
 
       replacements.sort_by { |entry| -entry[:range][:start] }.each do |entry|
-        body_lines = entry[:output].empty? ? [] : entry[:output].sub(/\n\z/, '').split("\n")
+        body_lines = entry[:output].empty? ? [] : entry[:output].sub(/\n\z/, "").split("\n")
         lines[entry[:range][:start] + 1...entry[:range][:end]] = body_lines
       end
 
       {
         ok: true,
         diagnostics: [],
-        output: "#{lines.join("\n").sub(/\n+\z/, '')}\n",
+        output: "#{lines.join("\n").sub(/\n+\z/, "")}\n",
         policies: []
       }
     end
@@ -318,12 +318,12 @@ module Markdown
     def merge_markdown_with_nested_outputs(template_source, destination_source, dialect, nested_outputs, backend: nil)
       Ast::Merge.execute_nested_merge(
         nested_outputs,
-        default_family: 'markdown',
-        request_id_prefix: 'nested_markdown_child',
+        default_family: "markdown",
+        request_id_prefix: "nested_markdown_child",
         merge_parent: -> { merge_markdown(template_source, destination_source, dialect, backend: backend) },
         discover_operations: lambda { |merged_output|
           analysis = parse_markdown(merged_output, dialect, backend: backend)
-          next { ok: false, diagnostics: analysis[:diagnostics] || [] } unless analysis[:ok]
+          next {ok: false, diagnostics: analysis[:diagnostics] || []} unless analysis[:ok]
 
           {
             ok: true,
@@ -343,15 +343,15 @@ module Markdown
     end
 
     def merge_markdown_with_reviewed_nested_outputs(template_source, destination_source, dialect, review_state,
-                                                    applied_children, backend: nil)
+      applied_children, backend: nil)
       Ast::Merge.execute_reviewed_nested_merge(
         review_state,
-        'markdown',
+        "markdown",
         applied_children,
         merge_parent: -> { merge_markdown(template_source, destination_source, dialect, backend: backend) },
         discover_operations: lambda { |merged_output|
           analysis = parse_markdown(merged_output, dialect, backend: backend)
-          next({ ok: false, diagnostics: analysis[:diagnostics] || [] }) unless analysis[:ok]
+          next({ok: false, diagnostics: analysis[:diagnostics] || []}) unless analysis[:ok]
 
           {
             ok: true,
@@ -371,11 +371,11 @@ module Markdown
     end
 
     def merge_markdown_with_reviewed_nested_outputs_from_replay_bundle(template_source, destination_source, dialect,
-                                                                       replay_bundle, backend: nil)
-      execution = Array(replay_bundle[:reviewed_nested_executions]).find { |entry| entry[:family] == 'markdown' }
+      replay_bundle, backend: nil)
+      execution = Array(replay_bundle[:reviewed_nested_executions]).find { |entry| entry[:family] == "markdown" }
       unless execution
-        return { ok: false,
-                 diagnostics: [{ severity: 'error', category: 'configuration_error', message: 'review replay bundle does not include a reviewed nested execution for markdown.' }], policies: [] }
+        return {ok: false,
+                diagnostics: [{severity: "error", category: "configuration_error", message: "review replay bundle does not include a reviewed nested execution for markdown."}], policies: []}
       end
 
       merge_markdown_with_reviewed_nested_outputs(
@@ -389,11 +389,11 @@ module Markdown
     end
 
     def merge_markdown_with_reviewed_nested_outputs_from_review_state(template_source, destination_source, dialect,
-                                                                      review_state, backend: nil)
-      execution = Array(review_state[:reviewed_nested_executions]).find { |entry| entry[:family] == 'markdown' }
+      review_state, backend: nil)
+      execution = Array(review_state[:reviewed_nested_executions]).find { |entry| entry[:family] == "markdown" }
       unless execution
-        return { ok: false,
-                 diagnostics: [{ severity: 'error', category: 'configuration_error', message: 'review state does not include a reviewed nested execution for markdown.' }], policies: [] }
+        return {ok: false,
+                diagnostics: [{severity: "error", category: "configuration_error", message: "review state does not include a reviewed nested execution for markdown."}], policies: []}
       end
 
       merge_markdown_with_reviewed_nested_outputs(
@@ -407,11 +407,11 @@ module Markdown
     end
 
     def merge_markdown_with_reviewed_nested_outputs_from_replay_bundle_envelope(template_source, destination_source,
-                                                                                dialect, envelope, backend: nil)
+      dialect, envelope, backend: nil)
       replay_bundle, import_error = Ast::Merge.import_review_replay_bundle_envelope(envelope)
       if import_error
-        return { ok: false,
-                 diagnostics: [{ severity: 'error', category: import_error[:category], message: import_error[:message] }], policies: [] }
+        return {ok: false,
+                diagnostics: [{severity: "error", category: import_error[:category], message: import_error[:message]}], policies: []}
       end
 
       merge_markdown_with_reviewed_nested_outputs_from_replay_bundle(
@@ -424,11 +424,11 @@ module Markdown
     end
 
     def merge_markdown_with_reviewed_nested_outputs_from_review_state_envelope(template_source, destination_source,
-                                                                               dialect, envelope, backend: nil)
+      dialect, envelope, backend: nil)
       review_state, import_error = Ast::Merge.import_conformance_manifest_review_state_envelope(envelope)
       if import_error
-        return { ok: false,
-                 diagnostics: [{ severity: 'error', category: import_error[:category], message: import_error[:message] }], policies: [] }
+        return {ok: false,
+                diagnostics: [{severity: "error", category: import_error[:category], message: import_error[:message]}], policies: []}
       end
 
       merge_markdown_with_reviewed_nested_outputs_from_review_state(
@@ -446,12 +446,12 @@ module Markdown
 
     def slugify(value)
       slug = value
-             .strip
-             .downcase
-             .gsub(/[`*_~\[\]()<>]/, '')
-             .gsub(/[^a-z0-9]+/, '-')
-             .gsub(/\A-+|-+\z/, '')
-      slug.empty? ? 'section' : slug
+        .strip
+        .downcase
+        .gsub(/[`*_~\[\]()<>]/, "")
+        .gsub(/[^a-z0-9]+/, "-")
+        .gsub(/\A-+|-+\z/, "")
+      slug.empty? ? "section" : slug
     end
 
     def collect_markdown_owners(source)
@@ -467,7 +467,7 @@ module Markdown
           level = heading[1].length
           owners << {
             path: "/heading/#{heading_index}",
-            owner_kind: 'heading',
+            owner_kind: "heading",
             match_key: "h#{level}:#{slugify(heading[2])}",
             level: level
           }
@@ -483,9 +483,9 @@ module Markdown
           info_string = fence[2].strip.split(/\s+/).first.to_s
           owners << {
             path: "/code_fence/#{code_fence_index}",
-            owner_kind: 'code_fence',
-            match_key: "fence:#{info_string.empty? ? 'plain' : info_string}",
-            **(info_string.empty? ? {} : { info_string: info_string })
+            owner_kind: "code_fence",
+            match_key: "fence:#{info_string.empty? ? "plain" : info_string}",
+            **(info_string.empty? ? {} : {info_string: info_string})
           }
           code_fence_index += 1
 
@@ -493,8 +493,8 @@ module Markdown
           while index < lines.length
             trimmed = lines[index].strip
             break if trimmed.length >= marker_length &&
-                     trimmed.start_with?(marker_char * marker_length) &&
-                     trimmed.delete(marker_char).empty?
+              trimmed.start_with?(marker_char * marker_length) &&
+              trimmed.delete(marker_char).empty?
 
             index += 1
           end
@@ -534,8 +534,8 @@ module Markdown
           while index < lines.length
             trimmed = lines[index].strip
             break if trimmed.length >= marker_length &&
-                     trimmed.start_with?(marker_char * marker_length) &&
-                     trimmed.delete(marker_char).empty?
+              trimmed.start_with?(marker_char * marker_length) &&
+              trimmed.delete(marker_char).empty?
 
             index += 1
           end
@@ -553,27 +553,27 @@ module Markdown
       lines = normalize_source(source).split("\n")
       starts = markdown_owner_start_indices(source)
       link_definitions = FileAnalysis.new(source, backend: backend || :auto).statements
-                                     .grep(LinkDefinitionNode)
-                                     .each_with_object({}) do |owner, definitions|
-                                       label = owner.signature.last
-                                       path = "/link_definition/#{label}"
-                                       definitions[path] ||= {
-                                         path: path,
-                                         owner_kind: 'link_definition',
-                                         match_key: label,
-                                         start_line: owner.location.start_line
-                                       }
-                                     end
+        .grep(LinkDefinitionNode)
+        .each_with_object({}) do |owner, definitions|
+          label = owner.signature.last
+          path = "/link_definition/#{label}"
+          definitions[path] ||= {
+            path: path,
+            owner_kind: "link_definition",
+            match_key: label,
+            start_line: owner.location.start_line
+          }
+        end
       all_owners = owners + link_definitions.values
       ordered = all_owners.filter_map do |owner|
         start = if owner.key?(:start_line)
-                  owner[:start_line] - 1
-                else
-                  starts[owner[:path]]
-                end
+          owner[:start_line] - 1
+        else
+          starts[owner[:path]]
+        end
         next if start.nil?
 
-        { owner: owner, start: start }
+        {owner: owner, start: start}
       end.sort_by { |entry| entry[:start] }
 
       ordered.each_with_index.map do |entry, index|
@@ -602,8 +602,8 @@ module Markdown
           while cursor < lines.length
             trimmed = lines[cursor].strip
             if trimmed.length >= marker_length &&
-               trimmed.start_with?(marker_char * marker_length) &&
-               trimmed.delete(marker_char).empty?
+                trimmed.start_with?(marker_char * marker_length) &&
+                trimmed.delete(marker_char).empty?
               closing_index = cursor
               break
             end
@@ -611,7 +611,7 @@ module Markdown
             cursor += 1
           end
 
-          ranges["/code_fence/#{code_fence_index}"] = { start: index, end: closing_index }
+          ranges["/code_fence/#{code_fence_index}"] = {start: index, end: closing_index}
           code_fence_index += 1
           index = closing_index + 1
           next
@@ -625,27 +625,27 @@ module Markdown
 
     def code_fence_family(info_string)
       case info_string.to_s.downcase
-      when 'ts', 'typescript'
-        'typescript'
-      when 'rust', 'rs'
-        'rust'
-      when 'go'
-        'go'
-      when 'json', 'jsonc', 'json5'
-        'json'
-      when 'yaml', 'yml'
-        'yaml'
-      when 'toml'
-        'toml'
+      when "ts", "typescript"
+        "typescript"
+      when "rust", "rs"
+        "rust"
+      when "go"
+        "go"
+      when "json", "jsonc", "json5"
+        "json"
+      when "yaml", "yml"
+        "yaml"
+      when "toml"
+        "toml"
       end
     end
 
     def code_fence_dialect(info_string, family)
       case family
-      when 'typescript', 'rust', 'go', 'yaml', 'toml'
+      when "typescript", "rust", "go", "yaml", "toml"
         family
-      when 'json'
-        %w[json jsonc json5].include?(info_string.to_s.downcase) ? info_string.to_s.downcase : 'json'
+      when "json"
+        %w[json jsonc json5].include?(info_string.to_s.downcase) ? info_string.to_s.downcase : "json"
       end
     end
 
@@ -656,18 +656,18 @@ module Markdown
       return current if BACKEND_REFERENCES.key?(current.to_s) && markdown_backend_available_for_analysis?(current)
 
       BACKEND_PREFERENCE.find { |backend_id| markdown_backend_available_for_analysis?(backend_id) } ||
-        'kreuzberg-language-pack'
+        "kreuzberg-language-pack"
     end
 
     def markdown_backend_available_for_analysis?(backend_id)
       register_backend!
       registrations = TreeHaver.registered_languages(:markdown)
       case backend_id.to_s
-      when 'commonmarker', 'markly', 'kramdown'
+      when "commonmarker", "markly", "kramdown"
         registrations.dig(backend_id.to_sym, :backend_module)&.then do |backend_module|
           !backend_module.respond_to?(:available?) || backend_module.available?
         end
-      when 'kreuzberg-language-pack'
+      when "kreuzberg-language-pack"
         registrations.key?(:tree_sitter) || registrations.key?(:tslp)
       else
         false
@@ -675,17 +675,17 @@ module Markdown
     end
 
     def collect_parse_errors(node)
-      raise TreeHaver::NotAvailable, 'Markdown parse returned no root node' unless node
+      raise TreeHaver::NotAvailable, "Markdown parse returned no root node" unless node
       return unless node.respond_to?(:has_error?) && node.has_error?
 
       raise TreeHaver::NotAvailable,
-            'Markdown parse contains syntax errors'
+        "Markdown parse contains syntax errors"
     end
 
     def parse_failure_result(error)
       {
         ok: false,
-        diagnostics: [{ severity: 'error', category: 'parse_error', message: error.message }],
+        diagnostics: [{severity: "error", category: "parse_error", message: error.message}],
         policies: []
       }
     end
@@ -693,7 +693,7 @@ module Markdown
     def unsupported_feature_result(message)
       {
         ok: false,
-        diagnostics: [{ severity: 'error', category: 'unsupported_feature', message: message }],
+        diagnostics: [{severity: "error", category: "unsupported_feature", message: message}],
         policies: []
       }
     end
@@ -749,8 +749,8 @@ end
 if defined?(Ast::Merge::RSpec::MergeGemRegistry)
   Ast::Merge::RSpec::MergeGemRegistry.register(
     :markdown_merge,
-    require_path: 'markdown/merge',
-    merger_class: 'Markdown::Merge::SmartMerger',
+    require_path: "markdown/merge",
+    merger_class: "Markdown::Merge::SmartMerger",
     test_source: "# Test\n\nParagraph",
     category: :markdown,
     skip_instantiation: true
