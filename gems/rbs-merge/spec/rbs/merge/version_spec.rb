@@ -8,8 +8,9 @@ RSpec.describe Rbs::Merge::Version do
   it_behaves_like "a Version module", described_class
 
   it "executes the version file for coverage without redefining constants" do
-    path = File.expand_path("../../../lib/rbs/merge/version.rb", __dir__)
-    anonymous_namespace = AnonymousLoader.load(files: path)
+    dir = File.expand_path("../../../lib/rbs/merge", __dir__)
+    paths = %w[version.rb version_gem.rb].map { |file| File.join(dir, file) }.select { |path| File.file?(path) }
+    anonymous_namespace = AnonymousLoader.load(files: paths)
 
     expect(anonymous_namespace::Rbs::Merge::Version::VERSION).to eq(described_class::VERSION)
   end
