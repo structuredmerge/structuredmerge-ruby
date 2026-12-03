@@ -4,11 +4,11 @@
 # NOTE: rbs gem is loaded by the RBS backend when needed.
 
 # tree_haver provides unified parsing via multiple backends
-require 'tree_haver'
+require "tree_haver"
 
 # Shared merge infrastructure
-require 'ast/merge'
-require_relative 'merge/version'
+require "ast/merge"
+require_relative "merge/version"
 
 # This gem
 
@@ -71,26 +71,26 @@ module Rbs
     # Raised when merge-time corruption detection is configured to error.
     class CorruptionDetectedError < Error; end
 
-    autoload :DebugLogger, 'rbs/merge/debug_logger'
-    autoload :CommentTracker, 'rbs/merge/comment_tracker'
-    autoload :FreezeNode, 'rbs/merge/freeze_node'
-    autoload :MergeResult, 'rbs/merge/merge_result'
-    autoload :NativeProjection, 'rbs/merge/native_projection'
-    autoload :NodeTypeNormalizer, 'rbs/merge/node_type_normalizer'
-    autoload :NodeWrapper, 'rbs/merge/node_wrapper'
-    autoload :FileAnalysis, 'rbs/merge/file_analysis'
-    autoload :ConflictResolver, 'rbs/merge/conflict_resolver'
-    autoload :FileAligner, 'rbs/merge/file_aligner'
-    autoload :SmartMerger, 'rbs/merge/smart_merger'
+    autoload :DebugLogger, "rbs/merge/debug_logger"
+    autoload :CommentTracker, "rbs/merge/comment_tracker"
+    autoload :FreezeNode, "rbs/merge/freeze_node"
+    autoload :MergeResult, "rbs/merge/merge_result"
+    autoload :NativeProjection, "rbs/merge/native_projection"
+    autoload :NodeTypeNormalizer, "rbs/merge/node_type_normalizer"
+    autoload :NodeWrapper, "rbs/merge/node_wrapper"
+    autoload :FileAnalysis, "rbs/merge/file_analysis"
+    autoload :ConflictResolver, "rbs/merge/conflict_resolver"
+    autoload :FileAligner, "rbs/merge/file_aligner"
+    autoload :SmartMerger, "rbs/merge/smart_merger"
 
     # Backends module containing RBS gem backend for TreeHaver integration
     module Backends
-      autoload :RbsBackend, 'rbs/merge/backends/rbs_backend'
+      autoload :RbsBackend, "rbs/merge/backends/rbs_backend"
     end
 
     # Tracks whether backends were registered, without class instance variables.
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
-    RBS_BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: 'rbs', family: 'rbs').freeze
+    RBS_BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: "rbs", family: "rbs").freeze
     TREE_SITTER_BACKEND_REFERENCE = TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND
 
     class << self
@@ -111,7 +111,7 @@ module Rbs
             :rbs,
             backend_module: Backends::RbsBackend,
             backend_type: :rbs,
-            gem_name: 'rbs'
+            gem_name: "rbs"
           )
 
           # Also register the tree-sitter-rbs grammar when present.
@@ -150,7 +150,7 @@ module Rbs
   end
 end
 
-Rbs::Merge.autoload :Provider, 'rbs/merge/provider'
+Rbs::Merge.autoload :Provider, "rbs/merge/provider"
 
 # Register the RBS backend with TreeHaver when this gem is loaded
 Rbs::Merge.register_backend!
@@ -161,8 +161,8 @@ Rbs::Merge.register_provider!
 if defined?(Ast::Merge::RSpec::MergeGemRegistry)
   Ast::Merge::RSpec::MergeGemRegistry.register(
     :rbs_merge,
-    require_path: 'rbs/merge',
-    merger_class: 'Rbs::Merge::SmartMerger',
+    require_path: "rbs/merge",
+    merger_class: "Rbs::Merge::SmartMerger",
     test_source: "class Foo\nend",
     category: :code
   )

@@ -128,7 +128,7 @@ module Rbs
 
       # @return [String] The default freeze token
       def default_freeze_token
-        'rbs-merge'
+        "rbs-merge"
       end
 
       # @return [Class, nil] The resolver class for RBS files
@@ -183,12 +183,12 @@ module Rbs
       def perform_merge
         alignment = @aligner.align
 
-        DebugLogger.debug('Alignment complete', {
-                            total_entries: alignment.size,
-                            matches: alignment.count { |e| e[:type] == :match },
-                            template_only: alignment.count { |e| e[:type] == :template_only },
-                            dest_only: alignment.count { |e| e[:type] == :dest_only }
-                          })
+        DebugLogger.debug("Alignment complete", {
+          total_entries: alignment.size,
+          matches: alignment.count { |e| e[:type] == :match },
+          template_only: alignment.count { |e| e[:type] == :template_only },
+          dest_only: alignment.count { |e| e[:type] == :dest_only }
+        })
 
         emit_root_boundary(:preamble)
         process_alignment(alignment)
@@ -229,9 +229,9 @@ module Rbs
 
       def prefix_template_only_entries_for(alignment)
         first_match_template_index = alignment
-                                     .select { |entry| entry[:type] == :match }
-                                     .filter_map { |entry| entry[:template_index] }
-                                     .min
+          .select { |entry| entry[:type] == :match }
+          .filter_map { |entry| entry[:template_index] }
+          .min
 
         return [] unless first_match_template_index
 
@@ -248,13 +248,13 @@ module Rbs
         return if lines.empty?
         return if skip_root_boundary_lines?(kind, analysis, lines)
 
-        decision = analysis == @template_analysis ? MergeResult::DECISION_TEMPLATE : MergeResult::DECISION_DESTINATION
+        decision = (analysis == @template_analysis) ? MergeResult::DECISION_TEMPLATE : MergeResult::DECISION_DESTINATION
         @result.add_raw(lines, decision: decision)
       end
 
       def preferred_root_boundary_lines(kind)
         analyses = [preferred_root_boundary_analysis]
-        fallback_analysis = analyses.first == @template_analysis ? @dest_analysis : @template_analysis
+        fallback_analysis = (analyses.first == @template_analysis) ? @dest_analysis : @template_analysis
         if @add_template_only_nodes && !first_statement_has_leading_comments?(analyses.first)
           analyses << fallback_analysis
         end
@@ -269,7 +269,7 @@ module Rbs
 
       def preferred_root_boundary_analysis
         pref = @preference.is_a?(Hash) ? (@preference[:default] || :destination) : @preference
-        pref == :template ? @template_analysis : @dest_analysis
+        (pref == :template) ? @template_analysis : @dest_analysis
       end
 
       def skip_root_boundary_lines?(kind, analysis, lines)
@@ -426,10 +426,10 @@ module Rbs
       def reconstruct_declaration_with_merged_members(template_decl, dest_decl, _template_index, _dest_index)
         # Choose which declaration to use based on preference
         pref = @preference.is_a?(Hash) ? (@preference[:default] || :destination) : @preference
-        decl = pref == :template ? template_decl : dest_decl
-        analysis = pref == :template ? @template_analysis : @dest_analysis
-        comment_source_decl = pref == :template ? dest_decl : nil
-        comment_source_analysis = pref == :template ? @dest_analysis : nil
+        decl = (pref == :template) ? template_decl : dest_decl
+        analysis = (pref == :template) ? @template_analysis : @dest_analysis
+        comment_source_decl = (pref == :template) ? dest_decl : nil
+        comment_source_analysis = (pref == :template) ? @dest_analysis : nil
 
         # Support both NodeWrapper (has start_line/end_line) and RBS gem nodes (has location)
         start_line = get_start_line(decl)
@@ -488,7 +488,7 @@ module Rbs
       end
 
       def recursive_body_lines_for_declaration(template_decl, dest_decl, selected_decl, selected_analysis,
-                                               start_line: nil, end_line: nil)
+        start_line: nil, end_line: nil)
         template_members = template_decl.respond_to?(:members) ? template_decl.members : []
         dest_members = dest_decl.respond_to?(:members) ? dest_decl.members : []
         selected_members = selected_decl.respond_to?(:members) ? selected_decl.members : []
@@ -504,14 +504,14 @@ module Rbs
 
         if selected_members.empty?
           return empty_container_header_lines(selected_analysis, start_line: start_line, end_line: end_line) +
-                 merge_member_lines(template_members, dest_members, template_owners: template_members,
-                                                                    dest_owners: dest_members) +
-                 empty_container_footer_lines(selected_analysis, start_line: start_line, end_line: end_line)
+              merge_member_lines(template_members, dest_members, template_owners: template_members,
+                dest_owners: dest_members) +
+              empty_container_footer_lines(selected_analysis, start_line: start_line, end_line: end_line)
         end
 
         container_header_lines(selected_decl, selected_analysis) +
           merge_member_lines(template_members, dest_members, template_owners: template_members,
-                                                             dest_owners: dest_members) +
+            dest_owners: dest_members) +
           container_footer_lines(selected_decl, selected_analysis)
       end
 
@@ -561,7 +561,7 @@ module Rbs
                   resolution[:dest_declaration],
                   entry[:template_index],
                   entry[:dest_index]
-                ).split("\n", -1).tap { |parts| parts.pop if parts.last == '' }
+                ).split("\n", -1).tap { |parts| parts.pop if parts.last == "" }
               )
             end
           when :template_only
@@ -691,10 +691,10 @@ module Rbs
 
       def method_overload_alignment_key(member, analysis)
         text = if member.respond_to?(:text) && member.text
-                 member.text
-               else
-                 extract_raw_statement_lines(member, analysis).join("\n")
-               end
+          member.text
+        else
+          extract_raw_statement_lines(member, analysis).join("\n")
+        end
 
         callable_shape = extract_callable_shape(text)
         callable_shape unless callable_shape.nil? || callable_shape.empty?
@@ -704,7 +704,7 @@ module Rbs
         stripped = text.to_s.strip
         return if stripped.empty?
 
-        colon_index = stripped.index(':')
+        colon_index = stripped.index(":")
         return unless colon_index
 
         type_text = stripped[(colon_index + 1)..].to_s.strip
@@ -721,13 +721,13 @@ module Rbs
           next_char = type_text[index + 1]
 
           case char
-          when '(', '[', '{', '<'
+          when "(", "[", "{", "<"
             depth += 1
-          when ')', ']', '}', '>'
+          when ")", "]", "}", ">"
             depth -= 1 if depth.positive?
           end
 
-          if depth.zero? && char == '-' && next_char == '>'
+          if depth.zero? && char == "-" && next_char == ">"
             return [type_text[0...index].strip, type_text[(index + 2)..].to_s.strip]
           end
 
@@ -738,7 +738,7 @@ module Rbs
       end
 
       def normalize_signature_whitespace(text)
-        text.to_s.gsub(/\s+/, ' ').strip
+        text.to_s.gsub(/\s+/, " ").strip
       end
 
       def extract_raw_statement_lines(statement, analysis)
@@ -750,8 +750,8 @@ module Rbs
       end
 
       def extract_statement_lines_with_leading_comments(statement, analysis, comment_source_statement: nil,
-                                                        comment_source_analysis: nil, owners: nil,
-                                                        comment_source_owners: nil)
+        comment_source_analysis: nil, owners: nil,
+        comment_source_owners: nil)
         start_line = get_start_line(statement)
         return [] unless start_line
 
@@ -765,33 +765,33 @@ module Rbs
         )
 
         leading_lines = if leading_region && leading_statement
-                          region_start = region_start_line(leading_region)
-                          leading_end = get_start_line(leading_statement)
+          region_start = region_start_line(leading_region)
+          leading_end = get_start_line(leading_statement)
 
-                          if region_start && leading_end && region_start < leading_end
-                            leading_start = leading_segment_start_for_output(
-                              output_owner: statement,
-                              output_analysis: analysis,
-                              source_region_start: region_start,
-                              source_region: leading_region,
-                              source_analysis: leading_analysis
-                            )
-                            (leading_start...leading_end).filter_map do |line_number|
-                              leading_analysis.line_at(line_number)
-                            end
-                          else
-                            []
-                          end
-                        else
-                          []
-                        end
+          if region_start && leading_end && region_start < leading_end
+            leading_start = leading_segment_start_for_output(
+              output_owner: statement,
+              output_analysis: analysis,
+              source_region_start: region_start,
+              source_region: leading_region,
+              source_analysis: leading_analysis
+            )
+            (leading_start...leading_end).filter_map do |line_number|
+              leading_analysis.line_at(line_number)
+            end
+          else
+            []
+          end
+        else
+          []
+        end
 
         leading_gap_lines = if leading_lines.empty?
-                              layout_gap_lines_for(statement, analysis, side: :leading,
-                                                                        owners: owners)
-                            else
-                              []
-                            end
+          layout_gap_lines_for(statement, analysis, side: :leading,
+            owners: owners)
+        else
+          []
+        end
 
         leading_gap_lines + leading_lines + extract_raw_statement_lines(statement, analysis)
       end
@@ -800,7 +800,7 @@ module Rbs
         return [] unless statement && analysis.respond_to?(:comment_attachment_for)
 
         attachment = analysis.comment_attachment_for(statement, owners: owners)
-        gap = side == :leading ? attachment.leading_gap : attachment.trailing_gap
+        gap = (side == :leading) ? attachment.leading_gap : attachment.trailing_gap
         return [] unless gap&.controls_output_for?(statement)
 
         gap.lines
@@ -847,13 +847,13 @@ module Rbs
       end
 
       def preferred_leading_region(decl, analysis, comment_source_decl: nil, comment_source_analysis: nil,
-                                   owners: nil, comment_source_owners: nil)
+        owners: nil, comment_source_owners: nil)
         primary_region = leading_region_for(decl, analysis, owners: owners)
         return [primary_region, analysis, decl] if region_present?(primary_region)
 
         if comment_source_decl && comment_source_analysis
           source_region = leading_region_for(comment_source_decl, comment_source_analysis,
-                                             owners: comment_source_owners)
+            owners: comment_source_owners)
           return [source_region, comment_source_analysis, comment_source_decl] if region_present?(source_region)
         end
 
@@ -909,20 +909,20 @@ module Rbs
         should_heal = ::Ast::Merge::Healer.handle(
           mode: @corruption_handling,
           kind: :duplicate_template_preamble_prefix,
-          message: 'merged RBS preamble begins with duplicated template-owned comment lines',
-          prefix: '[rbs-merge]',
+          message: "merged RBS preamble begins with duplicated template-owned comment lines",
+          prefix: "[rbs-merge]",
           error_class: Rbs::Merge::CorruptionDetectedError,
           warner: lambda { |formatted|
             DebugLogger.debug_warning(formatted, {
-                                        template_comment_lines: template_comments.length,
-                                        merged_comment_lines: merged_comments.length,
-                                        destination_specific_comment_lines: destination_specific_comments.length
-                                      })
+              template_comment_lines: template_comments.length,
+              merged_comment_lines: merged_comments.length,
+              destination_specific_comment_lines: destination_specific_comments.length
+            })
           }
         )
         return content unless should_heal
 
-        remainder = remainder.sub(/\A(?:\s*\n)+/, '')
+        remainder = remainder.sub(/\A(?:\s*\n)+/, "")
         rebuilt = destination_specific_comments.join("\n")
         return rebuilt if remainder.empty?
 

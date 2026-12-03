@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require 'digest'
-require 'json'
+require "digest"
+require "json"
 
 module Rbs
   module Merge
@@ -15,8 +15,8 @@ module Rbs
       ExactDocument = Data.define(:source, :analysis, :declarations, :issues, :role, :backend)
       Decision = Data.define(:changes, :conflicts, :choices)
 
-      def provider_id = 'ruby.rbs'
-      def family = 'rbs'
+      def provider_id = "ruby.rbs"
+      def family = "rbs"
 
       def capabilities
         {
@@ -45,7 +45,7 @@ module Rbs
             valid: true,
             declarations: document.owners.map { |owner| owner_description(owner) }
           },
-          verification: { source_parsed: true }
+          verification: {source_parsed: true}
         )
       end
 
@@ -60,9 +60,9 @@ module Rbs
         result(
           :diff2,
           request,
-          diff: { changes: changes },
+          diff: {changes: changes},
           changes: changes,
-          verification: { before_parsed: true, after_parsed: true }
+          verification: {before_parsed: true, after_parsed: true}
         )
       end
 
@@ -100,7 +100,7 @@ module Rbs
             :merge2,
             request,
             category: :render_failure,
-            message: 'RBS two-way merge did not match the planned ordered declaration structure.',
+            message: "RBS two-way merge did not match the planned ordered declaration structure.",
             verification: verification
           )
         end
@@ -118,7 +118,7 @@ module Rbs
           },
           verification: verification
         )
-      rescue StandardError => e
+      rescue => e
         failure(:merge2, request, category: :merge_failure, message: e.message)
       end
 
@@ -152,7 +152,7 @@ module Rbs
       end
 
       def parse_document(operation, request, role)
-        source = request.fetch(role == :source ? :source : :"#{role}_source")
+        source = request.fetch((role == :source) ? :source : :"#{role}_source")
         parsed = parse_source(source, role, request)
         return parse_failure(operation, request, role, parsed) if provider_failure?(parsed)
 
@@ -161,7 +161,7 @@ module Rbs
 
       def parse_source(source, role, request)
         analysis = with_requested_backend(request) { FileAnalysis.new(source) }
-        return { parse_error: analysis.errors.map(&:to_s).join('; '), source_role: role } unless analysis.errors.empty?
+        return {parse_error: analysis.errors.map(&:to_s).join("; "), source_role: role} unless analysis.errors.empty?
 
         owners = analysis.declarations.map do |declaration|
           wrapper = NodeWrapper.new(
@@ -171,7 +171,7 @@ module Rbs
             backend: analysis.backend
           )
           unless safe_declaration_range?(source, declaration, wrapper, analysis.backend)
-            return { unsafe_range: wrapper.signature, source_role: role }
+            return {unsafe_range: wrapper.signature, source_role: role}
           end
 
           signature = wrapper.signature
@@ -185,8 +185,8 @@ module Rbs
           )
         end
         duplicate = owners.group_by(&:id).find { |_id, matches| matches.length > 1 }
-        return { ambiguous_owner: duplicate.first, source_role: role } if duplicate
-        return { unsafe_range: :overlapping_declarations, source_role: role } unless non_overlapping?(owners)
+        return {ambiguous_owner: duplicate.first, source_role: role} if duplicate
+        return {unsafe_range: :overlapping_declarations, source_role: role} unless non_overlapping?(owners)
 
         Document.new(
           source: source,
@@ -196,13 +196,13 @@ module Rbs
           unmanaged_fingerprint: unmanaged_fingerprint(source, owners),
           backend: analysis.backend
         )
-      rescue StandardError => e
-        { parse_error: e.message, source_role: role }
+      rescue => e
+        {parse_error: e.message, source_role: role}
       end
 
       def parse_exact_source(source, role, request)
         analysis = with_requested_backend(request) { FileAnalysis.new(source) }
-        return { parse_error: analysis.errors.map(&:to_s).join('; '), source_role: role } unless analysis.errors.empty?
+        return {parse_error: analysis.errors.map(&:to_s).join("; "), source_role: role} unless analysis.errors.empty?
 
         declarations = analysis.declarations.map do |declaration|
           wrapper = NodeWrapper.new(
@@ -215,14 +215,14 @@ module Rbs
         end.freeze
         duplicate = declarations.group_by(&:first).find { |_signature, matches| matches.length > 1 }
         issues = if duplicate
-                   [{
-                     category: :ambiguous_owner,
-                     declaration: duplicate.first,
-                     message: duplicate_message(duplicate.first)
-                   }]
-                 else
-                   []
-                 end
+          [{
+            category: :ambiguous_owner,
+            declaration: duplicate.first,
+            message: duplicate_message(duplicate.first)
+          }]
+        else
+          []
+        end
         ExactDocument.new(
           source: source,
           analysis: analysis,
@@ -231,8 +231,8 @@ module Rbs
           role: role,
           backend: analysis.backend
         )
-      rescue StandardError => e
-        { parse_error: e.message, source_role: role }
+      rescue => e
+        {parse_error: e.message, source_role: role}
       end
 
       def safe_range?(source, location)
@@ -282,11 +282,11 @@ module Rbs
 
       def owner_fingerprint(source, declaration, wrapper, backend)
         exact_source = if backend == :rbs
-                         location = declaration.location
-                         source.byteslice(location.start_pos...location.end_pos)
-                       else
-                         source.byteslice(declaration.start_byte...declaration.end_byte)
-                       end
+          location = declaration.location
+          source.byteslice(location.start_pos...location.end_pos)
+        else
+          source.byteslice(declaration.start_byte...declaration.end_byte)
+        end
         fingerprint_value = [semantic_projection(declaration, wrapper, backend), exact_source]
         Digest::SHA256.hexdigest(JSON.generate(Ast::Merge.json_ready(fingerprint_value)))
       end
@@ -316,7 +316,7 @@ module Rbs
       end
 
       def owner_path(owner)
-        owner ? owner.signature.inspect : '<document>'
+        owner ? owner.signature.inspect : "<document>"
       end
 
       def owner_description(owner)
@@ -344,9 +344,9 @@ module Rbs
       end
 
       def change_side(owner)
-        return { present: false } unless owner
+        return {present: false} unless owner
 
-        { present: true, source_role: owner.role, line_range: [owner.start_line, owner.end_line] }
+        {present: true, source_role: owner.role, line_range: [owner.start_line, owner.end_line]}
       end
 
       def ordered_ids(*documents)
@@ -399,9 +399,9 @@ module Rbs
         return if ours == theirs
 
         change = {
-          path: '<unmanaged-source>',
-          ours: base == ours ? :unchanged : :edited,
-          theirs: base == theirs ? :unchanged : :edited
+          path: "<unmanaged-source>",
+          ours: (base == ours) ? :unchanged : :edited,
+          theirs: (base == theirs) ? :unchanged : :edited
         }.freeze
         changes << change
         conflicts << {
@@ -416,7 +416,7 @@ module Rbs
       def append_directive_conflict(changes, conflicts, documents)
         return unless documents.values.any? { |document| document.analysis.directives.any? }
 
-        change = { path: '<directives>', ours: :unsafe, theirs: :unsafe }.freeze
+        change = {path: "<directives>", ours: :unsafe, theirs: :unsafe}.freeze
         changes << change
         conflicts << {
           conflict_id: "rbs-directives-#{Digest::SHA256.hexdigest(documents.values.map(&:source).join("\0"))[0, 16]}",
@@ -455,7 +455,7 @@ module Rbs
       def conflict_for(id, base, ours, theirs, change)
         {
           conflict_id: "rbs-declaration-#{id[0, 16]}",
-          category: base && (!ours || !theirs) ? :delete_edit : :edit_edit,
+          category: (base && (!ours || !theirs)) ? :delete_edit : :edit_edit,
           path: change.fetch(:path),
           owner_id: id,
           base: owner_state(base),
@@ -502,7 +502,7 @@ module Rbs
             :merge3,
             request,
             category: :render_failure,
-            message: 'RBS exact revision did not remain byte-exact and semantically identical after native reparse.',
+            message: "RBS exact revision did not remain byte-exact and semantically identical after native reparse.",
             source_role: role,
             render_report: render_report(rendered, :exact_revision),
             verification: verification.merge(base_participated: true)
@@ -579,7 +579,7 @@ module Rbs
             :merge3,
             request,
             category: :render_failure,
-            message: 'RBS composite did not match the planned ordered declaration structure and AST attributes.',
+            message: "RBS composite did not match the planned ordered declaration structure and AST attributes.",
             changes: decision.changes,
             render_report: render_report(rendered, :exact_declaration_composite),
             verification: verification.merge(base_participated: true)
@@ -649,15 +649,15 @@ module Rbs
           fragments.pop
         end
         content = if fragment.is_a?(Ast::Merge::SourceRender::SourceFragment)
-                    documents.fetch(fragment.revision).source.lines.fetch(fragment.end_line - 1)
-                  else
-                    fragment.content
-                  end
+          documents.fetch(fragment.revision).source.lines.fetch(fragment.end_line - 1)
+        else
+          fragment.content
+        end
         fragments << Ast::Merge::SourceRender::SynthesizedFragment.new(
           content: "#{content}\n",
           reason: :declaration_separator,
           producer: provider_id,
-          metadata: { source_role: fragment.respond_to?(:revision) ? fragment.revision : nil, copied_source: true }
+          metadata: {source_role: fragment.respond_to?(:revision) ? fragment.revision : nil, copied_source: true}
         )
       end
 
@@ -728,7 +728,7 @@ module Rbs
           decision,
           rendered,
           :full_file_conflict,
-          fallbacks: [{ from: :declaration_localization, to: :full_file_conflict, reason: :source_ownership_unproven }]
+          fallbacks: [{from: :declaration_localization, to: :full_file_conflict, reason: :source_ownership_unproven}]
         )
       end
 
@@ -762,7 +762,7 @@ module Rbs
           theirs: conflict_declaration_side(documents, conflict, :theirs),
           labels: request.fetch(:labels, {}),
           marker_size: request.fetch(:conflict_marker_size, 7),
-          metadata: { path: conflict.fetch(:path), category: conflict.fetch(:category) }
+          metadata: {path: conflict.fetch(:path), category: conflict.fetch(:category)}
         )
       end
 
@@ -779,7 +779,7 @@ module Rbs
         conflict = {
           conflict_id: conflict_id,
           category: parsed[:ambiguous_owner] ? :ambiguous_owner : :unsafe_source_range,
-          path: '<document>',
+          path: "<document>",
           owner_id: nil,
           source_role: role
         }
@@ -796,7 +796,7 @@ module Rbs
           conflicted_output: rendered.content,
           source_role: role,
           render_report: render_report(rendered, :full_file_conflict),
-          verification: { base_participated: true }
+          verification: {base_participated: true}
         )
       end
 
@@ -808,7 +808,7 @@ module Rbs
           theirs: [conflict_whole_source_fragment(:theirs, request.fetch(:theirs_source))],
           labels: request.fetch(:labels, {}),
           marker_size: request.fetch(:conflict_marker_size, 7),
-          metadata: { conflicts: decision.conflicts.map { |conflict| conflict[:conflict_id] } }
+          metadata: {conflicts: decision.conflicts.map { |conflict| conflict[:conflict_id] }}
         )
       end
 
@@ -830,12 +830,12 @@ module Rbs
           content: content,
           reason: reason,
           producer: provider_id,
-          metadata: { source_role: role, copied_source: true }
+          metadata: {source_role: role, copied_source: true}
         )
       end
 
       def whole_source_fragment(role, source)
-        return synthesized_copy('', :exact_empty_source, role) if source.empty?
+        return synthesized_copy("", :exact_empty_source, role) if source.empty?
 
         source_range_fragment(role, 1, source.lines.length)
       end
@@ -845,7 +845,7 @@ module Rbs
           revision: role,
           start_line: start_line,
           end_line: end_line,
-          metadata: { source_role: role }
+          metadata: {source_role: role}
         )
       end
 
@@ -858,7 +858,7 @@ module Rbs
               theirs: request[:theirs_source].to_s
             },
             fragments: fragments,
-            metadata: { provider_id: provider_id }
+            metadata: {provider_id: provider_id}
           )
         )
       end
@@ -878,24 +878,24 @@ module Rbs
           :merge3,
           request,
           category: :merge_conflict,
-          message: 'RBS top-level declaration changed incompatibly on both sides.',
+          message: "RBS top-level declaration changed incompatibly on both sides.",
           changes: decision.changes,
           conflicts: decision.conflicts,
           conflicted_output: rendered.content,
           render_report: render_report(rendered, strategy),
-          verification: { base_participated: true },
+          verification: {base_participated: true},
           fallbacks: fallbacks
         )
       end
 
       def parse_failure(operation, request, role, parsed)
         category = if parsed[:parse_error]
-                     :parse_error
-                   elsif parsed[:ambiguous_owner]
-                     :ambiguous_owner
-                   else
-                     :unsafe_source_range
-                   end
+          :parse_error
+        elsif parsed[:ambiguous_owner]
+          :ambiguous_owner
+        else
+          :unsafe_source_range
+        end
         failure(
           operation,
           request,
@@ -933,7 +933,7 @@ module Rbs
       end
 
       def failure(operation, request, category:, message:, changes: [], conflicts: [], fallbacks: [],
-                  render_report: {}, verification: {}, **payload)
+        render_report: {}, verification: {}, **payload)
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: false,
@@ -942,7 +942,7 @@ module Rbs
             changes: changes,
             conflicts: conflicts,
             fallbacks: fallbacks,
-            diagnostics: [{ category: category, severity: :error, message: message, blocking: true }],
+            diagnostics: [{category: category, severity: :error, message: message, blocking: true}],
             render_report: render_report,
             verification: verification
           ),
@@ -957,10 +957,10 @@ module Rbs
             family: family,
             dialect: request[:dialect] || :rbs,
             backend: request[:backend] || :rbs,
-            package: 'rbs-merge',
+            package: "rbs-merge",
             package_version: Rbs::Merge::Version::VERSION
           },
-          profile: { profile_id: request[:profile_id] || DEFAULT_PROFILE }
+          profile: {profile_id: request[:profile_id] || DEFAULT_PROFILE}
         }.merge(fields)
       end
     end

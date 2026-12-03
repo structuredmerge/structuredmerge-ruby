@@ -25,7 +25,7 @@ module Rbs
 
       # Default freeze token for identifying freeze blocks
       # @return [String]
-      DEFAULT_FREEZE_TOKEN = 'rbs-merge'
+      DEFAULT_FREEZE_TOKEN = "rbs-merge"
 
       # @return [TreeHaver::Tree, nil] Parsed AST (for tree-sitter backend)
       attr_reader :ast
@@ -69,19 +69,19 @@ module Rbs
         @comment_tracker = CommentTracker.new(@lines, freeze_token: freeze_token)
 
         # Parse the RBS source
-        DebugLogger.time('FileAnalysis#parse') { parse_rbs }
+        DebugLogger.time("FileAnalysis#parse") { parse_rbs }
 
         # Extract and integrate all nodes including freeze blocks
         @statements = integrate_nodes
 
-        DebugLogger.debug('FileAnalysis initialized', {
-                            signature_generator: signature_generator ? 'custom' : 'default',
-                            backend: @backend,
-                            declarations_count: @declarations.size,
-                            statements_count: @statements.size,
-                            freeze_blocks: freeze_blocks.size,
-                            valid: valid?
-                          })
+        DebugLogger.debug("FileAnalysis initialized", {
+          signature_generator: signature_generator ? "custom" : "default",
+          backend: @backend,
+          declarations_count: @declarations.size,
+          statements_count: @statements.size,
+          freeze_blocks: freeze_blocks.size,
+          valid: valid?
+        })
       end
 
       # Check if parse was successful
@@ -241,23 +241,23 @@ module Rbs
 
         case canonical
         when :class
-          [:class, name || 'anonymous']
+          [:class, name || "anonymous"]
         when :module
-          [:module, name || 'anonymous']
+          [:module, name || "anonymous"]
         when :interface
-          [:interface, name || 'anonymous']
+          [:interface, name || "anonymous"]
         when :type_alias
-          [:type_alias, name || 'anonymous']
+          [:type_alias, name || "anonymous"]
         when :constant
-          [:constant, name || 'anonymous']
+          [:constant, name || "anonymous"]
         when :global
-          [:global, name || 'anonymous']
+          [:global, name || "anonymous"]
         when :class_alias
-          [:class_alias, name || 'anonymous']
+          [:class_alias, name || "anonymous"]
         when :module_alias
-          [:module_alias, name || 'anonymous']
+          [:module_alias, name || "anonymous"]
         when :method
-          [:method, name || 'anonymous']
+          [:method, name || "anonymous"]
         else
           [canonical, name || node_type]
         end
@@ -280,13 +280,13 @@ module Rbs
         ]
 
         node.each do |child|
-          child_type = child.respond_to?(:type) ? child.type.to_s : ''
+          child_type = child.respond_to?(:type) ? child.type.to_s : ""
           next unless name_node_types.include?(child_type)
 
           # Name nodes often have a constant or identifier child
           if child.respond_to?(:each)
             child.each do |inner|
-              inner_type = inner.respond_to?(:type) ? inner.type.to_s : ''
+              inner_type = inner.respond_to?(:type) ? inner.type.to_s : ""
               if %w[constant identifier].include?(inner_type)
                 return inner.respond_to?(:text) ? inner.text : nil
               end
@@ -325,7 +325,7 @@ module Rbs
       rescue TreeHaver::Error => e
         @errors << e.message
         @ast = nil
-      rescue StandardError => e
+      rescue => e
         @errors << e.message
         @ast = nil
       end
@@ -391,13 +391,13 @@ module Rbs
             type: child_type,
             start_point: child.start_point,
             end_point: child.end_point,
-            message: 'RBS merge requires document syntax; inline RBS syntax is unsupported'
+            message: "RBS merge requires document syntax; inline RBS syntax is unsupported"
           }
         end
       end
 
       def collect_parse_errors(node)
-        if node.type.to_s == 'ERROR' || node.missing?
+        if node.type.to_s == "ERROR" || node.missing?
           @errors << {
             type: node.type.to_s,
             start_point: node.start_point,
@@ -423,7 +423,7 @@ module Rbs
           # Skip non-declaration nodes
           next if %w[comment].include?(child_type)
 
-          if child_type == 'decl'
+          if child_type == "decl"
             # The `decl` node wraps the actual declaration
             # Extract the inner declaration (class_decl, module_decl, etc.)
             child.each do |inner|
@@ -486,10 +486,10 @@ module Rbs
           next unless (match = line.match(pattern))
 
           marker_type = match[1]&.downcase
-          if marker_type == 'freeze'
-            markers << { type: :start, line: line_num, text: line }
-          elsif marker_type == 'unfreeze'
-            markers << { type: :end, line: line_num, text: line }
+          if marker_type == "freeze"
+            markers << {type: :start, line: line_num, text: line}
+          elsif marker_type == "unfreeze"
+            markers << {type: :end, line: line_num, text: line}
           end
         end
 

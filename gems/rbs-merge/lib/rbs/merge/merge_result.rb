@@ -52,7 +52,7 @@ module Rbs
       # @param decision [Symbol] Decision type (default: DECISION_TEMPLATE)
       # @return [void]
       def add_from_template(index, decision: DECISION_TEMPLATE, comment_source_statement: nil,
-                            comment_source_analysis: nil)
+        comment_source_analysis: nil)
         statement = @template_analysis.statements[index]
         return unless statement
 
@@ -63,7 +63,7 @@ module Rbs
           comment_source_analysis: comment_source_analysis
         )
         @lines.concat(deduplicate_leading_comment_overlap(lines))
-        @decisions << { decision: decision, source: :template, index: index, lines: lines.length }
+        @decisions << {decision: decision, source: :template, index: index, lines: lines.length}
       end
 
       # Add content from the destination at the given statement index
@@ -71,7 +71,7 @@ module Rbs
       # @param decision [Symbol] Decision type (default: DECISION_DESTINATION)
       # @return [void]
       def add_from_destination(index, decision: DECISION_DESTINATION, comment_source_statement: nil,
-                               comment_source_analysis: nil)
+        comment_source_analysis: nil)
         statement = @dest_analysis.statements[index]
         return unless statement
 
@@ -82,7 +82,7 @@ module Rbs
           comment_source_analysis: comment_source_analysis
         )
         @lines.concat(deduplicate_leading_comment_overlap(lines))
-        @decisions << { decision: decision, source: :destination, index: index, lines: lines.length }
+        @decisions << {decision: decision, source: :destination, index: index, lines: lines.length}
       end
 
       # Add content from a freeze block
@@ -100,7 +100,7 @@ module Rbs
         @emitted_freeze_blocks[freeze_key] = true
 
         # Determine source based on which analysis the freeze_node belongs to
-        source = source_analysis == @template_analysis ? :template : :destination
+        source = (source_analysis == @template_analysis) ? :template : :destination
 
         @decisions << {
           decision: DECISION_FREEZE_BLOCK,
@@ -120,7 +120,7 @@ module Rbs
         # Split without trailing newlines for consistency with other methods
         lines = merged_content.split("\n", -1)
         # Remove trailing empty element if content ended with newline
-        lines.pop if lines.last == ''
+        lines.pop if lines.last == ""
         @lines.concat(deduplicate_leading_comment_overlap(lines))
         @decisions << {
           decision: DECISION_RECURSIVE,
@@ -137,13 +137,13 @@ module Rbs
       # @return [void]
       def add_raw(lines, decision:)
         @lines.concat(deduplicate_leading_comment_overlap(lines))
-        @decisions << { decision: decision, source: :raw, lines: lines.length }
+        @decisions << {decision: decision, source: :raw, lines: lines.length}
       end
 
       # Convert the merged result to a string
       # @return [String] The merged RBS content
       def to_s
-        return '' if @lines.empty?
+        return "" if @lines.empty?
 
         # Lines are stored without trailing newlines, so join with newlines
         result = @lines.join("\n")
@@ -255,7 +255,7 @@ module Rbs
         return [] if @lines.last.to_s.strip.empty?
 
         attachment = analysis.comment_attachment_for(statement)
-        gap = side == :leading ? attachment.leading_gap : attachment.trailing_gap
+        gap = (side == :leading) ? attachment.leading_gap : attachment.trailing_gap
         return [] unless gap&.controls_output_for?(statement)
 
         gap.lines
@@ -317,7 +317,7 @@ module Rbs
       end
 
       def standalone_comment_line?(line)
-        line.lstrip.start_with?('#')
+        line.lstrip.start_with?("#")
       end
 
       # Get start line for a statement (works with both backends)

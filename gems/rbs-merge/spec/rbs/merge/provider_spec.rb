@@ -1,29 +1,12 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-require 'json'
-require 'ast/merge/rspec/shared_examples'
+require "spec_helper"
+require "json"
+require "ast/merge/rspec/shared_examples"
 
 # rubocop:disable Metrics/BlockLength -- provider safety, provenance, and conformance form one executable contract
 RSpec.describe Rbs::Merge::Provider do
   subject(:provider) { described_class.new }
-
-  it 'does not advertise or select an unimplemented Rust operation provider' do
-    result = Ast::Merge.dispatch_provider(
-      :merge3,
-      provider_id: 'rust.rbs',
-      family: :rbs,
-      dialect: :rbs,
-      backend: :rust_tslp,
-      profile_id: :source_preserving,
-      base_source: 'base',
-      ours_source: 'ours',
-      theirs_source: 'theirs'
-    )
-
-    expect(result).to include(operation: :merge3, ok: false)
-    expect(result.fetch(:diagnostics)).to include(hash_including(category: :unsupported_capability))
-  end
 
   let(:base) do
     <<~RBS
@@ -38,8 +21,25 @@ RSpec.describe Rbs::Merge::Provider do
     RBS
   end
 
-  it 'auto-registers the ruby.rbs workflow for native RBS and TSLP' do
-    expect(provider).to have_attributes(provider_id: 'ruby.rbs', family: 'rbs')
+  it "does not advertise or select an unimplemented Rust operation provider" do
+    result = Ast::Merge.dispatch_provider(
+      :merge3,
+      provider_id: "rust.rbs",
+      family: :rbs,
+      dialect: :rbs,
+      backend: :rust_tslp,
+      profile_id: :source_preserving,
+      base_source: "base",
+      ours_source: "ours",
+      theirs_source: "theirs"
+    )
+
+    expect(result).to include(operation: :merge3, ok: false)
+    expect(result.fetch(:diagnostics)).to include(hash_including(category: :unsupported_capability))
+  end
+
+  it "auto-registers the ruby.rbs workflow for native RBS and TSLP" do
+    expect(provider).to have_attributes(provider_id: "ruby.rbs", family: "rbs")
     expect(provider.capabilities).to include(
       operations: %i[analyze diff2 merge2 merge3],
       dialects: %i[rbs],
@@ -49,7 +49,7 @@ RSpec.describe Rbs::Merge::Provider do
     )
     expect(
       Ast::Merge.resolve_provider(
-        provider_id: 'ruby.rbs',
+        provider_id: "ruby.rbs",
         family: :rbs,
         dialect: :rbs,
         backend: :rbs,
@@ -59,17 +59,17 @@ RSpec.describe Rbs::Merge::Provider do
     ).to equal(Rbs::Merge.merge_provider)
     expect(
       Ast::Merge.resolve_provider(
-        provider_id: 'ruby.rbs',
+        provider_id: "ruby.rbs",
         family: :rbs,
         dialect: :rbs,
-        backend: :'kreuzberg-language-pack',
+        backend: :"kreuzberg-language-pack",
         profile_id: :source_preserving,
         operation: :merge3
       )
     ).to equal(Rbs::Merge.merge_provider)
     expect(
       Ast::Merge.resolve_provider(
-        provider_id: 'ruby.rbs',
+        provider_id: "ruby.rbs",
         family: :rbs,
         dialect: :rbs,
         backend: :tslp,
@@ -79,19 +79,19 @@ RSpec.describe Rbs::Merge::Provider do
     ).to equal(Rbs::Merge.merge_provider)
   end
 
-  it 'analyzes native declarations with source-role and line provenance' do
+  it "analyzes native declarations with source-role and line provenance" do
     result = provider.analyze(source: base)
 
     expect(result).to include(ok: true, operation: :analyze)
-    expect(result.dig(:analysis, :backend)).to eq('rbs')
+    expect(result.dig(:analysis, :backend)).to eq("rbs")
     expect(result.dig(:analysis, :declarations)).to contain_exactly(
-      hash_including(signature: [:class, 'Alpha'], source_role: :source, line_range: [2, 4]),
-      hash_including(signature: [:class, 'Beta'], source_role: :source, line_range: [6, 8])
+      hash_including(signature: [:class, "Alpha"], source_role: :source, line_range: [2, 4]),
+      hash_including(signature: [:class, "Beta"], source_role: :source, line_range: [6, 8])
     )
     expect { JSON.generate(Ast::Merge.json_ready(result)) }.not_to raise_error
   end
 
-  it 'distinguishes every safely owned top-level declaration signature' do
+  it "distinguishes every safely owned top-level declaration signature" do
     source = <<~RBS
       class Example
       end
@@ -108,18 +108,18 @@ RSpec.describe Rbs::Merge::Provider do
 
     expect(signatures).to eq(
       [
-        [:class, 'Example'],
-        [:module, 'Namespace'],
-        [:interface, '_Readable'],
-        [:type_alias, 'token'],
-        [:constant, 'VERSION'],
-        [:global, '$stdout']
+        [:class, "Example"],
+        [:module, "Namespace"],
+        [:interface, "_Readable"],
+        [:type_alias, "token"],
+        [:constant, "VERSION"],
+        [:global, "$stdout"]
       ]
     )
   end
 
-  it 'diffs additions, edits, and deletions with source ranges' do
-    after = base.sub('class Alpha', 'class Gamma').sub('Integer', 'bool')
+  it "diffs additions, edits, and deletions with source ranges" do
+    after = base.sub("class Alpha", "class Gamma").sub("Integer", "bool")
     result = provider.diff2(before_source: base, after_source: after)
 
     expect(result).to include(ok: true, operation: :diff2)
@@ -129,7 +129,7 @@ RSpec.describe Rbs::Merge::Provider do
     )
   end
 
-  it 'performs a two-way incoming overlay and appends incoming-only declarations' do
+  it "performs a two-way incoming overlay and appends incoming-only declarations" do
     current = "class Current\nend\n"
     incoming = "class Current\n  def added: () -> void\nend\nclass Incoming\nend\n"
 
@@ -139,7 +139,7 @@ RSpec.describe Rbs::Merge::Provider do
     expect(result.dig(:verification, :semantic_match)).to be(true)
   end
 
-  it 'preserves destination member customizations during a two-way merge' do
+  it "preserves destination member customizations during a two-way merge" do
     incoming = "class Api\n  def call: () -> String\nend\n\nclass Required\nend\n"
     current = "class Api\n  def call: () -> bool\nend\n"
     expected = "class Api\n  def call: () -> bool\nend\n\nclass Required\nend\n"
@@ -155,12 +155,12 @@ RSpec.describe Rbs::Merge::Provider do
     )
   end
 
-  it 'merges independent top-level edits while preserving exact source and ours order' do
-    ours = base.sub('String', 'bool')
-    theirs = base.sub('Integer', 'untyped')
+  it "merges independent top-level edits while preserving exact source and ours order" do
+    ours = base.sub("String", "bool")
+    theirs = base.sub("Integer", "untyped")
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    expect(result).to include(ok: true, output: ours.sub('Integer', 'untyped'))
+    expect(result).to include(ok: true, output: ours.sub("Integer", "untyped"))
     expect(result.dig(:render_report, :strategy)).to eq(:exact_declaration_composite)
     expect(result.dig(:render_report, :line_records)).to include(
       hash_including(source_role: :ours),
@@ -175,7 +175,7 @@ RSpec.describe Rbs::Merge::Provider do
     )
   end
 
-  it 'keeps ours order and appends theirs-only declarations' do
+  it "keeps ours order and appends theirs-only declarations" do
     ours = "#{base}class OursOnly\nend\n"
     theirs = "#{base}class TheirsOnly\nend\n"
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
@@ -184,7 +184,7 @@ RSpec.describe Rbs::Merge::Provider do
     expect(result.fetch(:output)).to end_with("class OursOnly\nend\nclass TheirsOnly\nend\n")
   end
 
-  it 'synthesizes only a provenance-recorded separator for a no-final-newline source' do
+  it "synthesizes only a provenance-recorded separator for a no-final-newline source" do
     stable = "class Stable\nend\n"
     ours = "class Stable\nend\nclass Ours\nend"
     theirs = "class Stable\nend\nclass Theirs\nend\n"
@@ -199,7 +199,7 @@ RSpec.describe Rbs::Merge::Provider do
     )
   end
 
-  it 'returns an exact valid winner including comments, spacing, order, and missing final newline' do
+  it "returns an exact valid winner including comments, spacing, order, and missing final newline" do
     exact = "# replacement docs\n\nclass Zed\n  def x: ( String ) -> Integer\nend"
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: exact)
 
@@ -208,7 +208,7 @@ RSpec.describe Rbs::Merge::Provider do
     expect(result.dig(:verification, :semantic_match)).to be(true)
   end
 
-  it 'copies an exact winner with reopened declaration identities byte-for-byte' do
+  it "copies an exact winner with reopened declaration identities byte-for-byte" do
     exact = <<~RBS
       # first reopening
       class Duplicate
@@ -238,8 +238,8 @@ RSpec.describe Rbs::Merge::Provider do
     expect { JSON.generate(Ast::Merge.json_ready(result)) }.not_to raise_error
   end
 
-  it 'preserves complex native RBS syntax byte-for-byte instead of canonicalizing it' do
-    exact = <<~'RBS'.chomp
+  it "preserves complex native RBS syntax byte-for-byte instead of canonicalizing it" do
+    exact = <<~RBS.chomp
       # generic docs
       %a{stable}
       class Box[out T]
@@ -253,16 +253,16 @@ RSpec.describe Rbs::Merge::Provider do
     expect(result).to include(ok: true, output: exact)
   end
 
-  it 'accepts an empty exact revision as deletion of every declaration' do
-    result = provider.merge3(base_source: base, ours_source: base, theirs_source: '')
+  it "accepts an empty exact revision as deletion of every declaration" do
+    result = provider.merge3(base_source: base, ours_source: base, theirs_source: "")
 
-    expect(result).to include(ok: true, output: '')
+    expect(result).to include(ok: true, output: "")
     expect(result.dig(:verification, :semantic_match)).to be(true)
   end
 
-  it 'localizes divergent edits only to a proven top-level declaration range' do
-    ours = base.sub('String', 'bool')
-    theirs = base.sub('String', 'untyped')
+  it "localizes divergent edits only to a proven top-level declaration range" do
+    ours = base.sub("String", "bool")
+    theirs = base.sub("String", "untyped")
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: false, operation: :merge3)
@@ -272,9 +272,9 @@ RSpec.describe Rbs::Merge::Provider do
     expect(result.fetch(:conflicts)).to include(hash_including(category: :edit_edit))
   end
 
-  it 'fully conflicts a delete/edit divergence because ours has no source range to localize' do
+  it "fully conflicts a delete/edit divergence because ours has no source range to localize" do
     ours = base.lines.take(5).join
-    theirs = base.sub('Integer', 'bool')
+    theirs = base.sub("Integer", "bool")
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: false)
@@ -283,9 +283,9 @@ RSpec.describe Rbs::Merge::Provider do
     expect(result.fetch(:fallbacks)).to include(hash_including(reason: :source_ownership_unproven))
   end
 
-  it 'fully conflicts unmanaged comment or layout changes during a structural composite' do
-    ours = base.sub('# exact preamble', '# ours changed unmanaged docs')
-    theirs = base.sub('Integer', 'bool')
+  it "fully conflicts unmanaged comment or layout changes during a structural composite" do
+    ours = base.sub("# exact preamble", "# ours changed unmanaged docs")
+    theirs = base.sub("Integer", "bool")
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: false)
@@ -293,10 +293,10 @@ RSpec.describe Rbs::Merge::Provider do
     expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
   end
 
-  it 'fully conflicts directives during a composite because their source ownership is unmanaged' do
+  it "fully conflicts directives during a composite because their source ownership is unmanaged" do
     directed = "use Foo::*\n#{base}"
     ours = "#{directed}class Ours\nend\n"
-    theirs = directed.sub('Integer', 'bool')
+    theirs = directed.sub("Integer", "bool")
     result = provider.merge3(base_source: directed, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: false)
@@ -304,10 +304,10 @@ RSpec.describe Rbs::Merge::Provider do
     expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
   end
 
-  it 'conflicts nested edits conservatively at their proven top-level declaration owner' do
+  it "conflicts nested edits conservatively at their proven top-level declaration owner" do
     nested_base = "class Container\n  def left: () -> String\n  def right: () -> Integer\nend\n"
-    ours = nested_base.sub('String', 'bool')
-    theirs = nested_base.sub('Integer', 'untyped')
+    ours = nested_base.sub("String", "bool")
+    theirs = nested_base.sub("Integer", "untyped")
     result = provider.merge3(base_source: nested_base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: false)
@@ -315,9 +315,9 @@ RSpec.describe Rbs::Merge::Provider do
     expect(result.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
   end
 
-  it 'rejects duplicate declaration identities in a divergent structural composite with a full-file conflict' do
+  it "rejects duplicate declaration identities in a divergent structural composite with a full-file conflict" do
     duplicate = "class Duplicate\nend\nclass Duplicate\nend\n"
-    theirs = base.sub('Integer', 'bool')
+    theirs = base.sub("Integer", "bool")
     result = provider.merge3(base_source: base, ours_source: duplicate, theirs_source: theirs)
 
     expect(result).to include(ok: false, source_role: :ours)
@@ -325,7 +325,7 @@ RSpec.describe Rbs::Merge::Provider do
     expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
   end
 
-  it 'rejects malformed syntax in the selected exact winner with its source role' do
+  it "rejects malformed syntax in the selected exact winner with its source role" do
     invalid = "class Broken\n"
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: invalid)
 
@@ -335,14 +335,14 @@ RSpec.describe Rbs::Merge::Provider do
     )
   end
 
-  it 'rejects unsafe native source ranges with a full-file conflict' do
+  it "rejects unsafe native source ranges with a full-file conflict" do
     location = Data.define(:start_line, :end_line, :start_column, :start_pos, :end_pos)
-                   .new(start_line: 1, end_line: 1, start_column: 2, start_pos: 2, end_pos: 8)
+      .new(start_line: 1, end_line: 1, start_column: 2, start_pos: 2, end_pos: 8)
 
-    expect(provider.send(:safe_range?, '  X: int', location)).to be(false)
+    expect(provider.send(:safe_range?, "  X: int", location)).to be(false)
   end
 
-  it 'attributes syntax failures to their source role and remains JSON serializable' do
+  it "attributes syntax failures to their source role and remains JSON serializable" do
     result = provider.merge3(base_source: base, ours_source: "class Broken\n", theirs_source: base)
 
     expect(result).to include(ok: false, source_role: :ours)
@@ -352,45 +352,45 @@ RSpec.describe Rbs::Merge::Provider do
     expect { JSON.generate(Ast::Merge.json_ready(result)) }.not_to raise_error
   end
 
-  context 'with the TSLP backend' do
+  context "with the TSLP backend" do
     before do
       skip_for(
-        engine: 'ruby',
-        versions: 'head',
-        reason: 'Ruby head is permanently unsupported by ' \
+        engine: "ruby",
+        versions: "head",
+        reason: "Ruby head is permanently unsupported by " \
           "tree_sitter_language_pack's released-ABI-only native gem policy"
       )
-      skip 'tree-sitter-rbs grammar is unavailable' unless TreeHaver::GrammarFinder.new(:rbs).available?
+      skip "tree-sitter-rbs grammar is unavailable" unless TreeHaver::GrammarFinder.new(:rbs).available?
     end
 
-    it 'analyzes and diffs normalized declarations' do
+    it "analyzes and diffs normalized declarations" do
       analysis = provider.analyze(source: base, backend: :tslp)
       diff = provider.diff2(
         before_source: base,
-        after_source: base.sub('Integer', 'bool'),
+        after_source: base.sub("Integer", "bool"),
         backend: :tslp
       )
 
       expect(analysis).to include(ok: true)
       expect(analysis.dig(:provider, :backend)).to eq(:tslp)
-      expect(analysis.dig(:analysis, :backend)).to eq('tree_sitter')
+      expect(analysis.dig(:analysis, :backend)).to eq("tree_sitter")
       expect(analysis.dig(:analysis, :declarations).map { |item| item.fetch(:signature) }).to eq(
-        [[:class, 'Alpha'], [:class, 'Beta']]
+        [[:class, "Alpha"], [:class, "Beta"]]
       )
       expect(diff.fetch(:changes)).to contain_exactly(hash_including(change: :edited))
     end
 
-    it 'performs exact two-way and composite three-way merges' do
+    it "performs exact two-way and composite three-way merges" do
       current = "class Current\nend\n"
       incoming = "class Current\n  def added: () -> void\nend\nclass Incoming\nend\n"
       merge2 = provider.merge2(current_source: current, incoming_source: incoming, backend: :tslp)
-      ours = base.sub('String', 'bool')
-      theirs = base.sub('Integer', 'untyped')
+      ours = base.sub("String", "bool")
+      theirs = base.sub("Integer", "untyped")
       merge3 = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs, backend: :tslp)
 
       expect(merge2).to include(ok: true, output: incoming)
       expect(merge2.dig(:verification, :semantic_match)).to be(true)
-      expect(merge3).to include(ok: true, output: ours.sub('Integer', 'untyped'))
+      expect(merge3).to include(ok: true, output: ours.sub("Integer", "untyped"))
       expect(merge3.fetch(:verification)).to include(
         semantic_match: true,
         ordered_declaration_signatures_verified: true,
@@ -399,7 +399,7 @@ RSpec.describe Rbs::Merge::Provider do
       )
     end
 
-    it 'fails closed on malformed syntax' do
+    it "fails closed on malformed syntax" do
       result = provider.merge3(
         base_source: base,
         ours_source: "class Broken\n",
@@ -413,18 +413,18 @@ RSpec.describe Rbs::Merge::Provider do
       )
     end
 
-    it 'keeps declaration range checks byte aligned when multi-byte UTF-8 precedes a declaration' do
+    it "keeps declaration range checks byte aligned when multi-byte UTF-8 precedes a declaration" do
       skip_for(
-        engine: 'ruby',
-        versions: 'head',
-        reason: 'Ruby head is permanently unsupported by ' \
+        engine: "ruby",
+        versions: "head",
+        reason: "Ruby head is permanently unsupported by " \
           "tree_sitter_language_pack's released-ABI-only native gem policy"
       )
       utf8_base = "# é\nclass Alpha\n  def a: () -> String\nend\nclass Beta\n  def b: () -> Integer\nend\n"
       merged = provider.merge3(
         base_source: utf8_base,
-        ours_source: utf8_base.sub('String', 'bool'),
-        theirs_source: utf8_base.sub('Integer', 'Float'),
+        ours_source: utf8_base.sub("String", "bool"),
+        theirs_source: utf8_base.sub("Integer", "Float"),
         backend: :tslp
       )
 
@@ -435,12 +435,12 @@ RSpec.describe Rbs::Merge::Provider do
     end
   end
 
-  it 'keeps RBS character range checks aligned when multi-byte UTF-8 precedes a declaration' do
+  it "keeps RBS character range checks aligned when multi-byte UTF-8 precedes a declaration" do
     utf8_base = "# é\nclass Alpha\n  def a: () -> String\nend\nclass Beta\n  def b: () -> Integer\nend\n"
     merged = provider.merge3(
       base_source: utf8_base,
-      ours_source: utf8_base.sub('String', 'bool'),
-      theirs_source: utf8_base.sub('Integer', 'Float')
+      ours_source: utf8_base.sub("String", "bool"),
+      theirs_source: utf8_base.sub("Integer", "Float")
     )
 
     expect(merged).to include(
@@ -450,7 +450,7 @@ RSpec.describe Rbs::Merge::Provider do
   end
 end
 
-RSpec.describe 'Rbs::Merge provider conformance' do
+RSpec.describe "Rbs::Merge provider conformance" do
   subject(:provider) { Rbs::Merge.merge_provider }
 
   let(:stable) { "class Stable\nend\n" }
@@ -461,9 +461,9 @@ RSpec.describe 'Rbs::Merge provider conformance' do
       profile_id: :source_preserving,
       role: :workflow,
       requests: {
-        analyze: { source: stable },
-        diff2: { before_source: stable, after_source: "class Stable\n  def x: () -> void\nend\n" },
-        merge2: { current_source: stable, incoming_source: "class Added\nend\n" },
+        analyze: {source: stable},
+        diff2: {before_source: stable, after_source: "class Stable\n  def x: () -> void\nend\n"},
+        merge2: {current_source: stable, incoming_source: "class Added\nend\n"},
         merge3: {
           base_source: stable,
           ours_source: "#{stable}class Ours\nend\n",
@@ -482,7 +482,7 @@ RSpec.describe 'Rbs::Merge provider conformance' do
           ours_source: "class Obsolete\nend\n#{stable}",
           theirs_source: stable
         },
-        expected_value: [[:class, 'Stable']]
+        expected_value: [[:class, "Stable"]]
       },
       parse_output: lambda { |source|
         analysis = TreeHaver.with_backend(:rbs) { Rbs::Merge::FileAnalysis.new(source) }
@@ -491,6 +491,6 @@ RSpec.describe 'Rbs::Merge provider conformance' do
     }
   end
 
-  it_behaves_like 'Ast::Merge::ProviderConformance'
+  it_behaves_like "Ast::Merge::ProviderConformance"
 end
 # rubocop:enable Metrics/BlockLength

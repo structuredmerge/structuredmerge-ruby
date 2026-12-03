@@ -370,8 +370,8 @@ module Rbs
         if @backend == :rbs
           @node.respond_to?(:new_name) ? @node.new_name.to_s : nil
         else
-          method_names = extract_child_texts('method_name')
-          method_names.first || extract_child_text('new_name') || extract_child_text('alias_name')
+          method_names = extract_child_texts("method_name")
+          method_names.first || extract_child_text("new_name") || extract_child_text("alias_name")
         end
       end
 
@@ -383,8 +383,8 @@ module Rbs
         if @backend == :rbs
           @node.respond_to?(:old_name) ? @node.old_name.to_s : nil
         else
-          method_names = extract_child_texts('method_name')
-          method_names[1] || extract_child_text('old_name') || extract_child_text('aliased_name')
+          method_names = extract_child_texts("method_name")
+          method_names[1] || extract_child_text("old_name") || extract_child_text("aliased_name")
         end
       end
 
@@ -395,8 +395,8 @@ module Rbs
 
         if @backend == :rbs
           raw_type = @node.class.name.to_s
-          return :public if raw_type.end_with?('::Public')
-          return :private if raw_type.end_with?('::Private')
+          return :public if raw_type.end_with?("::Public")
+          return :private if raw_type.end_with?("::Private")
 
           nil
         else
@@ -472,11 +472,11 @@ module Rbs
           next unless desired_types.include?(child.type.to_s)
 
           inner_text = if child.respond_to?(:each)
-                         child.each do |inner|
-                           inner_type = inner.type.to_s
-                           break extract_node_text(inner) if %w[constant identifier].include?(inner_type)
-                         end
-                       end
+            child.each do |inner|
+              inner_type = inner.type.to_s
+              break extract_node_text(inner) if %w[constant identifier].include?(inner_type)
+            end
+          end
 
           texts << (inner_text || extract_node_text(child))
         end.compact

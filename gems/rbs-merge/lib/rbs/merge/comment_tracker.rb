@@ -14,7 +14,7 @@ module Rbs
     # limits, not pending merge-engine work. Freeze marker lines are excluded
     # from the tracked set.
     class CommentTracker < Ast::Merge::Comment::HashTrackerBase
-      DEFAULT_FREEZE_TOKEN = 'rbs-merge'
+      DEFAULT_FREEZE_TOKEN = "rbs-merge"
 
       def initialize(lines, freeze_token: DEFAULT_FREEZE_TOKEN)
         @freeze_token = freeze_token

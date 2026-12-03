@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-require 'ast/merge/rspec/shared_examples'
+require "ast/merge/rspec/shared_examples"
 
-RSpec.describe Rbs::Merge::SmartMerger, 'comment behavior matrix' do
+RSpec.describe Rbs::Merge::SmartMerger, "comment behavior matrix" do
   extend Ast::Merge::RSpec::CommentBehaviorMatrixAdapters
 
-  it_behaves_like 'Ast::Merge::CommentBehaviorMatrix' do
+  it_behaves_like "Ast::Merge::CommentBehaviorMatrix" do
     hash_comment_line_based_comment_matrix_adapter(
       analysis_class: Rbs::Merge::FileAnalysis,
       merger_class: Rbs::Merge::SmartMerger,
@@ -15,11 +15,11 @@ RSpec.describe Rbs::Merge::SmartMerger, 'comment behavior matrix' do
         "type #{name} = #{value}"
       end,
       capabilities: {
-        inline_comments: 'intentional syntax limit: RBS has no inline comment form for these declarations, so this is not a pending matrix gap',
-        quoted_hash_inline_literals: 'intentional syntax limit: quoted hash-inline comment scenarios do not exist in RBS syntax, so this is not a pending matrix gap'
+        inline_comments: "intentional syntax limit: RBS has no inline comment form for these declarations, so this is not a pending matrix gap",
+        quoted_hash_inline_literals: "intentional syntax limit: quoted hash-inline comment scenarios do not exist in RBS syntax, so this is not a pending matrix gap"
       }
     )
 
-    it_behaves_like 'Ast::Merge::RetainedBlankGapCompliance'
+    it_behaves_like "Ast::Merge::RetainedBlankGapCompliance"
   end
 end

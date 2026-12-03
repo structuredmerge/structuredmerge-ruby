@@ -238,7 +238,7 @@ module Rbs
         # @param backend [Symbol] The backend identifier (defaults to :rbs)
         # @return [Symbol, nil] Canonical type (or original if no mapping)
         def canonical_type(backend_type, backend = DEFAULT_BACKEND)
-          super(backend_type, backend)
+          super
         end
 
         # Get the canonical type for a specific node, allowing node-shape-aware
@@ -251,10 +251,10 @@ module Rbs
           return if node.nil?
 
           backend_type = if backend == :tree_sitter && node.respond_to?(:type)
-                           node.type
-                         else
-                           node.class.name
-                         end
+            node.type
+          else
+            node.class.name
+          end
 
           canonical = canonical_type(backend_type, backend)
           return canonical unless backend == :tree_sitter
@@ -276,7 +276,7 @@ module Rbs
         # @param backend [Symbol] The backend identifier (defaults to :rbs)
         # @return [Ast::Merge::NodeTyping::Wrapper] Wrapped node with canonical merge_type
         def wrap(node, backend = DEFAULT_BACKEND)
-          super(node, backend)
+          super
         end
 
         # Check if a type is a declaration type (class, module, interface, etc.)
@@ -287,7 +287,7 @@ module Rbs
         def declaration_type?(type)
           canonical = type.to_sym
           %i[class module interface type_alias constant global class_alias module_alias
-             declaration_wrapper].include?(canonical)
+            declaration_wrapper].include?(canonical)
         end
 
         # Check if a type is a member type (method, attr, include, etc.)
@@ -297,7 +297,7 @@ module Rbs
         def member_type?(type)
           canonical = type.to_sym
           %i[method alias attr_reader attr_writer attr_accessor include extend prepend ivar civar cvar
-             visibility].include?(canonical)
+            visibility].include?(canonical)
         end
 
         # Check if a type is a container type (can have children/members)

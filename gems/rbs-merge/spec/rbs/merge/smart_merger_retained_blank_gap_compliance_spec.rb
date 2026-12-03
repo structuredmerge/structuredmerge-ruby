@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-require 'rbs/merge'
-require 'ast/merge/rspec/shared_examples'
+require "spec_helper"
+require "rbs/merge"
+require "ast/merge/rspec/shared_examples"
 
 RSpec.describe Rbs::Merge::SmartMerger, :rbs_parsing do
-  it_behaves_like 'Ast::Merge::RecursiveRetainedBlankGapCompliance' do
+  it_behaves_like "Ast::Merge::RecursiveRetainedBlankGapCompliance" do
     let(:merger_class) { described_class }
 
     let(:recursive_retained_blank_gap_case) do
@@ -30,7 +30,7 @@ RSpec.describe Rbs::Merge::SmartMerger, :rbs_parsing do
             def beta: () -> String
           end
         RBS
-        options: { preference: :template }
+        options: {preference: :template}
       }
     end
   end
