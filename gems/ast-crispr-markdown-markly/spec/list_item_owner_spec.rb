@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe Ast::Crispr::Markdown::Markly do
-  it 'exposes Markdown list items as CRISPR structural owners' do
+  it "exposes Markdown list items as CRISPR structural owners" do
     source = <<~MARKDOWN
       # Title
 
@@ -11,7 +11,7 @@ RSpec.describe Ast::Crispr::Markdown::Markly do
         continuation
     MARKDOWN
 
-    context = described_class.document_context(content: source, source_label: 'CHANGELOG.transfer.md')
+    context = described_class.document_context(content: source, source_label: "CHANGELOG.transfer.md")
     owners = context.structural_owners(owner_scope: :list_items)
 
     expect(owners.size).to eq(1)
@@ -19,14 +19,14 @@ RSpec.describe Ast::Crispr::Markdown::Markly do
     expect(owners.first.location.start_line).to eq(5)
   end
 
-  it 'selects Markdown list item matches through the Markly selector' do
+  it "selects Markdown list item matches through the Markly selector" do
     source = <<~MARKDOWN
       # Title
 
       - Selected item
     MARKDOWN
-    context = described_class.document_context(content: source, source_label: 'README.md')
-    selector = described_class::Selectors.list_item(text: 'Selected')
+    context = described_class.document_context(content: source, source_label: "README.md")
+    selector = described_class::Selectors.list_item(text: "Selected")
 
     matches = selector.locate_matches(context)
 

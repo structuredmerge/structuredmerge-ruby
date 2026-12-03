@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require 'ast/crispr'
-require 'markly/merge'
-require_relative 'markly/version'
+require "ast/crispr"
+require "markly/merge"
+require_relative "markly/version"
 
 module Ast
   module Crispr
@@ -16,7 +16,7 @@ module Ast
             return analysis if analysis.valid?
 
             raise Ast::Crispr::Error.new("Unable to read structural owners from #{document.source_label}",
-                                         details: { source_label: document.source_label })
+              details: {source_label: document.source_label})
           end
 
           def structural_owners(document, owner_scope: :shared_default)
@@ -37,19 +37,19 @@ module Ast
             when :table_rows
               analysis.table_row_owners
             else
-              raise Ast::Crispr::Error.new('Unsupported CRISPR owner scope', details: { owner_scope: owner_scope })
+              raise Ast::Crispr::Error.new("Unsupported CRISPR owner scope", details: {owner_scope: owner_scope})
             end
           end
 
           def comment_regions_for(_document, _owner, region: :leading, owner_scope: :shared_default)
             raise Ast::Crispr::Error.new(
-              'Unsupported CRISPR comment region',
-              details: { region: region, owner_scope: owner_scope }
+              "Unsupported CRISPR comment region",
+              details: {region: region, owner_scope: owner_scope}
             )
           end
 
           def comment_region_text(_document, _comment_region)
-            raise Ast::Crispr::Error, 'Markdown CRISPR adapter does not expose comment regions'
+            raise Ast::Crispr::Error, "Markdown CRISPR adapter does not expose comment regions"
           end
 
           def structure_profile(owner_scope: :shared_default)
@@ -59,52 +59,52 @@ module Ast
                 owner_scope: owner_scope,
                 owner_selector: :heading_sections,
                 supported_comment_regions: [],
-                metadata: { adapter: :markly }
+                metadata: {adapter: :markly}
               )
             when :link_definitions
               Ast::Crispr::StructureProfile.new(
                 owner_scope: owner_scope,
                 owner_selector: :link_definitions,
                 supported_comment_regions: [],
-                metadata: { adapter: :markly }
+                metadata: {adapter: :markly}
               )
             when :html_comments
               Ast::Crispr::StructureProfile.new(
                 owner_scope: owner_scope,
                 owner_selector: :line_bound_statements,
                 supported_comment_regions: [],
-                metadata: { adapter: :markly, markdown_owner: :html_comment }
+                metadata: {adapter: :markly, markdown_owner: :html_comment}
               )
             when :html_details
               Ast::Crispr::StructureProfile.new(
                 owner_scope: owner_scope,
                 owner_selector: :html_details,
                 supported_comment_regions: [],
-                metadata: { adapter: :markly, markdown_owner: :html_details }
+                metadata: {adapter: :markly, markdown_owner: :html_details}
               )
             when :list_items
               Ast::Crispr::StructureProfile.new(
                 owner_scope: owner_scope,
                 owner_selector: :list_items,
                 supported_comment_regions: [],
-                metadata: { adapter: :markly, markdown_owner: :list_item }
+                metadata: {adapter: :markly, markdown_owner: :list_item}
               )
             when :inline_references
               Ast::Crispr::StructureProfile.new(
                 owner_scope: owner_scope,
                 owner_selector: :inline_references,
                 supported_comment_regions: [],
-                metadata: { adapter: :markly, markdown_owner: :inline_reference }
+                metadata: {adapter: :markly, markdown_owner: :inline_reference}
               )
             when :table_rows
               Ast::Crispr::StructureProfile.new(
                 owner_scope: owner_scope,
                 owner_selector: :table_rows,
                 supported_comment_regions: [],
-                metadata: { adapter: :markly, markdown_owner: :table_row }
+                metadata: {adapter: :markly, markdown_owner: :table_row}
               )
             else
-              raise Ast::Crispr::Error.new('Unsupported CRISPR owner scope', details: { owner_scope: owner_scope })
+              raise Ast::Crispr::Error.new("Unsupported CRISPR owner scope", details: {owner_scope: owner_scope})
             end
           end
         end
@@ -148,7 +148,7 @@ module Ast
 
           def link_definition(label: nil, url: nil, id: nil, limit: nil, metadata: {}, **options)
             Ast::Crispr::OwnerSelector.new(
-              id: id || ['link_definition', label, url].compact.join(':'),
+              id: id || ["link_definition", label, url].compact.join(":"),
               limit: limit,
               metadata: metadata.merge(
                 adapter: Ast::Crispr::Markdown::Markly.adapter,
@@ -212,7 +212,7 @@ module Ast
 
           def html_details(summary_text: nil, id: nil, limit: nil, metadata: {}, **options)
             Ast::Crispr::OwnerSelector.new(
-              id: id || ['html_details', summary_text].compact.join(':'),
+              id: id || ["html_details", summary_text].compact.join(":"),
               limit: limit,
               metadata: metadata.merge(
                 adapter: Ast::Crispr::Markdown::Markly.adapter,
@@ -243,7 +243,7 @@ module Ast
 
           def list_item(text: nil, id: nil, limit: nil, metadata: {}, **options)
             Ast::Crispr::OwnerSelector.new(
-              id: id || ['list_item', text].compact.join(':'),
+              id: id || ["list_item", text].compact.join(":"),
               limit: limit,
               metadata: metadata.merge(
                 adapter: Ast::Crispr::Markdown::Markly.adapter,
@@ -276,7 +276,7 @@ module Ast
 
           def inline_reference(label: nil, reference_kind: nil, id: nil, limit: nil, metadata: {}, **options)
             Ast::Crispr::OwnerSelector.new(
-              id: id || ['inline_reference', label, reference_kind].compact.join(':'),
+              id: id || ["inline_reference", label, reference_kind].compact.join(":"),
               limit: limit,
               metadata: metadata.merge(
                 adapter: Ast::Crispr::Markdown::Markly.adapter,
@@ -311,7 +311,7 @@ module Ast
           end
 
           def html_comment_block(start_text:, end_text:, id: nil, limit: nil, span: :nearest,
-                                 include_trailing_gap: false, metadata: {}, **options)
+            include_trailing_gap: false, metadata: {}, **options)
             Ast::Crispr::OwnerSelector.new(
               id: id || "html_comment_block_#{start_text}",
               limit: limit,
@@ -397,12 +397,12 @@ module Ast
             opening_source = analysis.source_range(opening[:start_line], opening[:end_line])
             next unless opening_source.lines.any? do |line|
               stripped = line.lstrip
-              stripped.start_with?('<details>') || stripped.start_with?('<details ')
+              stripped.start_with?("<details>", "<details ")
             end
 
             closing = html_blocks.drop_while { |candidate| candidate != opening }.drop(1).find do |candidate|
               source = analysis.source_range(candidate[:start_line], candidate[:end_line])
-              source.lines.any? { |line| line.lstrip.start_with?('</details>') }
+              source.lines.any? { |line| line.lstrip.start_with?("</details>") }
             end
             next unless closing
 
@@ -422,14 +422,14 @@ module Ast
         end
 
         def self.html_summary_text(source)
-          open_tag_start = source.index('<summary')
-          return '' unless open_tag_start
+          open_tag_start = source.index("<summary")
+          return "" unless open_tag_start
 
-          open_tag_end = source.index('>', open_tag_start)
-          return '' unless open_tag_end
+          open_tag_end = source.index(">", open_tag_start)
+          return "" unless open_tag_end
 
-          close_tag_start = source.index('</summary>', open_tag_end)
-          return '' unless close_tag_start
+          close_tag_start = source.index("</summary>", open_tag_end)
+          return "" unless close_tag_start
 
           source[(open_tag_end + 1)...close_tag_start].to_s.strip
         end
@@ -441,7 +441,7 @@ module Ast
             @adapter ||= Adapter.new
           end
 
-          def document_context(content:, source_label: 'source', metadata: {}, **options)
+          def document_context(content:, source_label: "source", metadata: {}, **options)
             Ast::Crispr::DocumentContext.new(
               content: content,
               source_label: source_label,
