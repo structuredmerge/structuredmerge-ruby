@@ -5,8 +5,8 @@ module Binary
     # Safety-first provider for opaque binary documents.
     # rubocop:disable Metrics/ClassLength, Metrics/MethodLength, Metrics/ParameterLists -- provider operations and envelopes form one cohesive boundary
     class Provider
-      def provider_id = 'ruby.binary'
-      def family = 'binary'
+      def provider_id = "ruby.binary"
+      def family = "binary"
 
       def capabilities
         {
@@ -21,14 +21,14 @@ module Binary
 
       def analyze(request)
         source = request.fetch(:source)
-        result(:analyze, request, analysis: { bytesize: source.bytesize, binary: true })
+        result(:analyze, request, analysis: {bytesize: source.bytesize, binary: true})
       end
 
       def diff2(request)
         before = request.fetch(:before_source)
         after = request.fetch(:after_source)
-        changes = before == after ? [] : [classification(before, before, after)]
-        result(:diff2, request, changes: changes, diff: { changed: before != after })
+        changes = (before == after) ? [] : [classification(before, before, after)]
+        result(:diff2, request, changes: changes, diff: {changed: before != after})
       end
 
       def merge2(request)
@@ -36,20 +36,20 @@ module Binary
         incoming = request.fetch(:incoming_source)
         rendered = render(request, :ours, current)
         fallback = if current == incoming
-                     []
-                   else
-                     [{
-                       category: :opaque_binary_preserve_current,
-                       reason: 'Opaque binary documents cannot be combined safely without a format-specific provider.'
-                     }]
-                   end
+          []
+        else
+          [{
+            category: :opaque_binary_preserve_current,
+            reason: "Opaque binary documents cannot be combined safely without a format-specific provider."
+          }]
+        end
         result(
           :merge2,
           request,
           output: rendered.content,
-          changes: current == incoming ? [] : [classification(current, current, incoming)],
+          changes: (current == incoming) ? [] : [classification(current, current, incoming)],
           fallbacks: fallback,
-          render_report: render_report(rendered, current == incoming ? :exact_revision : :preserve_current),
+          render_report: render_report(rendered, (current == incoming) ? :exact_revision : :preserve_current),
           verification: exact_verification(rendered, current)
         )
       end
@@ -81,29 +81,29 @@ module Binary
       def conflicted_merge3(request, base, ours, theirs)
         rendered = render(request, :ours, ours)
         conflict = {
-          conflict_id: 'binary-conflict-root',
+          conflict_id: "binary-conflict-root",
           category: :opaque_edit_edit,
-          path: '',
+          path: "",
           change_classification: classification(base, ours, theirs)
         }
         failure(
           :merge3,
           request,
           category: :merge_conflict,
-          message: 'Opaque binary content changed independently on both sides; retaining ours without markers.',
+          message: "Opaque binary content changed independently on both sides; retaining ours without markers.",
           changes: [conflict.fetch(:change_classification)],
           conflicts: [conflict],
           conflicted_output: rendered.content,
           render_report: render_report(rendered, :opaque_conflict_retains_ours),
-          verification: { base_participated: true, ours_preserved_exactly: rendered.content == ours }
+          verification: {base_participated: true, ours_preserved_exactly: rendered.content == ours}
         )
       end
 
       def classification(base, ours, theirs)
         {
-          path: '',
-          ours: base == ours ? :unchanged : :edited,
-          theirs: base == theirs ? :unchanged : :edited
+          path: "",
+          ours: (base == ours) ? :unchanged : :edited,
+          theirs: (base == theirs) ? :unchanged : :edited
         }.freeze
       end
 
@@ -116,7 +116,7 @@ module Binary
               theirs: request[:theirs_source].to_s
             },
             fragments: [source_fragment(role, source)],
-            metadata: { provider_id: provider_id }
+            metadata: {provider_id: provider_id}
           )
         )
       end
@@ -124,10 +124,10 @@ module Binary
       def source_fragment(role, source)
         if source.empty?
           return Ast::Merge::SourceRender::SynthesizedFragment.new(
-            content: '',
+            content: "",
             reason: :exact_empty_source,
             producer: provider_id,
-            metadata: { source_role: role }
+            metadata: {source_role: role}
           )
         end
 
@@ -135,7 +135,7 @@ module Binary
           revision: role,
           start_line: 1,
           end_line: [source.lines.length, 1].max,
-          metadata: { source_role: role }
+          metadata: {source_role: role}
         )
       end
 
@@ -173,7 +173,7 @@ module Binary
       end
 
       def failure(operation, request, category:, message:, changes: [], conflicts: [], render_report: {},
-                  verification: {}, **payload)
+        verification: {}, **payload)
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: false,
@@ -181,7 +181,7 @@ module Binary
             request,
             changes: changes,
             conflicts: conflicts,
-            diagnostics: [{ category: category, severity: :error, message: message, blocking: true }],
+            diagnostics: [{category: category, severity: :error, message: message, blocking: true}],
             render_report: render_report,
             verification: verification
           ),
@@ -199,7 +199,7 @@ module Binary
             package: Binary::Merge::PACKAGE_NAME,
             package_version: Binary::Merge::Version::VERSION
           },
-          profile: { profile_id: request[:profile_id] || :opaque_document }
+          profile: {profile_id: request[:profile_id] || :opaque_document}
         }.merge(fields)
       end
     end

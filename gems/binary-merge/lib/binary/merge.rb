@@ -1,21 +1,21 @@
 # frozen_string_literal: true
 
-require 'tree_haver'
-require 'ast/merge'
-require_relative 'merge/version'
-require_relative 'merge/provider'
+require "tree_haver"
+require "ast/merge"
+require_relative "merge/version"
+require_relative "merge/provider"
 
 # Binary preservation contracts and provider registration.
 module Binary
   # Binary merge reports, diagnostics, and the opaque-document provider.
   module Merge
-    PACKAGE_NAME = 'binary-merge'
+    PACKAGE_NAME = "binary-merge"
 
     module_function
 
     def binary_feature_profile
       {
-        family: 'binary',
+        family: "binary",
         supported_dialects: [],
         supported_policies: []
       }
@@ -31,9 +31,9 @@ module Binary
       )
     end
 
-    def unsafe_diagnostic(schema_path:, byte_range:, message:, category: 'unsafe_binary_mutation')
+    def unsafe_diagnostic(schema_path:, byte_range:, message:, category: "unsafe_binary_mutation")
       TreeHaver::BinaryDiagnostic.new(
-        severity: 'error',
+        severity: "error",
         category: category,
         message: message,
         schema_path: schema_path,

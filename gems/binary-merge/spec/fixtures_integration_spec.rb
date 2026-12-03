@@ -2,17 +2,17 @@
 
 # rubocop:disable Metrics/BlockLength -- complete shared binary fixture contract
 RSpec.describe Binary::Merge do
-  it 'does not advertise or select an unimplemented Rust operation provider' do
+  it "does not advertise or select an unimplemented Rust operation provider" do
     result = Ast::Merge.dispatch_provider(
       :merge3,
-      provider_id: 'rust.binary',
+      provider_id: "rust.binary",
       family: :binary,
       dialect: :binary,
       backend: :rust_tslp,
       profile_id: :opaque_document,
-      base_source: 'base',
-      ours_source: 'ours',
-      theirs_source: 'theirs'
+      base_source: "base",
+      ours_source: "ours",
+      theirs_source: "theirs"
     )
 
     expect(result).to include(operation: :merge3, ok: false)
@@ -20,15 +20,15 @@ RSpec.describe Binary::Merge do
   end
 
   def fixtures_root
-    Pathname(__dir__).join('..', '..', '..', '..', 'fixtures').expand_path
+    Pathname(__dir__).join("..", "..", "..", "..", "fixtures").expand_path
   end
 
   def read_json(path)
     JSON.parse(path.read, symbolize_names: true)
   end
 
-  it 'assembles a binary preservation report from the shared binary fixture' do
-    fixture = read_json(fixtures_root.join('diagnostics', 'slice-723-binary-core-contract', 'binary-core.json'))
+  it "assembles a binary preservation report from the shared binary fixture" do
+    fixture = read_json(fixtures_root.join("diagnostics", "slice-723-binary-core-contract", "binary-core.json"))
     ranges = fixture.dig(:merge_report, :preserved_ranges).map do |range|
       TreeHaver::ByteRange.new(**range)
     end
@@ -40,21 +40,21 @@ RSpec.describe Binary::Merge do
       preserved_ranges: ranges
     )
     diagnostic = described_class.unsafe_diagnostic(
-      schema_path: '/chunks/2',
+      schema_path: "/chunks/2",
       byte_range: TreeHaver::ByteRange.new(start_byte: 78, end_byte: 96),
-      message: 'critical image data mutation is not enabled'
+      message: "critical image data mutation is not enabled"
     )
 
-    expect(described_class.binary_feature_profile[:family]).to eq('binary')
+    expect(described_class.binary_feature_profile[:family]).to eq("binary")
     expect(report.preserved_ranges.first.length).to eq(25)
-    expect(report.rewritten_nodes).to eq([])
-    expect(diagnostic.category).to eq('unsafe_binary_mutation')
+    expect(report.rewritten_nodes).to be_empty
+    expect(diagnostic.category).to eq("unsafe_binary_mutation")
   end
 end
 # rubocop:enable Metrics/BlockLength
 
 # rubocop:disable Metrics/BlockLength -- complete portable provider operation matrix
-RSpec.describe 'Binary::Merge provider conformance' do
+RSpec.describe "Binary::Merge provider conformance" do
   subject(:provider) { Binary::Merge.merge_provider }
 
   let(:provider_conformance) do
@@ -65,9 +65,9 @@ RSpec.describe 'Binary::Merge provider conformance' do
       role: :workflow,
       parse_failures: false,
       requests: {
-        analyze: { source: "\x00stable".b },
-        diff2: { before_source: "\x00stable".b, after_source: "\x00changed".b },
-        merge2: { current_source: "\x00ours".b, incoming_source: "\x00theirs".b },
+        analyze: {source: "\x00stable".b},
+        diff2: {before_source: "\x00stable".b, after_source: "\x00changed".b},
+        merge2: {current_source: "\x00ours".b, incoming_source: "\x00theirs".b},
         merge3: {
           base_source: "\x00base".b,
           ours_source: "\x00base".b,
@@ -78,17 +78,17 @@ RSpec.describe 'Binary::Merge provider conformance' do
         request: {
           base_source: "\x00obsolete".b,
           ours_source: "\x00obsolete".b,
-          theirs_source: ''.b
+          theirs_source: "".b
         },
-        expected_value: ''.b
+        expected_value: "".b
       },
       parse_output: proc(&:b)
     }
   end
 
-  it_behaves_like 'Ast::Merge::ProviderConformance'
+  it_behaves_like "Ast::Merge::ProviderConformance"
 
-  it 'retains ours byte-for-byte without inserting conflict markers' do
+  it "retains ours byte-for-byte without inserting conflict markers" do
     ours = "\x00ours\xFF".b
     result = provider.merge3(
       base_source: "\x00base".b,
@@ -100,12 +100,12 @@ RSpec.describe 'Binary::Merge provider conformance' do
 
     expect(result).to include(ok: false, operation: :merge3, conflicted_output: ours)
     expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :opaque_edit_edit, path: '')
+      hash_including(category: :opaque_edit_edit, path: "")
     )
     expect(result.dig(:verification, :ours_preserved_exactly)).to be(true)
   end
 
-  it 'preserves current bytes explicitly when merge2 inputs differ' do
+  it "preserves current bytes explicitly when merge2 inputs differ" do
     result = provider.merge2(current_source: "\x00current".b, incoming_source: "\x00incoming".b)
 
     expect(result).to include(ok: true, output: "\x00current".b)
