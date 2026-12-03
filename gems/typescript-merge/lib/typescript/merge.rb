@@ -1,22 +1,22 @@
 # frozen_string_literal: true
 
-require 'tree_haver'
-require 'ast/merge'
-require_relative 'merge/version'
+require "tree_haver"
+require "ast/merge"
+require_relative "merge/version"
 
 module TypeScript
   module Merge
     module_function
 
-    PACKAGE_NAME = 'typescript-merge'
+    PACKAGE_NAME = "typescript-merge"
     TREE_SITTER_BACKEND = TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND
-    DESTINATION_WINS_ARRAY_POLICY = { surface: 'array', name: 'destination_wins_array' }.freeze
+    DESTINATION_WINS_ARRAY_POLICY = {surface: "array", name: "destination_wins_array"}.freeze
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
 
-    autoload :NodeWrapper, 'typescript/merge/node_wrapper'
-    autoload :FileAnalysis, 'typescript/merge/file_analysis'
-    autoload :Provider, 'typescript/merge/provider'
-    autoload :RustHostProvider, 'typescript/merge/rust_host_provider'
+    autoload :NodeWrapper, "typescript/merge/node_wrapper"
+    autoload :FileAnalysis, "typescript/merge/file_analysis"
+    autoload :Provider, "typescript/merge/provider"
+    autoload :RustHostProvider, "typescript/merge/rust_host_provider"
 
     def register_backend!
       BACKEND_REGISTRY.mutex.synchronize do
@@ -30,7 +30,7 @@ module TypeScript
           :tsx,
           backend_module: TreeHaver::Backends::Tslp,
           backend_type: :tslp,
-          gem_name: 'tree_sitter_language_pack'
+          gem_name: "tree_sitter_language_pack"
         )
 
         BACKEND_REGISTRY.registered = true
@@ -39,7 +39,7 @@ module TypeScript
 
     def type_script_feature_profile
       {
-        family: 'typescript',
+        family: "typescript",
         supported_dialects: %w[typescript tsx],
         supported_policies: [DESTINATION_WINS_ARRAY_POLICY]
       }
@@ -78,13 +78,13 @@ module TypeScript
 
     def parse_type_script(source, dialect)
       unless type_script_backend_available_for_analysis?(nil)
-        diagnostic_backend = TreeHaver.current_backend_id || 'tree-sitter'
+        diagnostic_backend = TreeHaver.current_backend_id || "tree-sitter"
         return unsupported_feature_result("Unsupported TypeScript backend #{diagnostic_backend}.")
       end
       return analyze_type_script_module(source, dialect: dialect) if %w[typescript tsx].include?(dialect)
 
-      { ok: false,
-        diagnostics: [{ severity: 'error', category: 'unsupported_feature', message: "Unsupported TypeScript dialect #{dialect}." }], policies: [] }
+      {ok: false,
+       diagnostics: [{severity: "error", category: "unsupported_feature", message: "Unsupported TypeScript dialect #{dialect}."}], policies: []}
     end
 
     def type_script_backend_available_for_analysis?(backend_id)
@@ -103,9 +103,9 @@ module TypeScript
     def requested_tree_sitter_backend_id(backend)
       return backend.to_s unless backend.to_s.empty?
 
-      contextual = TreeHaver.current_backend_id || ENV['TREE_HAVER_BACKEND']
-      return TREE_SITTER_BACKEND.id if contextual.to_s.empty? || contextual.to_s == 'auto'
-      return TREE_SITTER_BACKEND.id if contextual.to_s == 'rust_tslp'
+      contextual = TreeHaver.current_backend_id || ENV["TREE_HAVER_BACKEND"]
+      return TREE_SITTER_BACKEND.id if contextual.to_s.empty? || contextual.to_s == "auto"
+      return TREE_SITTER_BACKEND.id if contextual.to_s == "rust_tslp"
 
       contextual.to_s
     end
@@ -135,14 +135,14 @@ module TypeScript
 
     def merge_type_script(template_source, destination_source, dialect)
       template = parse_type_script(template_source, dialect)
-      return { ok: false, diagnostics: template[:diagnostics], policies: [] } unless template[:ok]
+      return {ok: false, diagnostics: template[:diagnostics], policies: []} unless template[:ok]
 
       destination = parse_type_script(destination_source, dialect)
       unless destination[:ok]
         return {
           ok: false,
           diagnostics: destination[:diagnostics].map do |diagnostic|
-            diagnostic[:category] == 'parse_error' ? diagnostic.merge(category: 'destination_parse_error') : diagnostic
+            (diagnostic[:category] == "parse_error") ? diagnostic.merge(category: "destination_parse_error") : diagnostic
           end,
           policies: []
         }
@@ -150,18 +150,18 @@ module TypeScript
 
       destination_declarations = destination.dig(:analysis, :declarations).to_h { |item| [item[:path], item] }
       merged_declaration_texts = destination.dig(:analysis, :declarations).map { |item| item[:text] } +
-                                 template.dig(:analysis, :declarations).reject do |item|
-                                   destination_declarations[item[:path]]
-                                 end.map { |item| item[:text] }
+        template.dig(:analysis, :declarations).reject do |item|
+          destination_declarations[item[:path]]
+        end.map { |item| item[:text] }
       import_block = destination.dig(:analysis, :imports).map { |item| item[:text] }.join
       declaration_block = merged_declaration_texts.join("\n").rstrip
       sections = [import_block.rstrip, declaration_block].reject(&:empty?)
 
-      { ok: true, diagnostics: [], output: "#{sections.join("\n\n").rstrip}\n",
-        policies: [DESTINATION_WINS_ARRAY_POLICY] }
+      {ok: true, diagnostics: [], output: "#{sections.join("\n\n").rstrip}\n",
+       policies: [DESTINATION_WINS_ARRAY_POLICY]}
     end
 
-    def analyze_type_script_module(source, dialect: 'typescript')
+    def analyze_type_script_module(source, dialect: "typescript")
       analysis = FileAnalysis.new(source, dialect: dialect)
       raise analysis.errors.first unless analysis.errors.empty?
 
@@ -172,7 +172,7 @@ module TypeScript
         if signature.first == :import
           imports << {
             path: "/imports/#{imports.length}",
-            owner_kind: 'import',
+            owner_kind: "import",
             match_key: legacy_import_key(signature),
             text: "#{wrapper.source_text}\n"
           }
@@ -180,7 +180,7 @@ module TypeScript
           name = legacy_declaration_key(signature)
           declarations << {
             path: "/declarations/#{name}",
-            owner_kind: 'declaration',
+            owner_kind: "declaration",
             match_key: name,
             text: "#{wrapper.source_text}\n"
           }
@@ -191,7 +191,7 @@ module TypeScript
         ok: true,
         diagnostics: [],
         analysis: {
-          kind: 'typescript',
+          kind: "typescript",
           dialect: dialect,
           imports: imports,
           declarations: declarations,
@@ -205,9 +205,9 @@ module TypeScript
     private_class_method :analyze_type_script_module
 
     def legacy_declaration_key(signature)
-      nested = signature.first == :export_declaration ? signature.fetch(1) : signature
+      nested = (signature.first == :export_declaration) ? signature.fetch(1) : signature
       value = nested.last
-      value.is_a?(Array) ? value.join(',') : value
+      value.is_a?(Array) ? value.join(",") : value
     end
     private_class_method :legacy_declaration_key
 
@@ -218,9 +218,9 @@ module TypeScript
     private_class_method :legacy_import_key
 
     def parse_failure_result(error)
-      { ok: false,
-        diagnostics: [{ severity: 'error', category: 'parse_error', message: error.message }],
-        policies: [] }
+      {ok: false,
+       diagnostics: [{severity: "error", category: "parse_error", message: error.message}],
+       policies: []}
     end
     private_class_method :parse_failure_result
 
@@ -230,7 +230,7 @@ module TypeScript
     private_class_method :owner_view
 
     def owner_views(items)
-      imports, declarations = items.partition { |item| item.fetch(:owner_kind) == 'import' }
+      imports, declarations = items.partition { |item| item.fetch(:owner_kind) == "import" }
       (imports + declarations.sort_by { |item| item.fetch(:path) }).map { |item| owner_view(item) }
     end
     private_class_method :owner_views
@@ -238,7 +238,7 @@ module TypeScript
     def unsupported_feature_result(message)
       {
         ok: false,
-        diagnostics: [{ severity: 'error', category: 'unsupported_feature', message: message }],
+        diagnostics: [{severity: "error", category: "unsupported_feature", message: message}],
         policies: []
       }
     end

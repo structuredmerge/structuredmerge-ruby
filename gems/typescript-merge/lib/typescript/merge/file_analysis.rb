@@ -13,7 +13,7 @@ module TypeScript
         @backend = TREE_SITTER_BACKEND.id.to_sym
         @errors = []
         parse!
-      rescue StandardError => e
+      rescue => e
         @root_node = nil
         @declarations = [].freeze
         @errors = [e].freeze
@@ -22,15 +22,15 @@ module TypeScript
       private
 
       def parse!
-        language = dialect == :tsx ? :tsx : :typescript
+        language = (dialect == :tsx) ? :tsx : :typescript
         @root_node = TreeHaver.parser_for(language, backend_type: :tree_sitter).parse(source).root_node
-        raise TreeHaver::NotAvailable, 'TypeScript parse returned no root node' unless root_node
-        raise TreeHaver::NotAvailable, 'TypeScript parse contains syntax errors' if root_node.has_error?
+        raise TreeHaver::NotAvailable, "TypeScript parse returned no root node" unless root_node
+        raise TreeHaver::NotAvailable, "TypeScript parse contains syntax errors" if root_node.has_error?
 
         wrappers = []
         pending_comments = []
         root_node.children.each do |node|
-          if node.type == 'comment'
+          if node.type == "comment"
             if trailing_comment?(wrappers.last, node)
               wrappers.last.attach_trailing_comment!(node)
             else

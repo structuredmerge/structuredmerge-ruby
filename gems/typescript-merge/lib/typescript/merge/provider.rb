@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require 'digest'
-require 'json'
+require "digest"
+require "json"
 
 module TypeScript
   module Merge
@@ -16,8 +16,8 @@ module TypeScript
       ExactDocument = Data.define(:source, :analysis, :declarations, :issues, :role)
       Decision = Data.define(:changes, :conflicts, :choices)
 
-      def provider_id = 'ruby.typescript'
-      def family = 'typescript'
+      def provider_id = "ruby.typescript"
+      def family = "typescript"
 
       def capabilities
         {
@@ -43,7 +43,7 @@ module TypeScript
             valid: true,
             declarations: document.owners.map { |owner| owner_description(owner) }
           },
-          verification: { source_parsed: true }
+          verification: {source_parsed: true}
         )
       end
 
@@ -58,9 +58,9 @@ module TypeScript
         result(
           :diff2,
           request,
-          diff: { changes: changes },
+          diff: {changes: changes},
           changes: changes,
-          verification: { before_parsed: true, after_parsed: true }
+          verification: {before_parsed: true, after_parsed: true}
         )
       end
 
@@ -110,7 +110,7 @@ module TypeScript
       end
 
       def parse_document(operation, request, role)
-        source = request.fetch(role == :source ? :source : :"#{role}_source")
+        source = request.fetch((role == :source) ? :source : :"#{role}_source")
         parsed = parse_source(source, role, request[:dialect])
         return parse_failure(operation, request, role, parsed) if provider_failure?(parsed)
 
@@ -120,11 +120,11 @@ module TypeScript
       def parse_source(source, role, dialect = nil)
         analysis = FileAnalysis.new(source, dialect: dialect || :typescript)
         unless analysis.errors.empty? && analysis.backend == TREE_SITTER_BACKEND.id.to_sym
-          return { parse_error: analysis.errors.map(&:to_s).join('; '), source_role: role }
+          return {parse_error: analysis.errors.map(&:to_s).join("; "), source_role: role}
         end
 
         owners = analysis.declarations.map do |wrapper|
-          return { unsafe_range: wrapper.signature, source_role: role } unless safe_range?(source, wrapper)
+          return {unsafe_range: wrapper.signature, source_role: role} unless safe_range?(source, wrapper)
 
           signature = wrapper.signature
           Owner.new(
@@ -137,12 +137,12 @@ module TypeScript
           )
         end
         duplicate = owners.group_by(&:id).find { |_id, matches| matches.length > 1 }
-        return { ambiguous_owner: duplicate.first, source_role: role } if duplicate
+        return {ambiguous_owner: duplicate.first, source_role: role} if duplicate
 
         declaration_merge = owners.group_by { |owner| declaration_merge_key(owner.signature) }
-                                  .find { |key, matches| key && matches.length > 1 }
-        return { ambiguous_owner: declaration_merge.first, source_role: role } if declaration_merge
-        return { unsafe_range: :overlapping_declarations, source_role: role } unless non_overlapping?(owners)
+          .find { |key, matches| key && matches.length > 1 }
+        return {ambiguous_owner: declaration_merge.first, source_role: role} if declaration_merge
+        return {unsafe_range: :overlapping_declarations, source_role: role} unless non_overlapping?(owners)
 
         Document.new(
           source: source,
@@ -151,14 +151,14 @@ module TypeScript
           by_id: owners.to_h { |owner| [owner.id, owner] }.freeze,
           unmanaged_fingerprint: unmanaged_fingerprint(source, owners)
         )
-      rescue StandardError => e
-        { parse_error: e.message, source_role: role }
+      rescue => e
+        {parse_error: e.message, source_role: role}
       end
 
       def parse_exact_source(source, role, dialect = nil)
         analysis = FileAnalysis.new(source, dialect: dialect || :typescript)
         unless analysis.errors.empty? && analysis.backend == TREE_SITTER_BACKEND.id.to_sym
-          return { parse_error: analysis.errors.map(&:to_s).join('; '), source_role: role }
+          return {parse_error: analysis.errors.map(&:to_s).join("; "), source_role: role}
         end
 
         declarations = analysis.declarations.map do |wrapper|
@@ -185,8 +185,8 @@ module TypeScript
           issues: issues.freeze,
           role: role
         )
-      rescue StandardError => e
-        { parse_error: e.message, source_role: role }
+      rescue => e
+        {parse_error: e.message, source_role: role}
       end
 
       def safe_range?(source, wrapper)
@@ -229,14 +229,14 @@ module TypeScript
       end
 
       def declaration_merge_key(signature)
-        value = signature.first == :export_declaration ? signature.fetch(1) : signature
+        value = (signature.first == :export_declaration) ? signature.fetch(1) : signature
         return unless %i[class enum function interface namespace].include?(value.first)
 
         value.last
       end
 
       def owner_path(owner)
-        owner ? owner.signature.inspect : '<document>'
+        owner ? owner.signature.inspect : "<document>"
       end
 
       def owner_description(owner)
@@ -264,9 +264,9 @@ module TypeScript
       end
 
       def change_side(owner)
-        return { present: false } unless owner
+        return {present: false} unless owner
 
-        { present: true, source_role: owner.role, line_range: [owner.start_line, owner.end_line] }
+        {present: true, source_role: owner.role, line_range: [owner.start_line, owner.end_line]}
       end
 
       def ordered_ids(*documents)
@@ -316,9 +316,9 @@ module TypeScript
         return if ours == theirs
 
         change = {
-          path: '<unmanaged-source>',
-          ours: base == ours ? :unchanged : :edited,
-          theirs: base == theirs ? :unchanged : :edited
+          path: "<unmanaged-source>",
+          ours: (base == ours) ? :unchanged : :edited,
+          theirs: (base == theirs) ? :unchanged : :edited
         }.freeze
         changes << change
         conflicts << {
@@ -333,7 +333,7 @@ module TypeScript
       def grouped_ownership_failure(request, documents)
         signatures = documents.transform_values do |document|
           document.owners.filter_map { |owner| owner.signature if grouped_owner?(owner) }
-                  .sort_by { |signature| JSON.generate(Ast::Merge.json_ready(signature)) }
+            .sort_by { |signature| JSON.generate(Ast::Merge.json_ready(signature)) }
         end
         return if signatures.values.uniq.length == 1
 
@@ -341,7 +341,7 @@ module TypeScript
         conflict = {
           conflict_id: "typescript-compound-#{signature_digest[0, 16]}",
           category: :unproven_compound_ownership,
-          path: '<compound-declarations>',
+          path: "<compound-declarations>",
           owner_id: nil,
           member_signatures: signatures
         }.freeze
@@ -351,12 +351,12 @@ module TypeScript
           :merge3,
           request,
           category: :unproven_compound_ownership,
-          message: 'Compound TypeScript declaration membership differs across revisions; ' \
-                   'whole-owner identity is unproven.',
+          message: "Compound TypeScript declaration membership differs across revisions; " \
+                   "whole-owner identity is unproven.",
           conflicts: [conflict],
           conflicted_output: rendered.content,
           render_report: render_report(rendered, :full_file_conflict),
-          verification: { base_participated: true },
+          verification: {base_participated: true},
           fallbacks: [{
             from: :compound_declaration_ownership,
             to: :full_file_conflict,
@@ -393,7 +393,7 @@ module TypeScript
       def conflict_for(id, base, ours, theirs, change)
         {
           conflict_id: "typescript-declaration-#{id[0, 16]}",
-          category: base && (!ours || !theirs) ? :delete_edit : :edit_edit,
+          category: (base && (!ours || !theirs)) ? :delete_edit : :edit_edit,
           path: change.fetch(:path),
           owner_id: id,
           base: owner_state(base),
@@ -440,8 +440,8 @@ module TypeScript
             :merge3,
             request,
             category: :render_failure,
-            message: 'TypeScript exact revision did not remain byte-exact and semantically identical ' \
-                     'after native reparse.',
+            message: "TypeScript exact revision did not remain byte-exact and semantically identical " \
+                     "after native reparse.",
             source_role: role,
             render_report: render_report(rendered, :exact_revision),
             verification: verification.merge(base_participated: true)
@@ -518,7 +518,7 @@ module TypeScript
             :merge3,
             request,
             category: :render_failure,
-            message: 'TypeScript composite did not match the planned ordered declaration structure and AST attributes.',
+            message: "TypeScript composite did not match the planned ordered declaration structure and AST attributes.",
             changes: decision.changes,
             render_report: render_report(rendered, :exact_declaration_composite),
             verification: verification.merge(base_participated: true)
@@ -617,15 +617,15 @@ module TypeScript
           fragments.pop
         end
         content = if fragment.is_a?(Ast::Merge::SourceRender::SourceFragment)
-                    documents.fetch(fragment.revision).source.lines.fetch(fragment.end_line - 1)
-                  else
-                    fragment.content
-                  end
+          documents.fetch(fragment.revision).source.lines.fetch(fragment.end_line - 1)
+        else
+          fragment.content
+        end
         fragments << Ast::Merge::SourceRender::SynthesizedFragment.new(
           content: "#{content}\n",
           reason: :declaration_separator,
           producer: provider_id,
-          metadata: { source_role: fragment.respond_to?(:revision) ? fragment.revision : nil, copied_source: true }
+          metadata: {source_role: fragment.respond_to?(:revision) ? fragment.revision : nil, copied_source: true}
         )
       end
 
@@ -668,7 +668,7 @@ module TypeScript
       end
 
       def grouped_owner?(owner)
-        signature = owner.signature.first == :export_declaration ? owner.signature.fetch(1) : owner.signature
+        signature = (owner.signature.first == :export_declaration) ? owner.signature.fetch(1) : owner.signature
         signature.first == :variables && signature.last.length > 1
       end
 
@@ -676,7 +676,7 @@ module TypeScript
         owner.signature.first == :import
       end
 
-      alias package_or_import_owner? import_owner?
+      alias_method :package_or_import_owner?, :import_owner?
 
       def verify_rendered(output, expected, dialect)
         parsed = parse_source(output, :output, dialect)
@@ -713,7 +713,7 @@ module TypeScript
           decision,
           rendered,
           :full_file_conflict,
-          fallbacks: [{ from: :declaration_localization, to: :full_file_conflict, reason: :source_ownership_unproven }]
+          fallbacks: [{from: :declaration_localization, to: :full_file_conflict, reason: :source_ownership_unproven}]
         )
       end
 
@@ -747,7 +747,7 @@ module TypeScript
           theirs: conflict_declaration_side(documents, conflict, :theirs),
           labels: request.fetch(:labels, {}),
           marker_size: request.fetch(:conflict_marker_size, 7),
-          metadata: { path: conflict.fetch(:path), category: conflict.fetch(:category) }
+          metadata: {path: conflict.fetch(:path), category: conflict.fetch(:category)}
         )
       end
 
@@ -764,7 +764,7 @@ module TypeScript
         conflict = {
           conflict_id: conflict_id,
           category: parsed[:ambiguous_owner] ? :ambiguous_owner : :unsafe_source_range,
-          path: '<document>',
+          path: "<document>",
           owner_id: nil,
           source_role: role
         }
@@ -781,7 +781,7 @@ module TypeScript
           conflicted_output: rendered.content,
           source_role: role,
           render_report: render_report(rendered, :full_file_conflict),
-          verification: { base_participated: true }
+          verification: {base_participated: true}
         )
       end
 
@@ -793,7 +793,7 @@ module TypeScript
           theirs: [conflict_whole_source_fragment(:theirs, request.fetch(:theirs_source))],
           labels: request.fetch(:labels, {}),
           marker_size: request.fetch(:conflict_marker_size, 7),
-          metadata: { conflicts: decision.conflicts.map { |conflict| conflict[:conflict_id] } }
+          metadata: {conflicts: decision.conflicts.map { |conflict| conflict[:conflict_id] }}
         )
       end
 
@@ -815,12 +815,12 @@ module TypeScript
           content: content,
           reason: reason,
           producer: provider_id,
-          metadata: { source_role: role, copied_source: true }
+          metadata: {source_role: role, copied_source: true}
         )
       end
 
       def whole_source_fragment(role, source)
-        return synthesized_copy('', :exact_empty_source, role) if source.empty?
+        return synthesized_copy("", :exact_empty_source, role) if source.empty?
 
         source_range_fragment(role, 1, source.lines.length)
       end
@@ -830,7 +830,7 @@ module TypeScript
           revision: role,
           start_line: start_line,
           end_line: end_line,
-          metadata: { source_role: role }
+          metadata: {source_role: role}
         )
       end
 
@@ -843,7 +843,7 @@ module TypeScript
               theirs: request[:theirs_source].to_s
             },
             fragments: fragments,
-            metadata: { provider_id: provider_id }
+            metadata: {provider_id: provider_id}
           )
         )
       end
@@ -863,24 +863,24 @@ module TypeScript
           :merge3,
           request,
           category: :merge_conflict,
-          message: 'TypeScript top-level declaration changed incompatibly on both sides.',
+          message: "TypeScript top-level declaration changed incompatibly on both sides.",
           changes: decision.changes,
           conflicts: decision.conflicts,
           conflicted_output: rendered.content,
           render_report: render_report(rendered, strategy),
-          verification: { base_participated: true },
+          verification: {base_participated: true},
           fallbacks: fallbacks
         )
       end
 
       def parse_failure(operation, request, role, parsed)
         category = if parsed[:parse_error]
-                     :parse_error
-                   elsif parsed[:ambiguous_owner]
-                     :ambiguous_owner
-                   else
-                     :unsafe_source_range
-                   end
+          :parse_error
+        elsif parsed[:ambiguous_owner]
+          :ambiguous_owner
+        else
+          :unsafe_source_range
+        end
         failure(
           operation,
           request,
@@ -918,7 +918,7 @@ module TypeScript
       end
 
       def failure(operation, request, category:, message:, changes: [], conflicts: [], fallbacks: [],
-                  render_report: {}, verification: {}, **payload)
+        render_report: {}, verification: {}, **payload)
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: false,
@@ -927,7 +927,7 @@ module TypeScript
             changes: changes,
             conflicts: conflicts,
             fallbacks: fallbacks,
-            diagnostics: [{ category: category, severity: :error, message: message, blocking: true }],
+            diagnostics: [{category: category, severity: :error, message: message, blocking: true}],
             render_report: render_report,
             verification: verification
           ),
@@ -942,10 +942,10 @@ module TypeScript
             family: family,
             dialect: request[:dialect] || :typescript,
             backend: request[:backend] || TREE_SITTER_BACKEND.id.to_sym,
-            package: 'typescript-merge',
+            package: "typescript-merge",
             package_version: TypeScript::Merge::Version::VERSION
           },
-          profile: { profile_id: request[:profile_id] || DEFAULT_PROFILE }
+          profile: {profile_id: request[:profile_id] || DEFAULT_PROFILE}
         }.merge(fields)
       end
     end
