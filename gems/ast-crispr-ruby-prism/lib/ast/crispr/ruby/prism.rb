@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require 'ast/crispr'
-require 'prism/merge'
-require 'tree_haver'
-require_relative 'prism/version'
+require "ast/crispr"
+require "prism/merge"
+require "tree_haver"
+require_relative "prism/version"
 
 module Ast
   module Crispr
@@ -29,7 +29,7 @@ module Ast
             return analysis if analysis.valid?
 
             raise Ast::Crispr::Error.new("Unable to read structural owners from #{document.source_label}",
-                                         details: { source_label: document.source_label })
+              details: {source_label: document.source_label})
           end
 
           def structural_owners(document, owner_scope: :shared_default)
@@ -42,24 +42,24 @@ module Ast
             when :ruby_comments
               analysis.parse_result.comments
             else
-              raise Ast::Crispr::Error.new('Unsupported CRISPR owner scope', details: { owner_scope: owner_scope })
+              raise Ast::Crispr::Error.new("Unsupported CRISPR owner scope", details: {owner_scope: owner_scope})
             end
           end
 
           def comment_regions_for(document, owner, region: :leading, owner_scope: :shared_default)
             analysis = document.ast
             owners = case owner_scope
-                     when :all_statements
-                       statement_groups(document).find { |group| group.include?(owner) } || []
-                     else
-                       structural_owners(document, owner_scope: owner_scope)
-                     end
+            when :all_statements
+              statement_groups(document).find { |group| group.include?(owner) } || []
+            else
+              structural_owners(document, owner_scope: owner_scope)
+            end
 
             case region
             when :leading
               analysis.leading_comments_for_owner(owner, owners: owners)
             else
-              raise Ast::Crispr::Error.new('Unsupported CRISPR comment region', details: { region: region })
+              raise Ast::Crispr::Error.new("Unsupported CRISPR comment region", details: {region: region})
             end
           end
 
@@ -74,24 +74,24 @@ module Ast
                 owner_scope: owner_scope,
                 owner_selector: :line_bound_statements,
                 supported_comment_regions: [:leading],
-                metadata: { adapter: :prism }
+                metadata: {adapter: :prism}
               )
             when :all_statements
               Ast::Crispr::StructureProfile.new(
                 owner_scope: owner_scope,
                 owner_selector: :line_bound_statements,
                 supported_comment_regions: [:leading],
-                metadata: { adapter: :prism, selector: :all_statements }
+                metadata: {adapter: :prism, selector: :all_statements}
               )
             when :ruby_comments
               Ast::Crispr::StructureProfile.new(
                 owner_scope: owner_scope,
                 owner_selector: :line_bound_statements,
                 supported_comment_regions: [],
-                metadata: { adapter: :prism, selector: :ruby_comments }
+                metadata: {adapter: :prism, selector: :ruby_comments}
               )
             else
-              raise Ast::Crispr::Error.new('Unsupported CRISPR owner scope', details: { owner_scope: owner_scope })
+              raise Ast::Crispr::Error.new("Unsupported CRISPR owner scope", details: {owner_scope: owner_scope})
             end
           end
 
@@ -124,7 +124,7 @@ module Ast
           module_function
 
           def owner_filter(id:, limit: nil, owner_scope: :shared_default, include_trailing_gap: false, metadata: {},
-                           &block)
+            &block)
             Ast::Crispr::Selectors.owner_filter(
               id: id,
               limit: limit,
@@ -137,7 +137,7 @@ module Ast
           end
 
           def comment_region_owned_owner(marker:, id: nil, limit: nil, owner_scope: :shared_default,
-                                         comment_region: :leading, include_trailing_gap: true, metadata: {}, **options)
+            comment_region: :leading, include_trailing_gap: true, metadata: {}, **options)
             Ast::Crispr::Selectors.comment_region_owned_owner(
               marker: marker,
               id: id,
@@ -152,7 +152,7 @@ module Ast
           end
 
           def comment_line_block(start_text:, end_text:, id: nil, limit: nil, span: :nearest,
-                                 include_trailing_gap: false, metadata: {}, **options)
+            include_trailing_gap: false, metadata: {}, **options)
             Ast::Crispr::OwnerSelector.new(
               id: id || "ruby_comment_line_block_#{start_text}",
               limit: limit,
@@ -229,7 +229,7 @@ module Ast
             @adapter ||= Adapter.new
           end
 
-          def document_context(content:, source_label: 'source', metadata: {}, **options)
+          def document_context(content:, source_label: "source", metadata: {}, **options)
             Ast::Crispr::DocumentContext.new(
               content: content,
               source_label: source_label,
