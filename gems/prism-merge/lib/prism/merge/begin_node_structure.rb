@@ -48,10 +48,10 @@ module Prism
         while current.is_a?(Prism::RescueNode)
           nodes << current
           current = if current.respond_to?(:subsequent)
-                      current.subsequent
-                    else
-                      current.consequent
-                    end
+            current.subsequent
+          else
+            current.consequent
+          end
         end
         nodes
       end
@@ -64,13 +64,13 @@ module Prism
           signature = self.class.rescue_signature(rescue_node)
           occurrence = rescue_occurrences[signature]
           rescue_occurrences[signature] += 1
-          { type: [:rescue_clause, signature, occurrence], start_line: rescue_node.location.start_line }
+          {type: [:rescue_clause, signature, occurrence], start_line: rescue_node.location.start_line}
         end
         if node.else_clause&.location
-          region_defs << { type: :else_clause, start_line: node.else_clause.location.start_line }
+          region_defs << {type: :else_clause, start_line: node.else_clause.location.start_line}
         end
         if node.ensure_clause&.location
-          region_defs << { type: :ensure_clause, start_line: node.ensure_clause.location.start_line }
+          region_defs << {type: :ensure_clause, start_line: node.ensure_clause.location.start_line}
         end
 
         region_defs.each_with_index.map do |region_def, index|

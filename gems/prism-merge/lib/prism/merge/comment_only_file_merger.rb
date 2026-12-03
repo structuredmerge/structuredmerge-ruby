@@ -60,11 +60,11 @@ module Prism
         template_nodes = Comment::Parser.parse(template_lines)
         dest_nodes = Comment::Parser.parse(dest_lines)
         template_context = build_comment_only_merge_context(nodes: template_nodes, lines: template_lines,
-                                                            source: :template)
+          source: :template)
         dest_context = build_comment_only_merge_context(nodes: dest_nodes, lines: dest_lines, source: :destination)
         output_plan = build_output_plan(template_context: template_context, dest_context: dest_context)
         retained_owners_by_source = output_plan.group_by { |entry| entry[:source] }
-                                               .transform_values do |entries|
+          .transform_values do |entries|
           entries.map do |entry|
             entry[:node]
           end
@@ -75,7 +75,7 @@ module Prism
         }
 
         output_plan.each do |entry|
-          context = entry[:source] == :template ? template_context : dest_context
+          context = (entry[:source] == :template) ? template_context : dest_context
           emit_comment_node_with_layout(
             node: entry[:node],
             source: entry[:source],
@@ -137,13 +137,13 @@ module Prism
             output_template_signatures << template_signature if template_signature
 
             plan << if merger.send(:default_preference) == :template
-                      { node: template_node, source: :template }
-                    else
-                      { node: dest_node, source: :destination }
-                    end
+              {node: template_node, source: :template}
+            else
+              {node: dest_node, source: :destination}
+            end
           elsif merger.add_template_only_nodes ||
-                (merger.send(:default_preference) == :template && template_node.respond_to?(:magic_comment?) && template_node.magic_comment?)
-            plan << { node: template_node, source: :template }
+              (merger.send(:default_preference) == :template && template_node.respond_to?(:magic_comment?) && template_node.magic_comment?)
+            plan << {node: template_node, source: :template}
             output_template_signatures << template_signature if template_signature
           end
         end
@@ -152,7 +152,7 @@ module Prism
           dest_context[:nodes].each_with_index do |dest_node, index|
             next if matched_dest_indices.include?(index)
 
-            plan << { node: dest_node, source: :destination }
+            plan << {node: dest_node, source: :destination}
           end
         end
 
@@ -169,16 +169,16 @@ module Prism
       end
 
       def add_comment_node_to_result(node, source)
-        decision = source == :template ? MergeResult::DECISION_KEPT_TEMPLATE : MergeResult::DECISION_KEPT_DEST
+        decision = (source == :template) ? MergeResult::DECISION_KEPT_TEMPLATE : MergeResult::DECISION_KEPT_DEST
         suppressed_lines = comment_only_prefix_lines.fetch(source, Set.new)
 
         content = if node.respond_to?(:text)
-                    node.text
-                  elsif node.respond_to?(:content)
-                    node.content
-                  else
-                    node.to_s
-                  end
+          node.text
+        elsif node.respond_to?(:content)
+          node.content
+        else
+          node.to_s
+        end
 
         if node.respond_to?(:children) && node.children.any?
           node.children.each do |child|
@@ -232,7 +232,7 @@ module Prism
         gap_key = [gap.start_line, gap.end_line]
         return if emitted_gap_keys.fetch(source).include?(gap_key)
 
-        decision = source == :template ? MergeResult::DECISION_KEPT_TEMPLATE : MergeResult::DECISION_KEPT_DEST
+        decision = (source == :template) ? MergeResult::DECISION_KEPT_TEMPLATE : MergeResult::DECISION_KEPT_DEST
         suppressed_lines = comment_only_prefix_lines.fetch(source, Set.new)
 
         gap.lines.each_with_index do |line, index|
@@ -270,14 +270,14 @@ module Prism
           should_heal = merger.send(
             :handle_suspected_corruption,
             kind: :duplicate_magic_comment_prefix,
-            message: 'comment-only file header repeats an already-declared magic comment type'
+            message: "comment-only file header repeats an already-declared magic comment type"
           )
 
           entries = if should_heal
-                      prefix_info[:entries].reject { |entry| duplicate_magic_line_nums.include?(entry[:line_num]) }
-                    else
-                      prefix_info[:entries]
-                    end
+            prefix_info[:entries].reject { |entry| duplicate_magic_line_nums.include?(entry[:line_num]) }
+          else
+            prefix_info[:entries]
+          end
 
           return {
             entries: entries,

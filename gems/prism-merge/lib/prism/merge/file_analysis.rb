@@ -65,7 +65,7 @@ module Prism
 
           if @owners.empty?
             @preamble_region = @analysis.comment_region_for_range(1..@analysis.lines.length, kind: :preamble,
-                                                                                             full_line_only: true)
+              full_line_only: true)
             return
           end
 
@@ -79,7 +79,7 @@ module Prism
             end&.compact || []
 
             preamble_entries = @analysis.send(:native_comment_entries_in_range,
-                                              1..(first_owner_start - 1)).select do |entry|
+              1..(first_owner_start - 1)).select do |entry|
               entry[:full_line] && !attached_leading_lines.include?(entry[:line])
             end
             if preamble_entries.any?
@@ -90,7 +90,7 @@ module Prism
 
           if last_owner_end && last_owner_end < @analysis.lines.length
             postlude_entries = @analysis.send(:native_comment_entries_in_range,
-                                              (last_owner_end + 1)..@analysis.lines.length).select do |entry|
+              (last_owner_end + 1)..@analysis.lines.length).select do |entry|
               entry[:full_line]
             end
             if postlude_entries.any?
@@ -163,7 +163,7 @@ module Prism
       end
 
       # Default freeze token for identifying freeze blocks
-      DEFAULT_FREEZE_TOKEN = 'prism-merge'
+      DEFAULT_FREEZE_TOKEN = "prism-merge"
 
       # Canonical placeholder used in signatures to normalize the gemspec block variable.
       # When `Gem::Specification.new do |spec|` uses a different name from the template
@@ -210,7 +210,7 @@ module Prism
       # @param signature_generator [Proc, nil] Custom signature generator
       # @param options [Hash] Additional options for forward compatibility
       def initialize(source, freeze_token: DEFAULT_FREEZE_TOKEN, signature_generator: nil, source_label: nil,
-                     **_options)
+        **_options)
         @source = source
         @lines = source.lines
         @freeze_token = freeze_token
@@ -222,7 +222,7 @@ module Prism
         # Store the full tree_haver result so downstream code can use @tree.comments
         # (normalized, deduplicated, with attachment hints) rather than accessing raw
         # Prism::Comment objects via @parse_result.comments or node.location.leading_comments.
-        @tree = DebugLogger.time('FileAnalysis#parse') do
+        @tree = DebugLogger.time("FileAnalysis#parse") do
           TreeHaver.with_backend(Prism::Merge::BACKEND_REFERENCE.id) do
             TreeHaver.parser_for(:ruby, backend_type: :prism).parse(source)
           end
@@ -237,11 +237,11 @@ module Prism
         # Extract and validate structure
         @statements = extract_and_integrate_all_nodes
 
-        DebugLogger.debug('FileAnalysis initialized', {
-                            signature_generator: signature_generator ? 'custom' : 'default',
-                            statements_count: @statements.size,
-                            frozen_nodes_count: frozen_nodes.size
-                          })
+        DebugLogger.debug("FileAnalysis initialized", {
+          signature_generator: signature_generator ? "custom" : "default",
+          statements_count: @statements.size,
+          frozen_nodes_count: frozen_nodes.size
+        })
       end
 
       # Check if parse was successful
@@ -293,22 +293,22 @@ module Prism
 
       def ruleset_repair_policies
         [
-          { kind: :comment_ownership_overlap, handling: :heal },
-          { kind: :duplicate_template_leading_prefix, handling: :heal }
+          {kind: :comment_ownership_overlap, handling: :heal},
+          {kind: :duplicate_template_leading_prefix, handling: :heal}
         ]
       end
 
       def ruleset_surfaces
         [
-          { name: :ruby_doc_comment, selector: :native_attachment },
-          { name: :yard_example_block, selector: :yard_example_tag }
+          {name: :ruby_doc_comment, selector: :native_attachment},
+          {name: :yard_example_block, selector: :yard_example_tag}
         ]
       end
 
       def ruleset_delegation_policies
         [
-          { surface_name: :ruby_doc_comment, strategy: :same_ruleset },
-          { surface_name: :yard_example_block, strategy: :same_ruleset }
+          {surface_name: :ruby_doc_comment, strategy: :same_ruleset},
+          {surface_name: :yard_example_block, strategy: :same_ruleset}
         ]
       end
 
@@ -336,7 +336,7 @@ module Prism
       def comment_region_for_range(range, kind:, full_line_only: false)
         entries = native_comment_entries_in_range(range)
         entries = entries.select { |entry| entry[:full_line] } if full_line_only
-        build_comment_region(kind, entries, metadata: { range: range, full_line_only: full_line_only })
+        build_comment_region(kind, entries, metadata: {range: range, full_line_only: full_line_only})
       end
 
       # Return comments that lead +owner+ within the provided top-level owner set.
@@ -358,7 +358,7 @@ module Prism
           end_line = owner.location.start_line
           return parse_result.comments.select do |comment|
             comment.location.start_line > start_line &&
-            comment.location.start_line < end_line
+                comment.location.start_line < end_line
           end
         end
 
@@ -378,7 +378,7 @@ module Prism
         leading_region = build_comment_region(
           :leading,
           leading_entries,
-          metadata: split_preamble ? { floating: true } : {}
+          metadata: split_preamble ? {floating: true} : {}
         )
         inline_region = build_comment_region(:inline, owner_inline_comment_entries(owner))
         trailing_region = build_comment_region(:trailing, owner_trailing_comment_entries(owner))
@@ -415,10 +415,10 @@ module Prism
       def layout_attachment_for(owner, **options)
         owners = layout_augmenter_default_owners
         augmenter = if owners.any? { |candidate| candidate.equal?(owner) }
-                      layout_augmenter(**options)
-                    else
-                      layout_augmenter(owners: [owner], **options)
-                    end
+          layout_augmenter(**options)
+        else
+          layout_augmenter(owners: [owner], **options)
+        end
 
         augmenter.attachment_for(owner) || Ast::Merge::Layout::Attachment.new(
           owner: owner,
@@ -538,7 +538,7 @@ module Prism
         # Prism node types. Statements may be wrapped in FrozenWrapper; unwrap
         # them here.
         statements.select { |node| node.is_a?(Ast::Merge::Freezable) }
-                  .map { |node| node.respond_to?(:unwrap) ? node.unwrap : node }
+          .map { |node| node.respond_to?(:unwrap) ? node.unwrap : node }
       end
 
       class << self
@@ -555,10 +555,10 @@ module Prism
           parse_result.attach_comments!
         # simplecov:disable defensive - JRuby compatibility for Comments class autoloading
         rescue NameError => e
-          raise unless e.message.include?('Comments')
+          raise unless e.message.include?("Comments")
 
           # On JRuby, the Comments class needs to be explicitly required
-          require 'prism/parse_result/comments'
+          require "prism/parse_result/comments"
           parse_result.attach_comments!
 
           # simplecov:enable
@@ -598,24 +598,24 @@ module Prism
 
       def native_comment_entries
         @native_comment_entries ||= if comment_only_file?
-                                      comment_entries_from_comment_only_statements
-                                    else
-                                      # Use the flat, deduplicated list from tree_haver rather than
-                                      # re-collecting from node.location.leading_comments (which can
-                                      # produce duplicates when a comment is attached to multiple nodes).
-                                      # Two exclusions are required to match the scope of the old path:
-                                      # 1. Lines claimed by promoted BlockDirective nodes (FreezeNode /
-                                      #    NocovNode): those comments live inside synthetic nodes and must
-                                      #    not appear as orphan preamble/postlude regions in the augmenter.
-                                      # 2. Comments nested inside a top-level statement's body (e.g. coverage
-                                      #    directives inside a `task :default do...end` block): those are
-                                      #    handled during recursive body merging and must not appear at the
-                                      #    file level either.
-                                      @tree.comments
-                                           .reject { |th_comment| claimed_lines.include?(th_comment.location.start_line) }
-                                           .reject { |th_comment| nested_in_top_level_statement?(th_comment.location.start_line) }
-                                           .map { |th_comment| native_comment_entry_from_tree(th_comment) }
-                                    end
+          comment_entries_from_comment_only_statements
+        else
+          # Use the flat, deduplicated list from tree_haver rather than
+          # re-collecting from node.location.leading_comments (which can
+          # produce duplicates when a comment is attached to multiple nodes).
+          # Two exclusions are required to match the scope of the old path:
+          # 1. Lines claimed by promoted BlockDirective nodes (FreezeNode /
+          #    NocovNode): those comments live inside synthetic nodes and must
+          #    not appear as orphan preamble/postlude regions in the augmenter.
+          # 2. Comments nested inside a top-level statement's body (e.g. coverage
+          #    directives inside a `task :default do...end` block): those are
+          #    handled during recursive body merging and must not appear at the
+          #    file level either.
+          @tree.comments
+            .reject { |th_comment| claimed_lines.include?(th_comment.location.start_line) }
+            .reject { |th_comment| nested_in_top_level_statement?(th_comment.location.start_line) }
+            .map { |th_comment| native_comment_entry_from_tree(th_comment) }
+        end
       end
 
       # Returns true if +line+ falls strictly inside the body of any top-level
@@ -746,7 +746,7 @@ module Prism
         raw = th_comment.text.chomp
         {
           line: line,
-          text: raw.sub(/\A\s*#\s?/, ''),
+          text: raw.sub(/\A\s*#\s?/, ""),
           raw: raw,
           separator: inline_comment_separator_for(line, raw),
           # tree_haver classifies: :leading (full-line before code), :trailing (full-line
@@ -772,7 +772,7 @@ module Prism
         raw = comment.slice.chomp
         {
           line: line,
-          text: comment.slice.sub(/\A\s*#\s?/, ''),
+          text: comment.slice.sub(/\A\s*#\s?/, ""),
           raw: raw,
           separator: inline_comment_separator_for(line, raw),
           full_line: full_line_comment?(comment, attached_as: attached_as),
@@ -828,13 +828,13 @@ module Prism
         return true if attached_as == :leading
 
         line = @lines[comment.location.start_line - 1].to_s
-        line.lstrip.start_with?('#')
+        line.lstrip.start_with?("#")
       end
 
       def inline_comment_separator_for(line_number, raw_comment)
         return if raw_comment.to_s.empty?
 
-        line_text = line_at(line_number).to_s.sub(/\r?\n\z/, '')
+        line_text = line_at(line_number).to_s.sub(/\r?\n\z/, "")
         prefix, separator, = line_text.rpartition(raw_comment)
         return unless separator == raw_comment
 
@@ -869,16 +869,16 @@ module Prism
 
         body = @parse_result.value.statements
         raw_nodes = if body.nil?
-                      # simplecov:disable defensive
-                      []
-                    # simplecov:enable
-                    elsif body.type.to_s == 'statements_node'
-                      body.body.compact
-                    else
-                      # simplecov:disable defensive
-                      [body].compact
-                      # simplecov:enable
-                    end
+          # simplecov:disable defensive
+          []
+        # simplecov:enable
+        elsif body.type.to_s == "statements_node"
+          body.body.compact
+        else
+          # simplecov:disable defensive
+          [body].compact
+          # simplecov:enable
+        end
 
         return Comment::Parser.parse(@lines) if raw_nodes.empty? && @lines.any?
 
@@ -887,7 +887,7 @@ module Prism
         # This runs AFTER Prism's attach_comments! to avoid being misled by Prism's
         # leading-comment attachment, which can hoist standalone freeze/unfreeze
         # instruction blocks onto the first code node.
-        freeze_tok = @freeze_token.nil? || @freeze_token.empty? ? nil : @freeze_token
+        freeze_tok = (@freeze_token.nil? || @freeze_token.empty?) ? nil : @freeze_token
         detector = BlockDirectiveDetector.new(
           @lines,
           freeze_token: freeze_tok,
@@ -1097,30 +1097,30 @@ module Prism
         when :def
           # Extract parameter names from ParametersNode
           params = if node.parameters
-                     # Handle forwarding parameters (def foo(...)) specially
-                     if node.parameters.is_a?(Prism::ForwardingParameterNode)
-                       # simplecov:disable defensive - current Prism wraps ForwardingParameterNode in ParametersNode
-                       [:forwarding]
-                       # simplecov:enable
-                     else
-                       param_names = []
-                       param_names.concat(node.parameters.requireds.map(&:name)) if node.parameters.requireds
-                       param_names.concat(node.parameters.optionals.map(&:name)) if node.parameters.optionals
-                       param_names << node.parameters.rest.name if node.parameters.rest.respond_to?(:name)
-                       param_names.concat(node.parameters.posts.map(&:name)) if node.parameters.posts
-                       param_names.concat(node.parameters.keywords.map(&:name)) if node.parameters.keywords
-                       # keyword_rest can be KeywordRestParameterNode (has name) or ForwardingParameterNode (no name)
-                       if node.parameters.keyword_rest.respond_to?(:name)
-                         param_names << node.parameters.keyword_rest.name
-                       elsif node.parameters.keyword_rest.is_a?(Prism::ForwardingParameterNode)
-                         param_names << :forwarding
-                       end
-                       param_names << node.parameters.block.name if node.parameters.block
-                       param_names
-                     end
-                   else
-                     []
-                   end
+            # Handle forwarding parameters (def foo(...)) specially
+            if node.parameters.is_a?(Prism::ForwardingParameterNode)
+              # simplecov:disable defensive - current Prism wraps ForwardingParameterNode in ParametersNode
+              [:forwarding]
+              # simplecov:enable
+            else
+              param_names = []
+              param_names.concat(node.parameters.requireds.map(&:name)) if node.parameters.requireds
+              param_names.concat(node.parameters.optionals.map(&:name)) if node.parameters.optionals
+              param_names << node.parameters.rest.name if node.parameters.rest.respond_to?(:name)
+              param_names.concat(node.parameters.posts.map(&:name)) if node.parameters.posts
+              param_names.concat(node.parameters.keywords.map(&:name)) if node.parameters.keywords
+              # keyword_rest can be KeywordRestParameterNode (has name) or ForwardingParameterNode (no name)
+              if node.parameters.keyword_rest.respond_to?(:name)
+                param_names << node.parameters.keyword_rest.name
+              elsif node.parameters.keyword_rest.is_a?(Prism::ForwardingParameterNode)
+                param_names << :forwarding
+              end
+              param_names << node.parameters.block.name if node.parameters.block
+              param_names
+            end
+          else
+            []
+          end
           Ruby::Merge::SignatureSupport.method_definition(node.name, params)
 
         # === Class/Module definitions ===
@@ -1132,14 +1132,14 @@ module Prism
           # class << self or class << expr
           expr = begin
             node.expression.slice
-          rescue StandardError
-            'self'
+          rescue
+            "self"
           end
           Ruby::Merge::SignatureSupport.singleton_class(expr)
 
         # === Constants ===
         when :const
-          if node.type.to_s == 'constant_write_node'
+          if node.type.to_s == "constant_write_node"
             Ruby::Merge::SignatureSupport.constant(node.name)
           else
             Ruby::Merge::SignatureSupport.constant(node.target.slice)
@@ -1176,16 +1176,16 @@ module Prism
         when :if, :unless
           # Conditionals match by their condition expression
           condition_source = node.predicate.slice
-          Ruby::Merge::SignatureSupport.conditional(node.type.to_s == 'if_node' ? :if : :unless, condition_source)
+          Ruby::Merge::SignatureSupport.conditional((node.type.to_s == "if_node") ? :if : :unless, condition_source)
 
         # === Case/Switch statements ===
         when :case
           # case expr; when ... end - match by the expression being switched on
-          predicate = node.predicate&.slice || ''
+          predicate = node.predicate&.slice || ""
           Ruby::Merge::SignatureSupport.case_statement(predicate)
         when :case_match
           # case expr; in ... end (pattern matching) - match by the expression
-          predicate = node.predicate&.slice || ''
+          predicate = node.predicate&.slice || ""
           Ruby::Merge::SignatureSupport.case_match_statement(predicate)
 
         # === Loops ===
@@ -1203,7 +1203,7 @@ module Prism
         when :begin
           # begin/rescue/ensure blocks - unique by position within parent
           # Since these don't have a natural identifier, use first statement
-          first_stmt = node.statements&.body&.first&.slice&.[](0, 30) || ''
+          first_stmt = node.statements&.body&.first&.slice&.[](0, 30) || ""
           Ruby::Merge::SignatureSupport.begin_block(first_stmt)
 
         # === Method calls ===
@@ -1214,7 +1214,7 @@ module Prism
           method_name = node.name.to_s
           receiver = node.receiver&.slice
 
-          if method_name.end_with?('=')
+          if method_name.end_with?("=")
             # Assignment method: config.setting = "value"
             # Match by receiver and method name, NOT the value being assigned.
             #
@@ -1260,10 +1260,10 @@ module Prism
         when :lambda
           # Lambdas don't have names, but we can identify by parameter signature
           params = if node.parameters
-                     node.parameters.slice
-                   else
-                     ''
-                   end
+            node.parameters.slice
+          else
+            ""
+          end
           Ruby::Merge::SignatureSupport.lambda_literal(params)
 
         # === Special blocks ===
@@ -1277,7 +1277,7 @@ module Prism
         # === Parenthesized expressions ===
         when :parens
           # Usually transparent, but if it appears at top level, identify by content
-          first_expr = node.body&.body&.first&.slice&.[](0, 30) || ''
+          first_expr = node.body&.body&.first&.slice&.[](0, 30) || ""
           Ruby::Merge::SignatureSupport.parenthesized(first_expr)
 
         # === Embedded statements (string interpolation) ===
@@ -1328,7 +1328,7 @@ module Prism
           next unless node.is_a?(Prism::CallNode)
           next unless node.name == :new
           next unless node.receiver.is_a?(Prism::ConstantPathNode)
-          next unless node.receiver.slice == 'Gem::Specification'
+          next unless node.receiver.slice == "Gem::Specification"
           next unless node.block.is_a?(Prism::BlockNode)
 
           bp = node.block.parameters

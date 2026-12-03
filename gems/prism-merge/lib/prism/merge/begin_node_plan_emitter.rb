@@ -34,7 +34,7 @@ module Prism
       private
 
       def emit_step(step, node_preference:, decision:, template_inline_by_line:, dest_inline_by_line:,
-                    begin_clause_line_map:)
+        begin_clause_line_map:)
         case step.kind
         when :merged_shared_clause, :fallback_shared_clause
           merger.send(:begin_node_clause_header_emitter).emit(
@@ -74,19 +74,19 @@ module Prism
       end
 
       def emit_copied_unmatched_clause(step, node_preference:, decision:, template_inline_by_line:,
-                                       dest_inline_by_line:, begin_clause_line_map:)
-        region_analysis = step.copied_analysis_side == :template ? merger.template_analysis : merger.dest_analysis
+        dest_inline_by_line:, begin_clause_line_map:)
+        region_analysis = (step.copied_analysis_side == :template) ? merger.template_analysis : merger.dest_analysis
 
         (step.copied_region[:start_line]..step.copied_region[:end_line]).each do |line_num|
           line = required_source_line(
             region_analysis,
             line_num,
-            context: 'emitting copied unmatched begin-clause region'
+            context: "emitting copied unmatched begin-clause region"
           )
 
           if node_preference == :template &&
-             region_analysis.equal?(merger.template_analysis) &&
-             template_inline_by_line[line_num].empty?
+              region_analysis.equal?(merger.template_analysis) &&
+              template_inline_by_line[line_num].empty?
             dest_clause_line = begin_clause_line_map[line_num]
             dest_clause_inline = dest_clause_line ? dest_inline_by_line[dest_clause_line] : []
             line = merger.send(:append_inline_comment_entries, line, dest_clause_inline) if dest_clause_inline.any?

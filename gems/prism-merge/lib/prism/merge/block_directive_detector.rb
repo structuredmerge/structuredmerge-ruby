@@ -42,13 +42,13 @@ module Prism
           inner_nodes = promote_spans_to_nodes(inner_nodes, nested, analysis: analysis) unless nested.empty?
 
           insert_at = if inner_indices.any?
-                        inner_indices.min
-                      else
-                        after_span = statements.each_with_index.find do |stmt, _|
-                          stmt_start_line(stmt).to_i > span.start_line
-                        end
-                        after_span ? after_span.last : statements.length
-                      end
+            inner_indices.min
+          else
+            after_span = statements.each_with_index.find do |stmt, _|
+              stmt_start_line(stmt).to_i > span.start_line
+            end
+            after_span ? after_span.last : statements.length
+          end
 
           result << [insert_at, build_directive_node(span, inner_nodes, analysis), inner_indices]
           used_indices.merge(inner_indices)
@@ -60,7 +60,7 @@ module Prism
       private
 
       def detector_name
-        'prism-merge'
+        "prism-merge"
       end
 
       def directive_error_class
@@ -92,7 +92,7 @@ module Prism
 
           report_unbalanced(
             "#{span.kind} block opens at line #{span.start_line} and closes at line #{span.end_line}, " \
-              'but the markers do not live at the same syntactic level'
+              "but the markers do not live at the same syntactic level"
           )
         end
       end

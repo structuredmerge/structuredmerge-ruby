@@ -34,51 +34,51 @@ module Prism
         # are not re-emitted after already appearing inside the BlockDirective's lines.
         dest_claimed = merger.dest_analysis.respond_to?(:claimed_lines) ? merger.dest_analysis.claimed_lines : Set.new
         template_claimed = merger.template_analysis.respond_to?(:claimed_lines) ? merger.template_analysis.claimed_lines : Set.new
-        source_claimed = source == :destination ? dest_claimed : template_claimed
+        source_claimed = (source == :destination) ? dest_claimed : template_claimed
 
         comments = if source == :destination
-                     all_leading_comments.reject do |comment|
-                       ln = comment.location.start_line
-                       if dest_prefix_comment_lines&.include?(ln)
-                         last_skipped_line = ln
-                         true
-                       elsif source_claimed.include?(ln)
-                         last_skipped_line = ln
-                         true
-                       end
-                     end
-                   elsif dest_prefix_comment_lines&.any?
-                     all_leading_comments.reject do |comment|
-                       ln = comment.location.start_line
-                       if prefix_line_numbers.include?(ln)
-                         last_skipped_line = ln
-                         true
-                       elsif source_claimed.include?(ln)
-                         last_skipped_line = ln
-                         true
-                       end
-                     end
-                   else
-                     all_leading_comments.reject do |comment|
-                       ln = comment.location.start_line
-                       if source_claimed.include?(ln)
-                         last_skipped_line = ln
-                         true
-                       end
-                     end
-                   end
+          all_leading_comments.reject do |comment|
+            ln = comment.location.start_line
+            if dest_prefix_comment_lines&.include?(ln)
+              last_skipped_line = ln
+              true
+            elsif source_claimed.include?(ln)
+              last_skipped_line = ln
+              true
+            end
+          end
+        elsif dest_prefix_comment_lines&.any?
+          all_leading_comments.reject do |comment|
+            ln = comment.location.start_line
+            if prefix_line_numbers.include?(ln)
+              last_skipped_line = ln
+              true
+            elsif source_claimed.include?(ln)
+              last_skipped_line = ln
+              true
+            end
+          end
+        else
+          all_leading_comments.reject do |comment|
+            ln = comment.location.start_line
+            if source_claimed.include?(ln)
+              last_skipped_line = ln
+              true
+            end
+          end
+        end
 
-        analysis = source == :destination ? merger.dest_analysis : merger.template_analysis
+        analysis = (source == :destination) ? merger.dest_analysis : merger.template_analysis
         attachment = comment_attachment_for(node, source: source, analysis: analysis)
         if attachment&.metadata&.fetch(:runtime_reintegrated, false) && attachment.leading_region
           runtime_line_numbers = attachment.leading_region.nodes.map { |comment| comment_node_line(comment) }
           comments = (comments.reject do |comment|
             runtime_line_numbers.include?(comment.location.start_line)
           end + attachment.leading_region.nodes)
-                     .sort_by { |comment| comment_node_line(comment).to_i }
+            .sort_by { |comment| comment_node_line(comment).to_i }
         end
 
-        { comments: comments, last_skipped_line: last_skipped_line }
+        {comments: comments, last_skipped_line: last_skipped_line}
       end
 
       def comment_attachment_for(node, source:, analysis: nil)
@@ -86,7 +86,7 @@ module Prism
         attachment ||= analysis.comment_attachment_for(node) if analysis.respond_to?(:comment_attachment_for)
 
         runtime_attachment = runtime_comment_attachment_for(node, source: source, analysis: analysis,
-                                                                  base_attachment: attachment)
+          base_attachment: attachment)
         return runtime_attachment if runtime_attachment
 
         attachment
@@ -117,7 +117,7 @@ module Prism
               line = required_source_line(
                 analysis,
                 blank_line_num,
-                context: 'emitting blank line between leading comments'
+                context: "emitting blank line between leading comments"
               )
               if source == :template
                 result.add_line(line, decision: decision, template_line: blank_line_num)
@@ -130,7 +130,7 @@ module Prism
           line = required_comment_line(
             analysis,
             comment,
-            context: 'emitting leading comment'
+            context: "emitting leading comment"
           )
           line = runtime_comment_line(comment, fallback: line)
           if source == :template
@@ -155,7 +155,7 @@ module Prism
           line = required_source_line(
             analysis,
             line_num,
-            context: 'emitting blank line between comment region and content'
+            context: "emitting blank line between comment region and content"
           )
           next unless line.strip.empty?
 
@@ -196,7 +196,7 @@ module Prism
           line = required_source_line(
             analysis,
             line_num,
-            context: 'emitting comment-region node'
+            context: "emitting comment-region node"
           )
           if source == :template
             result.add_line(line, decision: decision, template_line: line_num)
@@ -254,7 +254,7 @@ module Prism
           line = required_comment_line(
             analysis,
             comment,
-            context: 'emitting external trailing comment'
+            context: "emitting external trailing comment"
           )
           if source == :template
             result.add_line(line, decision: decision, template_line: line_num)
@@ -281,12 +281,12 @@ module Prism
 
         normalized_entries.each_with_index.reduce(line) do |memo, (entry, index)|
           separator = if memo.empty?
-                        ''
-                      elsif index.zero?
-                        entry[:separator].to_s.empty? ? ' ' : entry[:separator]
-                      else
-                        ' '
-                      end
+            ""
+          elsif index.zero?
+            entry[:separator].to_s.empty? ? " " : entry[:separator]
+          else
+            " "
+          end
 
           memo + separator + entry[:raw]
         end
@@ -300,7 +300,7 @@ module Prism
 
       def line_inline_comment_entries(analysis, line_num)
         line = analysis.line_at(line_num).to_s
-        return [] if line.strip.empty? || line.lstrip.start_with?('#')
+        return [] if line.strip.empty? || line.lstrip.start_with?("#")
         return [] unless analysis.respond_to?(:parse_result) && analysis.parse_result.respond_to?(:comments)
 
         Array(analysis.parse_result.comments).filter_map do |comment|
@@ -337,10 +337,10 @@ module Prism
         end
 
         inferred_trailing_comments = if analysis
-                                       inferred_external_trailing_comments_for(node, analysis, claimed_lines)
-                                     else
-                                       []
-                                     end
+          inferred_external_trailing_comments_for(node, analysis, claimed_lines)
+        else
+          []
+        end
         (prism_trailing_comments + inferred_trailing_comments).uniq do |comment|
           [comment.location.start_line, comment.slice]
         end
@@ -349,7 +349,7 @@ module Prism
       def inline_comment_separator_for(line_text, raw_comment)
         return if line_text.to_s.empty? || raw_comment.to_s.empty?
 
-        prefix, separator, = line_text.sub(/\r?\n\z/, '').rpartition(raw_comment)
+        prefix, separator, = line_text.sub(/\r?\n\z/, "").rpartition(raw_comment)
         return unless separator == raw_comment
 
         prefix[/[ \t]+\z/]
@@ -394,7 +394,7 @@ module Prism
       end
 
       def full_line_comment_at?(analysis, line_number)
-        analysis.line_at(line_number).to_s.lstrip.start_with?('#')
+        analysis.line_at(line_number).to_s.lstrip.start_with?("#")
       end
 
       def trailing_comment_boundary_after?(analysis, line_number)
@@ -437,7 +437,7 @@ module Prism
           next false unless operation.surface.surface_kind == :ruby_doc_comment
           next false unless operation.completed? && operation.result.is_a?(Ast::Merge::Runtime::ChildResult)
 
-          candidate_surface = source == :template ? operation.options[:template_surface] : operation.options[:destination_surface]
+          candidate_surface = (source == :template) ? operation.options[:template_surface] : operation.options[:destination_surface]
           next false unless candidate_surface
 
           candidate_surface.metadata[:owner_signature] == owner_signature &&
@@ -468,7 +468,7 @@ module Prism
       def runtime_comment_line(comment, fallback:)
         return fallback unless comment.respond_to?(:runtime_override?) && comment.runtime_override?
 
-        comment.slice.to_s.sub(/\r?\n\z/, '')
+        comment.slice.to_s.sub(/\r?\n\z/, "")
       end
 
       def runtime_reintegration_needed?(operation)
@@ -496,7 +496,7 @@ module Prism
       end
 
       def cached_comment_augmenter_for(source)
-        ivar = source == :template ? :@template_comment_augmenter : :@dest_comment_augmenter
+        ivar = (source == :template) ? :@template_comment_augmenter : :@dest_comment_augmenter
         merger.instance_variable_get(ivar)
       end
 

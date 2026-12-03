@@ -45,13 +45,13 @@ module Prism
       def nested_statement_children(node)
         case NodeTypeNormalizer.canonical_type(node.type.to_s, :prism)
         when :call
-          node.block ? [{ kind: :call_block, body: node.block.body }] : []
+          node.block ? [{kind: :call_block, body: node.block.body}] : []
         when :if
           conditional_children(node, :if_body, :if_subsequent)
         when :unless
           conditional_children(node, :unless_body, :unless_subsequent)
         when :else
-          node.statements ? [{ kind: :else_body, body: node.statements }] : []
+          node.statements ? [{kind: :else_body, body: node.statements}] : []
         else
           []
         end
@@ -72,8 +72,8 @@ module Prism
 
       def conditional_children(node, body_kind, subsequent_kind)
         children = []
-        children << { kind: body_kind, body: node.statements } if node.statements
-        children << { kind: subsequent_kind, body: node.subsequent } if node.respond_to?(:subsequent) && node.subsequent
+        children << {kind: body_kind, body: node.statements} if node.statements
+        children << {kind: subsequent_kind, body: node.subsequent} if node.respond_to?(:subsequent) && node.subsequent
         children
       end
       private_class_method :conditional_children

@@ -74,13 +74,13 @@ module Prism
 
       def node_to_text(node, analysis = nil)
         pos = if node.respond_to?(:source_position)
-                node.source_position
-              elsif node.respond_to?(:location) && node.location
-                {
-                  start_line: node.location.start_line,
-                  end_line: node.location.end_line
-                }
-              end
+          node.source_position
+        elsif node.respond_to?(:location) && node.location
+          {
+            start_line: node.location.start_line,
+            end_line: node.location.end_line
+          }
+        end
         return node.text.to_s unless analysis.respond_to?(:source) && pos
 
         analysis.source.lines[(pos[:start_line] - 1)..(pos[:end_line] - 1)].join

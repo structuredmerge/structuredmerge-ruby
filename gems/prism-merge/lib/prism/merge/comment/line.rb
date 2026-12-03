@@ -89,7 +89,7 @@ module Prism
           return unless magic_comment?
 
           stripped = content.strip
-          stripped.split(':', 2).last&.strip
+          stripped.split(":", 2).last&.strip
         end
 
         # Generate signature for matching.
@@ -112,7 +112,7 @@ module Prism
 
         # @return [String] Human-readable representation
         def inspect
-          magic = magic_comment? ? " magic=#{magic_comment_type}" : ''
+          magic = magic_comment? ? " magic=#{magic_comment_type}" : ""
           "#<Prism::Merge::Comment::Line line=#{line_number}#{magic} #{text.inspect}>"
         end
       end

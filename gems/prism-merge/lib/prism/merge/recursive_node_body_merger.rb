@@ -51,10 +51,10 @@ module Prism
           dest_gemspec_block_var: Ruby::Merge::GemspecSupport.merged_block_var(dest_var, preferred_var)
         )
         body_result = if template_body.empty? && dest_body.empty?
-                        nil
-                      else
-                        body_merger.merge_result
-                      end
+          nil
+        else
+          body_merger.merge_result
+        end
 
         node_preference = merger.send(:preference_for_node, template_node, dest_node)
         last_emitted_dest_line = nil
@@ -98,12 +98,12 @@ module Prism
           comment_analysis = merger.dest_analysis
         end
 
-        source_analysis = node_preference == :template ? merger.template_analysis : merger.dest_analysis
-        source_node = node_preference == :template ? actual_template : actual_dest
+        source_analysis = (node_preference == :template) ? merger.template_analysis : merger.dest_analysis
+        source_node = (node_preference == :template) ? actual_template : actual_dest
         source_layout = merger.send(:node_body_layout_for, source_node, source_analysis)
         decision = MergeResult::DECISION_REPLACED
         template_inline_by_line = merger.send(:wrapper_inline_comment_entries_by_line, merger.template_analysis,
-                                              actual_template)
+          actual_template)
         dest_inline_by_line = merger.send(:wrapper_inline_comment_entries_by_line, merger.dest_analysis, actual_dest)
         merged_body_lines = body_result ? body_result.lines.dup : []
         merged_body_metadata = body_result&.line_metadata&.dup || []
@@ -147,10 +147,10 @@ module Prism
         end
 
         prev_comment_line = if comment_source == :template
-                              [last_skipped_template_line, last_filtered_comment_line].compact.max
-                            else
-                              last_filtered_comment_line
-                            end
+          [last_skipped_template_line, last_filtered_comment_line].compact.max
+        else
+          last_filtered_comment_line
+        end
         merger.send(
           :emit_leading_comments,
           merger.result,
@@ -188,12 +188,12 @@ module Prism
           node_preference: node_preference
         )
         if node_preference == :template &&
-           template_inline_by_line[actual_template.location.start_line].empty? &&
-           !source_layout.body_starts_on_opening_line?
+            template_inline_by_line[actual_template.location.start_line].empty? &&
+            !source_layout.body_starts_on_opening_line?
           dest_opening_inline = dest_inline_by_line[actual_dest.location.start_line]
           if dest_opening_inline.any?
             opening_line = merger.send(:append_inline_comment_entries, opening_line.to_s.chomp,
-                                       dest_opening_inline)
+              dest_opening_inline)
           end
         end
         if source_layout.body_starts_on_opening_line? && merged_body_lines.any?
@@ -203,8 +203,8 @@ module Prism
         merger.result.add_line(
           opening_line.chomp,
           decision: decision,
-          template_line: node_preference == :template ? source_node.location.start_line : nil,
-          dest_line: node_preference == :destination ? source_node.location.start_line : nil
+          template_line: (node_preference == :template) ? source_node.location.start_line : nil,
+          dest_line: (node_preference == :destination) ? source_node.location.start_line : nil
         )
 
         closing_body_line = nil
@@ -247,21 +247,21 @@ module Prism
           dest_end_inline = dest_inline_by_line[actual_dest.location.end_line]
           if dest_end_inline.any?
             end_line = merger.send(:append_inline_comment_entries, end_line.to_s.chomp,
-                                   dest_end_inline)
+              dest_end_inline)
           end
         end
         end_line = "#{closing_body_line}#{end_line}" if closing_body_line
         merger.result.add_line(
           end_line.chomp,
           decision: decision,
-          template_line: node_preference == :template ? source_node.location.end_line : nil,
-          dest_line: node_preference == :destination ? source_node.location.end_line : nil
+          template_line: (node_preference == :template) ? source_node.location.end_line : nil,
+          dest_line: (node_preference == :destination) ? source_node.location.end_line : nil
         )
 
         template_trailing_comments = merger.send(:external_trailing_comments_for, actual_template,
-                                                 analysis: merger.template_analysis)
+          analysis: merger.template_analysis)
         dest_trailing_comments = merger.send(:external_trailing_comments_for, actual_dest,
-                                             analysis: merger.dest_analysis)
+          analysis: merger.dest_analysis)
 
         if node_preference == :template
           trailing_comments = template_trailing_comments.any? ? template_trailing_comments : dest_trailing_comments
@@ -282,7 +282,7 @@ module Prism
             decision: decision
           )
           last_emitted_dest_line = emitted_dest_line if trailing_analysis.equal?(merger.dest_analysis)
-          return { last_emitted_dest_line: last_emitted_dest_line }
+          return {last_emitted_dest_line: last_emitted_dest_line}
         end
 
         trailing_line = source_node.location.end_line + 1
@@ -290,7 +290,7 @@ module Prism
         emitted_trailing_gap_line = emit_trailing_layout_gap_lines(
           analysis: source_analysis,
           owner: source_node,
-          source: node_preference == :template ? :template : :destination,
+          source: (node_preference == :template) ? :template : :destination,
           decision: decision
         )
 
@@ -298,20 +298,20 @@ module Prism
           last_emitted_dest_line = emitted_trailing_gap_line if node_preference == :destination
         elsif trailing_content && trailing_content.strip.empty?
           if node_preference == :template
-            merger.result.add_line('', decision: decision, template_line: trailing_line)
+            merger.result.add_line("", decision: decision, template_line: trailing_line)
           else
-            merger.result.add_line('', decision: decision, dest_line: trailing_line)
+            merger.result.add_line("", decision: decision, dest_line: trailing_line)
             last_emitted_dest_line = trailing_line
           end
         end
 
-        { last_emitted_dest_line: last_emitted_dest_line }
+        {last_emitted_dest_line: last_emitted_dest_line}
       end
 
       private
 
       def remap_inner_unresolved_review_state!(body_result:, remapped_result_lines:, template_layout:, dest_layout:,
-                                               parent_node:)
+        parent_node:)
         return unless body_result&.review_required?
 
         remapped_cases = body_result.unresolved_cases.map do |resolution_case|
@@ -332,13 +332,13 @@ module Prism
           conflict = remapped_conflicts_by_case_id[resolution_case.metadata[:source_case_id].to_s]
           if conflict
             merger.result.conflicts << remap_inner_unresolved_conflict(conflict: conflict,
-                                                                       resolution_case: resolution_case)
+              resolution_case: resolution_case)
           end
         end
       end
 
       def remap_inner_unresolved_case(resolution_case:, remapped_result_lines:, template_layout:, dest_layout:,
-                                      parent_node:)
+        parent_node:)
         metadata = resolution_case.metadata.dup
         metadata[:source_case_id] = resolution_case.case_id
         metadata[:result_lines] = remap_result_line_span(metadata[:result_lines], remapped_result_lines)
@@ -404,7 +404,7 @@ module Prism
       end
 
       def recursive_parent_surface_segment(node)
-        node_type = node.class.name.split('::').last
+        node_type = node.class.name.split("::").last
         merger.send(:unresolved_typed_path_segment, node_type, node: node, fallback: node_type)
       end
 
@@ -417,7 +417,7 @@ module Prism
       end
 
       def parent_segment_token(node)
-        "#{node.class.name.split('::').last.gsub(/([a-z\d])([A-Z])/, '\\1_\\2').downcase}-#{node.location.start_line}"
+        "#{node.class.name.split("::").last.gsub(/([a-z\d])([A-Z])/, '\\1_\\2').downcase}-#{node.location.start_line}"
       end
 
       def emit_trailing_layout_gap_lines(analysis:, owner:, source:, decision:)

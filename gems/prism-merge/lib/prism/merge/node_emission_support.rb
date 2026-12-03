@@ -44,7 +44,7 @@ module Prism
             line = required_source_line(
               analysis,
               line_num,
-              context: 'emitting destination prefix line'
+              context: "emitting destination prefix line"
             )
             result.add_line(line, decision: MergeResult::DECISION_KEPT_DEST, dest_line: line_num)
             dest_prefix_comment_lines << line_num
@@ -61,7 +61,7 @@ module Prism
           line = required_comment_line(
             analysis,
             comment,
-            context: 'emitting destination prefix comment'
+            context: "emitting destination prefix comment"
           )
 
           result.add_line(line, decision: MergeResult::DECISION_KEPT_DEST, dest_line: line_num)
@@ -70,20 +70,20 @@ module Prism
         end
 
         next_content_line = if leading_comments.any? && prefix_line_numbers.any?
-                              next_comment = leading_comments.find do |comment|
-                                !prefix_line_numbers.include?(comment.location.start_line)
-                              end
-                              next_comment ? next_comment.location.start_line : first_node.location.start_line
-                            else
-                              first_node.location.start_line
-                            end
+          next_comment = leading_comments.find do |comment|
+            !prefix_line_numbers.include?(comment.location.start_line)
+          end
+          next_comment ? next_comment.location.start_line : first_node.location.start_line
+        else
+          first_node.location.start_line
+        end
 
         if next_content_line > last_emitted + 1
           ((last_emitted + 1)...next_content_line).each do |gap_num|
             gap_line = required_source_line(
               analysis,
               gap_num,
-              context: 'emitting destination prefix gap line'
+              context: "emitting destination prefix gap line"
             )
             next unless gap_line.strip.empty?
 
@@ -302,7 +302,7 @@ module Prism
           line_num = template_node.location.start_line + index
 
           if index == template_source_lines.length - 1 &&
-             template_inline_entries.empty? && inline_entries.any?
+              template_inline_entries.empty? && inline_entries.any?
             line = merger.send(:append_inline_comment_entries, line, inline_entries)
           end
 
@@ -347,10 +347,10 @@ module Prism
         )
         if orphan_regions.any?
           orphan_previous_line = if trailing_comments.any?
-                                   trailing_comments.last.location.start_line
-                                 else
-                                   orphan_analysis.equal?(template_analysis) ? template_node.location.end_line : dest_node.location.end_line
-                                 end
+            trailing_comments.last.location.start_line
+          else
+            orphan_analysis.equal?(template_analysis) ? template_node.location.end_line : dest_node.location.end_line
+          end
           emitted_orphan_line = merger.send(:wrapper_comment_support).emit_orphan_regions(
             result,
             orphan_regions,
@@ -379,8 +379,8 @@ module Prism
           trailing_line = effective_end_line(template_node) + 1
           trailing_content = template_analysis.line_at(trailing_line)
           if trailing_content && trailing_content.strip.empty? && template_node_controls_trailing_gap?(template_node,
-                                                                                                       template_analysis, dest_node, dest_analysis)
-            result.add_line('', decision: decision, template_line: trailing_line)
+            template_analysis, dest_node, dest_analysis)
+            result.add_line("", decision: decision, template_line: trailing_line)
             # Advance last_emitted_dest_line to the corresponding dest position so that
             # emit_dest_gap_lines on the next iteration does not double-emit the blank.
             dest_trailing_line = dest_node.location.end_line + 1
@@ -388,11 +388,11 @@ module Prism
           end
         end
 
-        { last_emitted_dest_line: last_emitted_dest_line, result_line_span: result_line_span }
+        {last_emitted_dest_line: last_emitted_dest_line, result_line_span: result_line_span}
       end
 
       def emit_node(result:, node:, analysis:, source:, matched_template_node: nil)
-        decision = source == :template ? MergeResult::DECISION_KEPT_TEMPLATE : MergeResult::DECISION_KEPT_DEST
+        decision = (source == :template) ? MergeResult::DECISION_KEPT_TEMPLATE : MergeResult::DECISION_KEPT_DEST
         last_emitted_dest_line = nil
         result_line_span = nil
         leading = merger.send(:filtered_leading_comments_for, node, source)
@@ -466,7 +466,7 @@ module Prism
               line = required_source_line(
                 analysis,
                 line_num,
-                context: 'emitting blank line between leading comments and node'
+                context: "emitting blank line between leading comments and node"
               )
               if source == :template
                 result.add_line(line, decision: decision, template_line: line_num)
@@ -507,10 +507,10 @@ module Prism
         trailing_node = node
         if source == :destination && matched_template_node
           template_claimed = if merger.template_analysis.respond_to?(:claimed_lines)
-                               merger.template_analysis.claimed_lines
-                             else
-                               Set.new
-                             end
+            merger.template_analysis.claimed_lines
+          else
+            Set.new
+          end
           template_trailing_comments = merger.send(:wrapper_comment_support).external_trailing_comments_for(
             matched_template_node,
             analysis: merger.template_analysis,
@@ -548,9 +548,9 @@ module Prism
               trailing_content = analysis.line_at(trailing_line)
               if trailing_content && trailing_content.strip.empty?
                 if source == :template
-                  result.add_line('', decision: decision, template_line: trailing_line)
+                  result.add_line("", decision: decision, template_line: trailing_line)
                 else
-                  result.add_line('', decision: decision, dest_line: trailing_line)
+                  result.add_line("", decision: decision, dest_line: trailing_line)
                   last_emitted_dest_line = trailing_line
                 end
               end
@@ -566,7 +566,7 @@ module Prism
           line = required_comment_line(
             trailing_analysis,
             comment,
-            context: 'emitting external trailing comment'
+            context: "emitting external trailing comment"
           )
 
           if trailing_source == :template
@@ -581,10 +581,10 @@ module Prism
 
         if orphan_regions.any?
           orphan_previous_line = if trailing_comments.any?
-                                   trailing_comments.last.location.start_line
-                                 else
-                                   effective_end_line(trailing_node)
-                                 end
+            trailing_comments.last.location.start_line
+          else
+            effective_end_line(trailing_node)
+          end
           emitted_orphan_line = merger.send(:wrapper_comment_support).emit_orphan_regions(
             result,
             orphan_regions,
@@ -596,13 +596,13 @@ module Prism
           last_emitted_dest_line = emitted_orphan_line if source == :destination && emitted_orphan_line
         end
 
-        { last_emitted_dest_line: last_emitted_dest_line, result_line_span: result_line_span }
+        {last_emitted_dest_line: last_emitted_dest_line, result_line_span: result_line_span}
       end
 
       private
 
       def filter_previous_destination_owned_template_leading_comments(template_node:, dest_node:, template_comments:,
-                                                                      dest_comments:)
+        dest_comments:)
         return template_comments if template_comments.empty? || dest_comments.any?
 
         previous_dest_node = previous_destination_statement_for(dest_node)
@@ -619,7 +619,7 @@ module Prism
         should_heal = merger.send(
           :handle_suspected_corruption,
           kind: :comment_ownership_overlap,
-          message: 'template-leading comment block overlaps previous adjacent destination leading comment ownership'
+          message: "template-leading comment block overlaps previous adjacent destination leading comment ownership"
         )
         should_heal ? [] : template_comments
       end
@@ -653,7 +653,7 @@ module Prism
       end
 
       def emit_template_blank_lines_before_leading_comments(result:, node:, analysis:, leading_comments:,
-                                                            skipped_prefix_line:, decision:, skip_for_destination_gap: false)
+        skipped_prefix_line:, decision:, skip_for_destination_gap: false)
         return if skipped_prefix_line || skip_for_destination_gap
         return if leading_comments.empty?
         return if previous_template_gap_already_precedes_leading_comments?(result, node, analysis, leading_comments)
@@ -769,7 +769,7 @@ module Prism
             required_source_line(
               analysis,
               line_num,
-              context: 'emitting analyzed node source line'
+              context: "emitting analyzed node source line"
             )
           end
         end
@@ -798,8 +798,8 @@ module Prism
         prefix = analysis.source.byteslice(line_start_offset...node_start_offset(node)).to_s
         suffix = analysis.source.byteslice(node_end_offset(node)...line_end_offset).to_s
         prefix_has_code = !prefix.strip.empty?
-        suffix_content = suffix.sub(/\r?\n\z/, '').lstrip
-        suffix_has_code = !suffix_content.empty? && !suffix_content.start_with?('#')
+        suffix_content = suffix.sub(/\r?\n\z/, "").lstrip
+        suffix_has_code = !suffix_content.empty? && !suffix_content.start_with?("#")
 
         prefix_has_code || suffix_has_code
       end
@@ -833,7 +833,7 @@ module Prism
       end
 
       def shebang_comment?(comment)
-        comment.slice.start_with?('#!')
+        comment.slice.start_with?("#!")
       end
 
       def dest_prefix_comment_lines
@@ -888,10 +888,10 @@ module Prism
         filtered = Ast::Merge::Healer.filter_items(
           comments,
           mode: merger.corruption_handling,
-          prefix: '[prism-merge]',
+          prefix: "[prism-merge]",
           error_class: Prism::Merge::CorruptionDetectedError,
           kind: :comment_ownership_overlap,
-          message: 'destination-leading comment block overlaps previously emitted template trailing comment ownership',
+          message: "destination-leading comment block overlaps previously emitted template trailing comment ownership",
           on_filter: ->(comment) { last_filtered_line = comment.location.start_line }
         ) { |comment| template_trailing_texts.include?(comment.slice.strip) }
         [filtered, last_filtered_line]
@@ -920,10 +920,10 @@ module Prism
         filtered = Ast::Merge::Healer.filter_items(
           comments,
           mode: merger.corruption_handling,
-          prefix: '[prism-merge]',
+          prefix: "[prism-merge]",
           error_class: Prism::Merge::CorruptionDetectedError,
           kind: :comment_ownership_overlap,
-          message: 'destination-leading comment block overlaps previously emitted template leading comment ownership',
+          message: "destination-leading comment block overlaps previously emitted template leading comment ownership",
           on_filter: lambda do |comment|
             last_filtered_line = comment.location.start_line
             prefix_lines << last_filtered_line
@@ -957,10 +957,10 @@ module Prism
         filtered = Ast::Merge::Healer.filter_items(
           comments,
           mode: merger.corruption_handling,
-          prefix: '[prism-merge]',
+          prefix: "[prism-merge]",
           error_class: Prism::Merge::CorruptionDetectedError,
           kind: :comment_ownership_overlap,
-          message: 'template-leading comment block overlaps previously emitted leading comment ownership',
+          message: "template-leading comment block overlaps previously emitted leading comment ownership",
           on_filter: ->(comment) { last_filtered_line = comment.location.start_line }
         ) { |comment| emitted_texts.include?(comment.slice.strip) }
         [filtered, last_filtered_line]
@@ -979,14 +979,14 @@ module Prism
         return [dest_comments, nil] unless merger.send(
           :handle_suspected_corruption,
           kind: :duplicate_template_leading_prefix,
-          message: 'matched destination node starts with duplicated template-owned leading comment block'
+          message: "matched destination node starts with duplicated template-owned leading comment block"
         )
 
         filtered = dest_comments
         last_filtered_line = nil
 
         while filtered.length > template_block.length &&
-              normalized_comment_block(filtered.first(template_block.length)) == template_block
+            normalized_comment_block(filtered.first(template_block.length)) == template_block
           removed = filtered.first(template_block.length)
           last_filtered_line = removed.last.location.start_line
           filtered = filtered.drop(template_block.length)
@@ -1006,11 +1006,11 @@ module Prism
         Ast::Merge::Healer.filter_items(
           comments,
           mode: merger.corruption_handling,
-          prefix: '[prism-merge]',
+          prefix: "[prism-merge]",
           error_class: Prism::Merge::CorruptionDetectedError,
           kind: :removed_owner_comment_overlap,
-          message: "removed destination-only node #{comment_role.to_s.tr('_',
-                                                                         '-')} comments overlap orphan comment regions already rehomed onto a retained owner"
+          message: "removed destination-only node #{comment_role.to_s.tr("_",
+            "-")} comments overlap orphan comment regions already rehomed onto a retained owner"
         ) { |comment| rehomed_orphan_lines.include?(comment.location.start_line) }
       end
 
@@ -1023,7 +1023,7 @@ module Prism
           line = required_source_line(
             analysis,
             line_num,
-            context: 'emitting scanned blank gap line'
+            context: "emitting scanned blank gap line"
           )
           next unless line.strip.empty?
 

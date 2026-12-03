@@ -147,7 +147,7 @@ module Prism
       end
 
       def normalize_template_only_placement(value)
-        normalized = value.to_s.empty? ? 'after_anchor' : value.to_s
+        normalized = value.to_s.empty? ? "after_anchor" : value.to_s
         return normalized.to_sym if %w[after_anchor destination_tail].include?(normalized)
 
         raise ArgumentError, "Unsupported template-only placement #{value.inspect}"
@@ -207,7 +207,7 @@ module Prism
 
       # @return [String] The default freeze token for Ruby
       def default_freeze_token
-        'prism-merge'
+        "prism-merge"
       end
 
       # @return [Class] The result class for Ruby files
@@ -246,7 +246,7 @@ module Prism
       # @return [FileAnalysis]
       def parse_and_analyze(content, source)
         analysis = super
-        var_key = source == :template ? :template_gemspec_block_var : :dest_gemspec_block_var
+        var_key = (source == :template) ? :template_gemspec_block_var : :dest_gemspec_block_var
         var = @format_options[var_key]
         analysis.gemspec_block_var = var if var && analysis.respond_to?(:gemspec_block_var=)
         analysis
@@ -311,7 +311,7 @@ module Prism
         # pinned text through unchanged would therefore add a blank line at the end
         # of the file on every merge. Removing exactly one trailing newline makes
         # the assignment round-trip.
-        update_result_content(result, pinned.sub(/\n\z/, ''))
+        update_result_content(result, pinned.sub(/\n\z/, ""))
         result
       end
 
@@ -338,7 +338,7 @@ module Prism
           mode: corruption_handling,
           kind: kind,
           message: message,
-          prefix: '[prism-merge]',
+          prefix: "[prism-merge]",
           error_class: Prism::Merge::CorruptionDetectedError
         )
       end
@@ -398,7 +398,7 @@ module Prism
       def validate_files!
         unless @template_analysis.valid?
           raise TemplateParseError.new(
-            'Template file has parsing errors',
+            "Template file has parsing errors",
             content: @template_content,
             parse_result: @template_analysis.parse_result
           )
@@ -407,7 +407,7 @@ module Prism
         return if @dest_analysis.valid?
 
         raise DestinationParseError.new(
-          'Destination file has parsing errors',
+          "Destination file has parsing errors",
           content: @dest_content,
           parse_result: @dest_analysis.parse_result
         )
@@ -488,7 +488,7 @@ module Prism
       def build_signature_map(analysis)
         map = Hash.new { |h, k| h[k] = [] }
         analysis.statements.each_with_index do |node, idx|
-          entry = { node: node, index: idx }
+          entry = {node: node, index: idx}
 
           # BlockDirective nodes (NocovNode, FreezeNode) wrap inner content.
           # For matching, register the directive under each child's signature
@@ -547,9 +547,9 @@ module Prism
         dest_claimed = @dest_analysis&.claimed_lines || Set.new
         template_claimed = @template_analysis&.claimed_lines || Set.new
         if @dest_analysis&.frozen_node?(dest_node,
-                                        claimed_lines: dest_claimed) && !@template_analysis&.frozen_node?(
-                                          template_node, claimed_lines: template_claimed
-                                        )
+          claimed_lines: dest_claimed) && !@template_analysis&.frozen_node?(
+            template_node, claimed_lines: template_claimed
+          )
           # Only treat as user customisation when the template counterpart does NOT
           # also carry a freeze marker.  If the template also has one, the freeze
           # block is template-originated (standalone instructions block) and we
@@ -792,7 +792,7 @@ module Prism
       end
 
       def normalized_clause_body_and_header_source(template_clause_node, dest_clause_node, clause_body,
-                                                   preferred_source)
+        preferred_source)
         begin_node_rescue_semantics.normalized_clause_body_and_header_source(
           template_clause_node: template_clause_node,
           dest_clause_node: dest_clause_node,
@@ -886,7 +886,7 @@ module Prism
       end
 
       def extract_region_body(region, analysis, body_start_line: region[:start_line] + 1,
-                              body_end_line: region[:end_line])
+        body_end_line: region[:end_line])
         begin_node_clause_body_support.extract_region_body(
           region,
           analysis,
@@ -938,7 +938,7 @@ module Prism
       end
 
       def clause_body_fully_duplicated_in_preferred_begin?(clause_node, clause_analysis, preferred_begin_node,
-                                                           preferred_begin_analysis)
+        preferred_begin_analysis)
         begin_node_clause_body_support.clause_body_fully_duplicated_in_preferred_begin?(
           clause_node,
           clause_analysis,
@@ -948,7 +948,7 @@ module Prism
       end
 
       def merge_clause_body_recursively(template_clause_node, template_clause_region, dest_clause_node,
-                                        dest_clause_region)
+        dest_clause_region)
         begin_node_clause_body_merger.merge(
           template_clause_node: template_clause_node,
           template_clause_region: template_clause_region,

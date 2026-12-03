@@ -70,8 +70,8 @@ module Prism
       private
 
       def fallback_type_name
-        class_name = inner_node.class.name.to_s.split('::').last
-        class_name.sub(/Node\z/, '').gsub(/([a-z\d])([A-Z])/, '\\1_\\2').downcase.to_sym
+        class_name = inner_node.class.name.to_s.split("::").last
+        class_name.sub(/Node\z/, "").gsub(/([a-z\d])([A-Z])/, '\\1_\\2').downcase.to_sym
       end
     end
   end

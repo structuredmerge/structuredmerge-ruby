@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-require 'ast/merge/rspec/shared_examples'
+require "spec_helper"
+require "ast/merge/rspec/shared_examples"
 
 # rubocop:disable Metrics/BlockLength -- provider behavior and portable conformance share one executable surface
 RSpec.describe Prism::Merge::Provider do
@@ -44,9 +44,9 @@ RSpec.describe Prism::Merge::Provider do
     RUBY
   end
 
-  it 'advertises the Prism Ruby backend identity and complete provider API' do
-    expect(provider.provider_id).to eq('ruby.ruby.prism')
-    expect(provider.family).to eq('ruby')
+  it "advertises the Prism Ruby backend identity and complete provider API" do
+    expect(provider.provider_id).to eq("ruby.ruby.prism")
+    expect(provider.family).to eq("ruby")
     expect(provider.capabilities).to include(
       operations: %i[analyze diff2 merge2 merge3],
       dialects: %i[ruby],
@@ -56,11 +56,11 @@ RSpec.describe Prism::Merge::Provider do
     )
   end
 
-  it 'registers and resolves all Ruby selectors' do
+  it "registers and resolves all Ruby selectors" do
     Prism::Merge.register_provider!(replace: true)
 
     resolved = Ast::Merge.resolve_provider(
-      provider_id: 'ruby.ruby.prism',
+      provider_id: "ruby.ruby.prism",
       family: :ruby,
       operation: :merge3,
       dialect: :ruby,
@@ -71,7 +71,7 @@ RSpec.describe Prism::Merge::Provider do
     expect(resolved).to equal(Prism::Merge.merge_provider)
   end
 
-  it 'reports unbalanced block directives as a structured parse failure' do
+  it "reports unbalanced block directives as a structured parse failure" do
     result = provider.analyze(
       source: "class Demo\n  # :nocov:\n  def call = :ok\nend\n",
       dialect: :ruby,
@@ -84,7 +84,7 @@ RSpec.describe Prism::Merge::Provider do
     )
   end
 
-  it 'preserves the shared leading gap for a template-only method' do
+  it "preserves the shared leading gap for a template-only method" do
     result = provider.merge2(
       incoming_source: <<~'RUBY',
         class Greeter
@@ -121,7 +121,7 @@ RSpec.describe Prism::Merge::Provider do
     RUBY
   end
 
-  it 'merges independent top-level owner edits with exact source fragments' do
+  it "merges independent top-level owner edits with exact source fragments" do
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: true, operation: :merge3)
@@ -135,7 +135,7 @@ RSpec.describe Prism::Merge::Provider do
     expect(result.dig(:verification, :semantic_match)).to be(true)
   end
 
-  it 'composes independent direct method edits inside a class owner' do
+  it "composes independent direct method edits inside a class owner" do
     result = provider.merge3(
       base_source: "class Box\n  def left = 1\n  def right = 1\nend\n",
       ours_source: "class Box\n  def left = 2\n  def right = 1\nend\n",
@@ -150,7 +150,7 @@ RSpec.describe Prism::Merge::Provider do
     expect(result.dig(:verification, :base_participated)).to be(true)
   end
 
-  it 'merges independent additions that overlap under ordinary line merge' do
+  it "merges independent additions that overlap under ordinary line merge" do
     stable = "VALUE = 0\n"
     left = "VALUE = 0\nOURS = 1\n"
     right = "VALUE = 0\nTHEIRS = 2\n"
@@ -165,7 +165,7 @@ RSpec.describe Prism::Merge::Provider do
     )
   end
 
-  it 'synthesizes only the required separator for additions after a source without a final newline' do
+  it "synthesizes only the required separator for additions after a source without a final newline" do
     result = provider.merge3(
       base_source: "VALUE = 0\n",
       ours_source: "VALUE = 0\nOURS = 1",
@@ -179,7 +179,7 @@ RSpec.describe Prism::Merge::Provider do
     expect(result.dig(:verification, :semantic_match)).to be(true)
   end
 
-  it 'returns exact revision bytes when only theirs changed' do
+  it "returns exact revision bytes when only theirs changed" do
     exact = "# encoding: UTF-8\nVALUE  =  'theirs' # spacing retained\n"
 
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: exact)
@@ -189,7 +189,7 @@ RSpec.describe Prism::Merge::Provider do
     expect(result.dig(:verification, :semantic_match)).to be(true)
   end
 
-  it 'verifies exact revisions using the selected revision owner order' do
+  it "verifies exact revisions using the selected revision owner order" do
     reordered = base.sub(/(def alpha.*?end\n\n)(def beta.*?end\n)/m, "\\2\n\\1")
 
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: reordered)
@@ -198,9 +198,9 @@ RSpec.describe Prism::Merge::Provider do
     expect(result.dig(:verification, :semantic_match)).to be(true)
   end
 
-  it 'localizes incompatible edits to their top-level owner' do
-    left = base.sub(':base', ':ours')
-    right = base.sub(':base', ':theirs')
+  it "localizes incompatible edits to their top-level owner" do
+    left = base.sub(":base", ":ours")
+    right = base.sub(":base", ":theirs")
 
     result = provider.merge3(base_source: base, ours_source: left, theirs_source: right)
 
@@ -216,15 +216,15 @@ RSpec.describe Prism::Merge::Provider do
     )
   end
 
-  it 'conflicts rather than dropping source changes outside owned ranges' do
-    ours = base.sub(':base', ':ours')
-    theirs = base.sub('# exact preamble', '# changed preamble')
+  it "conflicts rather than dropping source changes outside owned ranges" do
+    ours = base.sub(":base", ":ours")
+    theirs = base.sub("# exact preamble", "# changed preamble")
 
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: false)
     expect(result.fetch(:conflicts)).to include(
-      hash_including(category: :unmanaged_source_change, path: '<unmanaged-source>')
+      hash_including(category: :unmanaged_source_change, path: "<unmanaged-source>")
     )
     expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
     expect(result.fetch(:fallbacks)).to include(
@@ -232,7 +232,7 @@ RSpec.describe Prism::Merge::Provider do
     )
   end
 
-  it 'identifies the source role for parse failures' do
+  it "identifies the source role for parse failures" do
     result = provider.merge3(base_source: base, ours_source: "def broken(\n", theirs_source: theirs)
 
     expect(result).to include(ok: false, source_role: :ours)
@@ -241,33 +241,33 @@ RSpec.describe Prism::Merge::Provider do
     )
   end
 
-  it 'keeps edit projection delete and insert offsets byte aligned with multi-byte UTF-8' do
+  it "keeps edit projection delete and insert offsets byte aligned with multi-byte UTF-8" do
     delete_result = Prism::Merge.apply_edit_projection(
-      provider_id: 'prism',
-      backend_ref: { id: 'prism', family: 'native' },
-      language: 'ruby',
+      provider_id: "prism",
+      backend_ref: {id: "prism", family: "native"},
+      language: "ruby",
       source: "# é\nclass Demo\n  def call\n    :old\n  end\nend\n",
       operations: [
         {
-          operation: 'delete_node',
-          target_node_id: 'prism:def:0',
-          target_node_path: 'statements.body[0].body.body[0]',
-          replacement_source: ''
+          operation: "delete_node",
+          target_node_id: "prism:def:0",
+          target_node_path: "statements.body[0].body.body[0]",
+          replacement_source: ""
         }
       ]
     )
     expect(delete_result).to include(ok: true, source: "# é\nclass Demo\nend\n")
 
     insert_result = Prism::Merge.apply_edit_projection(
-      provider_id: 'prism',
-      backend_ref: { id: 'prism', family: 'native' },
-      language: 'ruby',
+      provider_id: "prism",
+      backend_ref: {id: "prism", family: "native"},
+      language: "ruby",
       source: "# é\nclass Demo\nend\n",
       operations: [
         {
-          operation: 'insert_child',
-          target_node_id: 'prism:class:0',
-          target_node_path: 'statements.body[0]',
+          operation: "insert_child",
+          target_node_id: "prism:class:0",
+          target_node_path: "statements.body[0]",
           replacement_source: "  def added\n    :ok\n  end"
         }
       ]
@@ -275,16 +275,16 @@ RSpec.describe Prism::Merge::Provider do
     expect(insert_result).to include(ok: true, source: "# é\nclass Demo\n  def added\n    :ok\n  end\nend\n")
 
     first_line_delete = Prism::Merge.apply_edit_projection(
-      provider_id: 'prism',
-      backend_ref: { id: 'prism', family: 'native' },
-      language: 'ruby',
+      provider_id: "prism",
+      backend_ref: {id: "prism", family: "native"},
+      language: "ruby",
       source: "class First\nend\nclass Keep\nend\n",
       operations: [
         {
-          operation: 'delete_node',
-          target_node_id: 'prism:class:0',
-          target_node_path: 'statements.body[0]',
-          replacement_source: ''
+          operation: "delete_node",
+          target_node_id: "prism:class:0",
+          target_node_path: "statements.body[0]",
+          replacement_source: ""
         }
       ]
     )
@@ -292,7 +292,7 @@ RSpec.describe Prism::Merge::Provider do
   end
 end
 
-RSpec.describe 'Prism::Merge provider conformance' do
+RSpec.describe "Prism::Merge provider conformance" do
   subject(:provider) { Prism::Merge.merge_provider }
 
   def parsed_owners(source)
@@ -311,10 +311,10 @@ RSpec.describe 'Prism::Merge provider conformance' do
       profile_id: :source_preserving,
       role: :backend,
       requests: {
-        analyze: { source: stable },
-        diff2: { before_source: stable, after_source: ours_add },
-        merge2: { current_source: ours_add, incoming_source: theirs_add },
-        merge3: { base_source: stable, ours_source: ours_add, theirs_source: theirs_add }
+        analyze: {source: stable},
+        diff2: {before_source: stable, after_source: ours_add},
+        merge2: {current_source: ours_add, incoming_source: theirs_add},
+        merge3: {base_source: stable, ours_source: ours_add, theirs_source: theirs_add}
       },
       invalid_merge3: {
         base_source: stable,
@@ -334,6 +334,6 @@ RSpec.describe 'Prism::Merge provider conformance' do
     }
   end
 
-  it_behaves_like 'Ast::Merge::ProviderConformance'
+  it_behaves_like "Ast::Merge::ProviderConformance"
 end
 # rubocop:enable Metrics/BlockLength

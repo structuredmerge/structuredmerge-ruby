@@ -45,7 +45,7 @@ module Prism
       # @param name_weight [Float] Weight for name similarity (default: 0.7)
       # @param params_weight [Float] Weight for parameter similarity (default: 0.3)
       def initialize(threshold: DEFAULT_THRESHOLD, name_weight: DEFAULT_NAME_WEIGHT,
-                     params_weight: DEFAULT_PARAMS_WEIGHT, **options)
+        params_weight: DEFAULT_PARAMS_WEIGHT, **options)
         super(threshold: threshold, node_types: [:def], **options)
         @name_weight = name_weight
         @params_weight = params_weight

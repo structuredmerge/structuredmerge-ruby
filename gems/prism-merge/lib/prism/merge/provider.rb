@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'digest'
+require "digest"
 
 module Prism
   module Merge
@@ -12,8 +12,8 @@ module Prism
       Document = Data.define(:source, :analysis, :owners, :by_id, :unmanaged_fingerprint)
       Decision = Data.define(:changes, :conflicts, :choices)
 
-      def provider_id = 'ruby.ruby.prism'
-      def family = 'ruby'
+      def provider_id = "ruby.ruby.prism"
+      def family = "ruby"
 
       def capabilities
         {
@@ -34,11 +34,11 @@ module Prism
           :analyze,
           request,
           analysis: {
-            backend: 'prism',
+            backend: "prism",
             valid: true,
             owners: document.owners.map { |owner| owner_description(owner) }
           },
-          verification: { source_parsed: true }
+          verification: {source_parsed: true}
         )
       end
 
@@ -53,9 +53,9 @@ module Prism
         result(
           :diff2,
           request,
-          diff: { changes: changes },
+          diff: {changes: changes},
           changes: changes,
-          verification: { before_parsed: true, after_parsed: true }
+          verification: {before_parsed: true, after_parsed: true}
         )
       end
 
@@ -63,7 +63,7 @@ module Prism
         merged = Prism::Merge.merge_ruby(
           request.fetch(:incoming_source),
           request.fetch(:current_source),
-          'ruby',
+          "ruby",
           backend: request[:backend],
           add_template_only_nodes: true
         )
@@ -77,8 +77,8 @@ module Prism
           :merge2,
           request,
           output: output,
-          render_report: { strategy: :prism_smart_merger, synthesis: :family_emission },
-          verification: { output_reparsed: true }
+          render_report: {strategy: :prism_smart_merger, synthesis: :family_emission},
+          verification: {output_reparsed: true}
         )
       end
 
@@ -109,7 +109,7 @@ module Prism
       end
 
       def parse_document(operation, request, role)
-        source = request.fetch(role == :source ? :source : :"#{role}_source")
+        source = request.fetch((role == :source) ? :source : :"#{role}_source")
         parsed = parse_source(source, role)
         return parse_failure(operation, request, role, parsed) if provider_failure?(parsed)
 
@@ -120,7 +120,7 @@ module Prism
         analysis = Prism::Merge::FileAnalysis.new(source, source_label: role.to_s)
         unless analysis.valid?
           return {
-            parse_error: analysis.errors.map(&:message).join('; '),
+            parse_error: analysis.errors.map(&:message).join("; "),
             source_role: role
           }
         end
@@ -137,7 +137,7 @@ module Prism
           )
         end
         duplicate = owners.group_by(&:id).find { |_id, matches| matches.length > 1 }
-        return { ambiguous_owner: duplicate.first, source_role: role } if duplicate
+        return {ambiguous_owner: duplicate.first, source_role: role} if duplicate
 
         Document.new(
           source: source,
@@ -147,7 +147,7 @@ module Prism
           unmanaged_fingerprint: unmanaged_fingerprint(source, owners)
         )
       rescue Prism::Merge::Error => e
-        { parse_error: e.message, source_role: role }
+        {parse_error: e.message, source_role: role}
       end
 
       def unmanaged_fingerprint(source, owners)
@@ -163,7 +163,7 @@ module Prism
         case value
         when ::Prism::Node
           fields = value.deconstruct_keys(nil).reject do |key, _item|
-            key == :node_id || key == :location || key.to_s.end_with?('_loc')
+            key == :node_id || key == :location || key.to_s.end_with?("_loc")
           end
           [value.type, fields.map { |key, item| [key, semantic_fingerprint(item)] }]
         when Array
@@ -190,7 +190,7 @@ module Prism
       end
 
       def owner_path(owner)
-        owner ? owner.signature.inspect : '<document>'
+        owner ? owner.signature.inspect : "<document>"
       end
 
       def owner_description(owner)
@@ -262,9 +262,9 @@ module Prism
         return if ours == theirs || base == theirs
 
         change = {
-          path: '<unmanaged-source>',
-          ours: base == ours ? :unchanged : :edited,
-          theirs: base == theirs ? :unchanged : :edited
+          path: "<unmanaged-source>",
+          ours: (base == ours) ? :unchanged : :edited,
+          theirs: (base == theirs) ? :unchanged : :edited
         }.freeze
         changes << change
         conflicts << {
@@ -304,7 +304,7 @@ module Prism
       def conflict_for(id, base, ours, theirs, change)
         {
           conflict_id: "ruby-owner-#{id[0, 16]}",
-          category: base && (!ours || !theirs) ? :delete_edit : :edit_edit,
+          category: (base && (!ours || !theirs)) ? :delete_edit : :edit_edit,
           path: change.fetch(:path),
           owner_id: id,
           base: owner_state(base),
@@ -315,7 +315,7 @@ module Prism
       end
 
       def owner_state(owner)
-        { present: !owner.nil?, fingerprint: owner&.fingerprint }.freeze
+        {present: !owner.nil?, fingerprint: owner&.fingerprint}.freeze
       end
 
       def exact_revision_role(request)
@@ -350,7 +350,7 @@ module Prism
             :merge3,
             request,
             category: :render_failure,
-            message: 'Prism composite did not match the planned top-level owner structure.',
+            message: "Prism composite did not match the planned top-level owner structure.",
             changes: decision.changes,
             render_report: render_report(rendered, :exact_owner_composite),
             verification: verification.merge(base_participated: true)
@@ -412,7 +412,7 @@ module Prism
               replacement.slice(:path, :start_line, :end_line, :source_role)
             end
           },
-          verification: { base_participated: true, output_reparsed: true, semantic_match: true }
+          verification: {base_participated: true, output_reparsed: true, semantic_match: true}
         )
       end
 
@@ -483,7 +483,7 @@ module Prism
           chosen = role && documents.fetch(role).by_id[id]
           next if role == :ours
 
-          { start_line: ours_owner.start_line, end_line: ours_owner.end_line, owner: chosen }
+          {start_line: ours_owner.start_line, end_line: ours_owner.end_line, owner: chosen}
         end
       end
 
@@ -511,15 +511,15 @@ module Prism
           fragments.pop
         end
         content = if fragment.is_a?(Ast::Merge::SourceRender::SourceFragment)
-                    documents.fetch(fragment.revision).source.lines.fetch(fragment.end_line - 1)
-                  else
-                    fragment.content
-                  end
+          documents.fetch(fragment.revision).source.lines.fetch(fragment.end_line - 1)
+        else
+          fragment.content
+        end
         fragments << Ast::Merge::SourceRender::SynthesizedFragment.new(
           content: "#{content}\n",
           reason: :owner_separator,
           producer: provider_id,
-          metadata: { copied_source: true }
+          metadata: {copied_source: true}
         )
       end
 
@@ -588,7 +588,7 @@ module Prism
           decision,
           rendered,
           :full_file_conflict,
-          fallbacks: [{ from: :owner_localization, to: :full_file_conflict, reason: :owner_not_addressable }]
+          fallbacks: [{from: :owner_localization, to: :full_file_conflict, reason: :owner_not_addressable}]
         )
       end
 
@@ -624,7 +624,7 @@ module Prism
           theirs: conflict_owner_side(documents, conflict, :theirs),
           labels: request.fetch(:labels, {}),
           marker_size: request.fetch(:conflict_marker_size, 7),
-          metadata: { path: conflict.fetch(:path), category: conflict.fetch(:category) }
+          metadata: {path: conflict.fetch(:path), category: conflict.fetch(:category)}
         )
       end
 
@@ -642,7 +642,7 @@ module Prism
           theirs: [conflict_whole_source_fragment(:theirs, request.fetch(:theirs_source))],
           labels: request.fetch(:labels, {}),
           marker_size: request.fetch(:conflict_marker_size, 7),
-          metadata: { conflicts: decision.conflicts.map { |conflict| conflict[:conflict_id] } }
+          metadata: {conflicts: decision.conflicts.map { |conflict| conflict[:conflict_id] }}
         )
       end
 
@@ -654,7 +654,7 @@ module Prism
           content: "#{fragment_source}\n",
           reason: :conflict_line_boundary,
           producer: provider_id,
-          metadata: { source_role: owner.role, copied_source: true }
+          metadata: {source_role: owner.role, copied_source: true}
         )
       end
 
@@ -665,7 +665,7 @@ module Prism
           content: "#{source}\n",
           reason: :conflict_line_boundary,
           producer: provider_id,
-          metadata: { source_role: role, copied_source: true }
+          metadata: {source_role: role, copied_source: true}
         )
       end
 
@@ -677,10 +677,10 @@ module Prism
 
       def empty_source_fragment(role)
         Ast::Merge::SourceRender::SynthesizedFragment.new(
-          content: '',
+          content: "",
           reason: :exact_empty_source,
           producer: provider_id,
-          metadata: { source_role: role }
+          metadata: {source_role: role}
         )
       end
 
@@ -689,7 +689,7 @@ module Prism
           revision: role,
           start_line: start_line,
           end_line: end_line,
-          metadata: { source_role: role }
+          metadata: {source_role: role}
         )
       end
 
@@ -702,7 +702,7 @@ module Prism
               theirs: request[:theirs_source].to_s
             },
             fragments: fragments,
-            metadata: { provider_id: provider_id }
+            metadata: {provider_id: provider_id}
           )
         )
       end
@@ -722,12 +722,12 @@ module Prism
           :merge3,
           request,
           category: :merge_conflict,
-          message: 'Ruby top-level owner changed incompatibly on both sides.',
+          message: "Ruby top-level owner changed incompatibly on both sides.",
           changes: decision.changes,
           conflicts: decision.conflicts,
           conflicted_output: rendered.content,
           render_report: render_report(rendered, strategy),
-          verification: { base_participated: true },
+          verification: {base_participated: true},
           fallbacks: fallbacks
         )
       end
@@ -737,7 +737,7 @@ module Prism
           :merge2,
           request,
           category: :merge_failure,
-          message: Array(merged[:diagnostics]).map { |item| item[:message] }.compact.join('; ')
+          message: Array(merged[:diagnostics]).map { |item| item[:message] }.compact.join("; ")
         )
       end
 
@@ -776,7 +776,7 @@ module Prism
       end
 
       def failure(operation, request, category:, message:, changes: [], conflicts: [], fallbacks: [],
-                  render_report: {}, verification: {}, **payload)
+        render_report: {}, verification: {}, **payload)
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: false,
@@ -785,7 +785,7 @@ module Prism
             changes: changes,
             conflicts: conflicts,
             fallbacks: fallbacks,
-            diagnostics: [{ category: category, severity: :error, message: message, blocking: true }],
+            diagnostics: [{category: category, severity: :error, message: message, blocking: true}],
             render_report: render_report,
             verification: verification
           ),
@@ -803,7 +803,7 @@ module Prism
             package: Prism::Merge::PACKAGE_NAME,
             package_version: Prism::Merge::Version::VERSION
           },
-          profile: { profile_id: request[:profile_id] || DEFAULT_PROFILE }
+          profile: {profile_id: request[:profile_id] || DEFAULT_PROFILE}
         }.merge(fields)
       end
     end

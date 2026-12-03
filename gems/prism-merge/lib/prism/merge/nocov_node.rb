@@ -84,7 +84,7 @@ module Prism
         "#<Prism::Merge::NocovNode lines=#{@start_line}..#{@end_line} nodes=#{@nodes.length}>"
       end
 
-      alias to_s inspect
+      alias_method :to_s, :inspect
     end
   end
 end

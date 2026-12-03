@@ -11,38 +11,38 @@ module Prism
       end
 
       def normalized_clause_body_and_header_source(template_clause_node:, dest_clause_node:, clause_body:,
-                                                   preferred_source:)
-        unless template_clause_node.type.to_s == 'rescue_node' && dest_clause_node.type.to_s == 'rescue_node'
-          return { header_source: preferred_source,
-                   clause_body: clause_body }
+        preferred_source:)
+        unless template_clause_node.type.to_s == "rescue_node" && dest_clause_node.type.to_s == "rescue_node"
+          return {header_source: preferred_source,
+                  clause_body: clause_body}
         end
 
         template_reference = rescue_node_reference_name(template_clause_node)
         dest_reference = rescue_node_reference_name(dest_clause_node)
-        return { header_source: preferred_source, clause_body: clause_body } if template_reference == dest_reference
+        return {header_source: preferred_source, clause_body: clause_body} if template_reference == dest_reference
 
         merged_references = local_variable_read_names_in_source(clause_body)
         needs_template_reference = template_reference && merged_references.include?(template_reference)
         needs_dest_reference = dest_reference && merged_references.include?(dest_reference)
 
         header_source = if needs_dest_reference && !needs_template_reference
-                          :destination
-                        elsif needs_template_reference && !needs_dest_reference
-                          :template
-                        else
-                          preferred_source
-                        end
+          :destination
+        elsif needs_template_reference && !needs_dest_reference
+          :template
+        else
+          preferred_source
+        end
 
-        chosen_reference = header_source == :template ? template_reference : dest_reference
-        alternate_reference = header_source == :template ? dest_reference : template_reference
+        chosen_reference = (header_source == :template) ? template_reference : dest_reference
+        alternate_reference = (header_source == :template) ? dest_reference : template_reference
         normalized_body = if chosen_reference && alternate_reference && merged_references.include?(alternate_reference)
-                            rewrite_local_reference_in_source(clause_body, from: alternate_reference,
-                                                                           to: chosen_reference)
-                          else
-                            clause_body
-                          end
+          rewrite_local_reference_in_source(clause_body, from: alternate_reference,
+            to: chosen_reference)
+        else
+          clause_body
+        end
 
-        { header_source: header_source, clause_body: normalized_body }
+        {header_source: header_source, clause_body: normalized_body}
       end
 
       def merge_ordered_clause_types(primary_types, secondary_types)
@@ -66,7 +66,7 @@ module Prism
       end
 
       def rescue_node_reference_name(rescue_node)
-        return unless rescue_node.type.to_s == 'rescue_node'
+        return unless rescue_node.type.to_s == "rescue_node"
 
         reference = rescue_node.reference if rescue_node.respond_to?(:reference)
         return unless reference
@@ -80,9 +80,9 @@ module Prism
       def local_variable_read_names_in(node, names = [])
         return names unless node
 
-        if node.type.to_s == 'local_variable_read_node'
+        if node.type.to_s == "local_variable_read_node"
           names << node.name.to_s
-        elsif node.type.to_s == 'call_node' && node.respond_to?(:variable_call?) && node.variable_call?
+        elsif node.type.to_s == "call_node" && node.respond_to?(:variable_call?) && node.variable_call?
           names << node.name.to_s
         end
         if node.respond_to?(:compact_child_nodes)
@@ -107,9 +107,9 @@ module Prism
       def local_reference_node_named?(node, name)
         return false unless node && name
 
-        if node.type.to_s == 'local_variable_read_node'
+        if node.type.to_s == "local_variable_read_node"
           node.name.to_s == name
-        elsif node.type.to_s == 'call_node' && node.respond_to?(:variable_call?) && node.variable_call?
+        elsif node.type.to_s == "call_node" && node.respond_to?(:variable_call?) && node.variable_call?
           node.name.to_s == name
         else
           false
@@ -150,8 +150,8 @@ module Prism
       end
 
       def replace_byte_range(source, start_offset, end_offset, replacement)
-        before = source.byteslice(0, start_offset) || +''
-        after = source.byteslice(end_offset, source.bytesize - end_offset) || +''
+        before = source.byteslice(0, start_offset) || +""
+        after = source.byteslice(end_offset, source.bytesize - end_offset) || +""
         "#{before}#{replacement}#{after}"
       end
 
@@ -168,16 +168,16 @@ module Prism
       end
 
       def normalize_exception_name(exception_name)
-        return 'StandardError' if exception_name == :standard_error
+        return "StandardError" if exception_name == :standard_error
 
-        name = exception_name.to_s.sub(/\A::/, '')
+        name = exception_name.to_s.sub(/\A::/, "")
         name.empty? ? nil : name
       end
 
       def qualify_source_constant_name(constant_name, namespace = nil)
         normalized_name = normalize_exception_name(constant_name)
         return if normalized_name.nil?
-        return normalized_name if constant_name.to_s.start_with?('::') || namespace.nil? || namespace.empty?
+        return normalized_name if constant_name.to_s.start_with?("::") || namespace.nil? || namespace.empty?
 
         "#{namespace}::#{normalized_name}"
       end

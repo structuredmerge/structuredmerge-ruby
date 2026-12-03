@@ -115,7 +115,7 @@ module Prism
       # @param add_template_only_nodes [Boolean]
       # @param remove_template_missing_nodes [Boolean]
       def initialize(template_source:, destination_source:, preference: :destination,
-                     add_template_only_nodes: false, remove_template_missing_nodes: false)
+        add_template_only_nodes: false, remove_template_missing_nodes: false)
         @template_source = template_source.to_s
         @destination_source = destination_source.to_s
         @preference = preference.to_sym
@@ -169,7 +169,7 @@ module Prism
       #
       # @return [String] empty when no pragma is kept
       def render
-        return '' if resolved_entries.empty?
+        return "" if resolved_entries.empty?
 
         resolved_entries.map { |entry| "#{entry.to_line}\n" }.join
       end
@@ -191,7 +191,7 @@ module Prism
 
         text = content.to_s
         lines = text.lines
-        shebang = lines.first.to_s.start_with?('#!') ? lines.shift : nil
+        shebang = lines.first.to_s.start_with?("#!") ? lines.shift : nil
         prefix = [shebang, block].compact
         rest = drop_leading_blank_lines(lines)
         [*prefix, "\n", *rest].join
@@ -241,7 +241,7 @@ module Prism
       end
 
       def self.comment_only_line?(line)
-        line.to_s.strip.start_with?('#')
+        line.to_s.strip.start_with?("#")
       end
 
       private
@@ -320,7 +320,7 @@ module Prism
       end
 
       def preferred_value(template_value, destination_value)
-        preference == :template ? template_value : destination_value
+        (preference == :template) ? template_value : destination_value
       end
 
       # Drops leading blank lines so the pragma block is followed by exactly one

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'prism/merge'
+require "prism/merge"
 
 module Prism
   module Merge
@@ -15,13 +15,13 @@ module Prism
           normalized = Prism::Merge.parse_ruby_normalized(source)
           nodes = normalized.fetch(:nodes)
           {
-            schema: 'structuredmerge.extension/ruby-prism/v1',
-            namespace: 'ruby-prism',
+            schema: "structuredmerge.extension/ruby-prism/v1",
+            namespace: "ruby-prism",
             capabilities: %w[comment-directives magic-comments native-node-kinds node-paths],
             payload: {
               parser_metadata: normalized.fetch(:metadata),
               nodes: nodes.map { |node| native_node_evidence(node) },
-              native_tree_visibility: 'provider_internal'
+              native_tree_visibility: "provider_internal"
             }
           }
         end

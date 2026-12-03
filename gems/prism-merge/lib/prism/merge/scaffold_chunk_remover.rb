@@ -94,10 +94,10 @@ module Prism
           next unless NodeTypeNormalizer.canonical_type(node.type.to_s, :prism) == :call
 
           matched = case spec.anchor_type
-                    when :require_call then require_anchor_match?(node, spec.anchor_value)
-                    when :task_call then task_anchor_match?(node, spec.anchor_value, spec.jaccard_threshold)
-                    else false
-                    end
+          when :require_call then require_anchor_match?(node, spec.anchor_value)
+          when :task_call then task_anchor_match?(node, spec.anchor_value, spec.jaccard_threshold)
+          else false
+          end
 
           return idx if matched
         end
@@ -105,7 +105,7 @@ module Prism
       end
 
       def require_anchor_match?(node, anchor_value)
-        return false unless node.name.to_s == 'require'
+        return false unless node.name.to_s == "require"
 
         first_arg = node.arguments&.arguments&.first
         return false unless first_arg
@@ -115,7 +115,7 @@ module Prism
       end
 
       def task_anchor_match?(node, anchor_value, threshold)
-        return false unless node.name.to_s == 'task'
+        return false unless node.name.to_s == "task"
 
         Ruby::Merge::ScaffoldChunkSupport.task_anchor_match?(node.slice.to_s, anchor_value, threshold)
       end

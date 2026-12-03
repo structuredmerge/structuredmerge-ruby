@@ -67,92 +67,92 @@ module Prism
         root_operation = start_runtime_session!
 
         merge_result = if comment_only_merge?
-                         merger.send(:comment_only_file_merger).merge
-                       else
-                         template_by_signature = merger.send(:build_signature_map, merger.template_analysis)
-                         dest_by_signature = merger.send(:build_signature_map, merger.dest_analysis)
-                         prepare_comment_augmenters!(template_by_signature: template_by_signature,
-                                                     dest_by_signature: dest_by_signature)
-                         consumed_template_indices = Set.new
-                         sig_cursor = Hash.new(0)
-                         output_dest_line_ranges = []
-                         last_output_dest_line = merger.send(:emit_dest_prefix_lines, merger.result,
-                                                             merger.dest_analysis)
+          merger.send(:comment_only_file_merger).merge
+        else
+          template_by_signature = merger.send(:build_signature_map, merger.template_analysis)
+          dest_by_signature = merger.send(:build_signature_map, merger.dest_analysis)
+          prepare_comment_augmenters!(template_by_signature: template_by_signature,
+            dest_by_signature: dest_by_signature)
+          consumed_template_indices = Set.new
+          sig_cursor = Hash.new(0)
+          output_dest_line_ranges = []
+          last_output_dest_line = merger.send(:emit_dest_prefix_lines, merger.result,
+            merger.dest_analysis)
 
-                         # Phase 1: exact signature match (existing behavior).
-                         dest_sigs = ::Set.new(dest_by_signature.keys)
+          # Phase 1: exact signature match (existing behavior).
+          dest_sigs = ::Set.new(dest_by_signature.keys)
 
-                         # Phase 2: compute similarity-matched pairs from residual orphans.
-                         @similarity_pairs = compute_similarity_pairs(template_by_signature, dest_by_signature)
+          # Phase 2: compute similarity-matched pairs from residual orphans.
+          @similarity_pairs = compute_similarity_pairs(template_by_signature, dest_by_signature)
 
-                         # Phase 3: cross-depth search, but only for orphans surviving Phases 1+2.
-                         @deep_dest_sigs = compute_deep_sigs_for_orphans(
-                           template_by_signature, dest_sigs
-                         )
+          # Phase 3: cross-depth search, but only for orphans surviving Phases 1+2.
+          @deep_dest_sigs = compute_deep_sigs_for_orphans(
+            template_by_signature, dest_sigs
+          )
 
-                         trailing_groups, _matched_indices = build_dest_iterate_trailing_groups(
-                           template_nodes: merger.template_analysis.statements,
-                           dest_sigs: dest_sigs,
-                           signature_for: ->(node) { merger.template_analysis.generate_signature(node) },
-                           add_template_only_nodes: merger.add_template_only_nodes
-                         )
-                         destination_template_indices = destination_template_index_sequence(
-                           template_by_signature: template_by_signature
-                         )
-                         destination_signatures = merger.dest_analysis.statements.map do |dest_node|
-                           merger.dest_analysis.generate_signature(dest_node)
-                         end
+          trailing_groups, _matched_indices = build_dest_iterate_trailing_groups(
+            template_nodes: merger.template_analysis.statements,
+            dest_sigs: dest_sigs,
+            signature_for: ->(node) { merger.template_analysis.generate_signature(node) },
+            add_template_only_nodes: merger.add_template_only_nodes
+          )
+          destination_template_indices = destination_template_index_sequence(
+            template_by_signature: template_by_signature
+          )
+          destination_signatures = merger.dest_analysis.statements.map do |dest_node|
+            merger.dest_analysis.generate_signature(dest_node)
+          end
 
-                         unless destination_tail_template_only_placement?
-                           emit_prefix_trailing_group(trailing_groups, consumed_template_indices) do |info|
-                             emit_template_only_node(info, consumed_template_indices)
-                           end
-                         end
+          unless destination_tail_template_only_placement?
+            emit_prefix_trailing_group(trailing_groups, consumed_template_indices) do |info|
+              emit_template_only_node(info, consumed_template_indices)
+            end
+          end
 
-                         merger.dest_analysis.statements.each_with_index do |dest_node, dest_position|
-                           last_output_dest_line = process_dest_node(
-                             dest_node: dest_node,
-                             template_by_signature: template_by_signature,
-                             consumed_template_indices: consumed_template_indices,
-                             sig_cursor: sig_cursor,
-                             output_dest_line_ranges: output_dest_line_ranges,
-                             last_output_dest_line: last_output_dest_line,
-                             dest_position: dest_position,
-                             destination_signatures: destination_signatures,
-                             destination_template_indices: destination_template_indices
-                           )
-                           next if destination_tail_template_only_placement?
+          merger.dest_analysis.statements.each_with_index do |dest_node, dest_position|
+            last_output_dest_line = process_dest_node(
+              dest_node: dest_node,
+              template_by_signature: template_by_signature,
+              consumed_template_indices: consumed_template_indices,
+              sig_cursor: sig_cursor,
+              output_dest_line_ranges: output_dest_line_ranges,
+              last_output_dest_line: last_output_dest_line,
+              dest_position: dest_position,
+              destination_signatures: destination_signatures,
+              destination_template_indices: destination_template_indices
+            )
+            next if destination_tail_template_only_placement?
 
-                           emit_available_trailing_groups(
-                             trailing_groups: trailing_groups,
-                             consumed_indices: consumed_template_indices,
-                             dest_position: dest_position,
-                             destination_template_indices: destination_template_indices
-                           )
-                         end
+            emit_available_trailing_groups(
+              trailing_groups: trailing_groups,
+              consumed_indices: consumed_template_indices,
+              dest_position: dest_position,
+              destination_template_indices: destination_template_indices
+            )
+          end
 
-                         # Safety net: emit any trailing groups whose anchor was never consumed
-                         unless destination_tail_template_only_placement?
-                           emit_remaining_trailing_groups(
-                             trailing_groups: trailing_groups,
-                             consumed_indices: consumed_template_indices
-                           ) do |info|
-                             emit_template_only_node(info, consumed_template_indices)
-                           end
-                         end
-                         if destination_tail_template_only_placement?
-                           emit_tail_template_only_nodes(consumed_template_indices)
-                         end
+          # Safety net: emit any trailing groups whose anchor was never consumed
+          unless destination_tail_template_only_placement?
+            emit_remaining_trailing_groups(
+              trailing_groups: trailing_groups,
+              consumed_indices: consumed_template_indices
+            ) do |info|
+              emit_template_only_node(info, consumed_template_indices)
+            end
+          end
+          if destination_tail_template_only_placement?
+            emit_tail_template_only_nodes(consumed_template_indices)
+          end
 
-                         emit_dest_postlude_lines(last_output_dest_line)
-                         normalize_layout_blank_runs(merger.result)
+          emit_dest_postlude_lines(last_output_dest_line)
+          normalize_layout_blank_runs(merger.result)
 
-                         merger.result
-                       end
+          merger.result
+        end
 
         complete_runtime_session!(root_operation, merge_result)
         merge_result
-      rescue StandardError => e
+      rescue => e
         fail_runtime_session!(root_operation, e)
         raise
       end
@@ -180,7 +180,7 @@ module Prism
         root_surface = runtime_document_surface
         root_delegate = session.resolve_delegate_for(root_surface, capability: :merge)
         root_operation = Ast::Merge::Runtime::Operation.new(
-          operation_id: 'ruby-document-0',
+          operation_id: "ruby-document-0",
           surface: root_surface,
           template_fragment: merger.template_content,
           destination_fragment: merger.dest_content,
@@ -218,10 +218,10 @@ module Prism
           diagnostics: @runtime_session.diagnostics,
           capabilities_used: if delegated_child_merge_complete
                                %i[top_level_merge nested_surface_discovery
-                                  delegated_child_merge]
+                                 delegated_child_merge]
                              else
                                %i[top_level_merge
-                                  nested_surface_discovery]
+                                 nested_surface_discovery]
                              end,
           capabilities_missing: delegated_child_merge_complete ? [] : %i[delegated_child_merge],
           unresolved_cases: merge_result.unresolved_cases,
@@ -236,7 +236,7 @@ module Prism
             kind: :merge_completed,
             operation_id: root_operation.operation_id,
             surface_path: root_operation.surface.address,
-            message: 'Completed top-level Prism merge',
+            message: "Completed top-level Prism merge",
             metadata: {
               child_operation_count: root_operation.children.size
             }
@@ -275,7 +275,7 @@ module Prism
         Ast::Merge::Runtime::Surface.new(
           surface_kind: :ruby_document,
           effective_language: :ruby,
-          address: 'document[0]',
+          address: "document[0]",
           span: max_lines.zero? ? nil : (1..max_lines),
           reconstruction_strategy: :replace_inner_span,
           metadata: {
@@ -318,7 +318,7 @@ module Prism
               kind: :surface_discovered,
               operation_id: operation_id,
               surface_path: surface.address,
-              message: 'Discovered nested Ruby documentation surface pending delegated merge',
+              message: "Discovered nested Ruby documentation surface pending delegated merge",
               metadata: {
                 surface_kind: surface.surface_kind,
                 template_present: !pair[:template_surface].nil?,
@@ -335,7 +335,7 @@ module Prism
             frame: Ast::Merge::Runtime::Frame.new(
               parent_operation_id: root_operation.operation_id,
               operation_id: operation_id,
-              depth: surface.address.split(' > ').length - 1,
+              depth: surface.address.split(" > ").length - 1,
               surface_path: surface.address,
               language_chain: runtime_language_chain_for(surface, combined_surface_index)
             ),
@@ -380,16 +380,16 @@ module Prism
       end
 
       def fragment_for(surface, analysis)
-        return '' unless surface && analysis
+        return "" unless surface && analysis
 
         line_numbers = surface.metadata[:line_numbers] || surface.span&.to_a
-        return '' unless line_numbers
+        return "" unless line_numbers
 
         Array(line_numbers).map { |line_number| analysis.line_at(line_number).to_s }.join
       end
 
       def runtime_language_chain_for(surface, combined_surface_index)
-        return [:ruby] if surface.address == 'document[0]'
+        return [:ruby] if surface.address == "document[0]"
 
         parent = combined_surface_index[surface.parent_address]
         chain = parent ? runtime_language_chain_for(parent, combined_surface_index) : [:ruby]
@@ -398,41 +398,41 @@ module Prism
 
       def execute_child_operations!(session, root_operation)
         root_operation.children
-                      .sort_by do |child_operation|
+          .sort_by do |child_operation|
           [-session.frame_for(child_operation.operation_id).depth,
-           child_operation.surface.address]
+            child_operation.surface.address]
         end
-                      .each do |child_operation|
+          .each do |child_operation|
           delegate = session.resolve_delegate_for(child_operation.surface, capability: :merge)
           next unless delegate
 
           child_operation.running!
           child_result = delegate.merge(operation: child_operation, session: session)
           child_operation.add_diagnostic(
-            Ast::Merge::Runtime::Diagnostic.new(
-              severity: :info,
-              kind: :child_merge_completed,
-              operation_id: child_operation.operation_id,
-              surface_path: child_operation.surface.address,
-              message: "Completed delegated child merge for #{child_operation.surface.surface_kind}",
-              metadata: child_result.metadata.merge(delegate_name: delegate.name)
-            )
-          )
+Ast::Merge::Runtime::Diagnostic.new(
+  severity: :info,
+  kind: :child_merge_completed,
+  operation_id: child_operation.operation_id,
+  surface_path: child_operation.surface.address,
+  message: "Completed delegated child merge for #{child_operation.surface.surface_kind}",
+  metadata: child_result.metadata.merge(delegate_name: delegate.name)
+)
+)
           child_operation.complete!(result: child_result)
-        rescue StandardError => e
+        rescue => e
           child_operation.fail!(
-            diagnostic: Ast::Merge::Runtime::Diagnostic.new(
-              severity: :error,
-              kind: :delegation_failed,
-              operation_id: child_operation.operation_id,
-              surface_path: child_operation.surface.address,
-              message: e.message,
-              metadata: {
-                error_class: e.class.name,
-                delegate_name: delegate&.name
-              }
-            )
-          )
+diagnostic: Ast::Merge::Runtime::Diagnostic.new(
+  severity: :error,
+  kind: :delegation_failed,
+  operation_id: child_operation.operation_id,
+  surface_path: child_operation.surface.address,
+  message: e.message,
+  metadata: {
+    error_class: e.class.name,
+    delegate_name: delegate&.name
+  }
+)
+)
         end
       end
 
@@ -447,7 +447,7 @@ module Prism
 
       def runtime_prism_delegate
         Ast::Merge::Runtime::Delegate.new(
-          name: 'prism-ruby',
+          name: "prism-ruby",
           priority: 100,
           surface_kinds: %i[ruby_document ruby_doc_comment yard_example_block],
           languages: %i[ruby yard],
@@ -466,7 +466,7 @@ module Prism
       def merge_runtime_surface(operation:, session:)
         if operation.surface.surface_kind == :ruby_doc_comment
           return merge_runtime_doc_comment_surface(operation: operation,
-                                                   session: session)
+            session: session)
         end
 
         selected_source = runtime_fragment_source_for(operation)
@@ -477,7 +477,7 @@ module Prism
           when :destination
             operation.destination_fragment
           else
-            ''
+            ""
           end
 
         Ast::Merge::Runtime::ChildResult.new(
@@ -506,7 +506,7 @@ module Prism
           when :destination
             operation.destination_fragment
           else
-            ''
+            ""
           end
 
         replacement_text = apply_runtime_doc_children(base_text, operation, session)
@@ -535,25 +535,25 @@ module Prism
         lines = base_text.lines(chomp: true)
 
         session.operations
-               .select do |candidate|
-                 candidate.surface.parent_address == operation.surface.address &&
-                   candidate.result.is_a?(Ast::Merge::Runtime::ChildResult) &&
-                   candidate.surface.surface_kind == :yard_example_block
-               end
-               .sort_by do |candidate|
+          .select do |candidate|
+            candidate.surface.parent_address == operation.surface.address &&
+              candidate.result.is_a?(Ast::Merge::Runtime::ChildResult) &&
+              candidate.surface.surface_kind == :yard_example_block
+          end
+          .sort_by do |candidate|
           -candidate.surface.metadata.fetch(:tag_relative_line,
-                                            candidate.surface.metadata[:body_relative_span].begin - 1)
+            candidate.surface.metadata[:body_relative_span].begin - 1)
         end
-               .each do |child_operation|
-                 lines = apply_runtime_example_child(lines, child_operation)
-               end
+          .each do |child_operation|
+            lines = apply_runtime_example_child(lines, child_operation)
+          end
 
         join_runtime_lines(lines)
       end
 
       def apply_runtime_example_child(lines, child_operation)
         tag_relative_line = child_operation.surface.metadata.fetch(:tag_relative_line,
-                                                                   child_operation.surface.metadata[:body_relative_span].begin - 1)
+          child_operation.surface.metadata[:body_relative_span].begin - 1)
         body_relative_span = child_operation.surface.metadata[:body_relative_span]
         start_index = [tag_relative_line - 1, 0].max
         remove_count = body_relative_span ? (body_relative_span.end - tag_relative_line + 1) : 0
@@ -566,7 +566,7 @@ module Prism
         end
 
         block_lines = [
-          child_operation.result.preserved_boundaries[:tag_header].to_s.sub(/\r?\n\z/, ''),
+          child_operation.result.preserved_boundaries[:tag_header].to_s.sub(/\r?\n\z/, ""),
           *child_operation.result.replacement_text.lines(chomp: true)
         ]
         updated = lines.dup
@@ -587,11 +587,11 @@ module Prism
       def runtime_blank_comment_line_for(surface)
         prefix = surface.metadata[:comment_prefix].to_s
         stripped_prefix = prefix.rstrip
-        stripped_prefix.empty? ? '#' : stripped_prefix
+        stripped_prefix.empty? ? "#" : stripped_prefix
       end
 
       def join_runtime_lines(lines)
-        return '' if lines.empty?
+        return "" if lines.empty?
 
         "#{lines.join("\n")}\n"
       end
@@ -703,7 +703,7 @@ module Prism
         t_candidates.each do |tc|
           d_candidates.each do |dc|
             score = jaccard(tc[:tokens], dc[:tokens])
-            scored << { t_sig: tc[:sig], d_sig: dc[:sig], score: score } if score > SIMILARITY_THRESHOLD
+            scored << {t_sig: tc[:sig], d_sig: dc[:sig], score: score} if score > SIMILARITY_THRESHOLD
           end
         end
 
@@ -745,7 +745,7 @@ module Prism
           tokens = extract_tokens(body_text, stopwords: ::Set.new, min_length: 2)
           next if tokens.size < MIN_BODY_TOKENS
 
-          candidates << { sig: sig, node: node, tokens: tokens }
+          candidates << {sig: sig, node: node, tokens: tokens}
         end
         candidates
       end
@@ -764,18 +764,18 @@ module Prism
         actual = unwrap_node(node)
         case NodeTypeNormalizer.canonical_type(actual.type.to_s, :prism)
         when :def
-          return '' unless actual.body
+          return "" unless actual.body
 
           actual.body.slice.to_s
         when :class, :module
-          return '' unless actual.body
+          return "" unless actual.body
 
           actual.body.slice.to_s
         else
           # Leaf-level nodes (calls, assignments, etc.) are not eligible
           # for body-text similarity matching — their source text is too
           # short and leads to false positives.
-          ''
+          ""
         end
       end
 
@@ -874,7 +874,7 @@ module Prism
           subsequent = node.respond_to?(:subsequent) ? node.subsequent : node.consequent
           children.concat(extract_body(subsequent.statements)) if subsequent.respond_to?(:statements)
           children.concat(nested_statement_children(subsequent)) if subsequent && %w[if_node
-                                                                                     else_node].include?(subsequent.type.to_s)
+            else_node].include?(subsequent.type.to_s)
         when :else
           children.concat(extract_body(node.statements))
         when :begin
@@ -883,7 +883,7 @@ module Prism
           children.concat(extract_body(node.else_clause.statements)) if node.else_clause.respond_to?(:statements)
           children.concat(extract_body(node.ensure_clause.statements)) if node.ensure_clause.respond_to?(:statements)
         when :call
-          children.concat(extract_body(node.block.body)) if node.block && node.block.type.to_s == 'block_node'
+          children.concat(extract_body(node.block.body)) if node.block && node.block.type.to_s == "block_node"
         end
         children
       end
@@ -898,7 +898,7 @@ module Prism
 
       def prepare_comment_augmenters!(template_by_signature:, dest_by_signature:)
         retained = retained_owner_plan(template_by_signature: template_by_signature,
-                                       dest_by_signature: dest_by_signature)
+          dest_by_signature: dest_by_signature)
 
         merger.instance_variable_set(:@template_retained_owners, retained[:template])
         merger.instance_variable_set(:@dest_retained_owners, retained[:destination])
@@ -924,7 +924,7 @@ module Prism
 
           add_tail_template_separator if template_only_node_allowed?(node)
 
-          emit_template_only_node({ node: node, index: index }, consumed_template_indices)
+          emit_template_only_node({node: node, index: index}, consumed_template_indices)
         end
       end
 
@@ -933,9 +933,9 @@ module Prism
         return if merger.result.lines.last.to_s.empty?
 
         merger.result.add_line(
-          '',
+          "",
           decision: Prism::Merge::MergeResult::DECISION_APPENDED,
-          comment: 'separator before tail template-only Ruby node'
+          comment: "separator before tail template-only Ruby node"
         )
       end
 
@@ -972,7 +972,7 @@ module Prism
       end
 
       def emit_available_trailing_groups(trailing_groups:, consumed_indices:, dest_position:,
-                                         destination_template_indices:)
+        destination_template_indices:)
         trailing_groups.each do |anchor_index, group|
           next if anchor_index == :prefix
           next unless consumed_indices.include?(anchor_index)
@@ -1092,7 +1092,7 @@ module Prism
         end
 
         last_output_dest_line = merger.send(:emit_dest_gap_lines, merger.result, merger.dest_analysis,
-                                            last_output_dest_line, dest_node)
+          last_output_dest_line, dest_node)
         output_node = dest_node
         output_analysis = merger.dest_analysis
         advance_dest_output = true
@@ -1123,7 +1123,7 @@ module Prism
           else
             if merger.remove_template_missing_nodes
               emission = merger.send(:emit_removed_destination_node_comments, merger.result, dest_node,
-                                     merger.dest_analysis)
+                merger.dest_analysis)
               last_output_dest_line = emission_last_output(last_output_dest_line, emission)
               advance_dest_output = advance_dest_output?(emission)
             else
@@ -1135,7 +1135,7 @@ module Prism
         else
           if merger.remove_template_missing_nodes
             emission = merger.send(:emit_removed_destination_node_comments, merger.result, dest_node,
-                                   merger.dest_analysis)
+              merger.dest_analysis)
             last_output_dest_line = emission_last_output(last_output_dest_line, emission)
             advance_dest_output = advance_dest_output?(emission)
           else
@@ -1156,7 +1156,7 @@ module Prism
       end
 
       def duplicate_destination_node_already_matched?(dest_node:, dest_signature:, template_by_signature:,
-                                                      consumed_template_indices:)
+        consumed_template_indices:)
         candidates = template_by_signature[dest_signature]
         return false unless candidates
         return false if candidates.any? { |candidate| !consumed_template_indices.include?(candidate.fetch(:index)) }
@@ -1172,12 +1172,12 @@ module Prism
 
       def normalized_node_identity(node)
         source = if node.respond_to?(:normalized_content)
-                   node.normalized_content
-                 elsif node.respond_to?(:slice)
-                   node.slice
-                 else
-                   node.to_s
-                 end
+          node.normalized_content
+        elsif node.respond_to?(:slice)
+          node.slice
+        else
+          node.to_s
+        end
         source.to_s.gsub(/\r\n?/, "\n").strip
       end
 
@@ -1190,20 +1190,20 @@ module Prism
       def node_offset_range(node)
         location = node.location
         start_offset = if location.respond_to?(:start_offset)
-                         location.start_offset
-                       elsif node.respond_to?(:start_byte)
-                         node.start_byte
-                       else
-                         location.start_line
-                       end
+          location.start_offset
+        elsif node.respond_to?(:start_byte)
+          node.start_byte
+        else
+          location.start_line
+        end
 
         end_offset = if location.respond_to?(:end_offset)
-                       location.end_offset
-                     elsif node.respond_to?(:end_byte)
-                       node.end_byte
-                     else
-                       location.end_line
-                     end
+          location.end_offset
+        elsif node.respond_to?(:end_byte)
+          node.end_byte
+        else
+          location.end_line
+        end
 
         {
           start_offset: start_offset,
@@ -1257,7 +1257,7 @@ module Prism
       end
 
       def process_matched_node(dest_node:, dest_signature:, template_info:, cursor:, consumed_template_indices:,
-                               sig_cursor:, output_dest_line_ranges:, node_range:, last_output_dest_line:)
+        sig_cursor:, output_dest_line_ranges:, node_range:, last_output_dest_line:)
         template_node = template_info[:node]
         consumed_template_indices << template_info[:index]
         sig_cursor[dest_signature] = cursor + 1
@@ -1383,14 +1383,14 @@ module Prism
           template_text: unresolved_match_candidate_text(template_node, merger.template_analysis),
           destination_text: unresolved_match_candidate_text(dest_node, merger.dest_analysis),
           provisional_winner: provisional_winner,
-          case_prefix: 'prism',
+          case_prefix: "prism",
           case_parts: [:matched_node],
           case_id: unresolved_match_case_id(dest_node, template_node),
           surface_path: surface_path,
           metadata: {
             match_kind: :matched_node,
             node_type: node_type,
-            line: result_start_line == result_end_line ? result_start_line : nil,
+            line: (result_start_line == result_end_line) ? result_start_line : nil,
             result_lines: result_line_span,
             template_lines: unresolved_match_line_span(template_node),
             destination_lines: unresolved_match_line_span(dest_node),
@@ -1439,7 +1439,7 @@ module Prism
       end
 
       def unresolved_match_node_type(node)
-        node.class.name.split('::').last
+        node.class.name.split("::").last
       end
 
       def unresolved_match_line_span(node)
@@ -1457,7 +1457,7 @@ module Prism
       end
 
       def advance_last_output_dest_line(last_output_dest_line:, dest_node:, output_node:, output_analysis:,
-                                        advance_dest_output: true, preserve_trailing_blank_line_progress: false)
+        advance_dest_output: true, preserve_trailing_blank_line_progress: false)
         return last_output_dest_line unless advance_dest_output
 
         updated_last_output_dest_line = [last_output_dest_line, dest_node.location.end_line].max
@@ -1517,7 +1517,7 @@ module Prism
       def extract_body(statements_node)
         return [] unless statements_node
 
-        if statements_node.type.to_s == 'statements_node'
+        if statements_node.type.to_s == "statements_node"
           statements_node.body.compact
         elsif statements_node.respond_to?(:body)
           Array(statements_node.body).compact

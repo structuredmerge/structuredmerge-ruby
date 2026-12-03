@@ -53,7 +53,7 @@ module Prism
                 current_block = []
               end
               nodes << Ast::Merge::Comment::Empty.new(line_number: line_number, text: raw)
-            elsif stripped.start_with?('#')
+            elsif stripped.start_with?("#")
               # Ruby comment line
               current_block << Line.new(
                 text: raw,
