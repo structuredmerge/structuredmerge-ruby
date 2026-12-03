@@ -49,7 +49,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
   - duel (>= 0.3.1 -> >= 0.3.2)
   - kettle-changelog (>= 1.0.23 -> >= 1.0.24)
-  - kettle-dev (>= 3.1.36 -> >= 3.1.38)
+  - kettle-dev (>= 3.1.36 -> >= 3.1.39)
   - kettle-family (>= 1.3.57 -> >= 1.3.59)
   - nomono (>= 1.1.19 -> >= 1.1.21)
 
