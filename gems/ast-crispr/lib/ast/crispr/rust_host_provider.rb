@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative 'typed_core_bridge'
+require_relative "typed_core_bridge"
 
 module Ast
   module Crispr
@@ -8,14 +8,15 @@ module Ast
     # kernel. Structural node selection remains owned by Ruby.
     class RustHostProvider
       include TypedCoreBridge
-      PROVIDER_ID = 'rust.ast-crispr.profile'
+
+      PROVIDER_ID = "rust.ast-crispr.profile"
 
       class << self
         def available?
-          require 'structuredmerge_core' unless defined?(::StructuredmergeCore)
+          require "structuredmerge_core" unless defined?(::StructuredmergeCore)
           %i[report_structural_boundary report_structural_limit report_structural_match
-             report_structural_selection report_structural_destination report_structural_operations
-             apply_explicit_source_edits].all? { |method| ::StructuredmergeCore.respond_to?(method) }
+            report_structural_selection report_structural_destination report_structural_operations
+            apply_explicit_source_edits].all? { |method| ::StructuredmergeCore.respond_to?(method) }
         rescue LoadError
           false
         end
@@ -35,8 +36,8 @@ module Ast
 
       def report(request)
         unless self.class.available?
-          raise Error.new('Rust ast-crispr host is unavailable',
-                          code: 'ast_crispr_rust_host_unavailable')
+          raise Error.new("Rust ast-crispr host is unavailable",
+            code: "ast_crispr_rust_host_unavailable")
         end
 
         core_report(request)
@@ -46,8 +47,8 @@ module Ast
 
       def apply_source_edits(request)
         unless self.class.available?
-          raise Error.new('Rust ast-crispr host is unavailable',
-                          code: 'ast_crispr_rust_host_unavailable')
+          raise Error.new("Rust ast-crispr host is unavailable",
+            code: "ast_crispr_rust_host_unavailable")
         end
 
         core_source_edits(request)

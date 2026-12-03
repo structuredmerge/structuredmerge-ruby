@@ -1,18 +1,18 @@
 # frozen_string_literal: true
 
-require 'ast/merge'
-require 'service_actor'
-require_relative 'crispr/version'
+require "ast/merge"
+require "service_actor"
+require_relative "crispr/version"
 
 module Ast
   module Crispr
-    autoload :RustHostProvider, 'ast/crispr/rust_host_provider'
-    PACKAGE_NAME = 'ast-crispr'
+    autoload :RustHostProvider, "ast/crispr/rust_host_provider"
+    PACKAGE_NAME = "ast-crispr"
 
     class Error < StandardError
       attr_reader :code, :details
 
-      def initialize(message, code: 'ast_crispr_error', details: {}, **options)
+      def initialize(message, code: "ast_crispr_error", details: {}, **options)
         @code = code
         @details = details.merge(options)
         super(message)
@@ -39,13 +39,13 @@ module Ast
       end
 
       def describe
-        constraints.map(&:description).join(' and ')
+        constraints.map(&:description).join(" and ")
       end
 
       private
 
       def normalize(limit, **options)
-        spec = limit.nil? ? options.fetch(:default, { exactly: 1 }) : limit
+        spec = limit.nil? ? options.fetch(:default, {exactly: 1}) : limit
 
         case spec
         when Limit
@@ -57,8 +57,8 @@ module Ast
         when String
           [constraint_for_operator(spec)]
         else
-          raise Error.new('Unsupported CRISPR limit specification', code: 'ast_crispr_limit_unsupported',
-                                                                    details: { spec: spec.inspect, limit: spec.inspect })
+          raise Error.new("Unsupported CRISPR limit specification", code: "ast_crispr_limit_unsupported",
+            details: {spec: spec.inspect, limit: spec.inspect})
         end
       end
 
@@ -84,10 +84,10 @@ module Ast
             spec.fetch(:between).cover?(count)
           end
         end
-        constraints << constraint('<= 1') { |count| count <= 1 } if spec[:none_or_one]
+        constraints << constraint("<= 1") { |count| count <= 1 } if spec[:none_or_one]
         if constraints.empty?
-          raise Error.new('CRISPR limit must define at least one constraint', code: 'ast_crispr_limit_empty',
-                                                                              details: { spec: spec.inspect, limit: spec.inspect })
+          raise Error.new("CRISPR limit must define at least one constraint", code: "ast_crispr_limit_empty",
+            details: {spec: spec.inspect, limit: spec.inspect})
         end
 
         constraints
@@ -96,20 +96,20 @@ module Ast
       def constraint_for_operator(spec)
         match = /\A(==|!=|<=|>=|<|>)\s*(\d+)\z/.match(spec.strip)
         unless match
-          raise Error.new('Invalid CRISPR limit expression', code: 'ast_crispr_limit_invalid_expression',
-                                                             details: { spec: spec.inspect, limit: spec.inspect })
+          raise Error.new("Invalid CRISPR limit expression", code: "ast_crispr_limit_invalid_expression",
+            details: {spec: spec.inspect, limit: spec.inspect})
         end
 
         operator = match[1]
         value = match[2].to_i
         predicate = lambda do |count|
           case operator
-          when '==' then count == value
-          when '!=' then count != value
-          when '<=' then count <= value
-          when '>=' then count >= value
-          when '<' then count < value
-          when '>' then count > value
+          when "==" then count == value
+          when "!=" then count != value
+          when "<=" then count <= value
+          when ">=" then count >= value
+          when "<" then count < value
+          when ">" then count > value
           else false
           end
         end
@@ -132,8 +132,8 @@ module Ast
         @metadata = metadata.merge(options)
         return unless @end_line < @start_line
 
-        raise Error.new('CRISPR match end_line must be >= start_line',
-                        details: { start_line: @start_line, end_line: @end_line })
+        raise Error.new("CRISPR match end_line must be >= start_line",
+          details: {start_line: @start_line, end_line: @end_line})
       end
 
       def with_target(target)
@@ -154,7 +154,7 @@ module Ast
 
       def slice_from(content)
         lines = content.to_s.lines
-        return '' if lines.empty?
+        return "" if lines.empty?
 
         lines[(start_line - 1)..(end_line - 1)].to_a.join
       end
@@ -177,7 +177,7 @@ module Ast
         },
         comment_region_start: {
           family: :comment_anchor,
-          description: 'Span starts at an owning comment-region boundary'
+          description: "Span starts at an owning comment-region boundary"
         }
       }.freeze
       KNOWN_END_BOUNDARIES = {
@@ -187,7 +187,7 @@ module Ast
         },
         owner_end_plus_trailing_gap: {
           family: :gap_extension,
-          description: 'Span extends past the owner boundary to include trailing blank-line gap'
+          description: "Span extends past the owner boundary to include trailing blank-line gap"
         }
       }.freeze
       KNOWN_PAYLOAD_KINDS = {
@@ -197,11 +197,11 @@ module Ast
         },
         comment_owned_body: {
           family: :comment_owned,
-          description: 'Span represents a structural owner body selected through an owning comment marker'
+          description: "Span represents a structural owner body selected through an owning comment marker"
         },
         section_branch: {
           family: :section_branch,
-          description: 'Span represents a heading-owned section branch payload'
+          description: "Span represents a heading-owned section branch payload"
         }
       }.freeze
 
@@ -306,42 +306,42 @@ module Ast
       KNOWN_RESOLUTION_KINDS = {
         append_fallback: {
           family: :append,
-          description: 'Insertion fell back to appending at the end of the document'
+          description: "Insertion fell back to appending at the end of the document"
         },
         anchor_after_statement: {
           family: :anchored,
-          description: 'Insertion resolved a statement anchor and spliced after it'
+          description: "Insertion resolved a statement anchor and spliced after it"
         }
       }.freeze
       KNOWN_RESOLUTION_SOURCES = {
         none: {
           family: :implicit,
-          description: 'No destination object was provided'
+          description: "No destination object was provided"
         },
         callable: {
           family: :callable,
-          description: 'Destination was resolved from a callable'
+          description: "Destination was resolved from a callable"
         },
         selector: {
           family: :selector,
-          description: 'Destination was resolved from an owner selector anchor'
+          description: "Destination was resolved from an owner selector anchor"
         }
       }.freeze
       KNOWN_ANCHOR_BOUNDARIES = {
         none: {
           family: :none,
-          description: 'No anchor boundary was used'
+          description: "No anchor boundary was used"
         },
         statement_end_plus_following_gap: {
           family: :gap_preserving_statement,
-          description: 'Insertion anchored after a statement and preserved its following blank-line gap'
+          description: "Insertion anchored after a statement and preserved its following blank-line gap"
         }
       }.freeze
 
       attr_reader :resolution_kind, :resolution_source, :anchor_boundary, :metadata
 
       def initialize(resolution_kind:, resolution_source:, anchor_boundary:, used_if_missing: false, metadata: {},
-                     **options)
+        **options)
         @resolution_kind = normalize_resolution_kind(resolution_kind)
         @resolution_source = normalize_resolution_source(resolution_source)
         @anchor_boundary = normalize_anchor_boundary(anchor_boundary)
@@ -494,24 +494,24 @@ module Ast
       KNOWN_SELECTION_INTENTS = {
         predicate_filter: {
           family: :predicate,
-          description: 'Predicate-based structural owner filtering'
+          description: "Predicate-based structural owner filtering"
         },
         comment_anchored_owner: {
           family: :comment_anchor,
-          description: 'Comment-region marker anchored owner selection'
+          description: "Comment-region marker anchored owner selection"
         },
         section_branch: {
           family: :section_branch,
-          description: 'Heading-owned section branch selection'
+          description: "Heading-owned section branch selection"
         }
       }.freeze
 
       attr_reader :owner_scope, :selector_kind, :selection_intent, :comment_region, :include_trailing_gap,
-                  :structure_profile, :metadata
+        :structure_profile, :metadata
 
       def initialize(owner_scope:, selector_kind:, selection_intent:, structure_profile: nil, owner_selector: nil,
-                     comment_region: nil,
-                     include_trailing_gap: false, metadata: {}, **options)
+        comment_region: nil,
+        include_trailing_gap: false, metadata: {}, **options)
         @owner_scope = owner_scope&.to_sym
         @selector_kind = selector_kind&.to_sym
         @selection_intent = selection_intent&.to_sym
@@ -570,27 +570,27 @@ module Ast
       KNOWN_OPERATION_KINDS = {
         replace: {
           family: :rewrite,
-          description: 'Replace selected content with explicit replacement text'
+          description: "Replace selected content with explicit replacement text"
         },
         merge_replace: {
           family: :rewrite,
-          description: 'Replace selected content with the result of a merge-gem slice merge'
+          description: "Replace selected content with the result of a merge-gem slice merge"
         },
         delete: {
           family: :removal,
-          description: 'Delete selected content without inserting replacement text'
+          description: "Delete selected content without inserting replacement text"
         },
         delete_batch: {
           family: :removal,
-          description: 'Delete content selected by multiple structural selectors in one source pass'
+          description: "Delete content selected by multiple structural selectors in one source pass"
         },
         insert: {
           family: :insertion,
-          description: 'Insert explicit text at a destination anchor or append fallback'
+          description: "Insert explicit text at a destination anchor or append fallback"
         },
         move: {
           family: :relocation,
-          description: 'Relocate selected content or explicit replacement text to a destination anchor'
+          description: "Relocate selected content or explicit replacement text to a destination anchor"
         }
       }.freeze
       KNOWN_REQUIREMENTS = %i[none optional required].freeze
@@ -599,7 +599,7 @@ module Ast
       attr_reader :operation_kind, :source_requirement, :destination_requirement, :replacement_source, :metadata
 
       def initialize(operation_kind:, source_requirement:, destination_requirement:, replacement_source:,
-                     captures_source_text: false, supports_if_missing: false, metadata: {}, **options)
+        captures_source_text: false, supports_if_missing: false, metadata: {}, **options)
         @operation_kind = operation_kind&.to_sym
         @source_requirement = normalize_requirement(source_requirement, :source_requirement)
         @destination_requirement = normalize_requirement(destination_requirement, :destination_requirement)
@@ -681,32 +681,32 @@ module Ast
     module Adapters
       class Null
         def read_ast(document)
-          raise Error.new('A CRISPR document adapter is required', details: { source_label: document.source_label })
+          raise Error.new("A CRISPR document adapter is required", details: {source_label: document.source_label})
         end
 
         def structural_owners(document, owner_scope: :shared_default)
-          raise Error.new('A CRISPR document adapter is required',
-                          details: { source_label: document.source_label, owner_scope: owner_scope })
+          raise Error.new("A CRISPR document adapter is required",
+            details: {source_label: document.source_label, owner_scope: owner_scope})
         end
 
         def comment_regions_for(document, owner, region: :leading, owner_scope: :shared_default)
           raise Error.new(
-            'A CRISPR document adapter is required',
-            details: { source_label: document.source_label, owner: owner.inspect, region: region,
-                       owner_scope: owner_scope }
+            "A CRISPR document adapter is required",
+            details: {source_label: document.source_label, owner: owner.inspect, region: region,
+                      owner_scope: owner_scope}
           )
         end
 
         def comment_region_text(document, comment_region)
-          raise Error.new('A CRISPR document adapter is required',
-                          details: { source_label: document.source_label, comment_region: comment_region.inspect })
+          raise Error.new("A CRISPR document adapter is required",
+            details: {source_label: document.source_label, comment_region: comment_region.inspect})
         end
 
         def structure_profile(owner_scope: :shared_default)
           StructureProfile.new(
             owner_scope: owner_scope,
             owner_selector: owner_scope,
-            metadata: { source: :null_adapter }
+            metadata: {source: :null_adapter}
           )
         end
       end
@@ -715,7 +715,7 @@ module Ast
     class DocumentContext
       attr_reader :content, :source_label, :metadata, :adapter
 
-      def initialize(content:, source_label: 'source', adapter: Adapters::Null.new, metadata: {}, **options)
+      def initialize(content:, source_label: "source", adapter: Adapters::Null.new, metadata: {}, **options)
         @content = content.to_s
         @source_label = source_label
         @adapter = adapter
@@ -749,7 +749,7 @@ module Ast
           StructureProfile.new(
             owner_scope: owner_scope,
             owner_selector: owner_scope,
-            metadata: { source: :document_context_default }
+            metadata: {source: :document_context_default}
           )
         end
       end
@@ -780,7 +780,7 @@ module Ast
         @locate = locate
         @owned_span = owned_span
         @anchor = anchor
-        @limit = Limit.coerce(limit, default: { exactly: 1 })
+        @limit = Limit.coerce(limit, default: {exactly: 1})
         @metadata = metadata.merge(options)
       end
 
@@ -845,7 +845,7 @@ module Ast
           Match.new(target: self, **candidate)
         else
           unless candidate.respond_to?(:location) && candidate.location
-            raise Error.new('Unsupported CRISPR match result', details: { target: id, candidate: candidate.inspect })
+            raise Error.new("Unsupported CRISPR match result", details: {target: id, candidate: candidate.inspect})
           end
 
           Match.new(
@@ -871,8 +871,8 @@ module Ast
       module_function
 
       def owner_filter(id:, limit: nil, owner_scope: :shared_default, include_trailing_gap: false, adapter: nil,
-                       metadata: {}, &block)
-        raise ArgumentError, 'owner_filter requires a block' unless block
+        metadata: {}, &block)
+        raise ArgumentError, "owner_filter requires a block" unless block
 
         OwnerSelector.new(
           id: id,
@@ -906,7 +906,7 @@ module Ast
                   node: owner,
                   start_line: owner.location.start_line,
                   end_line: end_line,
-                  metadata: base_metadata.merge(match == true ? {} : match.to_h)
+                  metadata: base_metadata.merge((match == true) ? {} : match.to_h)
                 )
               end
             end
@@ -915,7 +915,7 @@ module Ast
       end
 
       def comment_region_owned_owner(marker:, id: nil, limit: nil, owner_scope: :shared_default,
-                                     comment_region: :leading, include_trailing_gap: true, adapter: nil, metadata: {}, **options)
+        comment_region: :leading, include_trailing_gap: true, adapter: nil, metadata: {}, **options)
         marker_text = marker.to_s.rstrip
         OwnerSelector.new(
           id: id || marker_text,
@@ -932,7 +932,7 @@ module Ast
           locate: lambda do |context|
             context.structural_owners(owner_scope: owner_scope).filter_map do |owner|
               marker_region = context.comment_regions_for(owner, region: comment_region,
-                                                                 owner_scope: owner_scope).find do |region|
+                owner_scope: owner_scope).find do |region|
                 context.comment_region_text(region) == marker_text
               end
               next unless marker_region
@@ -960,7 +960,7 @@ module Ast
       end
 
       def line_block(start_line_text:, end_line_text:, id: nil, limit: nil, include_trailing_gap: false, metadata: {},
-                     **options)
+        **options)
         OwnerSelector.new(
           id: id || "line_block_#{start_line_text}",
           limit: limit,
@@ -1035,7 +1035,7 @@ module Ast
 
         raise Error.new(
           "CRISPR target #{target.id.inspect} matched #{count} node(s); expected #{target.limit.describe}",
-          details: { target: target.id, count: count, limit: target.limit.describe }
+          details: {target: target.id, count: count, limit: target.limit.describe}
         )
       end
 
@@ -1070,7 +1070,7 @@ module Ast
             replace_start_line: match.start_line,
             replace_end_line: match.end_line,
             replacement: merge_result.fetch(:content),
-            metadata: { merge_result: merge_result, mode: :merge_replace }
+            metadata: {merge_result: merge_result, mode: :merge_replace}
           )
         end
 
@@ -1130,41 +1130,41 @@ module Ast
         ranges.each_cons(2) do |left, right|
           next if left.end < right.begin
 
-          raise Error.new('CRISPR target spans overlap', details: { left: left, right: right })
+          raise Error.new("CRISPR target spans overlap", details: {left: left, right: right})
         end
       end
 
       def insertion_from(content, destination, if_missing:, source_label:)
         if destination.nil? && if_missing == :append
           return append_destination_resolution(source: :none,
-                                               used_if_missing: true)
+            used_if_missing: true)
         end
         if destination.nil?
-          raise Error.new('Missing CRISPR insertion destination',
-                          details: { source_label: source_label })
+          raise Error.new("Missing CRISPR insertion destination",
+            details: {source_label: source_label})
         end
 
         target = destination if destination.is_a?(OwnerSelector)
         context = context_for(content: content, source_label: source_label, target: target)
         anchor, resolution_source = if destination.is_a?(OwnerSelector)
-                                      matches = normalize_matches(destination, context)
-                                      if matches.empty?
-                                        raise Error.new('CRISPR destination target cannot be empty',
-                                                        details: { target: destination.id })
-                                      end
+          matches = normalize_matches(destination, context)
+          if matches.empty?
+            raise Error.new("CRISPR destination target cannot be empty",
+              details: {target: destination.id})
+          end
 
-                                      [destination.resolve_anchor(context, matches.first), :selector]
-                                    else
-                                      [invoke_callable(destination, context), :callable]
-                                    end
+          [destination.resolve_anchor(context, matches.first), :selector]
+        else
+          [invoke_callable(destination, context), :callable]
+        end
 
         if anchor.nil?
           if if_missing == :append
             return append_destination_resolution(source: resolution_source,
-                                                 used_if_missing: true)
+              used_if_missing: true)
           end
 
-          raise Error.new('Unable to resolve CRISPR insertion destination', details: { source_label: source_label })
+          raise Error.new("Unable to resolve CRISPR insertion destination", details: {source_label: source_label})
         end
 
         anchored_destination_resolution(anchor, source: resolution_source)
@@ -1181,7 +1181,7 @@ module Ast
         lines = content.lines
         start_line = statement_start_line(injection_point.anchor)
         end_line = expand_following_blank_lines(lines, statement_end_line(injection_point.anchor))
-        raise Error, 'CRISPR insertion anchor is missing statement location' unless start_line && end_line
+        raise Error, "CRISPR insertion anchor is missing statement location" unless start_line && end_line
 
         replacement = "#{lines[(start_line - 1)..(end_line - 1)].join}#{text.to_s.rstrip}\n\n"
         Ast::Merge::StructuralEdit::PlanSet.new(
@@ -1274,8 +1274,8 @@ module Ast
         end
 
         def operation_profile
-          @operation_profile || raise(Error.new('CRISPR operation profile is not declared',
-                                                details: { operation_class: name }))
+          @operation_profile || raise(Error.new("CRISPR operation profile is not declared",
+            details: {operation_class: name}))
         end
       end
     end
@@ -1298,7 +1298,7 @@ module Ast
       input :replacement, type: String
       input :merger_class
       input :merger_options, default: -> { {} }
-      input :source_label, type: String, default: 'source'
+      input :source_label, type: String, default: "source"
 
       output :updated_content
       output :matches, default: -> { [] }
@@ -1349,7 +1349,7 @@ module Ast
       input :content, type: String
       input :target, type: OwnerSelector
       input :replacement, allow_nil: true, default: nil
-      input :source_label, type: String, default: 'source'
+      input :source_label, type: String, default: "source"
 
       output :updated_content
       output :matches, default: -> { [] }
@@ -1392,7 +1392,7 @@ module Ast
 
       input :content, type: String
       input :target, type: OwnerSelector
-      input :source_label, type: String, default: 'source'
+      input :source_label, type: String, default: "source"
 
       output :updated_content
       output :matches, default: -> { [] }
@@ -1406,7 +1406,7 @@ module Ast
         actor = Replace.result(
           content: content,
           target: target,
-          replacement: '',
+          replacement: "",
           source_label: source_label
         )
         fail!(error: actor.error, details: actor.details) if actor.failure?
@@ -1434,7 +1434,7 @@ module Ast
 
       input :content, type: String
       input :targets, default: -> { [] }
-      input :source_label, type: String, default: 'source'
+      input :source_label, type: String, default: "source"
 
       output :updated_content
       output :matches, default: -> { [] }
@@ -1462,7 +1462,7 @@ module Ast
           return
         end
 
-        self.updated_content = replace_line_ranges(content, matches, '')
+        self.updated_content = replace_line_ranges(content, matches, "")
         self.changed = updated_content != content
       rescue Error => e
         crispr_fail!(e)
@@ -1486,7 +1486,7 @@ module Ast
       input :text, type: String
       input :destination, allow_nil: true, default: nil
       input :if_missing, type: Symbol, default: :raise
-      input :source_label, type: String, default: 'source'
+      input :source_label, type: String, default: "source"
 
       output :updated_content
       output :changed, default: false
@@ -1521,7 +1521,7 @@ module Ast
       input :destination, allow_nil: true, default: nil
       input :replacement, allow_nil: true, default: nil
       input :if_missing, type: Symbol, default: :raise
-      input :source_label, type: String, default: 'source'
+      input :source_label, type: String, default: "source"
 
       output :updated_content
       output :source_matches, default: -> { [] }
@@ -1539,7 +1539,7 @@ module Ast
           self.source_matches = normalize_matches(source_target, context)
           self.source_match_count = source_matches.size
           self.captured_text = capture_text(content, source_matches)
-          working_content = replace_line_ranges(content, source_matches, '') unless source_matches.empty?
+          working_content = replace_line_ranges(content, source_matches, "") unless source_matches.empty?
         end
 
         text_to_insert = replacement.nil? ? captured_text.to_s : replacement.to_s
@@ -1548,7 +1548,7 @@ module Ast
             working_content
           else
             updated_content, profile = insert_text(working_content, text_to_insert, destination: destination,
-                                                                                    if_missing: if_missing, source_label: source_label)
+              if_missing: if_missing, source_label: source_label)
             self.destination_profile = profile
             updated_content
           end
@@ -1580,7 +1580,7 @@ module Ast
 
       def stringified_report(hash)
         hash.reject { |key, _| key == :metadata }
-            .transform_values { |value| stringify_report_value(value) }
+          .transform_values { |value| stringify_report_value(value) }
       end
     end
 
@@ -1601,15 +1601,15 @@ module Ast
       include ProfileReportCompatibility
 
       KNOWN_SELECTOR_KINDS = {
-        owner_filter: { family: :owner_filter },
-        comment_region_owner: { family: :comment_anchor },
-        comment_region_owned_owner: { family: :comment_anchor },
-        heading_section: { family: :section_branch }
+        owner_filter: {family: :owner_filter},
+        comment_region_owner: {family: :comment_anchor},
+        comment_region_owned_owner: {family: :comment_anchor},
+        heading_section: {family: :section_branch}
       }.freeze
       KNOWN_COMMENT_REGIONS = {
-        leading: { family: :leading },
-        trailing: { family: :trailing },
-        inline: { family: :inline }
+        leading: {family: :leading},
+        trailing: {family: :trailing},
+        inline: {family: :inline}
       }.freeze
       COMPAT_SELECTION_INTENT_FAMILIES = {
         predicate_filter: :predicate,
@@ -1623,7 +1623,7 @@ module Ast
         data = to_h
         selector_kind_family = KNOWN_SELECTOR_KINDS[selector_kind]&.fetch(:family, nil)
         comment_region_family = comment_region.nil? ? :none : KNOWN_COMMENT_REGIONS[comment_region]&.fetch(:family, nil)
-        owner_selector_family = owner_selector == :heading_sections ? :section : structure_profile.owner_selector_family
+        owner_selector_family = (owner_selector == :heading_sections) ? :section : structure_profile.owner_selector_family
         known_comment_region = !comment_region.nil? && KNOWN_COMMENT_REGIONS.key?(comment_region)
         data.merge!(
           owner_selector_family: owner_selector_family || :unknown,
@@ -1689,75 +1689,75 @@ module Ast
       end
 
       def ast_merge_contract_anchor
-        'Ast::Merge.structured_edit'
+        "Ast::Merge.structured_edit"
       end
 
       def boundary_report
         {
           package: PACKAGE_NAME,
-          layer: 'structural_edit_tool',
-          status: 'active_thin_package',
-          base_contract_package: 'ast-merge',
+          layer: "structural_edit_tool",
+          status: "active_thin_package",
+          base_contract_package: "ast-merge",
           relationship: {
             ast_merge: [
-              'owns portable structured-edit envelope contracts',
-              'owns transport, report, replay, review, and provider handoff vocabulary',
-              'remains the substrate for provider-neutral fixtures'
+              "owns portable structured-edit envelope contracts",
+              "owns transport, report, replay, review, and provider handoff vocabulary",
+              "remains the substrate for provider-neutral fixtures"
             ],
             ast_crispr: [
-              'owns ergonomic structural-edit selectors, profiles, and operation helpers',
-              'wraps ast-merge contracts instead of forking them',
-              'may grow compatibility helpers for old ast-crispr concepts after fixture-backed review'
+              "owns ergonomic structural-edit selectors, profiles, and operation helpers",
+              "wraps ast-merge contracts instead of forking them",
+              "may grow compatibility helpers for old ast-crispr concepts after fixture-backed review"
             ],
             provider_packages: [
-              'own parser-specific execution and metadata projection',
-              'may expose provider adapters consumed by ast-crispr',
-              'keep raw parser details behind normalized tree metadata or semantic sidecars'
+              "own parser-specific execution and metadata projection",
+              "may expose provider adapters consumed by ast-crispr",
+              "keep raw parser details behind normalized tree metadata or semantic sidecars"
             ],
             ast_template: [
-              'orchestrates template and directory workflows',
-              'invokes structural edits through ast-merge or ast-crispr registries/envelopes',
-              'does not own parser-specific selectors'
+              "orchestrates template and directory workflows",
+              "invokes structural edits through ast-merge or ast-crispr registries/envelopes",
+              "does not own parser-specific selectors"
             ]
           },
           implementations: [
             {
-              language: 'go',
-              package_name: 'astcrispr',
-              import: 'github.com/structuredmerge/structuredmerge-go/astcrispr'
+              language: "go",
+              package_name: "astcrispr",
+              import: "github.com/structuredmerge/structuredmerge-go/astcrispr"
             },
             {
-              language: 'ruby',
-              package_name: 'ast-crispr',
-              require: 'ast/crispr'
+              language: "ruby",
+              package_name: "ast-crispr",
+              require: "ast/crispr"
             },
             {
-              language: 'rust',
-              package_name: 'ast-crispr',
-              crate: 'ast_crispr'
+              language: "rust",
+              package_name: "ast-crispr",
+              crate: "ast_crispr"
             },
             {
-              language: 'typescript',
-              package_name: '@structuredmerge/ast-crispr',
-              import: '@structuredmerge/ast-crispr'
+              language: "typescript",
+              package_name: "@structuredmerge/ast-crispr",
+              import: "@structuredmerge/ast-crispr"
             }
           ],
           initial_exports: [
-            'package identity',
-            'boundary report',
-            'ast-merge structured-edit contract anchor',
-            'limit helpers',
-            'match profile helpers',
-            'selection profile helpers',
-            'destination profile helpers',
-            'operation profile helpers',
-            'replace/delete/insert/move helpers',
-            'batch operation helpers'
+            "package identity",
+            "boundary report",
+            "ast-merge structured-edit contract anchor",
+            "limit helpers",
+            "match profile helpers",
+            "selection profile helpers",
+            "destination profile helpers",
+            "operation profile helpers",
+            "replace/delete/insert/move helpers",
+            "batch operation helpers"
           ],
           future_exports: [],
           metadata: {
-            source: 'legacy_crispr_reference',
-            decision: 'Keep ast-merge as the base contract layer and revive ast-crispr as a separate thin package in every implementation.'
+            source: "legacy_crispr_reference",
+            decision: "Keep ast-merge as the base contract layer and revive ast-crispr as a separate thin package in every implementation."
           }
         }
       end
@@ -1766,15 +1766,15 @@ module Ast
         Limit.coerce(spec)
       end
 
-      def match_profile(start_boundary: 'owner_start', end_boundary: 'owner_end', payload_kind: 'structural_owner_body')
+      def match_profile(start_boundary: "owner_start", end_boundary: "owner_end", payload_kind: "structural_owner_body")
         MatchProfile.new(start_boundary: start_boundary, end_boundary: end_boundary, payload_kind: payload_kind)
       end
 
       def selection_profile(
-        owner_scope: 'shared_default',
-        owner_selector: 'line_bound_statements',
-        selector_kind: 'owner_filter',
-        selection_intent: 'predicate_filter',
+        owner_scope: "shared_default",
+        owner_selector: "line_bound_statements",
+        selector_kind: "owner_filter",
+        selection_intent: "predicate_filter",
         comment_region: nil,
         include_trailing_gap: false
       )
@@ -1789,9 +1789,9 @@ module Ast
       end
 
       def destination_profile(
-        resolution_kind: 'append_fallback',
-        resolution_source: 'none',
-        anchor_boundary: 'none',
+        resolution_kind: "append_fallback",
+        resolution_source: "none",
+        anchor_boundary: "none",
         used_if_missing: false
       )
         DestinationProfile.new(
@@ -1803,10 +1803,10 @@ module Ast
       end
 
       def operation_profile(
-        operation_kind: 'replace',
-        source_requirement: 'required',
-        destination_requirement: 'none',
-        replacement_source: 'explicit_text',
+        operation_kind: "replace",
+        source_requirement: "required",
+        destination_requirement: "none",
+        replacement_source: "explicit_text",
         captures_source_text: false,
         supports_if_missing: false
       )
@@ -1822,10 +1822,10 @@ module Ast
 
       def replace_operation
         OperationProfile.new(
-          operation_kind: 'replace',
-          source_requirement: 'required',
-          destination_requirement: 'none',
-          replacement_source: 'explicit_text',
+          operation_kind: "replace",
+          source_requirement: "required",
+          destination_requirement: "none",
+          replacement_source: "explicit_text",
           captures_source_text: true,
           supports_if_missing: false
         )
@@ -1833,10 +1833,10 @@ module Ast
 
       def delete_operation
         OperationProfile.new(
-          operation_kind: 'delete',
-          source_requirement: 'required',
-          destination_requirement: 'none',
-          replacement_source: 'none',
+          operation_kind: "delete",
+          source_requirement: "required",
+          destination_requirement: "none",
+          replacement_source: "none",
           captures_source_text: true,
           supports_if_missing: false
         )
@@ -1844,10 +1844,10 @@ module Ast
 
       def insert_operation
         OperationProfile.new(
-          operation_kind: 'insert',
-          source_requirement: 'none',
-          destination_requirement: 'optional',
-          replacement_source: 'explicit_text',
+          operation_kind: "insert",
+          source_requirement: "none",
+          destination_requirement: "optional",
+          replacement_source: "explicit_text",
           captures_source_text: false,
           supports_if_missing: true
         )
@@ -1855,10 +1855,10 @@ module Ast
 
       def move_operation
         OperationProfile.new(
-          operation_kind: 'move',
-          source_requirement: 'optional',
-          destination_requirement: 'optional',
-          replacement_source: 'captured_text_or_explicit',
+          operation_kind: "move",
+          source_requirement: "optional",
+          destination_requirement: "optional",
+          replacement_source: "captured_text_or_explicit",
           captures_source_text: true,
           supports_if_missing: true
         )
