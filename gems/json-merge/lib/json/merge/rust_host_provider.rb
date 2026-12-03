@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require 'ast/merge'
-require_relative 'typed_core_provider'
+require "ast/merge"
+require_relative "typed_core_provider"
 
 module Json
   module Merge

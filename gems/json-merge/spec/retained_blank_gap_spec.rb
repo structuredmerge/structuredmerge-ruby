@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-require 'json/merge'
+require "spec_helper"
+require "json/merge"
 
 RSpec.describe Json::Merge::SmartMerger, :json_grammar do
-  it 'preserves destination blank gaps between retained matched pairs' do
+  it "preserves destination blank gaps between retained matched pairs" do
     template = <<~JSON
       {
         "alpha": "1",
@@ -22,7 +22,7 @@ RSpec.describe Json::Merge::SmartMerger, :json_grammar do
     expect(described_class.new(template, destination).merge).to eq(destination)
   end
 
-  it 'preserves destination blank gaps between retained matched pairs under template preference' do
+  it "preserves destination blank gaps between retained matched pairs under template preference" do
     template = <<~JSON
       {
         "alpha": "1",
@@ -47,7 +47,7 @@ RSpec.describe Json::Merge::SmartMerger, :json_grammar do
     expect(described_class.new(template, destination, preference: :template).merge).to eq(expected)
   end
 
-  it 'preserves destination blank gaps between retained matched nested pairs under template preference' do
+  it "preserves destination blank gaps between retained matched nested pairs under template preference" do
     template = <<~JSON
       {
         "app": {
@@ -78,7 +78,7 @@ RSpec.describe Json::Merge::SmartMerger, :json_grammar do
     expect(described_class.new(template, destination, preference: :template).merge).to eq(expected)
   end
 
-  it 'preserves destination blank gaps before nested destination-only pairs' do
+  it "preserves destination blank gaps before nested destination-only pairs" do
     template = <<~JSON
       {
         "app": {

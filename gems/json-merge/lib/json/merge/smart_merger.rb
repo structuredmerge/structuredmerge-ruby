@@ -113,7 +113,7 @@ module Json
         @merge_result = super
         complete_runtime_session!(root_operation, @merge_result)
         @merge_result
-      rescue StandardError => e
+      rescue => e
         fail_runtime_session!(root_operation, e)
         raise
       end
@@ -164,7 +164,7 @@ module Json
 
       # @return [String] The default freeze token (not used for JSON)
       def default_freeze_token
-        'json-merge'
+        "json-merge"
       end
 
       # @return [Class] The resolver class for JSON files
@@ -183,10 +183,10 @@ module Json
       def perform_merge
         @resolver.resolve(@result)
 
-        DebugLogger.debug('Merge complete', {
-                            lines: @result.line_count,
-                            decisions: @result.statistics
-                          })
+        DebugLogger.debug("Merge complete", {
+          lines: @result.line_count,
+          decisions: @result.statistics
+        })
 
         @result
       end
@@ -230,8 +230,8 @@ module Json
           surface_kind: :json_document,
           declared_language: :json,
           effective_language: :json,
-          operation_id: 'json-document-root',
-          delegate_name: 'json-runtime',
+          operation_id: "json-document-root",
+          delegate_name: "json-runtime",
           policy_context: {
             preference: @preference,
             add_template_only_nodes: @add_template_only_nodes,
@@ -239,7 +239,7 @@ module Json
             resolution_mode: @resolution_mode,
             unresolved_policy: @unresolved_policy.to_h
           },
-          metadata: { merger: self.class.name },
+          metadata: {merger: self.class.name},
           options: {
             preference: @preference,
             add_template_only_nodes: @add_template_only_nodes,
@@ -248,7 +248,7 @@ module Json
             unresolved_policy: @unresolved_policy.to_h
           },
           language_chain: [:json],
-          delegate_metadata: { merger: self.class.name }
+          delegate_metadata: {merger: self.class.name}
         )
       end
 

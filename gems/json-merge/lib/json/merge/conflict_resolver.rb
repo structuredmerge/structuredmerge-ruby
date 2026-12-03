@@ -32,7 +32,7 @@ module Json
       # @param node_typing [Hash{Symbol,String => #call}, nil] Node typing configuration
       #   for per-node-type preferences
       def initialize(template_analysis, dest_analysis, preference: :destination, add_template_only_nodes: false,
-                     remove_template_missing_nodes: false, resolution_mode: :eager, corruption_handling: :heal, match_refiner: nil, node_typing: nil, merge_arrays: true, preserve_atomic_formatting: false, **options)
+        remove_template_missing_nodes: false, resolution_mode: :eager, corruption_handling: :heal, match_refiner: nil, node_typing: nil, merge_arrays: true, preserve_atomic_formatting: false, **options)
         super(
           strategy: :batch,
           preference: preference,
@@ -57,7 +57,7 @@ module Json
       #
       # @param result [MergeResult] Result object to populate
       def resolve_batch(result)
-        DebugLogger.time('ConflictResolver#resolve') do
+        DebugLogger.time("ConflictResolver#resolve") do
           @result = result
           template_statements = @template_analysis.statements
           dest_statements = @dest_analysis.statements
@@ -81,11 +81,11 @@ module Json
           # Transfer emitter output to result
           transfer_emitter_output(result)
 
-          DebugLogger.debug('Conflict resolution complete', {
-                              template_statements: template_statements.size,
-                              dest_statements: dest_statements.size,
-                              result_lines: result.line_count
-                            })
+          DebugLogger.debug("Conflict resolution complete", {
+            template_statements: template_statements.size,
+            dest_statements: dest_statements.size,
+            result_lines: result.line_count
+          })
         end
       end
 
@@ -271,7 +271,7 @@ module Json
             )
 
             emit_preferred_leading_comments_for(comment_source_node, comment_source_analysis,
-                                                shared_attachment: comment_attachment)
+              shared_attachment: comment_attachment)
             trailing_source_node, trailing_source_analysis = preferred_container_comment_source(
               dest_value,
               dest_analysis,
@@ -283,18 +283,18 @@ module Json
             with_resolution_path_segment(dest_node, template_node) do
               if compact_empty_container?(template_value, compact_source_node, trailing_source_analysis)
                 emit_with_preferred_inline_comment(inline_source_node, inline_source_analysis,
-                                                   shared_attachment: inline_attachment) do |inline_text|
+                  shared_attachment: inline_attachment) do |inline_text|
                   @emitter.emit_pair(key_name, compact_container_literal_for(template_value),
-                                     inline_comment: inline_text)
+                    inline_comment: inline_text)
                 end
               elsif template_value.object?
                 emit_with_preferred_inline_comment(inline_source_node, inline_source_analysis,
-                                                   shared_attachment: inline_attachment) do |inline_text|
+                  shared_attachment: inline_attachment) do |inline_text|
                   @emitter.emit_nested_object_start(key_name, inline_comment: inline_text)
                 end
               elsif template_value.array?
                 emit_with_preferred_inline_comment(inline_source_node, inline_source_analysis,
-                                                   shared_attachment: inline_attachment) do |inline_text|
+                  shared_attachment: inline_attachment) do |inline_text|
                   @emitter.emit_array_start(key_name, inline_comment: inline_text)
                 end
               end
@@ -438,7 +438,7 @@ module Json
         dest_text = node_resolution_text(dest_node)
         return if template_text == dest_text
 
-        provisional_winner = preference_for_pair(template_node, dest_node) == :template ? :template : :destination
+        provisional_winner = (preference_for_pair(template_node, dest_node) == :template) ? :template : :destination
         key_name = resolution_key_name(template_node, dest_node)
         surface_path = resolution_surface_path(template_node, dest_node)
         metadata = {
@@ -462,7 +462,7 @@ module Json
           template_text: template_text,
           destination_text: dest_text,
           provisional_winner: provisional_winner,
-          case_prefix: 'json',
+          case_prefix: "json",
           case_parts: [match_kind, metadata[:key_name]],
           surface_path: surface_path,
           metadata: metadata,
@@ -536,7 +536,7 @@ module Json
 
               if compact_empty_container?(value_node, container_comment_source, source_analysis)
                 emit_with_preferred_inline_comment(node, analysis,
-                                                   shared_attachment: inline_attachment) do |inline_text|
+                  shared_attachment: inline_attachment) do |inline_text|
                   if key
                     @emitter.emit_pair(
                       key,
@@ -548,7 +548,7 @@ module Json
                 end
               elsif value_node.object?
                 emit_with_preferred_inline_comment(node, analysis,
-                                                   shared_attachment: inline_attachment) do |inline_text|
+                  shared_attachment: inline_attachment) do |inline_text|
                   @emitter.emit_nested_object_start(
                     key,
                     inline_comment: inline_text,
@@ -557,7 +557,7 @@ module Json
                 end
               elsif value_node.array?
                 emit_with_preferred_inline_comment(node, analysis,
-                                                   shared_attachment: inline_attachment) do |inline_text|
+                  shared_attachment: inline_attachment) do |inline_text|
                   @emitter.emit_array_start(
                     key,
                     inline_comment: inline_text,
@@ -634,11 +634,11 @@ module Json
         return if freeze_node?(node)
         unless @preserve_atomic_formatting
           return emit_node(node, analysis, comment_source_node: comment_source_node,
-                                           comment_analysis: comment_analysis)
+            comment_analysis: comment_analysis)
         end
         unless node.respond_to?(:text)
           return emit_node(node, analysis, comment_source_node: comment_source_node,
-                                           comment_analysis: comment_analysis)
+            comment_analysis: comment_analysis)
         end
 
         source_node = comment_source_node || node
@@ -659,7 +659,7 @@ module Json
 
       def reindented_source_fragment(node, analysis)
         fragment = node.text.to_s
-        source_line = node.respond_to?(:start_line) && node.start_line ? analysis.line_at(node.start_line).to_s : ''
+        source_line = (node.respond_to?(:start_line) && node.start_line) ? analysis.line_at(node.start_line).to_s : ""
         source_indent = leading_indent(source_line)
         return fragment if source_indent.empty?
 
@@ -669,9 +669,9 @@ module Json
       end
 
       def leading_indent(line)
-        indent = +''
+        indent = +""
         line.each_char do |char|
-          break unless [' ', "\t"].include?(char)
+          break unless [" ", "\t"].include?(char)
 
           indent << char
         end
@@ -695,11 +695,11 @@ module Json
       end
 
       def preferred_available_inline_attachment(template_node, template_analysis, dest_node, dest_analysis,
-                                                preferred_node: nil, preferred_analysis: nil)
+        preferred_node: nil, preferred_analysis: nil)
         if preferred_node && preferred_analysis
           primary_node = preferred_node
           primary_analysis = preferred_analysis
-          fallback_node = preferred_node.equal?(template_node) && preferred_analysis.equal?(template_analysis) ? dest_node : template_node
+          fallback_node = (preferred_node.equal?(template_node) && preferred_analysis.equal?(template_analysis)) ? dest_node : template_node
           fallback_analysis = fallback_node.equal?(dest_node) ? dest_analysis : template_analysis
         elsif preference_for_pair(template_node, dest_node) == :destination
           primary_node = dest_node
@@ -716,13 +716,13 @@ module Json
         primary_attachment = shared_inline_comment_attachment_for(primary_node, primary_analysis)
         if primary_attachment&.inline_region && !primary_attachment.inline_region.empty?
           return [primary_node, primary_analysis,
-                  primary_attachment]
+            primary_attachment]
         end
 
         fallback_attachment = shared_inline_comment_attachment_for(fallback_node, fallback_analysis)
         if fallback_attachment&.inline_region && !fallback_attachment.inline_region.empty?
           return [fallback_node, fallback_analysis,
-                  fallback_attachment]
+            fallback_attachment]
         end
 
         [primary_node, primary_analysis, nil]
@@ -731,7 +731,7 @@ module Json
       def preferred_container_comment_source(node, analysis, fallback_node: nil, fallback_analysis: nil)
         return [node, analysis] if container_has_trailing_comments?(node, analysis)
         return [fallback_node, fallback_analysis] if fallback_node && container_has_trailing_comments?(fallback_node,
-                                                                                                       fallback_analysis)
+          fallback_analysis)
 
         [node, analysis]
       end
@@ -757,7 +757,7 @@ module Json
         if normalized && !normalized.empty? && @emitted_leading_comment_texts&.include?(normalized)
           should_heal = handle_suspected_corruption(
             kind: :comment_ownership_overlap,
-            message: 'leading comment region overlaps previously emitted JSON comment ownership',
+            message: "leading comment region overlaps previously emitted JSON comment ownership",
             context: dedup_warning_context(region: region, analysis: analysis, node: node)
           )
           if should_heal
@@ -789,7 +789,7 @@ module Json
         if @emitted_leading_comment_texts&.include?(normalized)
           should_heal = handle_suspected_corruption(
             kind: :comment_ownership_overlap,
-            message: 'tracked leading comments overlap previously emitted JSON comment ownership',
+            message: "tracked leading comments overlap previously emitted JSON comment ownership",
             context: dedup_warning_context(
               region: nil,
               analysis: analysis,
@@ -833,7 +833,7 @@ module Json
 
         should_heal = handle_suspected_corruption(
           kind: :duplicate_template_preamble_prefix,
-          message: 'leading JSON comment region begins with duplicated template-owned preamble comments',
+          message: "leading JSON comment region begins with duplicated template-owned preamble comments",
           context: {
             template_comment_lines: template_nodes.length,
             merged_comment_lines: region_nodes.length,
@@ -866,7 +866,7 @@ module Json
 
         should_heal = handle_suspected_corruption(
           kind: :duplicate_template_preamble_prefix,
-          message: 'tracked JSON leading comments begin with duplicated template-owned preamble comments',
+          message: "tracked JSON leading comments begin with duplicated template-owned preamble comments",
           context: {
             template_comment_lines: template_units.length,
             merged_comment_lines: leading.length,
@@ -887,9 +887,9 @@ module Json
       def dedup_warning_context(region:, analysis:, node:, normalized_content: nil, region_lines: nil)
         {
           file: analysis.respond_to?(:path) ? analysis.path : nil,
-          owner_type: node.respond_to?(:type) ? node.type : node.class.name.split('::').last,
+          owner_type: node.respond_to?(:type) ? node.type : node.class.name.split("::").last,
           region_lines: region_lines || [region.respond_to?(:start_line) ? region.start_line : nil,
-                                         region.respond_to?(:end_line) ? region.end_line : nil],
+            region.respond_to?(:end_line) ? region.end_line : nil],
           normalized_content: normalized_content || region&.normalized_content
         }.compact
       end
@@ -899,7 +899,7 @@ module Json
           mode: corruption_handling,
           kind: kind,
           message: message,
-          prefix: '[json-merge]',
+          prefix: "[json-merge]",
           error_class: Json::Merge::CorruptionDetectedError,
           warner: ->(formatted) { DebugLogger.debug_warning(formatted, context) }
         )
@@ -921,7 +921,7 @@ module Json
         return unless first_statement
 
         if first_statement.respond_to?(:container?) && first_statement.container? &&
-           first_statement.respond_to?(:mergeable_children)
+            first_statement.respond_to?(:mergeable_children)
           first_child = Array(first_statement.mergeable_children).first
           return first_child if first_child
         end
@@ -977,7 +977,7 @@ module Json
         unless inline_region && !inline_region.empty?
           if tracked_inline_comment
             raise MissingSharedInlineRegionError,
-                  "Expected shared inline region for tracked inline comment at line #{tracked_inline_comment[:line]}"
+              "Expected shared inline region for tracked inline comment at line #{tracked_inline_comment[:line]}"
           end
 
           yield nil
@@ -1062,11 +1062,11 @@ module Json
 
         children = container_node.mergeable_children
         start_line = if children.any?
-                       last_child = children.last
-                       (last_child.end_line || last_child.start_line) + 1
-                     else
-                       container_node.start_line + 1
-                     end
+          last_child = children.last
+          (last_child.end_line || last_child.start_line) + 1
+        else
+          container_node.start_line + 1
+        end
         end_line = container_node.end_line - 1
         return if end_line < start_line
 
@@ -1105,7 +1105,7 @@ module Json
         range.each do |line_num|
           stripped = analysis.line_at(line_num).to_s.strip
           next if stripped.empty?
-          return false unless stripped.start_with?('//')
+          return false unless stripped.start_with?("//")
           return false unless analysis.comment_tracker.full_line_comment?(line_num)
         end
 
@@ -1113,7 +1113,7 @@ module Json
       end
 
       def comment_like_line?(stripped_line)
-        stripped_line.start_with?('//', '/*', '*', '*/')
+        stripped_line.start_with?("//", "/*", "*", "*/")
       end
 
       def emit_freeze_block(freeze_node)
@@ -1171,8 +1171,8 @@ module Json
         line = analysis.line_at(line_num).to_s
         return if line.empty?
 
-        start_idx = line.index('/*')
-        end_idx = start_idx && line.index('*/', start_idx + 2)
+        start_idx = line.index("/*")
+        end_idx = start_idx && line.index("*/", start_idx + 2)
         return unless start_idx && end_idx
 
         before_comment = line[0...start_idx].to_s
@@ -1261,7 +1261,7 @@ module Json
           first_node_start = normalized_nodes.first.start_line
           if last_region_end && first_node_start
             emit_blank_lines_in_range(last_region_end + 1, first_node_start - 1,
-                                      analysis)
+              analysis)
           end
         elsif last_region_end
           emit_blank_lines_in_range(last_region_end + 1, analysis.lines.length, analysis)
@@ -1290,7 +1290,7 @@ module Json
         first_region = regions.first
         if fallback_node && first_region.respond_to?(:start_line) && first_region.start_line && fallback_node.respond_to?(:end_line) && fallback_node.end_line && fallback_node.respond_to?(:end_line) && fallback_node.end_line
           emit_blank_lines_in_range(fallback_node.end_line + 1, first_region.start_line - 1,
-                                    analysis)
+            analysis)
         end
 
         regions.each do |region|
@@ -1343,7 +1343,7 @@ module Json
       end
 
       def compact_container_literal_for(container_node)
-        container_node.object? ? '{}' : '[]'
+        container_node.object? ? "{}" : "[]"
       end
 
       def build_refined_matches(template_nodes, dest_nodes, template_by_sig, dest_by_sig)
@@ -1364,9 +1364,9 @@ module Json
         return {} if unmatched_template.empty? || unmatched_dest.empty?
 
         matches = @match_refiner.call(unmatched_template, unmatched_dest, {
-                                        template_analysis: @template_analysis,
-                                        dest_analysis: @dest_analysis
-                                      })
+          template_analysis: @template_analysis,
+          dest_analysis: @dest_analysis
+        })
 
         matches.each_with_object({}) do |match, hash|
           hash[match.template_node] = match.dest_node

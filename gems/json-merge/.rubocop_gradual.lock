@@ -1,337 +1,38 @@
 {
-  ".simplecov:3227426949": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
+  "json-merge.gemspec:2601623989": [
+    [19, 32, 10, "Gemspec/RequiredRubyVersion: `required_ruby_version` and `TargetRubyVersion` (3.2, which may be specified in .rubocop.yml) should be equal.", 3888670706],
+    [114, 3, 52, "Gemspec/DependencyVersion: Dependency version specification is required.", 3652410985],
+    [115, 3, 53, "Gemspec/DependencyVersion: Dependency version specification is required.", 3353748619]
   ],
-  "Rakefile:306178908": [
-    [18, 121, 17, "Layout/LineLength: Line is too long. [137/120]", 174264873],
-    [87, 3, 1023, "Metrics/BlockLength: Block has too many lines. [32/25]", 54868638],
-    [171, 121, 22, "Layout/LineLength: Line is too long. [142/120]", 1367093088],
-    [174, 121, 18, "Layout/LineLength: Line is too long. [138/120]", 3881946477]
+  "lib/json/merge.rb:1657450145": [
+    [80, 7, 15, "ThreadSafety/ClassInstanceVariable: Avoid class instance variables.", 3557245219],
+    [88, 7, 19, "ThreadSafety/ClassInstanceVariable: Avoid class instance variables.", 2652964452],
+    [158, 5, 74, "Lint/ShadowedException: Do not shadow rescued Exceptions.", 1342503724]
   ],
-  "gemfiles/modular/benchmark/r4/v0.5.gemfile:3644720371": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
+  "lib/json/merge/three_way_decision.rb:1211992786": [
+    [14, 11, 8, "ThreadSafety/ClassInstanceVariable: Avoid class instance variables.", 1682854945]
   ],
-  "gemfiles/modular/benchmark/vHEAD.gemfile:2838879269": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
+  "spec/fixtures_integration_spec.rb:1669976564": [
+    [3, 1, 26, "RSpec/SpecFilePathFormat: Spec path should end with `json/merge*_spec.rb`.", 1544736305]
   ],
-  "gemfiles/modular/cgi/r4/v0.5.gemfile:367169322": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
+  "spec/json/merge/duplicate_key_parity_spec.rb:3167001478": [
+    [5, 16, 39, "RSpec/DescribeClass: The first argument to describe should be the class or module being tested.", 1632402725]
   ],
-  "gemfiles/modular/cgi/vHEAD.gemfile:352831605": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
+  "spec/json/merge/jsonc_comment_parity_spec.rb:2619815881": [
+    [5, 16, 61, "RSpec/DescribeClass: The first argument to describe should be the class or module being tested.", 899627138]
   ],
-  "gemfiles/modular/changelog.gemfile:784604421": [
-    [44, 7, 304, "Metrics/BlockNesting: Avoid more than 3 levels of block nesting.", 3580000560],
-    [48, 7, 580, "Metrics/BlockNesting: Avoid more than 3 levels of block nesting.", 393701499]
+  "spec/json/merge/provider_spec.rb:4208738534": [
+    [6, 1, 36, "RSpec/MultipleDescribes: Do not use multiple top-level example groups - try to nest them.", 24175984],
+    [314, 16, 34, "RSpec/DescribeClass: The first argument to describe should be the class or module being tested.", 1937355193]
   ],
-  "gemfiles/modular/coverage_local.gemfile:4093168259": [
-    [53, 121, 298, "Layout/LineLength: Line is too long. [418/120]", 2837729474]
+  "spec/json/merge/rust_host_provider_spec.rb:1085490952": [
+    [8, 3, 16, "RSpec/BeforeAfterAll: Beware of using `before(:context)` as it may cause state to leak between tests. If you are using `rspec-rails`, and `use_transactional_fixtures` is enabled, then records created in `before(:context)` are not automatically rolled back.", 3964783832],
+    [9, 83, 29, "RSpec/DescribedClass: Use `described_class` instead of `Json::Merge::RustHostProvider`.", 748537508]
   ],
-  "gemfiles/modular/erb/r2/v3.0.gemfile:1688285565": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
+  "spec/reproducible_merge_spec.rb:3066227443": [
+    [5, 16, 34, "RSpec/DescribeClass: The first argument to describe should be the class or module being tested.", 1308786077]
   ],
-  "gemfiles/modular/erb/r3/v5.0.gemfile:343545730": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
-  ],
-  "gemfiles/modular/erb/r4/v5.0.gemfile:343545730": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
-  ],
-  "gemfiles/modular/erb/vHEAD.gemfile:981929959": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/mutex_m/r2/v0.3.gemfile:4055275004": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/mutex_m/r3/v0.3.gemfile:4055275004": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/mutex_m/r4/v0.3.gemfile:4055275004": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/mutex_m/vHEAD.gemfile:556854763": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/ostruct/r4/v0.6.gemfile:3318403163": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/rspec.gemfile:3221137718": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/rspec_junit_formatter/r4/v0.8.gemfile:1550229746": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/stringio/r2/v3.0.gemfile:821604304": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/stringio/r3/v3.0.gemfile:821604304": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/stringio/r4/v3.0.gemfile:1375823756": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/stringio/vHEAD.gemfile:1045839691": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/style_local.gemfile:3537765728": [
-    [67, 1, 875, "Metrics/AbcSize: Assignment Branch Condition size for `local_gem_satisfies?` is too high. [<6, 17, 12> 21.66/17]", 3860978908],
-    [67, 1, 875, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `local_gem_satisfies?` is too high. [12/7]", 3860978908],
-    [67, 1, 875, "Metrics/MethodLength: Method has too many lines. [14/10]", 3860978908],
-    [67, 1, 875, "Metrics/PerceivedComplexity: Perceived complexity for `local_gem_satisfies?` is too high. [12/8]", 3860978908]
-  ],
-  "gemfiles/modular/templating_local.gemfile:2004998296": [
-    [54, 121, 298, "Layout/LineLength: Line is too long. [418/120]", 2837729474],
-    [93, 121, 10, "Layout/LineLength: Line is too long. [130/120]", 4273371666]
-  ],
-  "gemfiles/modular/webrick/r4/v1.9.gemfile:3092661193": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
-  ],
-  "gemfiles/modular/webrick/vHEAD.gemfile:2840964886": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
-  ],
-  "gemfiles/modular/x_std_libs.gemfile:132305807": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/x_std_libs/r2/libs.gemfile:36276542": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177600]
-  ],
-  "gemfiles/modular/x_std_libs/r3/libs.gemfile:4030570297": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177600]
-  ],
-  "gemfiles/modular/x_std_libs/r4/libs.gemfile:1427643281": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177600]
-  ],
-  "gemfiles/modular/x_std_libs/vHEAD.gemfile:2390363993": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177600]
-  ],
-  "json-merge.gemspec:3326009493": [
-    [16, 121, 6, "Layout/LineLength: Line is too long. [126/120]", 1168797721],
-    [146, 121, 34, "Layout/LineLength: Line is too long. [154/120]", 4147388508],
-    [157, 121, 50, "Layout/LineLength: Line is too long. [170/120]", 3888612416],
-    [158, 121, 29, "Layout/LineLength: Line is too long. [149/120]", 981994949]
-  ],
-  "lib/json-merge.rb:2566998416": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`json-merge.rb`) should use snake_case.", 5381]
-  ],
-  "lib/json/merge.rb:3500562976": [
-    [9, 3, 12, "Style/Documentation: Missing top-level documentation comment for `module Json::Merge`.", 2866359175],
-    [9, 3, 17198, "Metrics/ModuleLength: Module has too many lines. [435/100]", 1440743816],
-    [20, 5, 16, "Style/Documentation: Missing top-level documentation comment for `class Json::Merge::ParseError`.", 362242086],
-    [125, 5, 1337, "Metrics/AbcSize: Assignment Branch Condition size for `parse_json` is too high. [<5, 25, 11> 27.77/17]", 2581608668],
-    [125, 5, 1337, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `parse_json` is too high. [10/7]", 2581608668],
-    [125, 5, 1337, "Metrics/MethodLength: Method has too many lines. [31/10]", 2581608668],
-    [125, 5, 1337, "Metrics/PerceivedComplexity: Perceived complexity for `parse_json` is too high. [10/8]", 2581608668],
-    [158, 5, 74, "Lint/ShadowedException: Do not shadow rescued Exceptions.", 1342503724],
-    [166, 5, 1190, "Metrics/MethodLength: Method has too many lines. [24/10]", 1390480966],
-    [208, 5, 994, "Metrics/AbcSize: Assignment Branch Condition size for `json_value_for_source` is too high. [<5, 21, 10> 23.79/17]", 299250882],
-    [208, 5, 994, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `json_value_for_source` is too high. [9/7]", 299250882],
-    [208, 5, 994, "Metrics/MethodLength: Method has too many lines. [17/10]", 299250882],
-    [208, 5, 994, "Metrics/PerceivedComplexity: Perceived complexity for `json_value_for_source` is too high. [9/8]", 299250882],
-    [231, 5, 928, "Metrics/AbcSize: Assignment Branch Condition size for `json_value_for_node` is too high. [<6, 21, 12> 24.92/17]", 3784972554],
-    [231, 5, 928, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `json_value_for_node` is too high. [13/7]", 3784972554],
-    [231, 5, 928, "Metrics/MethodLength: Method has too many lines. [26/10]", 3784972554],
-    [274, 5, 555, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `decode_json_string_literal` is too high. [11/7]", 4144578840],
-    [274, 5, 555, "Metrics/MethodLength: Method has too many lines. [16/10]", 4144578840],
-    [294, 5, 1325, "Metrics/AbcSize: Assignment Branch Condition size for `decode_json5_string_literal` is too high. [<14, 34, 27> 45.62/17]", 3994115595],
-    [294, 5, 1325, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `decode_json5_string_literal` is too high. [23/7]", 3994115595],
-    [294, 5, 1325, "Metrics/MethodLength: Method has too many lines. [40/10]", 3994115595],
-    [294, 5, 1325, "Metrics/PerceivedComplexity: Perceived complexity for `decode_json5_string_literal` is too high. [15/8]", 3994115595],
-    [383, 5, 457, "Metrics/MethodLength: Method has too many lines. [11/10]", 906734662],
-    [439, 5, 691, "Metrics/MethodLength: Method has too many lines. [18/10]", 4010630320],
-    [462, 5, 528, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `detect_trailing_comma` is too high. [8/7]", 4057979016],
-    [462, 5, 528, "Metrics/MethodLength: Method has too many lines. [13/10]", 4057979016],
-    [503, 5, 787, "Metrics/AbcSize: Assignment Branch Condition size for `advance_scanner_state` is too high. [<8, 12, 24> 28/17]", 2437181548],
-    [503, 5, 787, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `advance_scanner_state` is too high. [15/7]", 2437181548],
-    [503, 5, 787, "Metrics/MethodLength: Method has too many lines. [25/10]", 2437181548],
-    [503, 5, 787, "Metrics/PerceivedComplexity: Perceived complexity for `advance_scanner_state` is too high. [17/8]", 2437181548]
-  ],
-  "lib/json/merge/conflict_resolver.rb:39379122": [
-    [11, 5, 55948, "Metrics/ClassLength: Class has too many lines. [1064/100]", 2246754139],
-    [34, 7, 998, "Metrics/MethodLength: Method has too many lines. [16/10]", 2622185411],
-    [34, 21, 308, "Metrics/ParameterLists: Avoid parameter lists longer than 5 parameters. [12/5]", 958959236],
-    [35, 121, 95, "Layout/LineLength: Line is too long. [215/120]", 3448296820],
-    [59, 7, 1143, "Metrics/MethodLength: Method has too many lines. [21/10]", 2302471255],
-    [108, 7, 5271, "Metrics/AbcSize: Assignment Branch Condition size for `merge_node_lists_to_emitter` is too high. [<29, 65, 22> 74.5/17]", 656206238],
-    [108, 7, 5271, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `merge_node_lists_to_emitter` is too high. [20/7]", 656206238],
-    [108, 7, 5271, "Metrics/MethodLength: Method has too many lines. [85/10]", 656206238],
-    [108, 7, 5271, "Metrics/PerceivedComplexity: Perceived complexity for `merge_node_lists_to_emitter` is too high. [22/8]", 656206238],
-    [147, 9, 3061, "Metrics/BlockLength: Block has too many lines. [53/25]", 3241044925],
-    [245, 7, 5585, "Metrics/AbcSize: Assignment Branch Condition size for `merge_matched_nodes_to_emitter` is too high. [<15, 45, 20> 51.48/17]", 3947285535],
-    [245, 7, 5585, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `merge_matched_nodes_to_emitter` is too high. [17/7]", 3947285535],
-    [245, 7, 5585, "Metrics/MethodLength: Method has too many lines. [102/10]", 3947285535],
-    [245, 7, 5585, "Metrics/PerceivedComplexity: Perceived complexity for `merge_matched_nodes_to_emitter` is too high. [21/8]", 3947285535],
-    [283, 13, 1934, "Metrics/BlockLength: Block has too many lines. [31/25]", 884303795],
-    [312, 17, 181, "Metrics/BlockNesting: Avoid more than 3 levels of block nesting.", 898629436],
-    [378, 7, 895, "Metrics/MethodLength: Method has too many lines. [23/10]", 2982353847],
-    [407, 7, 718, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `preference_for_pair` is too high. [8/7]", 3339910669],
-    [407, 7, 718, "Metrics/MethodLength: Method has too many lines. [12/10]", 3339910669],
-    [433, 7, 1636, "Metrics/MethodLength: Method has too many lines. [37/10]", 514235298],
-    [508, 7, 5501, "Metrics/AbcSize: Assignment Branch Condition size for `emit_node` is too high. [<18, 82, 31> 89.49/17]", 1826498333],
-    [508, 7, 5501, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `emit_node` is too high. [29/7]", 1826498333],
-    [508, 7, 5501, "Metrics/MethodLength: Method has too many lines. [109/10]", 1826498333],
-    [508, 7, 5501, "Metrics/PerceivedComplexity: Perceived complexity for `emit_node` is too high. [36/8]", 1826498333],
-    [537, 15, 1572, "Metrics/BlockNesting: Avoid more than 3 levels of block nesting.", 3256756034],
-    [569, 15, 654, "Metrics/BlockNesting: Avoid more than 3 levels of block nesting.", 3730688879],
-    [584, 17, 287, "Metrics/BlockNesting: Avoid more than 3 levels of block nesting.", 3369588943],
-    [633, 7, 1424, "Metrics/AbcSize: Assignment Branch Condition size for `emit_atomic_node` is too high. [<7, 14, 7> 17.15/17]", 776263089],
-    [633, 7, 1424, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `emit_atomic_node` is too high. [8/7]", 776263089],
-    [633, 7, 1424, "Metrics/MethodLength: Method has too many lines. [22/10]", 776263089],
-    [681, 7, 242, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `recursively_merge_pair_values?` is too high. [8/7]", 3319997574],
-    [697, 7, 1642, "Metrics/AbcSize: Assignment Branch Condition size for `preferred_available_inline_attachment` is too high. [<14, 14, 14> 24.25/17]", 1854381957],
-    [697, 7, 1642, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `preferred_available_inline_attachment` is too high. [13/7]", 1854381957],
-    [697, 7, 1642, "Metrics/MethodLength: Method has too many lines. [27/10]", 1854381957],
-    [697, 7, 1642, "Metrics/PerceivedComplexity: Perceived complexity for `preferred_available_inline_attachment` is too high. [14/8]", 1854381957],
-    [697, 48, 154, "Metrics/ParameterLists: Avoid parameter lists longer than 5 parameters. [6/5]", 358586640],
-    [702, 121, 18, "Layout/LineLength: Line is too long. [138/120]", 4196003793],
-    [734, 121, 1, "Layout/LineLength: Line is too long. [121/120]", 177548],
-    [745, 7, 1761, "Metrics/AbcSize: Assignment Branch Condition size for `emit_preferred_leading_comments_for` is too high. [<4, 39, 16> 42.34/17]", 1923098835],
-    [745, 7, 1761, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `emit_preferred_leading_comments_for` is too high. [16/7]", 1923098835],
-    [745, 7, 1761, "Metrics/MethodLength: Method has too many lines. [26/10]", 1923098835],
-    [745, 7, 1761, "Metrics/PerceivedComplexity: Perceived complexity for `emit_preferred_leading_comments_for` is too high. [17/8]", 1923098835],
-    [779, 7, 1599, "Metrics/AbcSize: Assignment Branch Condition size for `emit_leading_comments_for` is too high. [<5, 37, 9> 38.41/17]", 2597579771],
-    [779, 7, 1599, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `emit_leading_comments_for` is too high. [10/7]", 2597579771],
-    [779, 7, 1599, "Metrics/MethodLength: Method has too many lines. [26/10]", 2597579771],
-    [779, 7, 1599, "Metrics/PerceivedComplexity: Perceived complexity for `emit_leading_comments_for` is too high. [10/8]", 2597579771],
-    [814, 7, 1573, "Metrics/AbcSize: Assignment Branch Condition size for `canonical_leading_comment_region` is too high. [<8, 28, 14> 32.31/17]", 151098026],
-    [814, 7, 1573, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `canonical_leading_comment_region` is too high. [12/7]", 151098026],
-    [814, 7, 1573, "Metrics/MethodLength: Method has too many lines. [29/10]", 151098026],
-    [814, 7, 1573, "Metrics/PerceivedComplexity: Perceived complexity for `canonical_leading_comment_region` is too high. [12/8]", 151098026],
-    [852, 7, 1315, "Metrics/AbcSize: Assignment Branch Condition size for `canonical_tracked_leading_comments` is too high. [<8, 21, 12> 25.48/17]", 3806475230],
-    [852, 7, 1315, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `canonical_tracked_leading_comments` is too high. [11/7]", 3806475230],
-    [852, 7, 1315, "Metrics/MethodLength: Method has too many lines. [21/10]", 3806475230],
-    [852, 7, 1315, "Metrics/PerceivedComplexity: Perceived complexity for `canonical_tracked_leading_comments` is too high. [11/8]", 3806475230],
-    [887, 7, 571, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `dedup_warning_context` is too high. [8/7]", 808909707],
-    [932, 7, 687, "Metrics/AbcSize: Assignment Branch Condition size for `equivalent_owner?` is too high. [<0, 17, 19> 25.5/17]", 1122406222],
-    [932, 7, 687, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `equivalent_owner?` is too high. [15/7]", 1122406222],
-    [932, 7, 687, "Metrics/MethodLength: Method has too many lines. [14/10]", 1122406222],
-    [932, 7, 687, "Metrics/PerceivedComplexity: Perceived complexity for `equivalent_owner?` is too high. [16/8]", 1122406222],
-    [972, 7, 762, "Metrics/MethodLength: Method has too many lines. [13/10]", 341822255],
-    [991, 7, 701, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `shared_line_comment_attachment_for` is too high. [9/7]", 2431043907],
-    [991, 7, 701, "Metrics/MethodLength: Method has too many lines. [13/10]", 2431043907],
-    [991, 7, 701, "Metrics/PerceivedComplexity: Perceived complexity for `shared_line_comment_attachment_for` is too high. [9/8]", 2431043907],
-    [1033, 7, 617, "Metrics/AbcSize: Assignment Branch Condition size for `emit_container_trailing_lines` is too high. [<2, 17, 3> 17.38/17]", 2119480325],
-    [1058, 7, 723, "Metrics/AbcSize: Assignment Branch Condition size for `trailing_container_line_range` is too high. [<4, 15, 11> 19.03/17]", 3162486186],
-    [1058, 7, 723, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `trailing_container_line_range` is too high. [10/7]", 3162486186],
-    [1058, 7, 723, "Metrics/MethodLength: Method has too many lines. [13/10]", 3162486186],
-    [1058, 7, 723, "Metrics/PerceivedComplexity: Perceived complexity for `trailing_container_line_range` is too high. [11/8]", 3162486186],
-    [1076, 7, 503, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `emit_comment_and_blank_lines_in_range` is too high. [9/7]", 2774366077],
-    [1076, 7, 503, "Metrics/MethodLength: Method has too many lines. [11/10]", 2774366077],
-    [1076, 7, 503, "Metrics/PerceivedComplexity: Perceived complexity for `emit_comment_and_blank_lines_in_range` is too high. [9/8]", 2774366077],
-    [1123, 7, 945, "Metrics/MethodLength: Method has too many lines. [14/10]", 1167897124],
-    [1170, 7, 832, "Metrics/AbcSize: Assignment Branch Condition size for `removed_inline_block_comment_at` is too high. [<6, 26, 7> 27.59/17]", 890096863],
-    [1170, 7, 832, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `removed_inline_block_comment_at` is too high. [8/7]", 890096863],
-    [1170, 7, 832, "Metrics/MethodLength: Method has too many lines. [19/10]", 890096863],
-    [1227, 7, 1587, "Metrics/AbcSize: Assignment Branch Condition size for `emit_document_prelude` is too high. [<12, 40, 22> 47.2/17]", 1354199117],
-    [1227, 7, 1587, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `emit_document_prelude` is too high. [21/7]", 1354199117],
-    [1227, 7, 1587, "Metrics/MethodLength: Method has too many lines. [35/10]", 1354199117],
-    [1227, 7, 1587, "Metrics/PerceivedComplexity: Perceived complexity for `emit_document_prelude` is too high. [22/8]", 1354199117],
-    [1271, 7, 1281, "Metrics/AbcSize: Assignment Branch Condition size for `emit_document_postlude` is too high. [<9, 31, 21> 38.51/17]", 1869501446],
-    [1271, 7, 1281, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `emit_document_postlude` is too high. [20/7]", 1869501446],
-    [1271, 7, 1281, "Metrics/MethodLength: Method has too many lines. [23/10]", 1869501446],
-    [1271, 7, 1281, "Metrics/PerceivedComplexity: Perceived complexity for `emit_document_postlude` is too high. [20/8]", 1869501446],
-    [1291, 121, 104, "Layout/LineLength: Line is too long. [224/120]", 1511565389],
-    [1303, 9, 48, "Lint/HashCompareByIdentity: Use `Hash#compare_by_identity` instead of using `object_id` for keys.", 2339197345],
-    [1349, 7, 1002, "Metrics/AbcSize: Assignment Branch Condition size for `build_refined_matches` is too high. [<11, 16, 8> 21/17]", 2274245926],
-    [1349, 7, 1002, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `build_refined_matches` is too high. [9/7]", 2274245926],
-    [1349, 7, 1002, "Metrics/MethodLength: Method has too many lines. [18/10]", 2274245926],
-    [1349, 7, 1002, "Metrics/PerceivedComplexity: Perceived complexity for `build_refined_matches` is too high. [9/8]", 2274245926]
-  ],
-  "lib/json/merge/emitter.rb:3208422098": [
-    [16, 5, 6329, "Metrics/ClassLength: Class has too many lines. [140/100]", 1868859478],
-    [183, 7, 586, "Metrics/MethodLength: Method has too many lines. [14/10]", 4015595961]
-  ],
-  "lib/json/merge/file_analysis.rb:600254623": [
-    [7, 5, 10483, "Metrics/ClassLength: Class has too many lines. [268/100]", 3812924182],
-    [20, 7, 1033, "Metrics/AbcSize: Assignment Branch Condition size for `initialize` is too high. [<10, 14, 5> 17.92/17]", 3664476074],
-    [20, 7, 1033, "Metrics/MethodLength: Method has too many lines. [18/10]", 3664476074],
-    [20, 21, 138, "Metrics/ParameterLists: Avoid parameter lists longer than 5 parameters. [6/5]", 848489866],
-    [20, 121, 5, "Layout/LineLength: Line is too long. [125/120]", 195921304],
-    [119, 7, 494, "Metrics/MethodLength: Method has too many lines. [11/10]", 4215303363],
-    [188, 7, 662, "Metrics/MethodLength: Method has too many lines. [13/10]", 1668249189],
-    [264, 7, 679, "Metrics/AbcSize: Assignment Branch Condition size for `collect_parse_errors` is too high. [<1, 19, 11> 21.98/17]", 1780421309],
-    [264, 7, 679, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `collect_parse_errors` is too high. [11/7]", 1780421309],
-    [264, 7, 679, "Metrics/MethodLength: Method has too many lines. [13/10]", 1780421309],
-    [264, 7, 679, "Metrics/PerceivedComplexity: Perceived complexity for `collect_parse_errors` is too high. [11/8]", 1780421309],
-    [281, 7, 1373, "Metrics/AbcSize: Assignment Branch Condition size for `extract_freeze_blocks` is too high. [<16, 23, 14> 31.32/17]", 2629976180],
-    [281, 7, 1373, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `extract_freeze_blocks` is too high. [12/7]", 2629976180],
-    [281, 7, 1373, "Metrics/MethodLength: Method has too many lines. [33/10]", 2629976180],
-    [281, 7, 1373, "Metrics/PerceivedComplexity: Perceived complexity for `extract_freeze_blocks` is too high. [14/8]", 2629976180],
-    [325, 7, 575, "Metrics/AbcSize: Assignment Branch Condition size for `integrate_nodes_and_freeze_blocks` is too high. [<8, 19, 10> 22.91/17]", 1313409663],
-    [325, 7, 575, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `integrate_nodes_and_freeze_blocks` is too high. [11/7]", 1313409663],
-    [325, 7, 575, "Metrics/MethodLength: Method has too many lines. [13/10]", 1313409663],
-    [325, 7, 575, "Metrics/PerceivedComplexity: Perceived complexity for `integrate_nodes_and_freeze_blocks` is too high. [11/8]", 1313409663]
-  ],
-  "lib/json/merge/freeze_node.rb:340454761": [
-    [11, 21, 97, "Metrics/ParameterLists: Avoid parameter lists longer than 5 parameters. [6/5]", 4181995290]
-  ],
-  "lib/json/merge/merge_result.rb:1135594830": [
-    [140, 7, 421, "Metrics/MethodLength: Method has too many lines. [11/10]", 2459390040]
-  ],
-  "lib/json/merge/node_wrapper.rb:2989718448": [
-    [7, 5, 6039, "Metrics/ClassLength: Class has too many lines. [194/100]", 2976426507],
-    [78, 7, 415, "Metrics/MethodLength: Method has too many lines. [11/10]", 1753299223],
-    [180, 7, 1322, "Metrics/AbcSize: Assignment Branch Condition size for `compute_signature` is too high. [<10, 26, 24> 36.77/17]", 2934899487],
-    [180, 7, 1322, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `compute_signature` is too high. [22/7]", 2934899487],
-    [180, 7, 1322, "Metrics/MethodLength: Method has too many lines. [41/10]", 2934899487],
-    [180, 7, 1322, "Metrics/PerceivedComplexity: Perceived complexity for `compute_signature` is too high. [18/8]", 2934899487],
-    [227, 7, 864, "Metrics/AbcSize: Assignment Branch Condition size for `extract_object_keys` is too high. [<8, 14, 9> 18.47/17]", 4156563372],
-    [227, 7, 864, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `extract_object_keys` is too high. [9/7]", 4156563372],
-    [227, 7, 864, "Metrics/MethodLength: Method has too many lines. [22/10]", 4156563372],
-    [227, 7, 864, "Metrics/PerceivedComplexity: Perceived complexity for `extract_object_keys` is too high. [9/8]", 4156563372]
-  ],
-  "lib/json/merge/object_match_refiner.rb:1444493587": [
-    [29, 5, 10249, "Metrics/ClassLength: Class has too many lines. [143/100]", 1652456083],
-    [148, 7, 652, "Metrics/AbcSize: Assignment Branch Condition size for `compute_object_similarity` is too high. [<6, 18, 4> 19.39/17]", 1704835547],
-    [172, 7, 382, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `compute_fuzzy_key_matches` is too high. [8/7]", 1938411487],
-    [226, 7, 709, "Metrics/MethodLength: Method has too many lines. [13/10]", 1853541937],
-    [305, 7, 854, "Metrics/AbcSize: Assignment Branch Condition size for `levenshtein_distance` is too high. [<13, 29, 8> 32.77/17]", 2946547420],
-    [305, 7, 854, "Metrics/MethodLength: Method has too many lines. [20/10]", 2946547420]
-  ],
-  "lib/json/merge/smart_merger.rb:3325646413": [
-    [24, 5, 9010, "Metrics/ClassLength: Class has too many lines. [190/100]", 1483676383],
-    [44, 7, 1634, "Metrics/MethodLength: Method has too many lines. [25/10]", 104472938],
-    [44, 21, 497, "Metrics/ParameterLists: Avoid parameter lists longer than 5 parameters. [16/5]", 1562155096],
-    [124, 7, 1318, "Metrics/AbcSize: Assignment Branch Condition size for `merge_with_debug` is too high. [<3, 24, 7> 25.18/17]", 1535809936],
-    [124, 7, 1318, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `merge_with_debug` is too high. [8/7]", 1535809936],
-    [124, 7, 1318, "Metrics/MethodLength: Method has too many lines. [30/10]", 1535809936],
-    [195, 7, 574, "Metrics/MethodLength: Method has too many lines. [13/10]", 1857730257],
-    [228, 7, 1053, "Metrics/MethodLength: Method has too many lines. [24/10]", 3329630813]
-  ],
-  "lib/json/merge/typed_core_provider.rb:3364070255": [
-    [7, 5, 23, "Style/Documentation: Missing top-level documentation comment for `class Json::Merge::TypedCoreProvider`.", 2433895181]
-  ],
-  "spec/fixtures_integration_spec.rb:1865276692": [
-    [3, 1, 12798, "Metrics/BlockLength: Block has too many lines. [284/25]", 715121217],
-    [263, 3, 801, "Metrics/BlockLength: Block has too many lines. [27/25]", 716259872]
-  ],
-  "spec/json/merge/duplicate_key_parity_spec.rb:2938063366": [
-    [5, 1, 3861, "Metrics/BlockLength: Block has too many lines. [74/25]", 3880515528],
-    [16, 3, 1472, "Metrics/BlockLength: Block has too many lines. [27/25]", 3356223022],
-    [49, 3, 1885, "Metrics/BlockLength: Block has too many lines. [35/25]", 2574298711]
-  ],
-  "spec/json/merge/jsonc_comment_parity_spec.rb:3075166057": [
-    [5, 1, 1656, "Metrics/BlockLength: Block has too many lines. [32/25]", 1335835110],
-    [6, 3, 1570, "Metrics/BlockLength: Block has too many lines. [30/25]", 3508783523]
-  ],
-  "spec/json/merge/rust_host_provider_spec.rb:1182388168": [
-    [5, 1, 12217, "Metrics/BlockLength: Block has too many lines. [270/25]", 1801365701],
-    [128, 3, 1744, "Metrics/BlockLength: Block has too many lines. [47/25]", 1614987223],
-    [181, 3, 1760, "Metrics/BlockLength: Block has too many lines. [42/25]", 2094233963],
-    [185, 15, 110, "Style/StringConcatenation: Prefer string interpolation to string concatenation.", 1032070295],
-    [185, 121, 4, "Layout/LineLength: Line is too long. [124/120]", 2087846932],
-    [229, 3, 1876, "Metrics/BlockLength: Block has too many lines. [52/25]", 3389530426],
-    [302, 121, 23, "Layout/LineLength: Line is too long. [143/120]", 3324331587]
-  ],
-  "spec/reproducible_merge_spec.rb:133932627": [
-    [5, 1, 1854, "Metrics/BlockLength: Block has too many lines. [40/25]", 671932104]
-  ],
-  "spec/retained_blank_gap_spec.rb:3607368053": [
-    [6, 1, 1877, "Metrics/BlockLength: Block has too many lines. [81/25]", 667530029]
+  "spec/retained_blank_gap_spec.rb:2960566133": [
+    [6, 1, 54, "RSpec/SpecFilePathFormat: Spec path should end with `json/merge/smart_merger*_spec.rb`.", 2448782932]
   ]
 }

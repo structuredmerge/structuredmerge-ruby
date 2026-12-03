@@ -1,16 +1,16 @@
 # frozen_string_literal: true
 
-require 'json'
-require 'tree_haver'
-require 'ast/merge'
-require_relative 'merge/version'
+require "json"
+require "tree_haver"
+require "ast/merge"
+require_relative "merge/version"
 
 module Json
   module Merge
-    PACKAGE_NAME = 'json-merge'
+    PACKAGE_NAME = "json-merge"
     DESTINATION_WINS_ARRAY_POLICY = {
-      surface: 'array',
-      name: 'destination_wins_array'
+      surface: "array",
+      name: "destination_wins_array"
     }.freeze
     TREE_SITTER_BACKEND = TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
@@ -28,20 +28,20 @@ module Json
     class JsoncDialectError < ParseError; end
     class CorruptionDetectedError < Error; end
 
-    autoload :CommentTracker, 'json/merge/comment_tracker'
-    autoload :DebugLogger, 'json/merge/debug_logger'
-    autoload :Emitter, 'json/merge/emitter'
-    autoload :FileAnalysis, 'json/merge/file_analysis'
-    autoload :FreezeNode, 'json/merge/freeze_node'
-    autoload :MergeResult, 'json/merge/merge_result'
-    autoload :NodeWrapper, 'json/merge/node_wrapper'
-    autoload :ConflictResolver, 'json/merge/conflict_resolver'
-    autoload :SmartMerger, 'json/merge/smart_merger'
-    autoload :ObjectMatchRefiner, 'json/merge/object_match_refiner'
-    autoload :Provider, 'json/merge/provider'
-    autoload :RustHostProvider, 'json/merge/rust_host_provider'
-    autoload :SourceLocator, 'json/merge/source_locator'
-    autoload :ThreeWayDecision, 'json/merge/three_way_decision'
+    autoload :CommentTracker, "json/merge/comment_tracker"
+    autoload :DebugLogger, "json/merge/debug_logger"
+    autoload :Emitter, "json/merge/emitter"
+    autoload :FileAnalysis, "json/merge/file_analysis"
+    autoload :FreezeNode, "json/merge/freeze_node"
+    autoload :MergeResult, "json/merge/merge_result"
+    autoload :NodeWrapper, "json/merge/node_wrapper"
+    autoload :ConflictResolver, "json/merge/conflict_resolver"
+    autoload :SmartMerger, "json/merge/smart_merger"
+    autoload :ObjectMatchRefiner, "json/merge/object_match_refiner"
+    autoload :Provider, "json/merge/provider"
+    autoload :RustHostProvider, "json/merge/rust_host_provider"
+    autoload :SourceLocator, "json/merge/source_locator"
+    autoload :ThreeWayDecision, "json/merge/three_way_decision"
 
     class << self
       def register_backend!
@@ -70,7 +70,7 @@ module Json
 
     def json_feature_profile
       {
-        family: 'json',
+        family: "json",
         supported_dialects: %w[json jsonc json5],
         supported_policies: [DESTINATION_WINS_ARRAY_POLICY]
       }
@@ -141,7 +141,7 @@ module Json
       unless analysis.valid?
         return parse_failure(analysis.errors.map do |error|
           error.respond_to?(:message) ? error.message : error.inspect
-        end.join(', '))
+        end.join(", "))
       end
 
       {
@@ -171,7 +171,7 @@ module Json
       end
 
       template_result = parse_json(template_source, dialect, backend: requested)
-      return { ok: false, diagnostics: template_result[:diagnostics] } unless template_result[:ok]
+      return {ok: false, diagnostics: template_result[:diagnostics]} unless template_result[:ok]
 
       destination_result = parse_json(destination_source, dialect, backend: requested)
       if destination_result[:ok]
@@ -188,7 +188,7 @@ module Json
       {
         ok: false,
         diagnostics: destination_result[:diagnostics].map do |diagnostic|
-          diagnostic[:category] == 'parse_error' ? diagnostic.merge(category: 'destination_parse_error') : diagnostic
+          (diagnostic[:category] == "parse_error") ? diagnostic.merge(category: "destination_parse_error") : diagnostic
         end
       }
     end
@@ -205,7 +205,7 @@ module Json
     end
     private_class_method :merge_json_sources
 
-    def json_value_for_source(source, dialect: 'json', backend: nil)
+    def json_value_for_source(source, dialect: "json", backend: nil)
       dialect = normalize_json_dialect(dialect)
       requested = requested_json_backend_id(backend)
       unless json_backend_available_for_analysis?(requested, dialect: dialect)
@@ -214,14 +214,14 @@ module Json
 
       if dialect == :json && detect_trailing_comma(source)
         raise ParseError,
-              "Trailing commas are not supported for #{dialect}."
+          "Trailing commas are not supported for #{dialect}."
       end
       raise ParseError, "Comments are not supported for #{dialect}." if dialect == :json && detect_json_comments(source)
 
       register_backend!
       analysis = TreeHaver.with_backend(requested) { FileAnalysis.new(source, dialect: dialect) }
       unless analysis.valid?
-        message = analysis.errors.map { |error| error.respond_to?(:message) ? error.message : error.inspect }.join(', ')
+        message = analysis.errors.map { |error| error.respond_to?(:message) ? error.message : error.inspect }.join(", ")
         raise ParseError, message
       end
 
@@ -230,30 +230,30 @@ module Json
 
     def json_value_for_node(node, dialect: :json)
       case node.type.to_s
-      when 'document'
+      when "document"
         child = node.semantic_children.first
         if child
           json_value_for_node(NodeWrapper.new(child, lines: node.lines, source: node.source, dialect: dialect),
-                              dialect: dialect)
+            dialect: dialect)
         end
-      when 'object'
+      when "object"
         node.pairs.each_with_object({}) do |pair, object|
           key = pair.key_name
           next unless key
 
           object[key] = json_value_for_node(pair.value_node, dialect: dialect)
         end
-      when 'array'
+      when "array"
         node.elements.map { |element| json_value_for_node(element, dialect: dialect) }
-      when 'string'
+      when "string"
         decode_string_literal(node.text, dialect: dialect)
-      when 'number'
+      when "number"
         parse_number_literal(node.text, dialect: dialect)
-      when 'true'
+      when "true"
         true
-      when 'false'
+      when "false"
         false
-      when 'null'
+      when "null"
         nil
       end
     end
@@ -277,15 +277,15 @@ module Json
       literal.gsub(%r{\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4})}) do |escape|
         case escape
         when '\\"' then '"'
-        when '\\\\' then '\\'
-        when '\\/' then '/'
+        when "\\\\" then "\\"
+        when '\\/' then "/"
         when '\\b' then "\b"
         when '\\f' then "\f"
         when '\\n' then "\n"
         when '\\r' then "\r"
         when '\\t' then "\t"
         else
-          [escape[2..].to_i(16)].pack('U')
+          [escape[2..].to_i(16)].pack("U")
         end
       end
     end
@@ -296,11 +296,11 @@ module Json
       return literal unless literal.length >= 2 && %w[' "].include?(literal[0]) && literal[-1] == literal[0]
 
       body = literal[1...-1]
-      result = +''
+      result = +""
       index = 0
       while index < body.length
         char = body[index]
-        unless char == '\\'
+        unless char == "\\"
           result << char
           index += 1
           next
@@ -315,20 +315,20 @@ module Json
           # JSON5 line continuations contribute no character.
         when "\r"
           index += 1 if body[index + 1] == "\n"
-        when 'b' then result << "\b"
-        when 'f' then result << "\f"
-        when 'n' then result << "\n"
-        when 'r' then result << "\r"
-        when 't' then result << "\t"
-        when 'v' then result << "\v"
-        when '0' then result << "\0"
-        when 'x'
+        when "b" then result << "\b"
+        when "f" then result << "\f"
+        when "n" then result << "\n"
+        when "r" then result << "\r"
+        when "t" then result << "\t"
+        when "v" then result << "\v"
+        when "0" then result << "\0"
+        when "x"
           hex = body[(index + 1), 2]
           result << hex.to_i(16).chr(Encoding::UTF_8) if hex&.match?(/\A[0-9a-fA-F]{2}\z/)
           index += 2
-        when 'u'
+        when "u"
           hex = body[(index + 1), 4]
-          result << [hex.to_i(16)].pack('U') if hex&.match?(/\A[0-9a-fA-F]{4}\z/)
+          result << [hex.to_i(16)].pack("U") if hex&.match?(/\A[0-9a-fA-F]{4}\z/)
           index += 4
         else
           result << escape
@@ -342,9 +342,9 @@ module Json
     def parse_number_literal(text, dialect: :json)
       return parse_json_number(text) unless dialect == :json5
 
-      literal = text.to_s.delete('_')
-      return Float::INFINITY if ['Infinity', '+Infinity'].include?(literal)
-      return -Float::INFINITY if literal == '-Infinity'
+      literal = text.to_s.delete("_")
+      return Float::INFINITY if ["Infinity", "+Infinity"].include?(literal)
+      return -Float::INFINITY if literal == "-Infinity"
       return Float::NAN if %w[NaN +NaN -NaN].include?(literal)
 
       Integer(literal, 0)
@@ -404,26 +404,26 @@ module Json
     private_class_method :normalize_json_dialect
 
     def parse_error(message)
-      { severity: 'error', category: 'parse_error', message: message }
+      {severity: "error", category: "parse_error", message: message}
     end
     private_class_method :parse_error
 
     def unsupported_feature(message)
-      { severity: 'error', category: 'unsupported_feature', message: message }
+      {severity: "error", category: "unsupported_feature", message: message}
     end
     private_class_method :unsupported_feature
 
     def unsupported_feature_result(message)
-      { ok: false, diagnostics: [unsupported_feature(message)], policies: [] }
+      {ok: false, diagnostics: [unsupported_feature(message)], policies: []}
     end
     private_class_method :unsupported_feature_result
 
     def json_analysis_root_kind(analysis)
       root = analysis.root_object || analysis.root_node
-      return 'object' if root&.object?
-      return 'array' if root&.array?
+      return "object" if root&.object?
+      return "array" if root&.array?
 
-      'scalar'
+      "scalar"
     end
     private_class_method :json_analysis_root_kind
 
@@ -431,7 +431,7 @@ module Json
       root = analysis.root_object || analysis.root_node
       return [] unless root
 
-      collect_json_node_owners(root, '')
+      collect_json_node_owners(root, "")
         .sort_by { |owner| owner.fetch(:path) }
     end
     private_class_method :collect_file_analysis_owners
@@ -444,13 +444,13 @@ module Json
 
           owner_path = "#{path}/#{key}"
           value = pair.value_node
-          [{ path: owner_path, owner_kind: 'member', match_key: key }] +
+          [{path: owner_path, owner_kind: "member", match_key: key}] +
             (value ? collect_json_node_owners(value, owner_path) : [])
         end
       elsif node.array?
         node.elements.each_with_index.flat_map do |element, index|
           owner_path = "#{path}/#{index}"
-          [{ path: owner_path, owner_kind: 'element' }] +
+          [{path: owner_path, owner_kind: "element"}] +
             collect_json_node_owners(element, owner_path)
         end
       else
@@ -466,12 +466,12 @@ module Json
         advance_scanner_state(state, char, next_char)
         next if state[:in_line_comment] || state[:in_block_comment] || state[:in_string]
 
-        if char == ','
+        if char == ","
           lookahead = source[(index + 1)..]
           next unless lookahead
 
           trimmed = lookahead.lstrip
-          return true if trimmed.start_with?(']', '}')
+          return true if trimmed.start_with?("]", "}")
         end
       end
       false
@@ -482,7 +482,7 @@ module Json
       state = scanner_state
       source.each_char.with_index do |char, index|
         next_char = source[index + 1]
-        return true if !state[:in_string] && char == '/' && %w[/ *].include?(next_char)
+        return true if !state[:in_string] && char == "/" && %w[/ *].include?(next_char)
 
         advance_scanner_state(state, char, next_char)
       end
@@ -507,14 +507,14 @@ module Json
       end
 
       if state[:in_block_comment]
-        state[:in_block_comment] = false if char == '*' && next_char == '/'
+        state[:in_block_comment] = false if char == "*" && next_char == "/"
         return
       end
 
       if state[:in_string]
         if state[:escaped]
           state[:escaped] = false
-        elsif char == '\\'
+        elsif char == "\\"
           state[:escaped] = true
         elsif char == '"'
           state[:in_string] = false
@@ -524,9 +524,9 @@ module Json
 
       if char == '"'
         state[:in_string] = true
-      elsif char == '/' && next_char == '/'
+      elsif char == "/" && next_char == "/"
         state[:in_line_comment] = true
-      elsif char == '/' && next_char == '*'
+      elsif char == "/" && next_char == "*"
         state[:in_block_comment] = true
       end
     end
@@ -540,8 +540,8 @@ Json::Merge.register_provider!
 if defined?(Ast::Merge::RSpec::MergeGemRegistry)
   Ast::Merge::RSpec::MergeGemRegistry.register(
     :json_merge,
-    require_path: 'json/merge',
-    merger_class: 'Json::Merge::SmartMerger',
+    require_path: "json/merge",
+    merger_class: "Json::Merge::SmartMerger",
     test_source: '{"key": "value"}',
     category: :data
   )

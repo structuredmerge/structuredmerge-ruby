@@ -45,7 +45,7 @@ module Json
       # @param key_weight [Float] Weight for key similarity (default: 0.7)
       # @param value_weight [Float] Weight for value similarity (default: 0.3)
       def initialize(threshold: DEFAULT_THRESHOLD, key_weight: DEFAULT_KEY_WEIGHT, value_weight: DEFAULT_VALUE_WEIGHT,
-                     **options)
+        **options)
         super(threshold: threshold, **options)
         @key_weight = key_weight
         @value_weight = value_weight
@@ -214,8 +214,8 @@ module Json
       def normalize_key(key)
         # Convert camelCase to snake_case first, then normalize
         key.gsub(/([A-Z])/) { "_#{::Regexp.last_match(1).downcase}" }
-           .downcase
-           .gsub(/[-_]/, '')
+          .downcase
+          .gsub(/[-_]/, "")
       end
 
       # Compute similarity between two values.
@@ -261,8 +261,8 @@ module Json
       # @return [String]
       def extract_string_value(node)
         # String nodes include quotes, remove them
-        text = node.respond_to?(:text) ? node.text : ''
-        text.gsub(/\A"|"\z/, '')
+        text = node.respond_to?(:text) ? node.text : ""
+        text.gsub(/\A"|"\z/, "")
       end
 
       # Compute similarity between two arrays.
@@ -320,7 +320,7 @@ module Json
           curr_row[0] = j
 
           (1..m).each do |i|
-            cost = str1[i - 1] == str2[j - 1] ? 0 : 1
+            cost = (str1[i - 1] == str2[j - 1]) ? 0 : 1
             curr_row[i] = [
               prev_row[i] + 1,      # deletion
               curr_row[i - 1] + 1,  # insertion

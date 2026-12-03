@@ -15,7 +15,7 @@ module Json
         end
 
         def to_h
-          present ? { present: true, value: value } : { present: false }
+          present ? {present: true, value: value} : {present: false}
         end
       end
 
@@ -38,7 +38,7 @@ module Json
           State.present(base),
           State.present(ours),
           State.present(theirs),
-          path: ''
+          path: ""
         )
       end
 
@@ -55,7 +55,7 @@ module Json
       end
 
       def merge_objects(base, ours, theirs, path:)
-        aggregate = { value: {}, conflicts: [], changes: [] }
+        aggregate = {value: {}, conflicts: [], changes: []}
         states = [base, ours, theirs]
         ordered_keys(base.value, ours.value, theirs.value).each do |key|
           merge_object_key(aggregate, key, states, path: path)
@@ -127,7 +127,7 @@ module Json
       end
 
       def conflict_category(ours, theirs)
-        ours.present && theirs.present ? :edit_edit : :delete_edit
+        (ours.present && theirs.present) ? :edit_edit : :delete_edit
       end
 
       def object_states?(*states)
@@ -155,12 +155,12 @@ module Json
       end
 
       def escape_path_segment(key)
-        key.to_s.gsub('~', '~0').gsub('/', '~1')
+        key.to_s.gsub("~", "~0").gsub("/", "~1")
       end
 
       def conflict_id(path)
-        suffix = path.delete_prefix('/').gsub(/[^a-zA-Z0-9_-]+/, '-')
-        "json-conflict-#{suffix.empty? ? 'root' : suffix}"
+        suffix = path.delete_prefix("/").gsub(/[^a-zA-Z0-9_-]+/, "-")
+        "json-conflict-#{suffix.empty? ? "root" : suffix}"
       end
     end
     # rubocop:enable Metrics/ClassLength

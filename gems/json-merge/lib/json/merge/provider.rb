@@ -9,11 +9,11 @@ module Json
       DEFAULT_PROFILE = :source_preserving
 
       def provider_id
-        'ruby.json'
+        "ruby.json"
       end
 
       def family
-        'json'
+        "json"
       end
 
       def capabilities
@@ -36,7 +36,7 @@ module Json
           :analyze,
           request,
           analysis: parsed.fetch(:analysis),
-          verification: { source_parsed: true }
+          verification: {source_parsed: true}
         )
       end
 
@@ -47,13 +47,13 @@ module Json
         after = parse_role!(:diff2, request, :after)
         return after if provider_failure?(after)
 
-        changes = diff_values(before, after, path: '')
+        changes = diff_values(before, after, path: "")
         result(
           :diff2,
           request,
-          diff: { changes: changes, before: before, after: after },
+          diff: {changes: changes, before: before, after: after},
           changes: changes,
-          verification: { before_parsed: true, after_parsed: true }
+          verification: {before_parsed: true, after_parsed: true}
         )
       end
 
@@ -74,8 +74,8 @@ module Json
           request,
           output: output,
           changes: [],
-          render_report: { strategy: :json_smart_merger, synthesis: :family_emission },
-          verification: { output_reparsed: true, semantic_value: verified }
+          render_report: {strategy: :json_smart_merger, synthesis: :family_emission},
+          verification: {output_reparsed: true, semantic_value: verified}
         )
       rescue Json::Merge::ParseError => e
         failure(
@@ -144,16 +144,16 @@ module Json
         return [] if before == after
         return diff_objects(before, after, path: path) if before.is_a?(Hash) && after.is_a?(Hash)
 
-        [{ path: path, ours: :unchanged, theirs: :edited }.freeze]
+        [{path: path, ours: :unchanged, theirs: :edited}.freeze]
       end
 
       def diff_objects(before, after, path:)
         ordered_diff_keys(before, after).flat_map do |key|
           child_path = "#{path}/#{escape_path_segment(key)}"
           if !before.key?(key)
-            [{ path: child_path, ours: :unchanged, theirs: :added }.freeze]
+            [{path: child_path, ours: :unchanged, theirs: :added}.freeze]
           elsif !after.key?(key)
-            [{ path: child_path, ours: :unchanged, theirs: :deleted }.freeze]
+            [{path: child_path, ours: :unchanged, theirs: :deleted}.freeze]
           else
             diff_values(before.fetch(key), after.fetch(key), path: child_path)
           end
@@ -165,7 +165,7 @@ module Json
       end
 
       def escape_path_segment(key)
-        key.to_s.gsub('~', '~0').gsub('/', '~1')
+        key.to_s.gsub("~", "~0").gsub("/", "~1")
       end
 
       def render_exact_role(role, request, decision)
@@ -198,7 +198,7 @@ module Json
         planned = render_planned_value(request, decision)
         return planned if planned
 
-        composite_failure(request, 'JSON family renderers did not reproduce the planned three-way value.')
+        composite_failure(request, "JSON family renderers did not reproduce the planned three-way value.")
       end
 
       def render_planned_value(request, decision)
@@ -288,13 +288,13 @@ module Json
           return unless ours_range
 
           theirs_range = if change[:theirs] == :deleted
-                           nil
-                         else
-                           locators.fetch(:theirs).pair_range(change.fetch(:path))
-                         end
+            nil
+          else
+            locators.fetch(:theirs).pair_range(change.fetch(:path))
+          end
           return if change[:theirs] != :deleted && theirs_range.nil?
 
-          replacements << { ours: ours_range, theirs: theirs_range }
+          replacements << {ours: ours_range, theirs: theirs_range}
         end
         return unless non_overlapping_ours_ranges?(replacements)
 
@@ -333,12 +333,12 @@ module Json
           content: comma_aligned_lines(theirs_lines, with_comma: trailing_comma?(ours_lines)),
           reason: :comma_context_alignment,
           producer: provider_id,
-          metadata: { source_role: :theirs, copied_source: true }
+          metadata: {source_role: :theirs, copied_source: true}
         )
       end
 
       def trailing_comma?(lines)
-        lines.last.to_s.rstrip.end_with?(',')
+        lines.last.to_s.rstrip.end_with?(",")
       end
 
       def comma_aligned_lines(lines, with_comma:)
@@ -350,14 +350,14 @@ module Json
           elsif last.end_with?("\n")
             "\n"
           else
-            ''
+            ""
           end
         body = last.delete_suffix("\r\n").delete_suffix("\n")
         adjusted[-1] =
           if with_comma
             "#{body.rstrip},#{newline}"
           else
-            "#{body.sub(/,\s*\z/, '')}#{newline}"
+            "#{body.sub(/,\s*\z/, "")}#{newline}"
           end
         adjusted.join
       end
@@ -463,14 +463,14 @@ module Json
         fragments = []
         cursor = 1
         decision.conflicts
-                .zip(ranges)
-                .sort_by { |_conflict, item| item.fetch(:context).start_line }
-                .each do |conflict, item|
-                  context = item.fetch(:context)
-                  append_synthesized_context(fragments, candidate, cursor, context.start_line - 1)
-                  fragments << conflict_fragment(request, conflict, item)
-                  cursor = context.end_line + 1
-                end
+          .zip(ranges)
+          .sort_by { |_conflict, item| item.fetch(:context).start_line }
+          .each do |conflict, item|
+            context = item.fetch(:context)
+            append_synthesized_context(fragments, candidate, cursor, context.start_line - 1)
+            fragments << conflict_fragment(request, conflict, item)
+            cursor = context.end_line + 1
+          end
         append_synthesized_context(fragments, candidate, cursor, candidate.lines.length)
         fragments
       end
@@ -483,7 +483,7 @@ module Json
           content: content,
           reason: :conflict_context,
           producer: provider_id,
-          metadata: { candidate_line_start: start_line }
+          metadata: {candidate_line_start: start_line}
         )
       end
 
@@ -531,16 +531,16 @@ module Json
         fragments = []
         cursor = 1
         decision.conflicts
-                .zip(ranges)
-                .sort_by { |_conflict, item| item.fetch(:ours).start_line }
-                .each do |conflict, item|
-                  ours_range = item.fetch(:ours)
-                  if cursor < ours_range.start_line
-                    fragments << source_range_fragment(:ours, cursor, ours_range.start_line - 1)
-                  end
-                  fragments << conflict_fragment(request, conflict, item)
-                  cursor = ours_range.end_line + 1
-                end
+          .zip(ranges)
+          .sort_by { |_conflict, item| item.fetch(:ours).start_line }
+          .each do |conflict, item|
+            ours_range = item.fetch(:ours)
+            if cursor < ours_range.start_line
+              fragments << source_range_fragment(:ours, cursor, ours_range.start_line - 1)
+            end
+            fragments << conflict_fragment(request, conflict, item)
+            cursor = ours_range.end_line + 1
+          end
         final_line = request.fetch(:ours_source).lines.length
         fragments << source_range_fragment(:ours, cursor, final_line) if cursor <= final_line
         fragments
@@ -554,7 +554,7 @@ module Json
           theirs: conflict_side_fragment(:theirs, ranges[:theirs]),
           labels: request.fetch(:labels, {}),
           marker_size: request.fetch(:conflict_marker_size, 7),
-          metadata: { path: conflict.fetch(:path), category: conflict.fetch(:category) }
+          metadata: {path: conflict.fetch(:path), category: conflict.fetch(:category)}
         )
       end
 
@@ -567,7 +567,7 @@ module Json
           revision: role,
           start_line: start_line,
           end_line: end_line,
-          metadata: { source_role: role }
+          metadata: {source_role: role}
         )
       end
 
@@ -582,7 +582,7 @@ module Json
               theirs: [conflict_source_fragment(:theirs, request.fetch(:theirs_source))],
               labels: request.fetch(:labels, {}),
               marker_size: request.fetch(:conflict_marker_size, 7),
-              metadata: { conflicts: decision.conflicts.map { |conflict| conflict[:conflict_id] } }
+              metadata: {conflicts: decision.conflicts.map { |conflict| conflict[:conflict_id] }}
             )
           ]
         )
@@ -623,7 +623,7 @@ module Json
             theirs: request[:theirs_source].to_s
           },
           fragments: fragments,
-          metadata: { provider_id: provider_id, dialect: dialect_for(request) }
+          metadata: {provider_id: provider_id, dialect: dialect_for(request)}
         )
         Ast::Merge::SourceRender::Renderer.new.render(plan)
       end
@@ -636,7 +636,7 @@ module Json
           revision: role,
           start_line: 1,
           end_line: line_count,
-          metadata: { source_role: role }
+          metadata: {source_role: role}
         )
       end
 
@@ -647,7 +647,7 @@ module Json
           content: "#{source}\n",
           reason: :conflict_line_boundary,
           producer: provider_id,
-          metadata: { source_role: role, copied_source: true }
+          metadata: {source_role: role, copied_source: true}
         )
       end
 
@@ -700,12 +700,12 @@ module Json
           envelope: {
             provider: provider_metadata(request),
             profile: profile_metadata(request),
-            diagnostics: [{ category: category, severity: :error, message: message, blocking: true }],
+            diagnostics: [{category: category, severity: :error, message: message, blocking: true}],
             changes: changes,
             conflicts: conflicts,
             fallbacks: fallbacks,
             render_report: render_report,
-            verification: { base_participated: operation == :merge3 }
+            verification: {base_participated: operation == :merge3}
           },
           **payload
         )
@@ -728,7 +728,7 @@ module Json
           :merge2,
           request,
           category: diagnostic[:category] || :merge_failed,
-          message: diagnostic[:message] || 'JSON two-way merge failed.'
+          message: diagnostic[:message] || "JSON two-way merge failed."
         )
       end
 
@@ -762,7 +762,7 @@ module Json
       end
 
       def profile_metadata(request)
-        { profile_id: request[:profile_id] || DEFAULT_PROFILE }
+        {profile_id: request[:profile_id] || DEFAULT_PROFILE}
       end
 
       def dialect_for(request)

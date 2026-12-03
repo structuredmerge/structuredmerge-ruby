@@ -7,7 +7,7 @@ module Json
     class FileAnalysis
       include Ast::Merge::FileAnalyzable
 
-      DEFAULT_FREEZE_TOKEN = 'json-merge'
+      DEFAULT_FREEZE_TOKEN = "json-merge"
 
       attr_reader :comment_tracker, :ast, :errors, :dialect
 
@@ -18,7 +18,7 @@ module Json
       end
 
       def initialize(source, freeze_token: DEFAULT_FREEZE_TOKEN, signature_generator: nil, parser_path: nil, dialect: :jsonc,
-                     **_options)
+        **_options)
         @source = source
         @lines = source.lines.map(&:chomp)
         @freeze_token = freeze_token
@@ -29,18 +29,18 @@ module Json
 
         @comment_tracker = CommentTracker.new(source)
 
-        DebugLogger.time('FileAnalysis#parse_json') { parse_json }
+        DebugLogger.time("FileAnalysis#parse_json") { parse_json }
         validate_jsonc_dialect! if valid? && @dialect == :jsonc
 
         @freeze_blocks = extract_freeze_blocks
         @nodes = integrate_nodes_and_freeze_blocks
 
-        DebugLogger.debug('FileAnalysis initialized', {
-                            signature_generator: signature_generator ? 'custom' : 'default',
-                            nodes_count: @nodes.size,
-                            freeze_blocks: @freeze_blocks.size,
-                            valid: valid?
-                          })
+        DebugLogger.debug("FileAnalysis initialized", {
+          signature_generator: signature_generator ? "custom" : "default",
+          nodes_count: @nodes.size,
+          freeze_blocks: @freeze_blocks.size,
+          valid: valid?
+        })
       end
 
       def valid?
@@ -85,7 +85,7 @@ module Json
       def statements
         @nodes || []
       end
-      alias nodes statements
+      alias_method :nodes, :statements
 
       def in_freeze_block?(line_num)
         @freeze_blocks.any? { |fb| fb.location.cover?(line_num) }
@@ -124,9 +124,9 @@ module Json
         return @root_object = nil unless root
 
         root.each do |child|
-          if child.type.to_s == 'object'
+          if child.type.to_s == "object"
             return @root_object = NodeWrapper.new(child, lines: @lines, source: @source,
-                                                         dialect: @dialect)
+              dialect: @dialect)
           end
         end
 
@@ -193,11 +193,11 @@ module Json
 
         root_type = root.type.to_s
         return NodeWrapper.new(root, lines: @lines, source: @source, dialect: @dialect) if %w[object
-                                                                                              array].include?(root_type)
+          array].include?(root_type)
 
         root.each do |child|
           child_type = child.type.to_s
-          next if child_type == 'comment'
+          next if child_type == "comment"
           next unless %w[object array].include?(child_type)
 
           return NodeWrapper.new(child, lines: @lines, source: @source, dialect: @dialect)
@@ -216,7 +216,7 @@ module Json
       rescue TreeHaver::Error => e
         @errors << e
         @ast = nil
-      rescue StandardError => e
+      rescue => e
         @errors << e
         @ast = nil
       end
@@ -232,12 +232,12 @@ module Json
       def validate_jsonc_node!(node)
         native_type = node.respond_to?(:native_type) ? node.native_type.to_s : node.type.to_s
         case native_type
-        when 'identifier'
-          add_jsonc_dialect_error(node, 'unquoted object keys are JSON5-only')
-        when 'string'
-          validate_json_literal!(node, String, 'single-quoted strings and JSON5 escapes are not supported')
-        when 'number'
-          validate_json_literal!(node, Numeric, 'JSON5 numeric literals are not supported')
+        when "identifier"
+          add_jsonc_dialect_error(node, "unquoted object keys are JSON5-only")
+        when "string"
+          validate_json_literal!(node, String, "single-quoted strings and JSON5 escapes are not supported")
+        when "number"
+          validate_json_literal!(node, Numeric, "JSON5 numeric literals are not supported")
         end
 
         node.each { |child| validate_jsonc_node!(child) } if node.respond_to?(:each)
@@ -262,9 +262,9 @@ module Json
       end
 
       def collect_parse_errors(node, found_errors = [])
-        if node.type.to_s == 'ERROR' ||
-           (node.respond_to?(:has_error?) && node.has_error?) ||
-           (node.respond_to?(:missing?) && node.missing?)
+        if node.type.to_s == "ERROR" ||
+            (node.respond_to?(:has_error?) && node.has_error?) ||
+            (node.respond_to?(:missing?) && node.missing?)
           found_errors << {
             type: node.type.to_s,
             start_point: node.respond_to?(:start_point) ? node.start_point : nil,
@@ -297,10 +297,10 @@ module Json
 
           next unless marker_type
 
-          if marker_type == 'freeze'
-            freeze_starts << { line: line_num, marker: line }
-          elsif marker_type == 'unfreeze'
-            freeze_ends << { line: line_num, marker: line }
+          if marker_type == "freeze"
+            freeze_starts << {line: line_num, marker: line}
+          elsif marker_type == "unfreeze"
+            freeze_ends << {line: line_num, marker: line}
           end
         end
 

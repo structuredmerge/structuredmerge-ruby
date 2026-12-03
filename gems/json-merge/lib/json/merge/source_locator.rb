@@ -49,8 +49,8 @@ module Json
       def pointer_segments(path)
         return [] if path.to_s.empty?
 
-        path.to_s.split('/').drop(1).map do |segment|
-          segment.gsub('~1', '/').gsub('~0', '~')
+        path.to_s.split("/").drop(1).map do |segment|
+          segment.gsub("~1", "/").gsub("~0", "~")
         end
       end
 
@@ -58,10 +58,10 @@ module Json
         start_line = pair.start_line
         end_line = pair.end_line
         return false unless start_line && end_line
-        return false unless @lines.fetch(end_line - 1, '').end_with?("\n")
+        return false unless @lines.fetch(end_line - 1, "").end_with?("\n")
 
         start_column = pair.node.start_point.fetch(:column)
-        @lines.fetch(start_line - 1, '').slice(0, start_column).to_s.strip.empty?
+        @lines.fetch(start_line - 1, "").slice(0, start_column).to_s.strip.empty?
       end
     end
   end
