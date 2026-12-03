@@ -27,20 +27,20 @@ module Go
 
       def signature
         case node.type
-        when 'package_clause'
-          [:package, required_descendant_text(node, 'package_identifier')]
-        when 'import_declaration'
+        when "package_clause"
+          [:package, required_descendant_text(node, "package_identifier")]
+        when "import_declaration"
           import_signature
-        when 'function_declaration'
-          [:function, required_direct_child_text(node, 'identifier')]
-        when 'method_declaration'
-          [:method, receiver_type_name, required_direct_child_text(node, 'field_identifier')]
-        when 'type_declaration'
-          declaration_signature(:type, 'type_spec', 'type_identifier')
-        when 'const_declaration'
-          declaration_signature(:const, 'const_spec', 'identifier')
-        when 'var_declaration'
-          declaration_signature(:var, 'var_spec', 'identifier')
+        when "function_declaration"
+          [:function, required_direct_child_text(node, "identifier")]
+        when "method_declaration"
+          [:method, receiver_type_name, required_direct_child_text(node, "field_identifier")]
+        when "type_declaration"
+          declaration_signature(:type, "type_spec", "type_identifier")
+        when "const_declaration"
+          declaration_signature(:const, "const_spec", "identifier")
+        when "var_declaration"
+          declaration_signature(:var, "var_spec", "identifier")
         else
           raise ArgumentError, "Unsupported top-level Go node #{node.type.inspect}"
         end.freeze
@@ -48,12 +48,12 @@ module Go
 
       def grouped?
         case node.type
-        when 'import_declaration'
-          !find_descendant(node, ['import_spec_list']).nil?
-        when 'type_declaration', 'const_declaration'
-          node.children.any? { |child| child.type == '(' }
-        when 'var_declaration'
-          !find_descendant(node, ['var_spec_list']).nil?
+        when "import_declaration"
+          !find_descendant(node, ["import_spec_list"]).nil?
+        when "type_declaration", "const_declaration"
+          node.children.any? { |child| child.type == "(" }
+        when "var_declaration"
+          !find_descendant(node, ["var_spec_list"]).nil?
         else
           false
         end
@@ -79,9 +79,9 @@ module Go
       private
 
       def import_signature
-        specs = descendants(node, 'import_spec')
+        specs = descendants(node, "import_spec")
         values = specs.map do |spec|
-          literal = required_descendant(spec, 'interpreted_string_literal', 'raw_string_literal')
+          literal = required_descendant(spec, "interpreted_string_literal", "raw_string_literal")
           alias_node = spec.children.find do |child|
             %w[package_identifier dot blank_identifier].include?(child.type)
           end
@@ -103,14 +103,14 @@ module Go
       end
 
       def receiver_type_name
-        receiver = node.children.find { |child| child.type == 'parameter_list' }
-        parameter = required_descendant(receiver, 'parameter_declaration')
-        required_descendant_text(parameter, 'type_identifier')
+        receiver = node.children.find { |child| child.type == "parameter_list" }
+        parameter = required_descendant(receiver, "parameter_declaration")
+        required_descendant_text(parameter, "type_identifier")
       end
 
       def declaration_signature(kind, spec_type, identifier_type)
         spec_types = [spec_type]
-        spec_types << 'type_alias' if kind == :type
+        spec_types << "type_alias" if kind == :type
         specs = spec_types.flat_map { |type| descendants(node, type) }.sort_by(&:start_byte)
         member_names = specs.map do |spec|
           names = spec.children.select { |child| child.type == identifier_type }.map { |child| text(child) }
@@ -121,7 +121,7 @@ module Go
         return [:"#{kind}_group", member_names.map(&:freeze).freeze] if grouped?
 
         names = member_names.flatten
-        [kind, names.length == 1 ? names.first : names.freeze]
+        [kind, (names.length == 1) ? names.first : names.freeze]
       end
 
       def required_direct_child_text(parent, type)
@@ -137,7 +137,7 @@ module Go
 
       def required_descendant(parent, *types)
         found = find_descendant(parent, types)
-        raise ArgumentError, "#{parent.type} has no #{types.join(' or ')}" unless found
+        raise ArgumentError, "#{parent.type} has no #{types.join(" or ")}" unless found
 
         found
       end

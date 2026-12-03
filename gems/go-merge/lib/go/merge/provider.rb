@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require 'digest'
-require 'json'
+require "digest"
+require "json"
 
 module Go
   module Merge
@@ -16,8 +16,8 @@ module Go
       ExactDocument = Data.define(:source, :analysis, :declarations, :issues, :role)
       Decision = Data.define(:changes, :conflicts, :choices)
 
-      def provider_id = 'ruby.go'
-      def family = 'go'
+      def provider_id = "ruby.go"
+      def family = "go"
 
       def capabilities
         {
@@ -43,7 +43,7 @@ module Go
             valid: true,
             declarations: document.owners.map { |owner| owner_description(owner) }
           },
-          verification: { source_parsed: true }
+          verification: {source_parsed: true}
         )
       end
 
@@ -58,9 +58,9 @@ module Go
         result(
           :diff2,
           request,
-          diff: { changes: changes },
+          diff: {changes: changes},
           changes: changes,
-          verification: { before_parsed: true, after_parsed: true }
+          verification: {before_parsed: true, after_parsed: true}
         )
       end
 
@@ -110,7 +110,7 @@ module Go
       end
 
       def parse_document(operation, request, role)
-        source = request.fetch(role == :source ? :source : :"#{role}_source")
+        source = request.fetch((role == :source) ? :source : :"#{role}_source")
         parsed = parse_source(source, role)
         return parse_failure(operation, request, role, parsed) if provider_failure?(parsed)
 
@@ -120,11 +120,11 @@ module Go
       def parse_source(source, role)
         analysis = FileAnalysis.new(source)
         unless analysis.errors.empty? && analysis.backend == TREE_SITTER_BACKEND.id.to_sym
-          return { parse_error: analysis.errors.map(&:to_s).join('; '), source_role: role }
+          return {parse_error: analysis.errors.map(&:to_s).join("; "), source_role: role}
         end
 
         owners = analysis.declarations.map do |wrapper|
-          return { unsafe_range: wrapper.signature, source_role: role } unless safe_range?(source, wrapper)
+          return {unsafe_range: wrapper.signature, source_role: role} unless safe_range?(source, wrapper)
 
           signature = wrapper.signature
           Owner.new(
@@ -137,8 +137,8 @@ module Go
           )
         end
         duplicate = owners.group_by(&:id).find { |_id, matches| matches.length > 1 }
-        return { ambiguous_owner: duplicate.first, source_role: role } if duplicate
-        return { unsafe_range: :overlapping_declarations, source_role: role } unless non_overlapping?(owners)
+        return {ambiguous_owner: duplicate.first, source_role: role} if duplicate
+        return {unsafe_range: :overlapping_declarations, source_role: role} unless non_overlapping?(owners)
 
         Document.new(
           source: source,
@@ -147,14 +147,14 @@ module Go
           by_id: owners.to_h { |owner| [owner.id, owner] }.freeze,
           unmanaged_fingerprint: unmanaged_fingerprint(source, owners)
         )
-      rescue StandardError => e
-        { parse_error: e.message, source_role: role }
+      rescue => e
+        {parse_error: e.message, source_role: role}
       end
 
       def parse_exact_source(source, role)
         analysis = FileAnalysis.new(source)
         unless analysis.errors.empty? && analysis.backend == TREE_SITTER_BACKEND.id.to_sym
-          return { parse_error: analysis.errors.map(&:to_s).join('; '), source_role: role }
+          return {parse_error: analysis.errors.map(&:to_s).join("; "), source_role: role}
         end
 
         declarations = analysis.declarations.map do |wrapper|
@@ -176,8 +176,8 @@ module Go
           issues: issues.freeze,
           role: role
         )
-      rescue StandardError => e
-        { parse_error: e.message, source_role: role }
+      rescue => e
+        {parse_error: e.message, source_role: role}
       end
 
       def safe_range?(source, wrapper)
@@ -220,7 +220,7 @@ module Go
       end
 
       def owner_path(owner)
-        owner ? owner.signature.inspect : '<document>'
+        owner ? owner.signature.inspect : "<document>"
       end
 
       def owner_description(owner)
@@ -248,9 +248,9 @@ module Go
       end
 
       def change_side(owner)
-        return { present: false } unless owner
+        return {present: false} unless owner
 
-        { present: true, source_role: owner.role, line_range: [owner.start_line, owner.end_line] }
+        {present: true, source_role: owner.role, line_range: [owner.start_line, owner.end_line]}
       end
 
       def ordered_ids(*documents)
@@ -303,9 +303,9 @@ module Go
         return if ours == theirs
 
         change = {
-          path: '<unmanaged-source>',
-          ours: base == ours ? :unchanged : :edited,
-          theirs: base == theirs ? :unchanged : :edited
+          path: "<unmanaged-source>",
+          ours: (base == ours) ? :unchanged : :edited,
+          theirs: (base == theirs) ? :unchanged : :edited
         }.freeze
         changes << change
         conflicts << {
@@ -323,7 +323,7 @@ module Go
         end
         return if signatures.values.uniq.length == 1
 
-        change = { path: '<package-clause>', ours: :unsafe, theirs: :unsafe }.freeze
+        change = {path: "<package-clause>", ours: :unsafe, theirs: :unsafe}.freeze
         changes << change
         conflicts << {
           conflict_id: "go-package-#{Digest::SHA256.hexdigest(signatures.values.join("\0"))[0, 16]}",
@@ -337,7 +337,7 @@ module Go
       def grouped_ownership_failure(request, documents)
         signatures = documents.transform_values do |document|
           document.owners.filter_map { |owner| owner.signature if grouped_owner?(owner) }
-                  .sort_by { |signature| JSON.generate(Ast::Merge.json_ready(signature)) }
+            .sort_by { |signature| JSON.generate(Ast::Merge.json_ready(signature)) }
         end
         return if signatures.values.uniq.length == 1
 
@@ -345,7 +345,7 @@ module Go
         conflict = {
           conflict_id: "go-grouped-#{signature_digest[0, 16]}",
           category: :unproven_grouped_ownership,
-          path: '<grouped-declarations>',
+          path: "<grouped-declarations>",
           owner_id: nil,
           member_signatures: signatures
         }.freeze
@@ -355,11 +355,11 @@ module Go
           :merge3,
           request,
           category: :unproven_grouped_ownership,
-          message: 'Grouped Go declaration membership differs across revisions; whole-owner identity is unproven.',
+          message: "Grouped Go declaration membership differs across revisions; whole-owner identity is unproven.",
           conflicts: [conflict],
           conflicted_output: rendered.content,
           render_report: render_report(rendered, :full_file_conflict),
-          verification: { base_participated: true },
+          verification: {base_participated: true},
           fallbacks: [{
             from: :grouped_declaration_ownership,
             to: :full_file_conflict,
@@ -396,7 +396,7 @@ module Go
       def conflict_for(id, base, ours, theirs, change)
         {
           conflict_id: "go-declaration-#{id[0, 16]}",
-          category: base && (!ours || !theirs) ? :delete_edit : :edit_edit,
+          category: (base && (!ours || !theirs)) ? :delete_edit : :edit_edit,
           path: change.fetch(:path),
           owner_id: id,
           base: owner_state(base),
@@ -443,7 +443,7 @@ module Go
             :merge3,
             request,
             category: :render_failure,
-            message: 'Go exact revision did not remain byte-exact and semantically identical after native reparse.',
+            message: "Go exact revision did not remain byte-exact and semantically identical after native reparse.",
             source_role: role,
             render_report: render_report(rendered, :exact_revision),
             verification: verification.merge(base_participated: true)
@@ -520,7 +520,7 @@ module Go
             :merge3,
             request,
             category: :render_failure,
-            message: 'Go composite did not match the planned ordered declaration structure and AST attributes.',
+            message: "Go composite did not match the planned ordered declaration structure and AST attributes.",
             changes: decision.changes,
             render_report: render_report(rendered, :exact_declaration_composite),
             verification: verification.merge(base_participated: true)
@@ -619,15 +619,15 @@ module Go
           fragments.pop
         end
         content = if fragment.is_a?(Ast::Merge::SourceRender::SourceFragment)
-                    documents.fetch(fragment.revision).source.lines.fetch(fragment.end_line - 1)
-                  else
-                    fragment.content
-                  end
+          documents.fetch(fragment.revision).source.lines.fetch(fragment.end_line - 1)
+        else
+          fragment.content
+        end
         fragments << Ast::Merge::SourceRender::SynthesizedFragment.new(
           content: "#{content}\n",
           reason: :declaration_separator,
           producer: provider_id,
-          metadata: { source_role: fragment.respond_to?(:revision) ? fragment.revision : nil, copied_source: true }
+          metadata: {source_role: fragment.respond_to?(:revision) ? fragment.revision : nil, copied_source: true}
         )
       end
 
@@ -670,7 +670,7 @@ module Go
       end
 
       def grouped_owner?(owner)
-        owner.signature.first.to_s.end_with?('_group')
+        owner.signature.first.to_s.end_with?("_group")
       end
 
       def import_owner?(owner)
@@ -716,7 +716,7 @@ module Go
           decision,
           rendered,
           :full_file_conflict,
-          fallbacks: [{ from: :declaration_localization, to: :full_file_conflict, reason: :source_ownership_unproven }]
+          fallbacks: [{from: :declaration_localization, to: :full_file_conflict, reason: :source_ownership_unproven}]
         )
       end
 
@@ -750,7 +750,7 @@ module Go
           theirs: conflict_declaration_side(documents, conflict, :theirs),
           labels: request.fetch(:labels, {}),
           marker_size: request.fetch(:conflict_marker_size, 7),
-          metadata: { path: conflict.fetch(:path), category: conflict.fetch(:category) }
+          metadata: {path: conflict.fetch(:path), category: conflict.fetch(:category)}
         )
       end
 
@@ -767,7 +767,7 @@ module Go
         conflict = {
           conflict_id: conflict_id,
           category: parsed[:ambiguous_owner] ? :ambiguous_owner : :unsafe_source_range,
-          path: '<document>',
+          path: "<document>",
           owner_id: nil,
           source_role: role
         }
@@ -784,7 +784,7 @@ module Go
           conflicted_output: rendered.content,
           source_role: role,
           render_report: render_report(rendered, :full_file_conflict),
-          verification: { base_participated: true }
+          verification: {base_participated: true}
         )
       end
 
@@ -796,7 +796,7 @@ module Go
           theirs: [conflict_whole_source_fragment(:theirs, request.fetch(:theirs_source))],
           labels: request.fetch(:labels, {}),
           marker_size: request.fetch(:conflict_marker_size, 7),
-          metadata: { conflicts: decision.conflicts.map { |conflict| conflict[:conflict_id] } }
+          metadata: {conflicts: decision.conflicts.map { |conflict| conflict[:conflict_id] }}
         )
       end
 
@@ -818,12 +818,12 @@ module Go
           content: content,
           reason: reason,
           producer: provider_id,
-          metadata: { source_role: role, copied_source: true }
+          metadata: {source_role: role, copied_source: true}
         )
       end
 
       def whole_source_fragment(role, source)
-        return synthesized_copy('', :exact_empty_source, role) if source.empty?
+        return synthesized_copy("", :exact_empty_source, role) if source.empty?
 
         source_range_fragment(role, 1, source.lines.length)
       end
@@ -833,7 +833,7 @@ module Go
           revision: role,
           start_line: start_line,
           end_line: end_line,
-          metadata: { source_role: role }
+          metadata: {source_role: role}
         )
       end
 
@@ -846,7 +846,7 @@ module Go
               theirs: request[:theirs_source].to_s
             },
             fragments: fragments,
-            metadata: { provider_id: provider_id }
+            metadata: {provider_id: provider_id}
           )
         )
       end
@@ -866,24 +866,24 @@ module Go
           :merge3,
           request,
           category: :merge_conflict,
-          message: 'Go top-level declaration changed incompatibly on both sides.',
+          message: "Go top-level declaration changed incompatibly on both sides.",
           changes: decision.changes,
           conflicts: decision.conflicts,
           conflicted_output: rendered.content,
           render_report: render_report(rendered, strategy),
-          verification: { base_participated: true },
+          verification: {base_participated: true},
           fallbacks: fallbacks
         )
       end
 
       def parse_failure(operation, request, role, parsed)
         category = if parsed[:parse_error]
-                     :parse_error
-                   elsif parsed[:ambiguous_owner]
-                     :ambiguous_owner
-                   else
-                     :unsafe_source_range
-                   end
+          :parse_error
+        elsif parsed[:ambiguous_owner]
+          :ambiguous_owner
+        else
+          :unsafe_source_range
+        end
         failure(
           operation,
           request,
@@ -921,7 +921,7 @@ module Go
       end
 
       def failure(operation, request, category:, message:, changes: [], conflicts: [], fallbacks: [],
-                  render_report: {}, verification: {}, **payload)
+        render_report: {}, verification: {}, **payload)
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: false,
@@ -930,7 +930,7 @@ module Go
             changes: changes,
             conflicts: conflicts,
             fallbacks: fallbacks,
-            diagnostics: [{ category: category, severity: :error, message: message, blocking: true }],
+            diagnostics: [{category: category, severity: :error, message: message, blocking: true}],
             render_report: render_report,
             verification: verification
           ),
@@ -945,10 +945,10 @@ module Go
             family: family,
             dialect: request[:dialect] || :go,
             backend: request[:backend] || TREE_SITTER_BACKEND.id.to_sym,
-            package: 'go-merge',
+            package: "go-merge",
             package_version: Go::Merge::Version::VERSION
           },
-          profile: { profile_id: request[:profile_id] || DEFAULT_PROFILE }
+          profile: {profile_id: request[:profile_id] || DEFAULT_PROFILE}
         }.merge(fields)
       end
     end

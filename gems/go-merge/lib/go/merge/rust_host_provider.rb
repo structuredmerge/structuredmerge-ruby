@@ -1,19 +1,19 @@
 # frozen_string_literal: true
 
-require 'ast/merge'
-require 'ast/merge/typed_core_provider'
+require "ast/merge"
+require "ast/merge/typed_core_provider"
 
 module Go
   module Merge
     # Opt-in typed Go function profile. Compatibility name, not a prototype dependency.
     class RustHostProvider < Ast::Merge::TypedCoreProvider
-      PROVIDER_ID = 'rust.go'
-      FAMILY = 'go'
+      PROVIDER_ID = "rust.go"
+      FAMILY = "go"
       DIALECTS = [:go].freeze
       OPERATIONS = %i[analyze diff2 merge2 merge3].freeze
-      CORE_PROVIDER = 'kernel.go'
-      CORE_PROFILE = 'kernel.go.owners.v1'
-      PACKAGE = 'go-merge'
+      CORE_PROVIDER = "kernel.go"
+      CORE_PROFILE = "kernel.go.owners.v1"
+      PACKAGE = "go-merge"
 
       def capabilities
         super.merge(ast_ownership: :top_level_functions).freeze
@@ -23,7 +23,7 @@ module Go
 
       def package_version = Go::Merge::Version::VERSION
       def parser_language(dialect) = dialect
-      def owner_path(owner) = owner.fetch('id')
+      def owner_path(owner) = owner.fetch("id")
 
       def additional_fields = %i[path_name labels conflict_marker_size]
 
@@ -36,7 +36,7 @@ module Go
         width = Integer(width, 10) if width.is_a?(String)
         unless labels == {} && (width.nil? || (width.is_a?(Integer) && width == 7))
           raise Ast::Merge::TypedCoreProvider::UnsupportedCapabilityError,
-                'Typed Go does not support custom conflict markers or labels'
+            "Typed Go does not support custom conflict markers or labels"
         end
 
         super

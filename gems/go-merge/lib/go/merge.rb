@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require 'tree_haver'
-require 'ast/merge'
-require_relative 'merge/version'
+require "tree_haver"
+require "ast/merge"
+require_relative "merge/version"
 
 # rubocop:disable Metrics/ModuleLength -- legacy API and native workflow registration share the public Go::Merge surface
 module Go
@@ -10,15 +10,15 @@ module Go
   module Merge
     module_function
 
-    PACKAGE_NAME = 'go-merge'
+    PACKAGE_NAME = "go-merge"
     TREE_SITTER_BACKEND = TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND
-    DESTINATION_WINS_ARRAY_POLICY = { surface: 'array', name: 'destination_wins_array' }.freeze
+    DESTINATION_WINS_ARRAY_POLICY = {surface: "array", name: "destination_wins_array"}.freeze
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
 
-    autoload :NodeWrapper, 'go/merge/node_wrapper'
-    autoload :FileAnalysis, 'go/merge/file_analysis'
-    autoload :Provider, 'go/merge/provider'
-    autoload :RustHostProvider, 'go/merge/rust_host_provider'
+    autoload :NodeWrapper, "go/merge/node_wrapper"
+    autoload :FileAnalysis, "go/merge/file_analysis"
+    autoload :Provider, "go/merge/provider"
+    autoload :RustHostProvider, "go/merge/rust_host_provider"
 
     def register_backend!
       BACKEND_REGISTRY.mutex.synchronize do
@@ -34,7 +34,7 @@ module Go
     end
 
     def go_feature_profile
-      { family: 'go', supported_dialects: ['go'], supported_policies: [DESTINATION_WINS_ARRAY_POLICY] }
+      {family: "go", supported_dialects: ["go"], supported_policies: [DESTINATION_WINS_ARRAY_POLICY]}
     end
 
     def available_go_backends
@@ -70,10 +70,10 @@ module Go
 
     def parse_go(source, dialect)
       unless go_backend_available_for_analysis?(nil)
-        diagnostic_backend = TreeHaver.current_backend_id || 'tree-sitter'
+        diagnostic_backend = TreeHaver.current_backend_id || "tree-sitter"
         return unsupported_feature_result("Unsupported Go backend #{diagnostic_backend}.")
       end
-      return analyze_go_module(source) if dialect == 'go'
+      return analyze_go_module(source) if dialect == "go"
 
       unsupported_feature_result("Unsupported Go dialect #{dialect}.")
     end
@@ -94,9 +94,9 @@ module Go
     def requested_tree_sitter_backend_id(backend)
       return backend.to_s unless backend.to_s.empty?
 
-      contextual = TreeHaver.current_backend_id || ENV['TREE_HAVER_BACKEND']
-      return TREE_SITTER_BACKEND.id if contextual.to_s.empty? || contextual.to_s == 'auto'
-      return TREE_SITTER_BACKEND.id if contextual.to_s == 'rust_tslp'
+      contextual = TreeHaver.current_backend_id || ENV["TREE_HAVER_BACKEND"]
+      return TREE_SITTER_BACKEND.id if contextual.to_s.empty? || contextual.to_s == "auto"
+      return TREE_SITTER_BACKEND.id if contextual.to_s == "rust_tslp"
 
       contextual.to_s
     end
@@ -125,14 +125,14 @@ module Go
     # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity -- legacy merge result assembly remains one compatibility boundary
     def merge_go(template_source, destination_source, dialect)
       template = parse_go(template_source, dialect)
-      return { ok: false, diagnostics: template[:diagnostics], policies: [] } unless template[:ok]
+      return {ok: false, diagnostics: template[:diagnostics], policies: []} unless template[:ok]
 
       destination = parse_go(destination_source, dialect)
       unless destination[:ok]
         return {
           ok: false,
           diagnostics: destination[:diagnostics].map do |diagnostic|
-            diagnostic[:category] == 'parse_error' ? diagnostic.merge(category: 'destination_parse_error') : diagnostic
+            (diagnostic[:category] == "parse_error") ? diagnostic.merge(category: "destination_parse_error") : diagnostic
           end,
           policies: []
         }
@@ -143,12 +143,12 @@ module Go
         destination_declarations[item[:path]]
       end
       merged_declaration_texts = destination.dig(:analysis, :declarations).map { |item| item[:text] } +
-                                 template_additions.map { |item| item[:text] }
+        template_additions.map { |item| item[:text] }
       import_block = destination.dig(:analysis, :imports).map { |item| item[:text] }.join
       declaration_block = merged_declaration_texts.join("\n").rstrip
       sections = [import_block.rstrip, declaration_block].reject(&:empty?)
-      { ok: true, diagnostics: [], output: "#{sections.join("\n\n").rstrip}\n",
-        policies: [DESTINATION_WINS_ARRAY_POLICY] }
+      {ok: true, diagnostics: [], output: "#{sections.join("\n\n").rstrip}\n",
+       policies: [DESTINATION_WINS_ARRAY_POLICY]}
     end
     # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
 
@@ -161,20 +161,20 @@ module Go
       declarations = []
       analysis.declarations.each do |wrapper|
         case wrapper.node.type
-        when 'import_declaration'
+        when "import_declaration"
           signature = wrapper.signature
 
           imports << {
             path: "/imports/#{imports.length}",
-            owner_kind: 'import',
-            match_key: signature.first == :import ? signature.last.last : signature,
+            owner_kind: "import",
+            match_key: (signature.first == :import) ? signature.last.last : signature,
             text: "#{wrapper.source_text}\n"
           }
-        when 'function_declaration', 'method_declaration', 'type_declaration', 'const_declaration', 'var_declaration'
+        when "function_declaration", "method_declaration", "type_declaration", "const_declaration", "var_declaration"
           name = legacy_declaration_key(wrapper.signature)
           declarations << {
             path: "/declarations/#{name}",
-            owner_kind: 'declaration',
+            owner_kind: "declaration",
             match_key: name,
             text: "#{wrapper.source_text}\n"
           }
@@ -185,8 +185,8 @@ module Go
         ok: true,
         diagnostics: [],
         analysis: {
-          kind: 'go',
-          dialect: 'go',
+          kind: "go",
+          dialect: "go",
           imports: imports,
           declarations: declarations,
           owners: owner_views(imports + declarations)
@@ -207,9 +207,9 @@ module Go
     private_class_method :legacy_declaration_key
 
     def parse_failure_result(error)
-      { ok: false,
-        diagnostics: [{ severity: 'error', category: 'parse_error', message: error.message }],
-        policies: [] }
+      {ok: false,
+       diagnostics: [{severity: "error", category: "parse_error", message: error.message}],
+       policies: []}
     end
     private_class_method :parse_failure_result
 
@@ -226,7 +226,7 @@ module Go
     def unsupported_feature_result(message)
       {
         ok: false,
-        diagnostics: [{ severity: 'error', category: 'unsupported_feature', message: message }],
+        diagnostics: [{severity: "error", category: "unsupported_feature", message: message}],
         policies: []
       }
     end

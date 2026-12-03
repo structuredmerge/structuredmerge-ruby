@@ -13,7 +13,7 @@ module Go
         @backend = TREE_SITTER_BACKEND.id.to_sym
         @errors = []
         parse!
-      rescue StandardError => e
+      rescue => e
         @root_node = nil
         @declarations = [].freeze
         @errors = [e].freeze
@@ -24,13 +24,13 @@ module Go
       def parse!
         parser = TreeHaver.parser_for(:go, backend_type: :tree_sitter)
         @root_node = parser.parse(source).root_node
-        raise TreeHaver::NotAvailable, 'Go parse returned no root node' unless root_node
-        raise TreeHaver::NotAvailable, 'Go parse contains syntax errors' if root_node.has_error?
+        raise TreeHaver::NotAvailable, "Go parse returned no root node" unless root_node
+        raise TreeHaver::NotAvailable, "Go parse contains syntax errors" if root_node.has_error?
 
         wrappers = []
         pending_comments = []
         root_node.children.each do |node|
-          if node.type == 'comment'
+          if node.type == "comment"
             if trailing_comment?(wrappers.last, node)
               wrappers.last.attach_trailing_comment!(node)
             else
@@ -74,11 +74,11 @@ module Go
       end
 
       def validate_package!(wrappers)
-        packages = wrappers.select { |wrapper| wrapper.node.type == 'package_clause' }
-        raise TreeHaver::NotAvailable, 'Go source must contain exactly one package clause' unless packages.length == 1
+        packages = wrappers.select { |wrapper| wrapper.node.type == "package_clause" }
+        raise TreeHaver::NotAvailable, "Go source must contain exactly one package clause" unless packages.length == 1
         return if wrappers.first.equal?(packages.first)
 
-        raise TreeHaver::NotAvailable, 'Go package clause must be the first owned top-level construct'
+        raise TreeHaver::NotAvailable, "Go package clause must be the first owned top-level construct"
       end
 
       def whitespace_only?(value)
