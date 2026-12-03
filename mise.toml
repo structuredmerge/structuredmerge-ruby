@@ -43,3 +43,8 @@ includes = ["mise-family.tasks.toml"]
 raw = true
 description = "Verify an isolated core package against all family gems and suites"
 run = "ruby bin/test_installed_core_family.rb"
+
+[tasks.jem-update]
+raw = true
+description = "Update kettle-jem template dependency floors and workflow pins"
+run = "bin/deps-floor -w && bin/workflow-pins -w"
