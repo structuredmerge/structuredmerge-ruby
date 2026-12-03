@@ -22219,28 +22219,46 @@ module Kettle
     # The workflow test steps, generated from the workflow's OS platforms. The
     # Windows-only guard and step exist only when windows is in that workflow,
     # so no tautological `if:` survives in a Linux-only or macOS-only workflow.
-    def github_actions_current_os_test_steps(facts, platforms: current_workflow_platforms(facts))
+    # When soft_fail is true (used by platforms.yml), wraps test execution in
+    # Jitujoshi71/soft-fail so non-Linux failures publish neutral check runs.
+    def github_actions_current_os_test_steps(facts, platforms: current_workflow_platforms(facts), soft_fail: false)
       windows = platforms.include?("windows")
       windows_label = Kettle::Rb::PlatformSupport.runner_label("windows")
+      soft_fail_pin = soft_fail ? github_actions_step_pins.fetch("Jitujoshi71/soft-fail") : nil
 
       lines = ["      - name: Tests for ${{ matrix.os }} ${{ matrix.ruby }} via ${{ matrix.exec_cmd }}"]
       lines << %(        if: matrix.os != '#{windows_label}') if windows
-      lines << "        run: bundle exec appraisal ${{ matrix.appraisal }} ${{ matrix.exec_cmd }}"
+      if soft_fail
+        lines << "        uses: #{soft_fail_pin}"
+        lines << "        with:"
+        lines << "          run: bundle exec appraisal ${{ matrix.appraisal }} ${{ matrix.exec_cmd }}"
+        lines << "          check-name: Specs ${{ matrix.os }} ${{ matrix.ruby }}@${{ matrix.appraisal }} (soft-fail)"
+      else
+        lines << "        run: bundle exec appraisal ${{ matrix.appraisal }} ${{ matrix.exec_cmd }}"
+      end
       return lines.join("\n") unless windows
 
       binstub = github_actions_windows_exec_binstub(facts.dig(:ci, :exec_cmd))
-      (lines + [
+      windows_lines = [
         "",
         "      - name: Tests for #{windows_label} ${{ matrix.ruby }} via ruby bin/#{binstub}",
         %(        if: matrix.os == '#{windows_label}'),
         "        env:",
-        "          BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/current.gemfile",
-        "        run: ruby -rbundler/setup bin/#{binstub}"
-      ]).join("\n")
+        "          BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/current.gemfile"
+      ]
+      if soft_fail
+        windows_lines << "        uses: #{soft_fail_pin}"
+        windows_lines << "        with:"
+        windows_lines << "          run: ruby -rbundler/setup bin/#{binstub}"
+        windows_lines << "          check-name: Specs #{windows_label} ${{ matrix.ruby }}@${{ matrix.appraisal }} (soft-fail)"
+      else
+        windows_lines << "        run: ruby -rbundler/setup bin/#{binstub}"
+      end
+      (lines + windows_lines).join("\n")
     end
 
     def github_actions_platforms_os_test_steps(facts)
-      github_actions_current_os_test_steps(facts, platforms: platforms_workflow_platforms(facts))
+      github_actions_current_os_test_steps(facts, platforms: platforms_workflow_platforms(facts), soft_fail: true)
     end
 
     def github_actions_push_branches_yaml(content, default_branch:, indent: "              ")

@@ -200,18 +200,22 @@ RSpec.describe Kettle::Jem do
   end
 
   describe "github_actions_current_os_test_steps and github_actions_platforms_os_test_steps" do
-    it "emits a single unguarded step for current.yml and macos-only platforms.yml when windows is not declared" do
+    it "emits a single unguarded step for current.yml and soft-fail step for macos-only platforms.yml when windows is not declared" do
       current_steps = described_class.send(:github_actions_current_os_test_steps, ci_facts(%w[linux macos]))
       platform_steps = described_class.send(:github_actions_platforms_os_test_steps, ci_facts(%w[linux macos]))
 
-      [current_steps, platform_steps].each do |steps|
-        expect(steps).not_to include("windows-latest")
-        expect(steps).not_to include("if:")
-        expect(steps).to include("run: bundle exec appraisal ${{ matrix.appraisal }} ${{ matrix.exec_cmd }}")
-      end
+      expect(current_steps).not_to include("windows-latest", "if:", "Jitujoshi71/soft-fail")
+      expect(current_steps).to include("run: bundle exec appraisal ${{ matrix.appraisal }} ${{ matrix.exec_cmd }}")
+
+      expect(platform_steps).not_to include("windows-latest", "if:")
+      expect(platform_steps).to include(
+        "uses: Jitujoshi71/soft-fail@",
+        "run: bundle exec appraisal ${{ matrix.appraisal }} ${{ matrix.exec_cmd }}",
+        "check-name: Specs ${{ matrix.os }} ${{ matrix.ruby }}@${{ matrix.appraisal }} (soft-fail)"
+      )
     end
 
-    it "emits the Windows guard and step in platforms.yml (not current.yml) when linux and windows are both declared" do
+    it "emits the Windows guard and soft-fail step in platforms.yml (not current.yml) when linux and windows are both declared" do
       facts = ci_facts(%w[linux macos windows])
       current_steps = described_class.send(:github_actions_current_os_test_steps, facts)
       platform_steps = described_class.send(:github_actions_platforms_os_test_steps, facts)
@@ -219,6 +223,7 @@ RSpec.describe Kettle::Jem do
       expect(current_steps).not_to include("windows-latest")
       expect(platform_steps).to include("if: matrix.os != 'windows-latest'")
       expect(platform_steps).to include("if: matrix.os == 'windows-latest'")
+      expect(platform_steps).to include("uses: Jitujoshi71/soft-fail@")
       expect(platform_steps).to include("run: ruby -rbundler/setup bin/kettle-test")
       expect(platform_steps).to include("BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/current.gemfile")
     end
@@ -360,11 +365,13 @@ RSpec.describe Kettle::Jem do
 
       expect(resolved_platforms).not_to include("{KJ|")
       platforms_workflow = YAML.safe_load(resolved_platforms.gsub(/\{\{.*?}}/, "x"), aliases: true)
+      expect(platforms_workflow.dig("permissions", "checks")).to eq("write")
       expect(platforms_workflow.dig("jobs", "test", "strategy", "fail-fast")).to be(false)
       expect(platforms_workflow.dig("jobs", "test", "strategy", "matrix", "include").length).to eq(2)
       steps = platforms_workflow.dig("jobs", "test", "steps")
       expect(steps.first(2).map { |step| step["name"] }).to eq(["Remove eMudhra roots from the macOS CA bundle", "Checkout"])
       expect(steps.first["if"]).to eq("runner.os == 'macOS'")
+      expect(steps.last(2).map { |step| step["uses"] }).to all(start_with("Jitujoshi71/soft-fail@"))
     end
   end
 end

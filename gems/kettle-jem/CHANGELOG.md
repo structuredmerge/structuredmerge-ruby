@@ -32,7 +32,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - AGENTS.md template trimmed from ~10.6k to ~4k characters: removed duplicate `Modular Gemfile Architecture` section, hardcoded local path (`/home/pboling/src/my/prism-merge`), and IDE-specific tool names, pointing to `CONTRIBUTING.md`, `RUBOCOP.md`, and `spec/README.md` for reference tables.
 
-- CI workflows: split non-Linux OS lanes (`macos`, `windows`) out of `.github/workflows/current.yml` into `.github/workflows/platforms.yml` (`Current MRI (Platforms)`, `fail-fast: false`) when `linux` is declared, keeping the flagship `Current MRI` workflow and badge Linux-only so macOS runner starvation does not turn it red; Linux-only projects skip and prune `platforms.yml`.
+- CI workflows: split non-Linux OS lanes (`macos`, `windows`) out of `.github/workflows/current.yml` into `.github/workflows/platforms.yml` (`Current MRI (Platforms)`, `fail-fast: false`, using `Jitujoshi71/soft-fail`) when `linux` is declared, keeping the flagship `Current MRI` workflow and badge Linux-only so macOS runner starvation does not turn it red; Linux-only projects skip and prune `platforms.yml`.
 
 - [kc] kettle-jem/template: updated 9 project files since the last release:
   - code and tests (1)

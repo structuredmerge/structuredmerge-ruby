@@ -92,7 +92,7 @@ Validate entries after editing with:
   IDE-specific tool names.
 - kettle-jem-template-20261203-007 [if topology=standalone] - Split non-Linux CI lanes (macOS and
   Windows) out of `.github/workflows/current.yml` into `.github/workflows/platforms.yml`
-  (with `fail-fast: false`) so macOS runner starvation does not turn the Current MRI badge red.
+  (with `fail-fast: false` and `Jitujoshi71/soft-fail`) so macOS runner starvation does not turn the Current MRI badge red.
 
 ## Removed
 
