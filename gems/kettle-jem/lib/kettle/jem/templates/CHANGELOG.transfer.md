@@ -51,6 +51,9 @@ the other fields accept `=` or `!=`.
   Perf workflow compares each pull request, each push to main, and, on a
   schedule, the last release, and `rake duel` compares local changes, with
   the benchmarks in `duel/`.
+- kettle-jem-template-20261203-001 [if topology=monorepo-subproject] - Monorepo subgems now include
+  `.rubocop`, `.rubocop.yml`, and `.rubocop_rspec.yml` so local linting matches
+  `rubocop-lts`.
 
 ## Changed
 
@@ -66,6 +69,20 @@ the other fields accept `=` or `!=`.
   installing the main Gemfile bundle.
 - kettle-jem-template-20260801-001 - Generated README gem dashboard links now
   use ClickGems instead of BestGems.
+- kettle-jem-template-20261203-002 - Updated `CODE_OF_CONDUCT.md` and README
+  badges from Contributor Covenant 2.1 to Contributor Covenant 3.0.
+- kettle-jem-template-20261203-003 [if feature.corporate_sponsors=true] - Moved README Corporate Sponsorship
+  into its own un-gated `## 🏢 Corporate Sponsorship` section so non-MIT
+  projects also display corporate sponsor cards.
+- kettle-jem-template-20261203-004 - Development Gemfiles now pass
+  `relative_paths: true` to `nomono` (`>= 1.1.20`) so sibling `Gemfile.lock`
+  PATH remotes stay relative and checkout-independent.
+
+## Removed
+
+- kettle-jem-template-20261203-005 [if topology=standalone] - Removed retired Tidelift funding links
+  and badges; `SECURITY.md` now directs vulnerability reports to GitHub Private
+  Vulnerability Reporting.
 
 ## Fixed
 
