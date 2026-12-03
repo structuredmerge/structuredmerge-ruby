@@ -36,11 +36,11 @@ RSpec.describe "Ast::Crispr YAML owner edits" do
 
     it "replaces the entry in place" do
       result = Ast::Crispr::Replace.result(content: source, target: selectors.mapping_entry(path: %w[stars 2025-01-05]),
-                                           replacement: "  '2025-01-05': ['09:00:00']\n")
+        replacement: "  '2025-01-05': ['09:00:00']\n")
 
       expect(result).to be_success
       expect(result.updated_content.lines.first(3)).to eq(["stars:\n", "  '2025-01-05': ['09:00:00']\n",
-                                                           "  '2025-01-06':\n"])
+        "  '2025-01-06':\n"])
     end
 
     it "deletes the entry" do
@@ -63,7 +63,7 @@ RSpec.describe "Ast::Crispr YAML owner edits" do
 
     it "replaces the whole entry without leaving the old key behind" do
       result = Ast::Crispr::Replace.result(content: source, target: selectors.mapping_entry(path: path),
-                                           replacement: "  '2025-01-06': ['09:00:00']\n")
+        replacement: "  '2025-01-06': ['09:00:00']\n")
 
       expect(result).to be_success
       expect(key_lines(result.updated_content, "2025-01-06").size).to eq(1)
@@ -94,16 +94,16 @@ RSpec.describe "Ast::Crispr YAML owner edits" do
       replaced = Ast::Crispr::Replace.result(content: list, target: target, replacement: "  - os: debian\n")
       deleted = Ast::Crispr::Delete.result(content: list, target: target)
 
-      expect(YAML.safe_load(replaced.updated_content)["include"]).to eq([{ "os" => "debian" },
-                                                                         { "os" => "macos", "node" => 20 }])
-      expect(YAML.safe_load(deleted.updated_content)["include"]).to eq([{ "os" => "macos", "node" => 20 }])
+      expect(YAML.safe_load(replaced.updated_content)["include"]).to eq([{"os" => "debian"},
+        {"os" => "macos", "node" => 20}])
+      expect(YAML.safe_load(deleted.updated_content)["include"]).to eq([{"os" => "macos", "node" => 20}])
     end
   end
 
   describe "Insert with a YAML selector as the destination" do
     it "inserts after a mapping entry" do
       result = Ast::Crispr::Insert.result(content: source, text: "  '2025-01-05b': ['13:00:00']\n",
-                                          destination: selectors.mapping_entry(path: %w[stars 2025-01-05]))
+        destination: selectors.mapping_entry(path: %w[stars 2025-01-05]))
 
       expect(result).to be_success
       expect(YAML.safe_load(result.updated_content)["stars"].keys)
@@ -113,7 +113,7 @@ RSpec.describe "Ast::Crispr YAML owner edits" do
     it "inserts after a sequence item" do
       list = "plugins:\n  - rubocop\n  - reek\n"
       result = Ast::Crispr::Insert.result(content: list, text: "  - flay\n",
-                                          destination: selectors.sequence_item(path: %w[plugins], index: 0))
+        destination: selectors.sequence_item(path: %w[plugins], index: 0))
 
       expect(result).to be_success
       expect(YAML.safe_load(result.updated_content)["plugins"]).to eq(%w[rubocop flay reek])

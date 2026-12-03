@@ -30,7 +30,7 @@ module Ast
 
             raise Ast::Crispr::Error.new(
               "Unable to read structural owners from #{document.source_label}",
-              details: { source_label: document.source_label, errors: analysis.errors }
+              details: {source_label: document.source_label, errors: analysis.errors}
             )
           end
 
@@ -48,7 +48,7 @@ module Ast
             when :all_statements
               groups.flatten
             else
-              raise Ast::Crispr::Error.new("Unsupported CRISPR owner scope", details: { owner_scope: owner_scope })
+              raise Ast::Crispr::Error.new("Unsupported CRISPR owner scope", details: {owner_scope: owner_scope})
             end
           end
 
@@ -56,7 +56,7 @@ module Ast
             unless %i[leading trailing].include?(region.to_sym)
               raise Ast::Crispr::Error.new(
                 "Unsupported CRISPR comment region",
-                details: { region: region, owner_scope: owner_scope }
+                details: {region: region, owner_scope: owner_scope}
               )
             end
 
@@ -73,14 +73,14 @@ module Ast
               shared_default top_level_statements mapping_entries nested_mapping_entries sequence_items all_statements
             ]
             unless supported_scopes.include?(owner_scope.to_sym)
-              raise Ast::Crispr::Error.new("Unsupported CRISPR owner scope", details: { owner_scope: owner_scope })
+              raise Ast::Crispr::Error.new("Unsupported CRISPR owner scope", details: {owner_scope: owner_scope})
             end
 
             Ast::Crispr::StructureProfile.new(
               owner_scope: owner_scope,
               owner_selector: :line_bound_statements,
               supported_comment_regions: %i[leading trailing],
-              metadata: { adapter: :yaml_psych, selector: owner_scope }
+              metadata: {adapter: :yaml_psych, selector: owner_scope}
             )
           end
 
@@ -127,7 +127,7 @@ module Ast
           end
 
           def owner_filter(id:, limit: nil, owner_scope: :shared_default, include_trailing_gap: false, metadata: {},
-                           &block)
+            &block)
             Ast::Crispr::Selectors.owner_filter(
               id: id,
               limit: limit,
@@ -160,7 +160,7 @@ module Ast
           end
 
           def comment_region_owned_owner(marker:, id: nil, limit: nil, owner_scope: :shared_default,
-                                         comment_region: :leading, include_trailing_gap: true, metadata: {}, **options)
+            comment_region: :leading, include_trailing_gap: true, metadata: {}, **options)
             Ast::Crispr::Selectors.comment_region_owned_owner(
               marker: marker,
               id: id,

@@ -70,7 +70,7 @@ RSpec.describe Ast::Crispr::Yaml::Psych do
         index: 1
       )
       result = Ast::Crispr::Delete.result(content: source, target: selector,
-                                          source_label: ".github/workflows/current.yml")
+        source_label: ".github/workflows/current.yml")
 
       expect(result).to be_success
       expect(result.updated_content).to include("ubuntu-latest")
