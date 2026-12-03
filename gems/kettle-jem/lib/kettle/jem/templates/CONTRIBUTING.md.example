@@ -38,8 +38,10 @@ This repository ships an `AGENTS.md` with project conventions and is actively de
 If you want to try Cloudroom, signing up with [my referral link][🖇cloudroom] supports ongoing maintenance of this project at no extra cost to you.
 <!-- KJ:FUNDING_CLOUDROOM_REFERRAL:END -->
 
+<!-- KJ:CONTRIBUTING_ALT_ENGINES:START -->
 ## Ruby engine CI branches
 
+<!-- KJ:CONTRIBUTING_ALT_ENGINES_BOTH:START -->
 Pull requests run MRI workflows by default. JRuby and TruffleRuby workflows are
 available by branch naming convention so ordinary PRs do not spend CI time on
 alternate Ruby engines.
@@ -49,8 +51,26 @@ alternate Ruby engines.
   request.
 - Use a branch named `engines/*` to run both JRuby and TruffleRuby workflows for
   a pull request.
+<!-- KJ:CONTRIBUTING_ALT_ENGINES_BOTH:END -->
+<!-- KJ:CONTRIBUTING_ALT_ENGINES_JRUBY_ONLY:START -->
+Pull requests run MRI workflows by default. JRuby workflows are
+available by branch naming convention so ordinary PRs do not spend CI time on
+alternate Ruby engines.
+
+- Use a branch named `jruby/*` or `engines/*` to run JRuby workflows for a pull
+  request.
+<!-- KJ:CONTRIBUTING_ALT_ENGINES_JRUBY_ONLY:END -->
+<!-- KJ:CONTRIBUTING_ALT_ENGINES_TRUFFLERUBY_ONLY:START -->
+Pull requests run MRI workflows by default. TruffleRuby workflows are
+available by branch naming convention so ordinary PRs do not spend CI time on
+alternate Ruby engines.
+
+- Use a branch named `truffleruby/*` or `engines/*` to run TruffleRuby workflows
+  for a pull request.
+<!-- KJ:CONTRIBUTING_ALT_ENGINES_TRUFFLERUBY_ONLY:END -->
 
 Pushes to the default branch continue to run the configured engine workflows.
+<!-- KJ:CONTRIBUTING_ALT_ENGINES:END -->
 
 ## Executables vs Rake tasks
 
@@ -253,7 +273,8 @@ NOTE: To build without signing the gem set `SKIP_GEM_SIGNING` to any value in th
 3. Run `bundle exec kettle-release`.
 4. Stay awake and monitor the release process for any errors, and answer any prompts.
 
-#### Manual process
+<details markdown="1">
+<summary>Manual process</summary>
 
 1. Run `bin/setup && bin/rake` as a "test, coverage, & linting" sanity check
 2. Update the version number in `version.rb`, and ensure `CHANGELOG.md` reflects changes
@@ -280,6 +301,8 @@ NOTE: To build without signing the gem set `SKIP_GEM_SIGNING` to any value in th
     - `sha256sum pkg/<gem name>-<version>.gem`
 14. Run `bundle exec rake release` which will create a git tag for the version,
     push git commits and tags, and push the `.gem` file to the gem host configured in the gemspec.
+
+</details>
 
 The automated `kettle-release` flow runs the build and release tasks with a
 temporary `BUNDLE_LOCKFILE`. Bundler can rewrite a tracked lockfile while

@@ -7729,11 +7729,23 @@ module Kettle
     end
 
     def postprocess_contributing_markdown_content(content, facts)
-      apply_markdown_conditional_block(
+      processed = apply_markdown_conditional_block(
         content.to_s,
         "FUNDING_CLOUDROOM_REFERRAL",
         keep: cloudroom_referral_enabled?(facts)
       )
+      engines = facts.dig(:rubygems, :engines)
+      engines = DEFAULT_ENGINES if engines.nil?
+      engine_list = Array(engines).map(&:to_s)
+      jruby = engine_list.include?("jruby")
+      truffleruby = engine_list.include?("truffleruby")
+      processed = apply_markdown_conditional_block(processed, "CONTRIBUTING_ALT_ENGINES", keep: jruby || truffleruby)
+      if jruby || truffleruby
+        processed = apply_markdown_conditional_block(processed, "CONTRIBUTING_ALT_ENGINES_BOTH", keep: jruby && truffleruby)
+        processed = apply_markdown_conditional_block(processed, "CONTRIBUTING_ALT_ENGINES_JRUBY_ONLY", keep: jruby && !truffleruby)
+        processed = apply_markdown_conditional_block(processed, "CONTRIBUTING_ALT_ENGINES_TRUFFLERUBY_ONLY", keep: !jruby && truffleruby)
+      end
+      processed
     end
 
     def postprocess_funding_markdown_content(content, facts)

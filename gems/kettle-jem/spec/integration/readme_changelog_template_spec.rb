@@ -1473,6 +1473,27 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
       contributing = File.read(File.join(templates, "CONTRIBUTING.md.example"))
       expect(contributing).to include("<!-- KJ:FUNDING_CLOUDROOM_REFERRAL:START -->", "### AI-assisted contributions", "[🖇cloudroom]: {KJ|FUNDING:CLOUDROOM_REFERRAL}")
       expect(contributing.scan("KJ:FUNDING_CLOUDROOM_REFERRAL:START").length).to eq(2)
+      expect(contributing).to include("<details markdown=\"1\">\n<summary>Manual process</summary>")
+    end
+
+    it "tailors CONTRIBUTING.md Ruby engine CI branches to the enabled alternate engines" do
+      templates = File.expand_path("../../lib/kettle/jem/templates", __dir__)
+      contributing = File.read(File.join(templates, "CONTRIBUTING.md.example"))
+
+      both = described_class.send(:postprocess_contributing_markdown_content, contributing, {rubygems: {engines: %w[ruby jruby truffleruby]}})
+      expect(both).to include("## Ruby engine CI branches", "`jruby/*`", "`truffleruby/*`", "both JRuby and TruffleRuby")
+      expect(both).not_to include("KJ:CONTRIBUTING_ALT_ENGINES")
+
+      jruby_only = described_class.send(:postprocess_contributing_markdown_content, contributing, {rubygems: {engines: %w[ruby jruby]}})
+      expect(jruby_only).to include("## Ruby engine CI branches", "`jruby/*` or `engines/*`")
+      expect(jruby_only).not_to include("TruffleRuby", "truffleruby/*", "KJ:CONTRIBUTING_ALT_ENGINES")
+
+      truffle_only = described_class.send(:postprocess_contributing_markdown_content, contributing, {rubygems: {engines: %w[ruby truffleruby]}})
+      expect(truffle_only).to include("## Ruby engine CI branches", "`truffleruby/*` or `engines/*`")
+      expect(truffle_only).not_to include("JRuby", "jruby/*", "KJ:CONTRIBUTING_ALT_ENGINES")
+
+      mri_only = described_class.send(:postprocess_contributing_markdown_content, contributing, {rubygems: {engines: %w[ruby]}})
+      expect(mri_only).not_to include("## Ruby engine CI branches", "jruby/*", "truffleruby/*", "KJ:CONTRIBUTING_ALT_ENGINES")
     end
   end
 

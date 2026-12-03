@@ -26,6 +26,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - README: Corporate Sponsorship moved out of the license-gated FLOSS Funding section into its own un-gated `## 🏢 Corporate Sponsorship` section (sponsor cards slot, sponsor detail block, and company pitch), so non-MIT destinations keep their corporate sponsor badges while FLOSS Funding stays license-gated; destinations with the old nested `### Corporate Sponsorship` layout converge without duplication. The monorepo-subgem thin README projection keep list now includes `corporate sponsorship`, so family templating of monorepo members does not delete the section either.
 
+- CONTRIBUTING.md: `## Ruby engine CI branches` is now dynamic based on enabled `engines:` (both JRuby and TruffleRuby, JRuby-only, TruffleRuby-only, or omitted entirely for MRI-only projects), and the manual release steps are collapsed by default inside a `<details>` block.
+
 - [kc] kettle-jem/template: updated 9 project files since the last release:
   - code and tests (1)
   - dependencies (4)
