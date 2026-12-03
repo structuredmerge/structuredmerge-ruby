@@ -1,16 +1,16 @@
 # frozen_string_literal: true
 
-require 'toml-merge'
-require 'toml'
-require 'ast/merge'
-require_relative 'merge/version'
+require "toml-merge"
+require "toml"
+require "ast/merge"
+require_relative "merge/version"
 
 module Parslet
   module Toml
     module Merge
       module_function
 
-      PACKAGE_NAME = 'parslet-toml-merge'
+      PACKAGE_NAME = "parslet-toml-merge"
       BACKEND = TreeHaver::PARSLET_BACKEND
       BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
 
@@ -21,7 +21,7 @@ module Parslet
           TreeHaver.register_language(
             :toml,
             grammar_class: TOML::Parslet,
-            gem_name: 'toml'
+            gem_name: "toml"
           )
 
           BACKEND_REGISTRY.registered = true
@@ -63,7 +63,7 @@ module Parslet
       def parse_toml(source, dialect, backend: nil)
         requested = backend.to_s.empty? ? BACKEND.id : backend.to_s
         return unsupported_feature_result("Unsupported TOML backend #{requested}.") unless requested == BACKEND.id
-        return unsupported_feature_result("Unsupported TOML dialect #{dialect}.") unless dialect == 'toml'
+        return unsupported_feature_result("Unsupported TOML dialect #{dialect}.") unless dialect == "toml"
 
         TreeHaver.with_backend(BACKEND.id) { ::Toml::Merge.analyze_toml_source(source, dialect) }
       end
@@ -76,7 +76,7 @@ module Parslet
         requested = backend.to_s.empty? ? BACKEND.id : backend.to_s
         return unsupported_feature_result("Unsupported TOML backend #{requested}.") unless requested == BACKEND.id
 
-        return unsupported_feature_result("Unsupported TOML dialect #{dialect}.") unless dialect == 'toml'
+        return unsupported_feature_result("Unsupported TOML dialect #{dialect}.") unless dialect == "toml"
 
         template_parse = parse_toml(template_source, dialect, backend: BACKEND.id)
         return provider_parse_failure(:template_parse_error, template_parse) unless template_parse[:ok]
@@ -98,28 +98,28 @@ module Parslet
           policies: [::Toml::Merge::DESTINATION_WINS_ARRAY_POLICY]
         }
       rescue ::Toml::Merge::TemplateParseError => e
-        { ok: false, diagnostics: [{ severity: 'error', category: 'template_parse_error', message: e.message }],
-          policies: [] }
+        {ok: false, diagnostics: [{severity: "error", category: "template_parse_error", message: e.message}],
+         policies: []}
       rescue ::Toml::Merge::DestinationParseError => e
-        { ok: false, diagnostics: [{ severity: 'error', category: 'destination_parse_error', message: e.message }],
-          policies: [] }
-      rescue StandardError => e
-        { ok: false, diagnostics: [{ severity: 'error', category: 'merge_error', message: e.message }], policies: [] }
+        {ok: false, diagnostics: [{severity: "error", category: "destination_parse_error", message: e.message}],
+         policies: []}
+      rescue => e
+        {ok: false, diagnostics: [{severity: "error", category: "merge_error", message: e.message}], policies: []}
       end
 
       def unsupported_feature_result(message)
         {
           ok: false,
-          diagnostics: [{ severity: 'error', category: 'unsupported_feature', message: message }],
+          diagnostics: [{severity: "error", category: "unsupported_feature", message: message}],
           policies: []
         }
       end
 
       def provider_parse_failure(category, parse_result)
         diagnostics = Array(parse_result[:diagnostics])
-        message = diagnostics.map { |diagnostic| diagnostic[:message] || diagnostic['message'] }.compact.join('; ')
-        message = 'provider parse failed' if message.empty?
-        { ok: false, diagnostics: [{ severity: 'error', category: category.to_s, message: message }], policies: [] }
+        message = diagnostics.map { |diagnostic| diagnostic[:message] || diagnostic["message"] }.compact.join("; ")
+        message = "provider parse failed" if message.empty?
+        {ok: false, diagnostics: [{severity: "error", category: category.to_s, message: message}], policies: []}
       end
 
       module_function(
@@ -148,7 +148,7 @@ module Parslet
   end
 end
 
-require_relative 'merge/provider'
+require_relative "merge/provider"
 
 Parslet::Toml::Merge.register_backend!
 Parslet::Toml::Merge.register_provider!

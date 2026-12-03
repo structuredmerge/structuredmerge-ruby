@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'toml/merge/source_preserving_provider'
+require "toml/merge/source_preserving_provider"
 
 module Parslet
   module Toml
@@ -8,7 +8,7 @@ module Parslet
     module Merge
       # Conservative source-preserving provider configured for the Parslet backend.
       class Provider < ::Toml::Merge::SourcePreservingProvider
-        PROVIDER_ID = 'ruby.toml.parslet'
+        PROVIDER_ID = "ruby.toml.parslet"
         BACKEND = Merge::BACKEND
         PACKAGE_NAME = Merge::PACKAGE_NAME
         PACKAGE_VERSION = Version::VERSION
