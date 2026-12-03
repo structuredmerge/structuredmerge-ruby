@@ -49,7 +49,7 @@ Please file a bug if you notice a violation of semantic versioning.
   - kettle-changelog (>= 1.0.23 -> >= 1.0.24)
   - kettle-dev (>= 3.1.36 -> >= 3.1.38)
   - kettle-family (>= 1.3.57 -> >= 1.3.59)
-  - nomono (>= 1.1.19 -> >= 1.1.20)
+  - nomono (>= 1.1.19 -> >= 1.1.21)
 
 ### Deprecated
 
