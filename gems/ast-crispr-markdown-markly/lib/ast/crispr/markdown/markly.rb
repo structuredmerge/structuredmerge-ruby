@@ -11,12 +11,38 @@ module Ast
         class Error < StandardError; end
 
         class Adapter
+          ANALYSIS_CACHE_LIMIT = 16
+          ANALYSIS_CACHE = {} # rubocop:disable ThreadSafety/MutableClassInstanceVariable
+          ANALYSIS_CACHE_MUTEX = Mutex.new
+
           def read_ast(document)
-            analysis = ::Markly::Merge::FileAnalysis.new(document.content)
+            content = document.content
+            analysis = cached_analysis(content)
             return analysis if analysis.valid?
 
             raise Ast::Crispr::Error.new("Unable to read structural owners from #{document.source_label}",
               details: {source_label: document.source_label})
+          end
+
+          def cached_analysis(content)
+            ANALYSIS_CACHE_MUTEX.synchronize do
+              if ANALYSIS_CACHE.key?(content)
+                value = ANALYSIS_CACHE.delete(content)
+                ANALYSIS_CACHE[content] = value
+                return value
+              end
+            end
+
+            analysis = ::Markly::Merge::FileAnalysis.new(content)
+            return analysis unless analysis.valid?
+
+            key = content.frozen? ? content : content.dup.freeze
+            ANALYSIS_CACHE_MUTEX.synchronize do
+              ANALYSIS_CACHE.delete(key)
+              ANALYSIS_CACHE[key] = analysis
+              ANALYSIS_CACHE.shift while ANALYSIS_CACHE.length > ANALYSIS_CACHE_LIMIT
+            end
+            analysis
           end
 
           def structural_owners(document, owner_scope: :shared_default)
