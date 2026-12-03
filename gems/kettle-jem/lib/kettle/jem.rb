@@ -7253,6 +7253,7 @@ module Kettle
       # roots get FUNDING.yml solely from template source application, where
       # the destination-preferring merge would otherwise keep stale keys.
       return synchronize_github_funding_yml(content, facts) if facts && recipe.fetch(:target_path).to_s == ".github/FUNDING.yml"
+      return postprocess_contributing_markdown_content(content, facts) if facts && recipe.fetch(:target_path).to_s == "CONTRIBUTING.md"
 
       content
     end
@@ -7724,6 +7725,14 @@ module Kettle
           summary_text: "⭐️ Star History",
           limit: {at_least: 0}
         )
+      )
+    end
+
+    def postprocess_contributing_markdown_content(content, facts)
+      apply_markdown_conditional_block(
+        content.to_s,
+        "FUNDING_CLOUDROOM_REFERRAL",
+        keep: cloudroom_referral_enabled?(facts)
       )
     end
 

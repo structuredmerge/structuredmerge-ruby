@@ -20,7 +20,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
-- Opt-in Cloudroom referral paragraph in README.md (ungated star section, outside the Open Collective blocks, so it renders for every license) and both FUNDING.md variants; configure tokens.funding.cloudroom_referral or KJ_FUNDING_CLOUDROOM_REFERRAL with the full referral URL; omitted entirely when unset
+- Opt-in Cloudroom referral paragraph in README.md (`## 🤝 Contributing` and the ungated star section, outside the Open Collective blocks, so it renders for every license), both FUNDING.md variants, and CONTRIBUTING.md (`### AI-assisted contributions`); configure tokens.funding.cloudroom_referral or KJ_FUNDING_CLOUDROOM_REFERRAL with the full referral URL; omitted entirely when unset
 
 ### Changed
 

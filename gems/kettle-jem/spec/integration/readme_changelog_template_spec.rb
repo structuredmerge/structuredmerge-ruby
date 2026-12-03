@@ -1405,12 +1405,13 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
       MARKDOWN
     end
 
-    it "keeps the referral paragraph, without markers, in README and FUNDING.md when the referral is configured" do
+    it "keeps the referral paragraph, without markers, in README, FUNDING.md, and CONTRIBUTING.md when the referral is configured" do
       facts = {funding: {platform_tokens: {cloudroom_referral: "https://go.cloudroom.dev/example"}}}
 
       [
         described_class.send(:apply_readme_conditional_blocks, content, facts),
-        described_class.send(:postprocess_funding_markdown_content, content, facts)
+        described_class.send(:postprocess_funding_markdown_content, content, facts),
+        described_class.send(:postprocess_contributing_markdown_content, content, facts)
       ].each do |result|
         expect(result).to include("I use [Cloudroom][🖇cloudroom]", "[🖇cloudroom]: https://go.cloudroom.dev/example", "Thanks for RTFM.")
         expect(result).not_to include("KJ:FUNDING_CLOUDROOM_REFERRAL")
@@ -1421,7 +1422,8 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
       [{}, {funding: {platform_tokens: {cloudroom_referral: ""}}}, {funding: {platform_tokens: {cloudroom_referral: "{KJ|FUNDING:CLOUDROOM_REFERRAL}"}}}].each do |facts|
         [
           described_class.send(:apply_readme_conditional_blocks, content, facts),
-          described_class.send(:postprocess_funding_markdown_content, content, facts)
+          described_class.send(:postprocess_funding_markdown_content, content, facts),
+          described_class.send(:postprocess_contributing_markdown_content, content, facts)
         ].each do |result|
           expect(result).not_to include("Cloudroom", "🖇cloudroom", "KJ:FUNDING_CLOUDROOM_REFERRAL")
           expect(result).to include("Thanks for supporting.", "Thanks for RTFM.")
@@ -1455,15 +1457,22 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
     it "places the referral outside the Open Collective and license-gated sections of every template" do
       templates = File.expand_path("../../lib/kettle/jem/templates", __dir__)
       readme = File.read(File.join(templates, "README.md.example"))
+      contributing_section = readme[readme.index("## 🤝 Contributing")...readme.index("### 🚀 Release Instructions")]
+      expect(contributing_section).to include("<!-- KJ:FUNDING_CLOUDROOM_REFERRAL:START -->", "[Cloudroom][🖇cloudroom]", "<!-- KJ:FUNDING_CLOUDROOM_REFERRAL:END -->")
+
       star = readme[readme.index("### Please give the project a star")..]
       block = star[/<!-- KJ:FUNDING_CLOUDROOM_REFERRAL:START -->.*?<!-- KJ:FUNDING_CLOUDROOM_REFERRAL:END -->/m]
       expect(block).to include("{KJ|FUNDING:CLOUDROOM_REFERRAL}")
       expect(star.index(block)).to be > star.index("<!-- KJ:NO_OPEN_COLLECTIVE:END -->")
-      expect(readme.scan("KJ:FUNDING_CLOUDROOM_REFERRAL:START").length).to eq(1)
+      expect(readme.scan("KJ:FUNDING_CLOUDROOM_REFERRAL:START").length).to eq(2)
 
       %w[FUNDING.md.example FUNDING.md.no-osc.example].each do |name|
         expect(File.read(File.join(templates, name))).to include(block)
       end
+
+      contributing = File.read(File.join(templates, "CONTRIBUTING.md.example"))
+      expect(contributing).to include("<!-- KJ:FUNDING_CLOUDROOM_REFERRAL:START -->", "### AI-assisted contributions", "[🖇cloudroom]: {KJ|FUNDING:CLOUDROOM_REFERRAL}")
+      expect(contributing.scan("KJ:FUNDING_CLOUDROOM_REFERRAL:START").length).to eq(2)
     end
   end
 
