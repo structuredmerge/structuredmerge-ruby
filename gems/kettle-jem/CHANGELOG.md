@@ -83,6 +83,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Boilerplate/generated Markdown templates (`AGENTS.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `FUNDING.md`, `IRP.md`, `LICENSE.md`, `RUBOCOP.md`, `SECURITY.md`, `.github/copilot_instructions.md`, and `spec/README.md`) now default to `strategy: accept_template`, so template updates inside existing sections—such as replacing the retired Tidelift security contact in `SECURITY.md` or updated guidance in `RUBOCOP.md` and `CONTRIBUTING.md`—actually land on already-templated projects instead of being kept untouched by section-level markdown merge. `README.md`, `CHANGELOG.md`, and verbatim SPDX license texts remain on `strategy: merge`; projects that hand-edit any boilerplate file can set `strategy: merge` or `keep_destination` in `kettle-jem.yml`.
 
+- Allowlist CI macOS hardening step tokens in EMPTY_TEMPLATE_TOKENS, so MRI-only (or otherwise macOS-less) workflow platform sets no longer abort templating with "unresolved kettle-jem template tokens"
+
 ### Security
 
 ## [7.1.45] - 2026-12-01

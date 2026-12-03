@@ -296,6 +296,18 @@ RSpec.describe Kettle::Jem do
 
       expect(rendered).to include("    steps:\n      - name: Checkout\n")
     end
+
+    # template_tokens rejects any empty-valued token not listed in
+    # EMPTY_TEMPLATE_TOKENS. Both hardening steps are empty whenever their
+    # workflow's platform set excludes macOS (e.g. MRI-only current.yml), so
+    # without the allowlist entries the unresolved-token guard aborts
+    # templating on the surviving literal token.
+    it "allowlists both hardening step tokens so their empty values survive the empty-token rejection" do
+      expect(described_class::EMPTY_TEMPLATE_TOKENS).to include(
+        "KJ|CI:MACOS_HARDENING_STEP",
+        "KJ|CI:PLATFORMS_MACOS_HARDENING_STEP"
+      )
+    end
   end
 
   describe "readme_current_mri_platforms" do
