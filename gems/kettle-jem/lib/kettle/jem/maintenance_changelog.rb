@@ -23,9 +23,11 @@ module Kettle
         configuration: ->(path) { path.start_with?(".structuredmerge/") || %w[.gitattributes .gitignore mise.toml].include?(path) },
         code_and_tests: ->(path) { path.start_with?("lib/", "spec/", "test/", "bin/") || path == "Rakefile" }
       }.freeze
+      TEMPLATE_CHANGELOG_KEY = "kettle-jem/template"
+      LEGACY_TEMPLATE_CHANGELOG_KEYS = %w[kettle-jem/prepare].freeze
       TEMPLATE_CHANGELOG_KEYS = {
-        "Apply kettle-jem templates" => "kettle-jem/template",
-        "Prepare project for kettle-jem templates" => "kettle-jem/prepare"
+        "Apply kettle-jem templates" => TEMPLATE_CHANGELOG_KEY,
+        "Prepare project for kettle-jem templates" => TEMPLATE_CHANGELOG_KEY
       }.freeze
       BUNDLER_ENVIRONMENT = %w[
         BUNDLE_BIN_PATH
@@ -74,17 +76,29 @@ module Kettle
         raise "kettle-changelog executable is not installed: #{error.message}"
       end
 
-      def upsert_unreleased_entry(project_root:, section:, key:, entry:, legacy_prefixes: [])
+      def upsert_unreleased_entry(project_root:, section:, key:, entry:, legacy_prefixes: [], merge_legacy: false)
         result = with_project_changelog_path(project_root) do
-          Kettle::Changelog::KeyedEntryUpserter.new(
+          options = {
             root: project_root,
             section: section,
             key: key,
             entry: entry,
             legacy_prefixes: legacy_prefixes
-          ).run
+          }
+          if merge_legacy
+            if key_upserter_supports_merge_legacy?
+              options[:merge_legacy] = true
+            else
+              options[:legacy_prefixes] = []
+            end
+          end
+          Kettle::Changelog::KeyedEntryUpserter.new(**options).run
         end
         result.merge(status: result.fetch(:changed) ? "updated" : "unchanged")
+      end
+
+      def key_upserter_supports_merge_legacy?
+        Kettle::Changelog::KeyedEntryUpserter.instance_method(:initialize).parameters.any? { |_kind, name| name == :merge_legacy }
       end
 
       def record_template_run(project_root:, report:, run_options: {}, label: "Apply kettle-jem templates")
@@ -103,18 +117,33 @@ module Kettle
           return report.merge(changelog: {status: "skipped", reason: "missing_changelog"})
         end
 
-        key = TEMPLATE_CHANGELOG_KEYS.fetch(label, "kettle-jem/template")
+        key = TEMPLATE_CHANGELOG_KEYS.fetch(label, TEMPLATE_CHANGELOG_KEY)
+        legacy_keys = (key == TEMPLATE_CHANGELOG_KEY) ? LEGACY_TEMPLATE_CHANGELOG_KEYS : []
+        legacy_prefixes = legacy_keys.map { |legacy_key| "[kc] #{legacy_key}:" }
         tracked_paths = nil
         entry = lambda do |matches|
-          existing_paths = matches.empty? ? [] : template_changed_files(project_relative_paths(project_root, TemplateLock.maintenance_changelog_paths(project_root: project_root, key: key).to_a))
+          existing_paths = if matches.empty?
+            []
+          else
+            raw_paths = ([key] + legacy_keys).flat_map do |tracked_key|
+              TemplateLock.maintenance_changelog_paths(project_root: project_root, key: tracked_key).to_a
+            end
+            template_changed_files(project_relative_paths(project_root, raw_paths))
+          end
           tracked_paths = (existing_paths + changed_files).uniq.sort
           template_run_entry(tracked_paths)
         end
-        result = upsert_unreleased_entry(project_root: project_root, section: "Changed", key: key, entry: entry)
+        upsert_options = {project_root: project_root, section: "Changed", key: key, entry: entry}
+        unless legacy_prefixes.empty?
+          upsert_options[:legacy_prefixes] = legacy_prefixes
+          upsert_options[:merge_legacy] = true
+        end
+        result = upsert_unreleased_entry(**upsert_options)
         state_changed = TemplateLock.update_maintenance_changelog_paths(
           project_root: project_root,
           key: key,
-          paths: tracked_paths || changed_files
+          paths: tracked_paths || changed_files,
+          remove_keys: legacy_keys
         )
         changelog = result.merge(changed_files: changed_files, tracked_paths: tracked_paths, entry: result.fetch(:entry))
         changed_files_with_changelog = if result.fetch(:status) == "updated"

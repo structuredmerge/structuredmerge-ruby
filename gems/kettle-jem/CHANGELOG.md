@@ -57,6 +57,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Unified `prepare` and `template` maintenance changelog entries under the single `kettle-jem/template` key (stopping duplicate `[kc] kettle-jem/prepare` + `[kc] kettle-jem/template` bullets and double-counted file totals); existing `kettle-jem/prepare` lockfile paths and `[kc] kettle-jem/prepare:` Unreleased entries are automatically folded into `kettle-jem/template` on the next run.
+
 - FUNDING.md now defaults to `strategy: accept_template`: the section-level markdown merge dropped new template paragraphs (such as the Cloudroom referral) inside existing sections while still appending their link definitions. Set `strategy: merge` in kettle-jem.yml to keep hand edits.
 
 - Monorepo root templating now resolves RubyForum tokens (CONTRIBUTING.md no longer aborts with unresolved `{KJ|RUBYFORUM:*}`) and prunes `.github/FUNDING.yml` (including the retired `tidelift` key) during template source application.

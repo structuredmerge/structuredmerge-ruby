@@ -151,7 +151,9 @@ RSpec.describe Kettle::Jem::MaintenanceChangelog do
           project_root: root,
           section: "Changed",
           key: "kettle-jem/template",
-          entry: an_instance_of(Proc)
+          entry: an_instance_of(Proc),
+          legacy_prefixes: ["[kc] kettle-jem/prepare:"],
+          merge_legacy: true
         )
         expect(options.fetch(:entry).call([])).to eq(<<~ENTRY.chomp)
           updated 4 project files since the last release:
@@ -266,6 +268,61 @@ RSpec.describe Kettle::Jem::MaintenanceChangelog do
         expect(result.fetch(:changelog).fetch(:entry)).to include("updated 1 project file since the last release:")
         lock = Kettle::Jem::TemplateLock.load(project_root: root)
         expect(lock.dig("template_state", "maintenance_changelog", "kettle-jem/template")).to eq(["lib/example.rb"])
+      end
+    end
+
+    it "records prepare runs under the unified kettle-jem/template key and folds legacy kettle-jem/prepare state" do
+      Dir.mktmpdir("kettle-jem-maintenance-changelog-unify") do |root|
+        stub_env("K_CHANGELOG_PATH" => nil)
+        File.write(File.join(root, "CHANGELOG.md"), <<~MARKDOWN)
+          # Changelog
+
+          ## [Unreleased]
+
+          ### Changed
+
+          - [kc] kettle-jem/prepare: updated 2 project files since the last release:
+            - dependencies (2)
+
+          - [kc] kettle-jem/template: updated 2 project files since the last release:
+            - dependencies (1)
+            - documentation (1)
+
+          ### Fixed
+        MARKDOWN
+        Kettle::Jem::TemplateLock.update_maintenance_changelog_paths(
+          project_root: root,
+          key: "kettle-jem/prepare",
+          paths: ["Gemfile", "Appraisals"]
+        )
+        Kettle::Jem::TemplateLock.update_maintenance_changelog_paths(
+          project_root: root,
+          key: "kettle-jem/template",
+          paths: ["Gemfile", "README.md"]
+        )
+
+        result = described_class.record_template_run(
+          project_root: root,
+          report: {changed_files: ["Gemfile", "lib/example.rb"]},
+          label: "Prepare project for kettle-jem templates"
+        )
+
+        expect(result.dig(:changelog, :key)).to eq("kettle-jem/template")
+        expect(result.dig(:changelog, :tracked_paths)).to eq(["Appraisals", "Gemfile", "README.md", "lib/example.rb"])
+        lock = Kettle::Jem::TemplateLock.load(project_root: root)
+        expect(lock.dig("template_state", "maintenance_changelog")).to eq(
+          "kettle-jem/template" => ["Appraisals", "Gemfile", "README.md", "lib/example.rb"]
+        )
+        changelog = File.read(File.join(root, "CHANGELOG.md"))
+        expect(changelog).to include(
+          "- [kc] kettle-jem/template: updated 4 project files since the last release:",
+          "  - code and tests (1)",
+          "  - dependencies (2)",
+          "  - documentation (1)"
+        )
+        if described_class.key_upserter_supports_merge_legacy?
+          expect(changelog).not_to include("[kc] kettle-jem/prepare:")
+        end
       end
     end
   end

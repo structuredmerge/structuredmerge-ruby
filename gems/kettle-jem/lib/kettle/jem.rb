@@ -2343,13 +2343,16 @@ module Kettle
         Array(state.fetch(key.to_s)).map(&:to_s).uniq.sort
       end
 
-      def update_maintenance_changelog_paths(project_root:, key:, paths:)
+      def update_maintenance_changelog_paths(project_root:, key:, paths:, remove_keys: [])
         lock = load(project_root: project_root)
         template_state = lock.fetch(TEMPLATE_STATE_KEY, {}).dup
         changelog = maintenance_changelog(lock).dup
         normalized_paths = Array(paths).map(&:to_s).uniq.sort
-        return false if changelog[key.to_s] == normalized_paths
+        keys_to_remove = Array(remove_keys).map(&:to_s) - [key.to_s]
+        removed = keys_to_remove.any? { |old_key| changelog.key?(old_key) }
+        return false if changelog[key.to_s] == normalized_paths && !removed
 
+        keys_to_remove.each { |old_key| changelog.delete(old_key) }
         changelog[key.to_s] = normalized_paths
         template_state[MAINTENANCE_CHANGELOG_SUBKEY] = changelog
         lock[TEMPLATE_STATE_KEY] = template_state
