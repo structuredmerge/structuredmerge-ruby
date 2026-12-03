@@ -7,8 +7,8 @@ module Zip
     class Provider < Binary::Merge::Provider
       PARSE_ERRORS = [RuntimeError, NoMethodError, TypeError, KeyError].freeze
 
-      def provider_id = 'ruby.zip'
-      def family = 'zip'
+      def provider_id = "ruby.zip"
+      def family = "zip"
 
       def capabilities
         {
@@ -82,10 +82,10 @@ module Zip
             family: family,
             dialect: request[:dialect] || :zip,
             backend: request[:backend],
-            package: 'zip-merge',
+            package: "zip-merge",
             package_version: Zip::Merge::Version::VERSION
           },
-          profile: { profile_id: request[:profile_id] || :opaque_archive }
+          profile: {profile_id: request[:profile_id] || :opaque_archive}
         }.merge(fields)
       end
     end

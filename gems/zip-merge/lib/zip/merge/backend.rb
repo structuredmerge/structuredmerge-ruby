@@ -22,7 +22,7 @@ module Zip
       # `parser_for(:zip)` Kaitai backend surface.
       class Parser < TreeHaver::Base::Parser
         def parse(source)
-          raise 'Language not set' unless language
+          raise "Language not set" unless language
 
           Zip::Merge.parse_zip_inventory(source)
         end
@@ -39,7 +39,7 @@ module Zip
         :zip,
         backend_module: Backend,
         backend_type: :kaitai,
-        gem_name: 'zip-merge',
+        gem_name: "zip-merge",
         contract: :kaitai
       )
       nil
