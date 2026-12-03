@@ -2,7 +2,7 @@
 
 RSpec.describe Html::Merge do
   it "has a version number" do
-    expect(Html::Merge::VERSION).not_to be nil
+    expect(Html::Merge::VERSION).not_to be_nil
   end
 
   it "parses HTML through TreeHaver" do

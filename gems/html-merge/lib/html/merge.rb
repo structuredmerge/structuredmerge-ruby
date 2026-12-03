@@ -92,7 +92,7 @@ module Html
           span: html_node_span(node)
         }
       end
-      return { ok: false, diagnostics: diagnostics, policies: [] } unless diagnostics.empty?
+      return {ok: false, diagnostics: diagnostics, policies: []} unless diagnostics.empty?
 
       {
         ok: true,
@@ -167,7 +167,7 @@ module Html
 
     def html_raw_point(node, boundary)
       raw_node = node.respond_to?(:inner_node) ? node.inner_node : node
-      methods = boundary == :start ? %i[start_point start_position] : %i[end_point end_position]
+      methods = (boundary == :start) ? %i[start_point start_position] : %i[end_point end_position]
       methods.each do |method_name|
         return raw_node.public_send(method_name) if raw_node.respond_to?(method_name)
       end
@@ -176,9 +176,9 @@ module Html
     end
 
     def html_point(point)
-      return { row: point.row, column: point.column } if point.respond_to?(:row) && point.respond_to?(:column)
+      return {row: point.row, column: point.column} if point.respond_to?(:row) && point.respond_to?(:column)
 
-      return { row: point[:row], column: point[:column] } if point.respond_to?(:[])
+      return {row: point[:row], column: point[:column]} if point.respond_to?(:[])
 
       raise Error, "Unsupported TreeHaver point #{point.inspect}"
     end

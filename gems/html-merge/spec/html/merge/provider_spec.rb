@@ -119,7 +119,7 @@ RSpec.describe Html::Merge::Provider do
     expect(result.fetch(:conflicts)).to contain_exactly(hash_including(category: :edit_edit))
     expect(result.dig(:render_report, :strategy)).to eq(:element_localized_conflict)
     expect(result.fetch(:conflicted_output)).to include("<!-- document comment -->",
-                                                        "<footer id='footer'>Footer</footer>")
+      "<footer id='footer'>Footer</footer>")
   end
 
   it "treats duplicate IDs as ambiguous and falls back to a full-file conflict for composites" do
@@ -266,9 +266,9 @@ RSpec.describe "HTML provider conformance" do
       profile_id: :source_preserving,
       role: :workflow,
       requests: {
-        analyze: { source: stable },
-        diff2: { before_source: stable, after_source: stable.sub("stable</main>", "changed</main>") },
-        merge2: { current_source: stable, incoming_source: "#{stable}<aside id=added>added</aside>\n" },
+        analyze: {source: stable},
+        diff2: {before_source: stable, after_source: stable.sub("stable</main>", "changed</main>")},
+        merge2: {current_source: stable, incoming_source: "#{stable}<aside id=added>added</aside>\n"},
         merge3: {
           base_source: stable,
           ours_source: "#{stable}<aside id=ours>ours</aside>\n",

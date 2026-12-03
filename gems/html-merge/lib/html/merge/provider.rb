@@ -14,7 +14,7 @@ module Html
       DEFAULT_PROFILE = :source_preserving
       VOID_ELEMENTS = %w[area base br col embed hr img input link meta param source track wbr].freeze
       Owner = Data.define(:id, :signature, :fingerprint, :start_byte, :end_byte, :node_start, :node_end,
-                          :parent_key, :role, :source_text)
+        :parent_key, :role, :source_text)
       Document = Data.define(:source, :analysis, :owners, :by_id, :unmanaged_fingerprint, :parents)
       ExactDocument = Data.define(:source, :analysis, :issues, :role)
       Decision = Data.define(:changes, :conflicts, :choices)
@@ -47,7 +47,7 @@ module Html
             owners: document.owners.map { |owner| owner_description(owner) }
           },
           diagnostics: nonblocking_issues(document.analysis, :source),
-          verification: { source_parsed: true, ast_attributes_verified: true }
+          verification: {source_parsed: true, ast_attributes_verified: true}
         )
       end
 
@@ -62,9 +62,9 @@ module Html
         result(
           :diff2,
           request,
-          diff: { changes: changes },
+          diff: {changes: changes},
           changes: changes,
-          verification: { before_parsed: true, after_parsed: true, ast_attributes_verified: true }
+          verification: {before_parsed: true, after_parsed: true, ast_attributes_verified: true}
         )
       end
 
@@ -104,7 +104,7 @@ module Html
       end
 
       def parse_document(operation, request, role)
-        key = role == :source ? :source : :"#{role}_source"
+        key = (role == :source) ? :source : :"#{role}_source"
         parsed = parse_source(request.fetch(key), role)
         return parse_failure(operation, request, role, parsed) if provider_failure?(parsed)
 
@@ -113,11 +113,11 @@ module Html
 
       def parse_source(source, role)
         analysis = FileAnalysis.new(source)
-        return { parse_error: analysis.errors.map(&:to_s).join("; "), source_role: role } unless analysis.valid?
-        return { ambiguous_owner: analysis.issues.first, source_role: role } unless analysis.issues.empty?
+        return {parse_error: analysis.errors.map(&:to_s).join("; "), source_role: role} unless analysis.valid?
+        return {ambiguous_owner: analysis.issues.first, source_role: role} unless analysis.issues.empty?
 
         owners = analysis.wrappers.map do |wrapper|
-          return { unsafe_range: wrapper.tag_name, source_role: role } unless safe_wrapper?(wrapper, source)
+          return {unsafe_range: wrapper.tag_name, source_role: role} unless safe_wrapper?(wrapper, source)
 
           start_byte, end_byte = expanded_range(source, wrapper.start_byte, wrapper.end_byte)
           signature = owner_signature(wrapper)
@@ -135,8 +135,8 @@ module Html
           )
         end
         duplicate = owners.group_by(&:id).find { |_id, matches| matches.length > 1 }
-        return { ambiguous_owner: duplicate.first, source_role: role } if duplicate
-        return { unsafe_range: :overlapping_owners, source_role: role } unless non_overlapping?(owners)
+        return {ambiguous_owner: duplicate.first, source_role: role} if duplicate
+        return {unsafe_range: :overlapping_owners, source_role: role} unless non_overlapping?(owners)
 
         Document.new(
           source: source,
@@ -146,17 +146,17 @@ module Html
           unmanaged_fingerprint: unmanaged_fingerprint(source, owners),
           parents: parent_anchors(analysis, source).freeze
         )
-      rescue StandardError => e
-        { parse_error: e.message, source_role: role }
+      rescue => e
+        {parse_error: e.message, source_role: role}
       end
 
       def parse_exact_source(source, role)
         analysis = FileAnalysis.new(source)
-        return { parse_error: analysis.errors.map(&:to_s).join("; "), source_role: role } unless analysis.valid?
+        return {parse_error: analysis.errors.map(&:to_s).join("; "), source_role: role} unless analysis.valid?
 
         ExactDocument.new(source: source, analysis: analysis, issues: analysis.issues, role: role)
-      rescue StandardError => e
-        { parse_error: e.message, source_role: role }
+      rescue => e
+        {parse_error: e.message, source_role: role}
       end
 
       def owner_signature(wrapper)
@@ -186,13 +186,13 @@ module Html
         line_start = bytes.rindex("\n", [start_byte - 1, 0].max)
         line_start = line_start ? line_start + 1 : 0
         if end_byte.positive? && bytes.getbyte(end_byte - 1) == 10 &&
-           whitespace?(bytes.byteslice(line_start...start_byte).to_s)
+            whitespace?(bytes.byteslice(line_start...start_byte).to_s)
           return [line_start, end_byte]
         end
 
         line_end = bytes.index("\n", end_byte)
         if whitespace?(bytes.byteslice(line_start...start_byte).to_s) &&
-           whitespace?(bytes.byteslice(end_byte...(line_end || bytes.bytesize)).to_s)
+            whitespace?(bytes.byteslice(end_byte...(line_end || bytes.bytesize)).to_s)
           [line_start, line_end ? line_end + 1 : bytes.bytesize]
         else
           [start_byte, end_byte]
@@ -226,14 +226,14 @@ module Html
       end
 
       def parent_anchors(analysis, source)
-        anchors = { [:document] => source.bytesize }
+        anchors = {[:document] => source.bytesize}
         walk = lambda do |node|
           wrapper = NodeWrapper.new(node, source: source)
           if wrapper.element?
             id = wrapper.explicit_id
             anchors[[:id, id]] = insertion_anchor(node) if id.is_a?(String) && !id.empty?
             anchors[[:boundary, wrapper.tag_name]] = insertion_anchor(node) if %w[html head
-                                                                                  body].include?(wrapper.tag_name)
+              body].include?(wrapper.tag_name)
           end
           node.children.each { |child| walk.call(child) }
         end
@@ -273,10 +273,10 @@ module Html
 
       def change_side(owner)
         if owner
-          { present: true, source_role: owner.role,
-            byte_range: [owner.start_byte, owner.end_byte] }
+          {present: true, source_role: owner.role,
+           byte_range: [owner.start_byte, owner.end_byte]}
         else
-          { present: false }
+          {present: false}
         end
       end
 
@@ -300,7 +300,7 @@ module Html
           theirs_change = side_change_kind(base, theirs)
           next choices[id] = :ours if ours_change == :unchanged && theirs_change == :unchanged
 
-          change = { path: owner_path(base || ours || theirs), ours: ours_change, theirs: theirs_change }.freeze
+          change = {path: owner_path(base || ours || theirs), ours: ours_change, theirs: theirs_change}.freeze
           changes << change
           choice = owner_choice(base, ours, theirs)
           if choice == :conflict
@@ -320,8 +320,8 @@ module Html
 
         change = {
           path: "<unmanaged-source>",
-          ours: base == ours ? :unchanged : :edited,
-          theirs: base == theirs ? :unchanged : :edited
+          ours: (base == ours) ? :unchanged : :edited,
+          theirs: (base == theirs) ? :unchanged : :edited
         }.freeze
         changes << change
         conflicts << {
@@ -353,7 +353,7 @@ module Html
       def conflict_for(id, base, ours, theirs, change)
         {
           conflict_id: "html-owner-#{id[0, 16]}",
-          category: base && (!ours || !theirs) ? :delete_edit : :edit_edit,
+          category: (base && (!ours || !theirs)) ? :delete_edit : :edit_edit,
           path: change.fetch(:path),
           owner_id: id,
           base: owner_state(base),
@@ -364,7 +364,7 @@ module Html
       end
 
       def owner_state(owner)
-        { present: !owner.nil?, fingerprint: owner&.fingerprint, source_role: owner&.role }
+        {present: !owner.nil?, fingerprint: owner&.fingerprint, source_role: owner&.role}
       end
 
       def exact_revision_role(request)
@@ -400,8 +400,8 @@ module Html
       def verify_exact(output, expected)
         parsed = parse_exact_source(output, :output)
         if provider_failure?(parsed)
-          return { output_reparsed: false, byte_exact: output == expected.source,
-                   semantic_match: false }
+          return {output_reparsed: false, byte_exact: output == expected.source,
+                  semantic_match: false}
         end
 
         {
@@ -417,8 +417,8 @@ module Html
       def exact_diagnostics(documents)
         documents.flat_map do |role, document|
           if provider_failure?(document)
-            [{ category: :parse_error, severity: :warning, message: "#{role} parse error", blocking: false,
-               source_role: role }]
+            [{category: :parse_error, severity: :warning, message: "#{role} parse error", blocking: false,
+              source_role: role}]
           else
             nonblocking_issues(document.analysis, role)
           end
@@ -444,7 +444,7 @@ module Html
         verification = verify_composite(output, expected)
         unless verification[:semantic_match]
           return render_failure(request, verification, :exact_html_composite,
-                                decision.changes)
+            decision.changes)
         end
 
         result(
@@ -512,11 +512,11 @@ module Html
       def verify_composite(output, expected)
         parsed = parse_source(output, :output)
         if provider_failure?(parsed)
-          return { output_reparsed: false, semantic_match: false, parse_error: failure_detail(parsed) }
+          return {output_reparsed: false, semantic_match: false, parse_error: failure_detail(parsed)}
         end
 
         actual = parsed.owners.map { |owner| [owner.signature, owner.fingerprint] }
-                       .sort_by { |value| JSON.generate(Ast::Merge.json_ready(value.first)) }
+          .sort_by { |value| JSON.generate(Ast::Merge.json_ready(value.first)) }
         {
           output_reparsed: true,
           semantic_match: actual == expected,
@@ -532,8 +532,8 @@ module Html
         return conflict_failure(request, decision, localized, :element_localized_conflict) if localized
 
         conflict_failure(request, decision, whole_document_conflict(request), :full_file_conflict,
-                         [{ from: :element_localization, to: :full_file_conflict,
-                            reason: :source_ownership_unproven }])
+          [{from: :element_localization, to: :full_file_conflict,
+            reason: :source_ownership_unproven}])
       end
 
       def localized_conflict_output(request, documents, decision)
@@ -556,7 +556,7 @@ module Html
       def conflict_text(request, documents, conflict)
         marker = request.fetch(:conflict_marker_size, 7).to_i
         marker = 7 unless marker.positive?
-        labels = { ours: "ours", base: "base", theirs: "theirs" }.merge(request.fetch(:labels, {}))
+        labels = {ours: "ours", base: "base", theirs: "theirs"}.merge(request.fetch(:labels, {}))
         sides = %i[ours base theirs].to_h do |role|
           owner = documents.fetch(role).by_id[conflict.fetch(:owner_id)]
           [role, owner&.source_text.to_s]
@@ -590,8 +590,8 @@ module Html
           conflicts: decision.conflicts,
           conflicted_output: output,
           fallbacks: fallbacks,
-          render_report: { strategy: strategy, provenance: :exact_source_bytes },
-          verification: { base_participated: true }
+          render_report: {strategy: strategy, provenance: :exact_source_bytes},
+          verification: {base_participated: true}
         )
       end
 
@@ -614,8 +614,8 @@ module Html
           conflicts: [conflict],
           conflicted_output: whole_document_conflict(request),
           source_role: role,
-          render_report: { strategy: :full_file_conflict, provenance: :exact_source_bytes },
-          verification: { base_participated: true }
+          render_report: {strategy: :full_file_conflict, provenance: :exact_source_bytes},
+          verification: {base_participated: true}
         )
       end
 
@@ -626,11 +626,11 @@ module Html
           category: :unsafe_source_range,
           message: "HTML composite insertion has no parser-proven parent closing boundary.",
           changes: decision.changes,
-          conflicts: [{ conflict_id: "html-parent-#{reason}", category: reason, path: "<document>", owner_id: nil }],
+          conflicts: [{conflict_id: "html-parent-#{reason}", category: reason, path: "<document>", owner_id: nil}],
           conflicted_output: whole_document_conflict(request),
-          fallbacks: [{ from: :element_composite, to: :full_file_conflict, reason: reason }],
-          render_report: { strategy: :full_file_conflict, provenance: :exact_source_bytes },
-          verification: { base_participated: true }
+          fallbacks: [{from: :element_composite, to: :full_file_conflict, reason: reason}],
+          render_report: {strategy: :full_file_conflict, provenance: :exact_source_bytes},
+          verification: {base_participated: true}
         )
       end
 
@@ -641,7 +641,7 @@ module Html
           category: :render_failure,
           message: "HTML output failed native parser and ordered semantic verification.",
           changes: changes,
-          render_report: { strategy: strategy },
+          render_report: {strategy: strategy},
           verification: verification.merge(base_participated: true)
         )
       end
@@ -649,7 +649,7 @@ module Html
       def exact_render_report(role, output)
         {
           strategy: :exact_revision,
-          provenance: [{ source_role: role, byte_range: [0, output.bytesize], copied_source: true }],
+          provenance: [{source_role: role, byte_range: [0, output.bytesize], copied_source: true}],
           synthesized_fragments: []
         }
       end
@@ -679,10 +679,10 @@ module Html
 
       def parse_failure(operation, request, role, parsed)
         category = if parsed[:parse_error]
-                     :parse_error
-                   else
-                     parsed[:ambiguous_owner] ? :ambiguous_owner : :unsafe_source_range
-                   end
+          :parse_error
+        else
+          parsed[:ambiguous_owner] ? :ambiguous_owner : :unsafe_source_range
+        end
         failure(
           operation,
           request,
@@ -720,7 +720,7 @@ module Html
       end
 
       def failure(operation, request, category:, message:, changes: [], conflicts: [], fallbacks: [],
-                  render_report: {}, verification: {}, **payload)
+        render_report: {}, verification: {}, **payload)
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: false,
@@ -729,7 +729,7 @@ module Html
             changes: changes,
             conflicts: conflicts,
             fallbacks: fallbacks,
-            diagnostics: [{ category: category, severity: :error, message: message, blocking: true }],
+            diagnostics: [{category: category, severity: :error, message: message, blocking: true}],
             render_report: render_report,
             verification: verification
           ),
@@ -747,7 +747,7 @@ module Html
             package: "html-merge",
             package_version: Html::Merge::Version::VERSION
           },
-          profile: { profile_id: request[:profile_id] || DEFAULT_PROFILE }
+          profile: {profile_id: request[:profile_id] || DEFAULT_PROFILE}
         }.merge(fields)
       end
     end

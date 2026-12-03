@@ -11,7 +11,7 @@ module Html
         @backend = BACKEND_REFERENCE.id.to_sym
         @errors = []
         parse!
-      rescue StandardError => e
+      rescue => e
         @root_node = nil
         @wrappers = [].freeze
         @document_semantics = nil
@@ -50,8 +50,8 @@ module Html
 
       def duplicate_issues(duplicates)
         duplicates.keys.map do |id|
-          { category: :ambiguous_owner, identity: [:id, id],
-            message: "duplicate explicit HTML id #{id.inspect}" }.freeze
+          {category: :ambiguous_owner, identity: [:id, id],
+           message: "duplicate explicit HTML id #{id.inspect}"}.freeze
         end.freeze
       end
 
