@@ -11,7 +11,7 @@ module Psych
 
       def semantic(node)
         {
-          type: node.class.name.delete_prefix('Psych::Nodes::'),
+          type: node.class.name.delete_prefix("Psych::Nodes::"),
           value: (node.value if node.respond_to?(:value)),
           tag: (node.tag if node.respond_to?(:tag)),
           children: children(node).map { |child| semantic(child) }

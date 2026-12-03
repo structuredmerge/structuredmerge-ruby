@@ -14,7 +14,7 @@ module Psych
       include Ast::Merge::FileAnalyzable
 
       # Default freeze token for identifying freeze blocks
-      DEFAULT_FREEZE_TOKEN = 'psych-merge'
+      DEFAULT_FREEZE_TOKEN = "psych-merge"
 
       # @return [CommentTracker] Comment tracker for this file
       attr_reader :comment_tracker
@@ -46,18 +46,18 @@ module Psych
         @comment_tracker = CommentTracker.new(source)
 
         # Parse the YAML
-        DebugLogger.time('FileAnalysis#parse_yaml') { parse_yaml }
+        DebugLogger.time("FileAnalysis#parse_yaml") { parse_yaml }
 
         # Extract freeze blocks and integrate with nodes
         @freeze_blocks = extract_freeze_blocks
         @statements = integrate_nodes_and_freeze_blocks
 
-        DebugLogger.debug('FileAnalysis initialized', {
-                            signature_generator: signature_generator ? 'custom' : 'default',
-                            statements_count: @statements.size,
-                            freeze_blocks: @freeze_blocks.size,
-                            valid: valid?
-                          })
+        DebugLogger.debug("FileAnalysis initialized", {
+          signature_generator: signature_generator ? "custom" : "default",
+          statements_count: @statements.size,
+          freeze_blocks: @freeze_blocks.size,
+          valid: valid?
+        })
       end
 
       # Check if parse was successful
@@ -238,10 +238,10 @@ module Psych
       # @return [Ast::Merge::Comment::Attachment]
       def comment_attachment_for(owner, line_num: nil, **options)
         base_attachment = if owner.is_a?(MappingEntry) && options.empty?
-                            mapping_entry_attachment(owner)
-                          else
-                            @comment_tracker.comment_attachment_for(owner, line_num: line_num, **options)
-                          end
+          mapping_entry_attachment(owner)
+        else
+          @comment_tracker.comment_attachment_for(owner, line_num: line_num, **options)
+        end
 
         shared_comment_attachment_for(
           owner,
@@ -293,26 +293,26 @@ module Psych
 
         key_lines = {}
         group_kind, children = if wrapper.mapping?
-                                 pairs = wrapper.mapping_entries(comment_tracker: @comment_tracker)
-                                 pairs.each { |key_wrapper, value| key_lines[value.object_id] = key_wrapper.start_line }
-                                 [:mapping_entry, pairs.map(&:last)]
-                               elsif wrapper.sequence?
-                                 [:sequence_item, wrapper.sequence_items(comment_tracker: @comment_tracker)]
-                               else
-                                 [nil, []]
-                               end
+          pairs = wrapper.mapping_entries(comment_tracker: @comment_tracker)
+          pairs.each { |key_wrapper, value| key_lines[value.object_id] = key_wrapper.start_line }
+          [:mapping_entry, pairs.map(&:last)]
+        elsif wrapper.sequence?
+          [:sequence_item, wrapper.sequence_items(comment_tracker: @comment_tracker)]
+        else
+          [nil, []]
+        end
         return if children.empty?
 
         groups << children
         children.each_with_index do |child, index|
           path = if group_kind == :mapping_entry
-                   parent_path + [child.key.to_s]
-                 else
-                   parent_path + [index]
-                 end
+            parent_path + [child.key.to_s]
+          else
+            parent_path + [index]
+          end
           @structural_owner_metadata[child.object_id] =
-            { kind: group_kind, index: (index if group_kind == :sequence_item), path: path.freeze,
-              key_start_line: key_lines[child.object_id] }
+            {kind: group_kind, index: (index if group_kind == :sequence_item), path: path.freeze,
+             key_start_line: key_lines[child.object_id]}
           collect_structural_owner_groups(child, path, groups)
         end
       end
@@ -322,7 +322,7 @@ module Psych
         comment_blocks = full_line_comment_blocks_before(owner.key.start_line || 1)
         leading_comments = comment_blocks.last || []
         floating_leading = leading_comments.any? && gap_before_comment_block?(leading_comments,
-                                                                              owner.key.start_line || 1)
+          owner.key.start_line || 1)
 
         Ast::Merge::Comment::Attachment.new(
           owner: owner,
@@ -330,19 +330,19 @@ module Psych
           inline_region: build_comment_region(:inline, [inline_comment_node_at(owner.key.start_line || 1)].compact),
           trailing_region: augmenter_attachment&.trailing_region,
           orphan_regions: comment_blocks[0...-1].map { |block| build_comment_region(:orphan, block) }.compact,
-          metadata: { key_name: owner.key_name }
+          metadata: {key_name: owner.key_name}
         )
       end
 
       def build_comment_region(kind, comments, floating: false)
         return if comments.empty?
 
-        Ast::Merge::Comment::Region.new(kind: kind, nodes: comments, metadata: { floating: floating })
+        Ast::Merge::Comment::Region.new(kind: kind, nodes: comments, metadata: {floating: floating})
       end
 
       def inline_comment_node_at(line_num)
         raw_line = @lines[line_num - 1].to_s
-        return if raw_line.strip.start_with?('#')
+        return if raw_line.strip.start_with?("#")
 
         @comment_tracker.comment_node_at(line_num)
       end
@@ -364,7 +364,7 @@ module Psych
             next
           end
 
-          break unless stripped.start_with?('#')
+          break unless stripped.start_with?("#")
 
           comment = @comment_tracker.comment_node_at(current_line)
           break unless comment
@@ -423,10 +423,10 @@ module Psych
           next unless (match = line.match(freeze_pattern))
 
           marker_type = match[1]&.downcase # 'freeze' or 'unfreeze'
-          if marker_type == 'freeze'
-            freeze_starts << { line: line_num, marker: line }
-          elsif marker_type == 'unfreeze'
-            freeze_ends << { line: line_num, marker: line }
+          if marker_type == "freeze"
+            freeze_starts << {line: line_num, marker: line}
+          elsif marker_type == "unfreeze"
+            freeze_ends << {line: line_num, marker: line}
           end
         end
 
@@ -591,7 +591,7 @@ module Psych
       # Get the content for this entry
       # @return [String]
       def content
-        return '' unless start_line && end_line
+        return "" unless start_line && end_line
 
         (start_line..end_line).map { |ln| @lines[ln - 1] }.compact.join("\n")
       end

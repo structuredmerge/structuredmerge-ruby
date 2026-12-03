@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 # External gems
-require 'psych'
-require 'tree_haver'
-require 'yaml/merge'
+require "psych"
+require "tree_haver"
+require "yaml/merge"
 
 # Shared merge infrastructure
-require 'ast/merge'
-require_relative 'merge/version'
+require "ast/merge"
+require_relative "merge/version"
 
 # This gem
 
@@ -35,12 +35,12 @@ module Psych
   # @see FileAnalysis Analyzes YAML structure
   # @see ConflictResolver Resolves content conflicts
   module Merge
-    PACKAGE_NAME = 'psych-merge'
+    PACKAGE_NAME = "psych-merge"
     DESTINATION_WINS_ARRAY_POLICY = {
-      surface: 'array',
-      name: 'destination_wins_array'
+      surface: "array",
+      name: "destination_wins_array"
     }.freeze
-    BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: 'psych', family: 'native').freeze
+    BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: "psych", family: "native").freeze
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
 
     # Base error class for Psych::Merge
@@ -96,28 +96,28 @@ module Psych
 
     class CorruptionDetectedError < Error; end
 
-    autoload :CommentTracker, 'psych/merge/comment_tracker'
-    autoload :DebugLogger, 'psych/merge/debug_logger'
-    autoload :DiffMapper, 'psych/merge/diff_mapper'
-    autoload :Emitter, 'psych/merge/emitter'
-    autoload :FreezeNode, 'psych/merge/freeze_node'
-    autoload :FileAnalysis, 'psych/merge/file_analysis'
-    autoload :MappingEntry, 'psych/merge/file_analysis'
-    autoload :MergeResult, 'psych/merge/merge_result'
-    autoload :NativeProjection, 'psych/merge/native_projection'
-    autoload :NodeTypeNormalizer, 'psych/merge/node_type_normalizer'
-    autoload :NodeWrapper, 'psych/merge/node_wrapper'
-    autoload :ConflictResolver, 'psych/merge/conflict_resolver'
-    autoload :PartialTemplateMerger, 'psych/merge/partial_template_merger'
-    autoload :SmartMerger, 'psych/merge/smart_merger'
-    autoload :MappingMatchRefiner, 'psych/merge/mapping_match_refiner'
-    autoload :ProviderExtension, 'psych/merge/provider_extension'
+    autoload :CommentTracker, "psych/merge/comment_tracker"
+    autoload :DebugLogger, "psych/merge/debug_logger"
+    autoload :DiffMapper, "psych/merge/diff_mapper"
+    autoload :Emitter, "psych/merge/emitter"
+    autoload :FreezeNode, "psych/merge/freeze_node"
+    autoload :FileAnalysis, "psych/merge/file_analysis"
+    autoload :MappingEntry, "psych/merge/file_analysis"
+    autoload :MergeResult, "psych/merge/merge_result"
+    autoload :NativeProjection, "psych/merge/native_projection"
+    autoload :NodeTypeNormalizer, "psych/merge/node_type_normalizer"
+    autoload :NodeWrapper, "psych/merge/node_wrapper"
+    autoload :ConflictResolver, "psych/merge/conflict_resolver"
+    autoload :PartialTemplateMerger, "psych/merge/partial_template_merger"
+    autoload :SmartMerger, "psych/merge/smart_merger"
+    autoload :MappingMatchRefiner, "psych/merge/mapping_match_refiner"
+    autoload :ProviderExtension, "psych/merge/provider_extension"
 
     class << self
       def yaml_feature_profile
         {
-          family: 'yaml',
-          supported_dialects: ['yaml'],
+          family: "yaml",
+          supported_dialects: ["yaml"],
           supported_policies: [DESTINATION_WINS_ARRAY_POLICY]
         }
       end
@@ -157,7 +157,7 @@ module Psych
         unless requested == BACKEND_REFERENCE.id
           return unsupported_feature_parse_result("Unsupported YAML backend #{requested}.")
         end
-        return unsupported_feature_parse_result("Unsupported YAML dialect #{dialect}.") unless dialect == 'yaml'
+        return unsupported_feature_parse_result("Unsupported YAML dialect #{dialect}.") unless dialect == "yaml"
 
         parsed = yaml_value_for_source(source)
         Yaml::Merge.analyze_yaml_document(parsed, dialect)
@@ -184,7 +184,7 @@ module Psych
         unless requested == BACKEND_REFERENCE.id
           return unsupported_feature_merge_result("Unsupported YAML backend #{requested}.")
         end
-        return unsupported_feature_merge_result("Unsupported YAML dialect #{dialect}.") unless dialect == 'yaml'
+        return unsupported_feature_merge_result("Unsupported YAML dialect #{dialect}.") unless dialect == "yaml"
 
         output = SmartMerger.new(
           template_source,
@@ -203,11 +203,11 @@ module Psych
           policies: [DESTINATION_WINS_ARRAY_POLICY]
         }
       rescue TemplateParseError => e
-        { ok: false, diagnostics: [diagnostic('error', 'template_parse_error', e.message)], policies: [] }
+        {ok: false, diagnostics: [diagnostic("error", "template_parse_error", e.message)], policies: []}
       rescue DestinationParseError => e
-        { ok: false, diagnostics: [diagnostic('error', 'destination_parse_error', e.message)], policies: [] }
-      rescue StandardError => e
-        { ok: false, diagnostics: [diagnostic('error', 'merge_error', e.message)], policies: [] }
+        {ok: false, diagnostics: [diagnostic("error", "destination_parse_error", e.message)], policies: []}
+      rescue => e
+        {ok: false, diagnostics: [diagnostic("error", "merge_error", e.message)], policies: []}
       end
 
       def register_backend!
@@ -220,7 +220,7 @@ module Psych
             :yaml,
             backend_module: TreeHaver::Backends::Psych,
             backend_type: :psych,
-            gem_name: 'psych'
+            gem_name: "psych"
           )
 
           BACKEND_REGISTRY.registered = true
@@ -237,18 +237,18 @@ module Psych
       private
 
       def diagnostic(severity, category, message)
-        { severity: severity, category: category, message: message }
+        {severity: severity, category: category, message: message}
       end
 
       def parse_error_result(message)
-        { ok: false, diagnostics: [diagnostic('error', 'parse_error', message)], policies: [] }
+        {ok: false, diagnostics: [diagnostic("error", "parse_error", message)], policies: []}
       end
 
       def yaml_document_value_from_tree(tree)
         root = tree.root_node
-        raise TreeHaver::NotAvailable, 'YAML parse returned no root node' unless root
+        raise TreeHaver::NotAvailable, "YAML parse returned no root node" unless root
 
-        document = root.children.find { |child| child.type.to_s == 'document' }
+        document = root.children.find { |child| child.type.to_s == "document" }
         yaml_value_from_node(document&.children&.first)
       end
 
@@ -256,11 +256,11 @@ module Psych
         return nil unless node
 
         case node.type.to_s
-        when 'mapping'
+        when "mapping"
           yaml_mapping_from_node(node)
-        when 'sequence'
+        when "sequence"
           node.children.map { |child| yaml_value_from_node(child) }
-        when 'scalar'
+        when "scalar"
           yaml_scalar_from_node(node)
         else
           raise TreeHaver::NotAvailable, "Unsupported YAML node #{node.type}"
@@ -278,14 +278,14 @@ module Psych
       def yaml_scalar_from_node(node)
         value = node.value.to_s
         case node.tag.to_s
-        when 'tag:yaml.org,2002:null'
+        when "tag:yaml.org,2002:null"
           nil
-        when 'tag:yaml.org,2002:bool'
-          value.downcase == 'true'
-        when 'tag:yaml.org,2002:int'
-          Integer(value.delete('_'), 0)
-        when 'tag:yaml.org,2002:float'
-          Float(value.delete('_'))
+        when "tag:yaml.org,2002:bool"
+          value.downcase == "true"
+        when "tag:yaml.org,2002:int"
+          Integer(value.delete("_"), 0)
+        when "tag:yaml.org,2002:float"
+          Float(value.delete("_"))
         else
           value
         end
@@ -294,21 +294,21 @@ module Psych
       end
 
       def unsupported_feature_parse_result(message)
-        { ok: false, diagnostics: [diagnostic('error', 'unsupported_feature', message)], policies: [] }
+        {ok: false, diagnostics: [diagnostic("error", "unsupported_feature", message)], policies: []}
       end
 
       def unsupported_feature_merge_result(message)
-        { ok: false, diagnostics: [diagnostic('error', 'unsupported_feature', message)], policies: [] }
+        {ok: false, diagnostics: [diagnostic("error", "unsupported_feature", message)], policies: []}
       end
 
       def unsupported_feature_result(message)
-        { ok: false, diagnostic: diagnostic('error', 'unsupported_feature', message) }
+        {ok: false, diagnostic: diagnostic("error", "unsupported_feature", message)}
       end
     end
   end
 end
 
-require_relative 'merge/provider'
+require_relative "merge/provider"
 
 Psych::Merge.register_backend!
 Psych::Merge.register_provider!
@@ -318,9 +318,9 @@ Psych::Merge.register_provider!
 if defined?(Ast::Merge::RSpec::MergeGemRegistry)
   Ast::Merge::RSpec::MergeGemRegistry.register(
     :psych_merge,
-    require_path: 'psych/merge',
-    merger_class: 'Psych::Merge::SmartMerger',
-    test_source: 'key: value',
+    require_path: "psych/merge",
+    merger_class: "Psych::Merge::SmartMerger",
+    test_source: "key: value",
     category: :config
   )
 end

@@ -45,7 +45,7 @@ module Psych
       # @param key_weight [Float] Weight for key similarity (default: 0.7)
       # @param value_weight [Float] Weight for value similarity (default: 0.3)
       def initialize(threshold: DEFAULT_THRESHOLD, key_weight: DEFAULT_KEY_WEIGHT, value_weight: DEFAULT_VALUE_WEIGHT,
-                     **options)
+        **options)
         super(threshold: threshold, **options)
         @key_weight = key_weight
         @value_weight = value_weight
@@ -110,7 +110,7 @@ module Psych
       # @param key [String] Key to normalize
       # @return [String] Normalized key
       def normalize_key(key)
-        key.downcase.gsub(/[-_]/, '')
+        key.downcase.gsub(/[-_]/, "")
       end
 
       # Compute similarity between two entry values.
@@ -240,7 +240,7 @@ module Psych
           curr_row[0] = j
 
           (1..m).each do |i|
-            cost = str1[i - 1] == str2[j - 1] ? 0 : 1
+            cost = (str1[i - 1] == str2[j - 1]) ? 0 : 1
             curr_row[i] = [
               prev_row[i] + 1,      # deletion
               curr_row[i - 1] + 1,  # insertion

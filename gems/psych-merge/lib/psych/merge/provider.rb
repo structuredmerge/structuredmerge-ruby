@@ -6,7 +6,7 @@ module Psych
     # Native Psych projection for the shared YAML source-preserving provider.
     # rubocop:disable Metrics/AbcSize, Metrics/ClassLength, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/ParameterLists, Metrics/PerceivedComplexity -- native AST validation and projection remain one adapter boundary
     class Provider < ::Yaml::Merge::SourcePreservingProvider
-      PROVIDER_ID = 'ruby.yaml.psych'
+      PROVIDER_ID = "ruby.yaml.psych"
       BACKEND = BACKEND_REFERENCE
       PACKAGE_NAME = Merge::PACKAGE_NAME
       PACKAGE_VERSION = Version::VERSION
@@ -19,12 +19,12 @@ module Psych
         stream = analysis.ast
         documents = stream&.children || []
         issues = []
-        issues << issue(:multiple_documents, 'YAML input must contain exactly one document') unless documents.one?
+        issues << issue(:multiple_documents, "YAML input must contain exactly one document") unless documents.one?
         document = documents.first
         issues.concat(document_issues(document))
         root = document&.children&.first
         unless root.is_a?(::Psych::Nodes::Mapping)
-          issues << issue(:non_mapping_root, 'YAML document root must be a mapping')
+          issues << issue(:non_mapping_root, "YAML document root must be a mapping")
         end
         issues.concat(node_issues(root)) if root
 
@@ -43,7 +43,7 @@ module Psych
         )
       rescue ::Psych::SyntaxError, Psych::Merge::ParseError => e
         invalid_document(role, source, :parse_error, e.message)
-      rescue StandardError => e
+      rescue => e
         invalid_document(role, source, :structural_error, e.message)
       end
 
@@ -56,7 +56,7 @@ module Psych
 
         issues = []
         unless Array(document.version).empty? && Array(document.tag_directives).empty?
-          issues << issue(:directive, 'YAML directives require an exact one-sided merge')
+          issues << issue(:directive, "YAML directives require an exact one-sided merge")
         end
         issues
       end
@@ -65,25 +65,25 @@ module Psych
         issues = []
         walk_nodes(node) do |current|
           if current.is_a?(::Psych::Nodes::Alias)
-            issues << issue(:alias, 'YAML aliases require an exact one-sided merge')
+            issues << issue(:alias, "YAML aliases require an exact one-sided merge")
           end
           if current.respond_to?(:anchor) && !current.anchor.to_s.empty?
-            issues << issue(:anchor, 'YAML anchors require an exact one-sided merge')
+            issues << issue(:anchor, "YAML anchors require an exact one-sided merge")
           end
           if flow_collection?(current)
-            issues << issue(:flow_collection, 'Flow-style collections require an exact one-sided merge')
+            issues << issue(:flow_collection, "Flow-style collections require an exact one-sided merge")
           end
           next unless current.is_a?(::Psych::Nodes::Mapping)
 
           keys = current.children.each_slice(2).map(&:first).compact
           if current.equal?(node) && keys.any? { |key| !key.is_a?(::Psych::Nodes::Scalar) }
-            issues << issue(:complex_key, 'Top-level YAML keys must be scalars')
+            issues << issue(:complex_key, "Top-level YAML keys must be scalars")
           end
-          if keys.any? { |key| key.is_a?(::Psych::Nodes::Scalar) && key.value == '<<' }
-            issues << issue(:merge_key, 'YAML merge keys require an exact one-sided merge')
+          if keys.any? { |key| key.is_a?(::Psych::Nodes::Scalar) && key.value == "<<" }
+            issues << issue(:merge_key, "YAML merge keys require an exact one-sided merge")
           end
           duplicate = keys.group_by { |key| semantic_key(key) }.find { |_key, matches| matches.length > 1 }
-          issues << issue(:duplicate_key, 'Duplicate YAML mapping key') if duplicate
+          issues << issue(:duplicate_key, "Duplicate YAML mapping key") if duplicate
         end
         issues.uniq.freeze
       end

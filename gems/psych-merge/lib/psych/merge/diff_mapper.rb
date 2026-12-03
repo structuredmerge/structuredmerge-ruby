@@ -163,7 +163,7 @@ module Psych
           items = value.sequence_items(comment_tracker: analysis.comment_tracker)
           items.each_with_index do |item, idx|
             next unless item.start_line && item.end_line &&
-                        line_num >= item.start_line && line_num <= item.end_line
+              line_num >= item.start_line && line_num <= item.end_line
 
             nested_path << idx
             break

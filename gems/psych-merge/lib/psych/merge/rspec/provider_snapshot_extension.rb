@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'psych/merge'
+require "psych/merge"
 
 module Psych
   module Merge

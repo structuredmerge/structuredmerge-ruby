@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-require 'json'
-require 'ast/merge/rspec/shared_examples'
+require "spec_helper"
+require "json"
+require "ast/merge/rspec/shared_examples"
 
 # rubocop:disable Metrics/BlockLength -- provider contract, conformance, and adversarial cases share one executable surface
 RSpec.describe Psych::Merge::Provider do
@@ -12,8 +12,8 @@ RSpec.describe Psych::Merge::Provider do
   let(:ours) { "# retained\nalpha: ours\nbeta: base\nours_only: left\n" }
   let(:theirs) { "# retained\nalpha: base\nbeta: theirs\ntheirs_only: right\n" }
 
-  it 'advertises and auto-registers the Psych YAML backend provider' do
-    expect(provider).to have_attributes(provider_id: 'ruby.yaml.psych', family: 'yaml')
+  it "advertises and auto-registers the Psych YAML backend provider" do
+    expect(provider).to have_attributes(provider_id: "ruby.yaml.psych", family: "yaml")
     expect(provider.capabilities).to include(
       operations: %i[analyze diff2 merge2 merge3],
       dialects: %i[yaml],
@@ -23,7 +23,7 @@ RSpec.describe Psych::Merge::Provider do
     )
     expect(
       Ast::Merge.resolve_provider(
-        provider_id: 'ruby.yaml.psych',
+        provider_id: "ruby.yaml.psych",
         family: :yaml,
         dialect: :yaml,
         backend: :psych,
@@ -33,25 +33,25 @@ RSpec.describe Psych::Merge::Provider do
     ).to equal(Psych::Merge.merge_provider)
   end
 
-  it 'analyzes ordered top-level mapping entries through Psych AST attributes' do
+  it "analyzes ordered top-level mapping entries through Psych AST attributes" do
     result = provider.analyze(source: "plain: value\nquoted: \"value\"\nnested:\n  enabled: true\n")
 
     expect(result).to include(ok: true, operation: :analyze)
-    expect(result.dig(:analysis, :backend)).to eq('psych')
+    expect(result.dig(:analysis, :backend)).to eq("psych")
     expect(result.dig(:analysis, :entries).map { |entry| entry[:key] }).to eq(%w[plain quoted nested])
     expect(result.dig(:analysis, :entries, 1, :attributes, :attributes, :quoted)).to be(true)
     expect(result.fetch(:extensions)).to contain_exactly(
       hash_including(
-        schema: 'structuredmerge.extension/ruby-psych/v1',
-        namespace: 'ruby-psych',
+        schema: "structuredmerge.extension/ruby-psych/v1",
+        namespace: "ruby-psych",
         capabilities: %w[aliases anchors documents scalar-styles tags],
-        payload: hash_including(native_tree_visibility: 'provider_internal')
+        payload: hash_including(native_tree_visibility: "provider_internal")
       )
     )
     expect(result.dig(:verification, :source_parsed)).to be(true)
   end
 
-  it 'returns exact winner bytes only after validating the selected revision' do
+  it "returns exact winner bytes only after validating the selected revision" do
     winner = "---\r\nalpha: \"theirs\" # exact\r\n"
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: winner)
 
@@ -61,7 +61,7 @@ RSpec.describe Psych::Merge::Provider do
     expect(result.dig(:verification, :source_role)).to eq(:theirs)
   end
 
-  it 'keeps non-winning diagnostics nonblocking for an exact valid winner' do
+  it "keeps non-winning diagnostics nonblocking for an exact valid winner" do
     duplicate = "alpha: 1\nalpha: 2\n"
     result = provider.merge3(base_source: duplicate, ours_source: duplicate, theirs_source: "alpha: 3\n")
 
@@ -71,7 +71,7 @@ RSpec.describe Psych::Merge::Provider do
     )
   end
 
-  it 'permits composite-unsafe YAML when an exact side wins byte-for-byte' do
+  it "permits composite-unsafe YAML when an exact side wins byte-for-byte" do
     anchored = "defaults: &defaults\n  enabled: true\ncopy: *defaults\n"
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: anchored)
 
@@ -82,7 +82,7 @@ RSpec.describe Psych::Merge::Provider do
     )
   end
 
-  it 'rejects an invalid exact winner' do
+  it "rejects an invalid exact winner" do
     invalid = "alpha: [\n"
     result = provider.merge3(base_source: base, ours_source: invalid, theirs_source: invalid)
 
@@ -92,7 +92,7 @@ RSpec.describe Psych::Merge::Provider do
     )
   end
 
-  it 'preserves ours layout and comments while importing exact theirs entries in order' do
+  it "preserves ours layout and comments while importing exact theirs entries in order" do
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(
@@ -105,15 +105,15 @@ RSpec.describe Psych::Merge::Provider do
     expect(result.dig(:verification, :ast_attributes_match)).to be(true)
     expect(result.dig(:verification, :entry_sources)).to eq(
       [
-        { key: 'alpha', source_role: :ours, source_lines: [2, 2] },
-        { key: 'beta', source_role: :theirs, source_lines: [3, 3] },
-        { key: 'ours_only', source_role: :ours, source_lines: [4, 4] },
-        { key: 'theirs_only', source_role: :theirs, source_lines: [4, 4] }
+        {key: "alpha", source_role: :ours, source_lines: [2, 2]},
+        {key: "beta", source_role: :theirs, source_lines: [3, 3]},
+        {key: "ours_only", source_role: :ours, source_lines: [4, 4]},
+        {key: "theirs_only", source_role: :theirs, source_lines: [4, 4]}
       ]
     )
   end
 
-  it 'preserves exact nested value fragments and scalar styles' do
+  it "preserves exact nested value fragments and scalar styles" do
     stable = "left:\n  value: base\nright: 'base'\n"
     left = "left:\n  value: ours\nright: 'base'\n"
     right = "left:\n  value: base\nright: \"theirs\"\n"
@@ -124,7 +124,7 @@ RSpec.describe Psych::Merge::Provider do
     expect(result.dig(:verification, :ast_attributes_match)).to be(true)
   end
 
-  it 'combines base-aware add edit and delete decisions' do
+  it "combines base-aware add edit and delete decisions" do
     result = provider.merge3(
       base_source: "delete: yes\nedit: base\nkeep: yes\n",
       ours_source: "edit: base\nkeep: yes\nours: added\n",
@@ -137,7 +137,7 @@ RSpec.describe Psych::Merge::Provider do
     )
   end
 
-  it 'synthesizes only a newline separator for a no-final-newline append' do
+  it "synthesizes only a newline separator for a no-final-newline append" do
     result = provider.merge3(
       base_source: "stable: true\n",
       ours_source: "stable: true\nours: 1",
@@ -150,7 +150,7 @@ RSpec.describe Psych::Merge::Provider do
     )
   end
 
-  it 'localizes divergent same-key conflicts when comment ownership is provable' do
+  it "localizes divergent same-key conflicts when comment ownership is provable" do
     stable = "stable: true\n# value docs\nvalue: base\ntail: true\n"
     left = "stable: true\n# left docs\nvalue: ours\ntail: true\n"
     right = "stable: true\n# right docs\nvalue: theirs\ntail: true\n"
@@ -161,12 +161,12 @@ RSpec.describe Psych::Merge::Provider do
     expect(result.fetch(:conflicted_output)).to include("# left docs\nvalue: ours\n")
     expect(result.fetch(:conflicted_output)).to end_with(">>>>>>> theirs\ntail: true\n")
     expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :edit_edit, path: '/value')
+      hash_including(category: :edit_edit, path: "/value")
     )
     expect(result.dig(:render_report, :strategy)).to eq(:mapping_entry_localized_conflict)
   end
 
-  it 'uses a full-file conflict when leading comment ownership is not provable' do
+  it "uses a full-file conflict when leading comment ownership is not provable" do
     result = provider.merge3(
       base_source: "# heading\nvalue: base\n",
       ours_source: "# ours heading\nvalue: ours\n",
@@ -178,7 +178,7 @@ RSpec.describe Psych::Merge::Provider do
     expect(result.fetch(:fallbacks)).to include(hash_including(reason: :unmanaged_source_change))
   end
 
-  it 'reports divergent deletion and edit as a public JSON-safe conflict' do
+  it "reports divergent deletion and edit as a public JSON-safe conflict" do
     result = provider.merge3(
       base_source: "stable: true\nvalue: base\n",
       ours_source: "stable: true\n",
@@ -186,11 +186,11 @@ RSpec.describe Psych::Merge::Provider do
     )
 
     expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to include(hash_including(category: :delete_edit, path: '/value'))
+    expect(result.fetch(:conflicts)).to include(hash_including(category: :delete_edit, path: "/value"))
     expect { JSON.generate(result) }.not_to raise_error
   end
 
-  it 'rejects unsafe YAML features for composite merges with source roles' do
+  it "rejects unsafe YAML features for composite merges with source roles" do
     unsafe_sources = {
       alias: "defaults: &defaults\n  enabled: true\ncopy: *defaults\n",
       merge_key: "base: &base\n  enabled: true\ncopy:\n  <<: *base\n",
@@ -210,7 +210,7 @@ RSpec.describe Psych::Merge::Provider do
     end
   end
 
-  it 'rejects independently changed unmanaged layout and comments' do
+  it "rejects independently changed unmanaged layout and comments" do
     result = provider.merge3(
       base_source: "# heading\nalpha: base\nbeta: base\n",
       ours_source: "# heading\n\nalpha: ours\nbeta: base\n",
@@ -219,11 +219,11 @@ RSpec.describe Psych::Merge::Provider do
 
     expect(result).to include(ok: false)
     expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :unmanaged_source_change, path: '<document>')
+      hash_including(category: :unmanaged_source_change, path: "<document>")
     )
   end
 
-  it 'rejects unsafe merge2 input and attributes the source role' do
+  it "rejects unsafe merge2 input and attributes the source role" do
     result = provider.merge2(current_source: "alpha: 1\n", incoming_source: "alpha: [\n")
 
     expect(result).to include(ok: false, source_role: :incoming)
@@ -233,7 +233,7 @@ RSpec.describe Psych::Merge::Provider do
   end
 end
 
-RSpec.describe 'Psych::Merge provider conformance' do
+RSpec.describe "Psych::Merge provider conformance" do
   subject(:provider) { Psych::Merge.merge_provider }
 
   def parsed_mapping(source)
@@ -250,10 +250,10 @@ RSpec.describe 'Psych::Merge provider conformance' do
       profile_id: :source_preserving,
       role: :backend,
       requests: {
-        analyze: { source: stable },
-        diff2: { before_source: stable, after_source: ours_add },
-        merge2: { current_source: ours_add, incoming_source: theirs_add },
-        merge3: { base_source: stable, ours_source: ours_add, theirs_source: theirs_add }
+        analyze: {source: stable},
+        diff2: {before_source: stable, after_source: ours_add},
+        merge2: {current_source: ours_add, incoming_source: theirs_add},
+        merge3: {base_source: stable, ours_source: ours_add, theirs_source: theirs_add}
       },
       invalid_merge3: {
         base_source: stable,
@@ -273,6 +273,6 @@ RSpec.describe 'Psych::Merge provider conformance' do
     }
   end
 
-  it_behaves_like 'Ast::Merge::ProviderConformance'
+  it_behaves_like "Ast::Merge::ProviderConformance"
 end
 # rubocop:enable Metrics/BlockLength

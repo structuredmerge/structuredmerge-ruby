@@ -47,7 +47,7 @@ module Psych
       # @param node_typing [Hash{Symbol,String => #call}, nil] Node typing configuration
       #   for per-node-type preferences
       def initialize(template_analysis, dest_analysis, preference: :destination, add_template_only_nodes: false,
-                     add_template_only_sequence_items: nil, remove_template_missing_nodes: false, resolution_mode: :eager, corruption_handling: :heal, recursive: true, match_refiner: nil, node_typing: nil, comment_merge_policy: :preserve_destination, **options)
+        add_template_only_sequence_items: nil, remove_template_missing_nodes: false, resolution_mode: :eager, corruption_handling: :heal, recursive: true, match_refiner: nil, node_typing: nil, comment_merge_policy: :preserve_destination, **options)
         super(
           strategy: :batch,
           preference: preference,
@@ -74,7 +74,7 @@ module Psych
       #
       # @param result [MergeResult] Result object to populate
       def resolve_batch(result)
-        DebugLogger.time('ConflictResolver#resolve') do
+        DebugLogger.time("ConflictResolver#resolve") do
           @result = result
           template_nodes = @template_analysis.statements
           dest_nodes = @dest_analysis.statements
@@ -101,11 +101,11 @@ module Psych
           # Transfer emitter output to result
           transfer_emitter_output(result)
 
-          DebugLogger.debug('Conflict resolution complete', {
-                              template_nodes: template_nodes.size,
-                              dest_nodes: dest_nodes.size,
-                              result_lines: result.line_count
-                            })
+          DebugLogger.debug("Conflict resolution complete", {
+            template_nodes: template_nodes.size,
+            dest_nodes: dest_nodes.size,
+            result_lines: result.line_count
+          })
         end
       end
 
@@ -137,9 +137,9 @@ module Psych
 
         # Call the refiner
         matches = @match_refiner.call(unmatched_t_nodes, unmatched_d_nodes, {
-                                        template_analysis: @template_analysis,
-                                        dest_analysis: @dest_analysis
-                                      })
+          template_analysis: @template_analysis,
+          dest_analysis: @dest_analysis
+        })
 
         # Build result map: template node -> dest node
         matches.each_with_object({}) do |match, h|
@@ -148,7 +148,7 @@ module Psych
       end
 
       def merge_nodes_to_emitter(template_nodes, dest_nodes, template_by_sig, depth: 0,
-                                 emit_destination_postlude: false, template_fallback_next_node: nil, dest_fallback_next_node: nil)
+        emit_destination_postlude: false, template_fallback_next_node: nil, dest_fallback_next_node: nil)
         # Build reverse lookup from dest_node to template_node for refined matches
         refined_dest_to_template = @refined_matches.invert
         next_template_by_id = build_next_node_lookup(template_nodes, fallback_next_node: template_fallback_next_node)
@@ -217,7 +217,7 @@ module Psych
             if gap_start < effective_start
               (gap_start...effective_start).each do |line_num|
                 if @dest_analysis.respond_to?(:comment_tracker) &&
-                   @dest_analysis.comment_tracker.blank_line?(line_num)
+                    @dest_analysis.comment_tracker.blank_line?(line_num)
                   @emitter.emit_blank_line
                 end
               end
@@ -279,12 +279,12 @@ module Psych
             elsif @remove_template_missing_nodes
               # All template copies consumed — destination-only duplicate
               removed_boundary = emit_removed_destination_node_comments(dest_node, @dest_analysis,
-                                                                        next_node: next_dest_node)
+                next_node: next_dest_node)
               emitted_dest_node = false
             elsif redundant_destination_duplicate?(dest_node, candidates)
               if handle_suspected_corruption(
                 kind: :duplicate_destination_mapping_entry,
-                message: 'destination mapping entry duplicates semantic content already present in the preferred template mapping',
+                message: "destination mapping entry duplicates semantic content already present in the preferred template mapping",
                 context: duplicate_destination_context(dest_node, @dest_analysis)
               )
                 emitted_dest_node = false
@@ -343,17 +343,17 @@ module Psych
             # Destination-only node
             # If remove_template_missing_nodes is enabled, skip this node (remove it)
             removed_boundary = emit_removed_destination_node_comments(dest_node, @dest_analysis,
-                                                                      next_node: next_dest_node)
+              next_node: next_dest_node)
             emitted_dest_node = false
           else
             emit_node(dest_node, @dest_analysis, next_node: next_dest_node)
           end
 
           prev_end_line = if emitted_dest_node
-                            preferred_emitted_end_line(dest_node, effective_dest_end_line)
-                          else
-                            removed_boundary || skipped_destination_node_boundary(next_dest_node, @dest_analysis)
-                          end
+            preferred_emitted_end_line(dest_node, effective_dest_end_line)
+          else
+            removed_boundary || skipped_destination_node_boundary(next_dest_node, @dest_analysis)
+          end
 
           # Track whether the last document-level node was recursively merged.
           # Only relevant at the document root (emit_destination_postlude context).
@@ -440,7 +440,7 @@ module Psych
           document_comment_augmenter_for(document_analysis), document_nodes, document_analysis
         ).empty?
         return [document_analysis, document_nodes] if first_node_leading_comment_region(document_nodes,
-                                                                                        document_analysis)
+          document_analysis)
 
         supplemental_analysis, supplemental_nodes = nonpreferred_document_context(template_nodes, dest_nodes)
         supplemental_regions = document_leading_regions_for(
@@ -552,7 +552,7 @@ module Psych
       def emit_preferred_node(template_node, dest_node, next_template_node: nil, next_dest_node: nil)
         provisional_winner = preference_for_pair(template_node, dest_node)
         record_unresolved_choice(template_node: template_node, dest_node: dest_node,
-                                 provisional_winner: provisional_winner)
+          provisional_winner: provisional_winner)
         if provisional_winner == :destination
           emit_node(
             dest_node,
@@ -580,21 +580,21 @@ module Psych
       end
 
       def trim_overpreserved_destination_gap_for(template_node, dest_node, comment_source_node: nil,
-                                                 comment_analysis: @template_analysis)
+        comment_analysis: @template_analysis)
         preferred_gap_line_count = if preserve_destination_leading_gap_for?(comment_source_node, comment_analysis)
-                                     preferred_leading_gap_line_count_for(
-                                       template_node,
-                                       comment_source_node,
-                                       analysis: @template_analysis,
-                                       comment_analysis: comment_analysis
-                                     )
-                                   else
-                                     leading_gap_line_count_for(template_node, @template_analysis)
-                                   end
+          preferred_leading_gap_line_count_for(
+            template_node,
+            comment_source_node,
+            analysis: @template_analysis,
+            comment_analysis: comment_analysis
+          )
+        else
+          leading_gap_line_count_for(template_node, @template_analysis)
+        end
         excess_blank_lines = leading_gap_line_count_for(dest_node, @dest_analysis) - preferred_gap_line_count
         return unless excess_blank_lines.positive?
 
-        while excess_blank_lines.positive? && @emitter.lines.last == ''
+        while excess_blank_lines.positive? && @emitter.lines.last == ""
           @emitter.lines.pop
           excess_blank_lines -= 1
         end
@@ -612,7 +612,7 @@ module Psych
           source_analysis = resolved_comment_analysis(analysis, comment_source_node, comment_analysis, leading_region)
           source_node = resolved_comment_node(node, comment_source_node, leading_region)
           leading_region = canonical_leading_comment_region(leading_region, source_analysis: source_analysis,
-                                                                            source_node: source_node)
+            source_node: source_node)
           return fallback_blank_line_count_for(node, analysis) unless leading_region && !leading_region.empty?
 
           return blank_line_count_before(leading_region.start_line, source_analysis)
@@ -671,7 +671,7 @@ module Psych
           template_text: template_text,
           destination_text: dest_text,
           provisional_winner: provisional_winner,
-          case_prefix: 'yaml',
+          case_prefix: "yaml",
           case_parts: [node_type, identifier],
           surface_path: surface_path,
           metadata: {
@@ -705,10 +705,10 @@ module Psych
       end
 
       def resolution_node_type(node)
-        return node.class.name.split('::').last if node.respond_to?(:key_name)
+        return node.class.name.split("::").last if node.respond_to?(:key_name)
         return node.type if node.respond_to?(:type)
 
-        node.class.name.split('::').last
+        node.class.name.split("::").last
       end
 
       def resolution_surface_path(node_type, identifier, node)
@@ -782,7 +782,7 @@ module Psych
         return false unless node.respond_to?(:value) && node.value
 
         node.value.mapping_entries.empty?
-      rescue StandardError
+      rescue
         false
       end
 
@@ -909,18 +909,18 @@ module Psych
         # - MappingEntry has .value which is a NodeWrapper wrapping the mapping
         # - NodeWrapper that IS a mapping should be used directly
         template_value = if template_node.respond_to?(:value) && template_node.value&.mapping?
-                           template_node.value
-                         elsif template_node.mapping?
-                           template_node
-                         end
+          template_node.value
+        elsif template_node.mapping?
+          template_node
+        end
 
         return unless template_value
 
         dest_value = if dest_node.respond_to?(:value) && dest_node.value&.mapping?
-                       dest_node.value
-                     elsif dest_node.mapping?
-                       dest_node
-                     end
+          dest_node.value
+        elsif dest_node.mapping?
+          dest_node
+        end
 
         return unless dest_value
 
@@ -952,7 +952,7 @@ module Psych
         template_nested.each_with_index do |entry, idx|
           sig = [:mapping_entry, entry.key_name]
           nested_template_by_sig[sig] ||= []
-          nested_template_by_sig[sig] << { node: entry, index: idx }
+          nested_template_by_sig[sig] << {node: entry, index: idx}
         end
 
         # Recursively merge nested entries
@@ -977,16 +977,16 @@ module Psych
         # - MappingEntry has .value which is a NodeWrapper wrapping the sequence
         # - NodeWrapper that IS a sequence should be used directly
         template_value = if template_node.respond_to?(:value) && template_node.value&.sequence?
-                           template_node.value
-                         elsif template_node.sequence?
-                           template_node
-                         end
+          template_node.value
+        elsif template_node.sequence?
+          template_node
+        end
 
         dest_value = if dest_node.respond_to?(:value) && dest_node.value&.sequence?
-                       dest_node.value
-                     elsif dest_node.sequence?
-                       dest_node
-                     end
+          dest_node.value
+        elsif dest_node.sequence?
+          dest_node
+        end
 
         return unless template_value && dest_value
 
@@ -1009,7 +1009,7 @@ module Psych
           seq_trailing_groups, seq_all_matched_indices = build_trailing_groups(
             template_nodes: template_items,
             matched_predicate: ->(_item, idx) { matched_template_indices_from_seq.include?(idx) },
-            entry_builder: ->(item, idx) { { item: item, node: item, index: idx } }
+            entry_builder: ->(item, idx) { {item: item, node: item, index: idx} }
           )
         else
           seq_trailing_groups = {}
@@ -1029,7 +1029,7 @@ module Psych
             effective_start = effective_start_line(item, @dest_analysis)
             if effective_start
               emit_interstitial_blank_lines(prev_dest_end_line + 1, effective_start - 1,
-                                            @dest_analysis)
+                @dest_analysis)
             end
           end
 
@@ -1075,7 +1075,7 @@ module Psych
           elsif redundant_destination_sequence_duplicate?(item, template_items_by_key)
             if handle_suspected_corruption(
               kind: :duplicate_destination_sequence_item,
-              message: 'destination sequence item duplicates semantic content already present in the preferred template sequence',
+              message: "destination sequence item duplicates semantic content already present in the preferred template sequence",
               context: duplicate_destination_context(item, @dest_analysis)
             )
               skipped_redundant_duplicate = true
@@ -1087,12 +1087,12 @@ module Psych
           end
 
           prev_dest_end_line = if removing_destination_only_item || skipped_redundant_duplicate
-                                 skipped_destination_node_boundary(next_dest_node, @dest_analysis)
-                               elsif emitted_recursively
-                                 effective_end_line(item, @dest_analysis, next_node: next_dest_node)
-                               else
-                                 sequence_item_end_line(item, @dest_analysis, next_node: next_dest_node)
-                               end
+            skipped_destination_node_boundary(next_dest_node, @dest_analysis)
+          elsif emitted_recursively
+            effective_end_line(item, @dest_analysis, next_node: next_dest_node)
+          else
+            sequence_item_end_line(item, @dest_analysis, next_node: next_dest_node)
+          end
 
           # After each dest item, flush any ready trailing groups (deferred approach)
           flush_ready_trailing_groups(
@@ -1127,7 +1127,7 @@ module Psych
         dest_items.each_with_index do |item, dest_idx|
           match_key = sequence_item_match_key(item, @dest_analysis)
           template_info = next_sequence_item_match(template_items_by_key, match_key, key_cursor,
-                                                   consumed_template_indices)
+            consumed_template_indices)
           next unless template_info
 
           matches[dest_idx] = template_info
@@ -1145,7 +1145,7 @@ module Psych
       end
 
       def build_refined_sequence_observation_matches(template_items, dest_items, consumed_template_indices,
-                                                     consumed_dest_indices)
+        consumed_dest_indices)
         # Phase 2: for composite items that are not semantically identical, infer
         # correspondence from the data actually present in the sibling sequence.
         # We look for the smallest shared set of scalar observations that is
@@ -1157,7 +1157,7 @@ module Psych
           observations = sequence_item_observations(item, @template_analysis)
           next if observations.empty?
 
-          { item: item, index: idx, observations: observations }
+          {item: item, index: idx, observations: observations}
         end
         dest_infos = dest_items.each_with_index.filter_map do |item, idx|
           next if consumed_dest_indices.include?(idx)
@@ -1165,7 +1165,7 @@ module Psych
           observations = sequence_item_observations(item, @dest_analysis)
           next if observations.empty?
 
-          { item: item, index: idx, observations: observations }
+          {item: item, index: idx, observations: observations}
         end
 
         return {} if template_infos.empty? || dest_infos.empty?
@@ -1251,7 +1251,7 @@ module Psych
         end
 
         shared_observations.sort_by do |path, value|
-          [occurrence_counts[[path, value]], path.length, path.join('.'), value.to_s]
+          [occurrence_counts[[path, value]], path.length, path.join("."), value.to_s]
         end
       end
 
@@ -1260,7 +1260,7 @@ module Psych
       # @param item [NodeWrapper] Sequence item to emit
       # @param analysis [FileAnalysis] Analysis for accessing source
       def emit_sequence_item(item, analysis, next_node: nil, comment_source_node: nil, comment_analysis: analysis,
-                             comment_source_fallback: false)
+        comment_source_fallback: false)
         return unless item.start_line && item.end_line
 
         emit_node_prelude(
@@ -1275,7 +1275,7 @@ module Psych
         return if lines.empty?
 
         emit_node_first_line(lines.shift, item, analysis, comment_source_node: comment_source_node,
-                                                          comment_analysis: comment_analysis)
+          comment_analysis: comment_analysis)
         @emitter.emit_raw_lines(lines) if lines.any?
         emit_node_trailing_comments(item, analysis, next_node: next_node)
       end
@@ -1284,7 +1284,7 @@ module Psych
       # @param node [NodeWrapper, MappingEntry] Node to emit
       # @param analysis [FileAnalysis] Analysis for accessing source
       def emit_node(node, analysis, next_node: nil, comment_source_node: nil, comment_analysis: analysis,
-                    comment_source_fallback: false)
+        comment_source_fallback: false)
         return if freeze_node?(node)
 
         if node.is_a?(MappingEntry)
@@ -1321,7 +1321,7 @@ module Psych
         return if lines.empty?
 
         emit_node_first_line(lines.shift, node, analysis, comment_source_node: comment_source_node,
-                                                          comment_analysis: comment_analysis)
+          comment_analysis: comment_analysis)
         @emitter.emit_raw_lines(lines, metadata: emitter_block_metadata(analysis, node.start_line + 1)) if lines.any?
         emit_node_trailing_comments(node, analysis, next_node: next_node)
       end
@@ -1330,7 +1330,7 @@ module Psych
       # @param entry [MappingEntry] The mapping entry
       # @param analysis [FileAnalysis] Analysis for accessing source
       def emit_mapping_entry(entry, analysis, next_node: nil, comment_source_node: nil, comment_analysis: analysis,
-                             comment_source_fallback: false)
+        comment_source_fallback: false)
         return unless entry.respond_to?(:start_line) && entry.respond_to?(:end_line)
 
         emit_mapping_entry_prelude(
@@ -1348,7 +1348,7 @@ module Psych
 
         if entry.respond_to?(:key) && entry.key&.start_line == content_start_line
           emit_mapping_entry_key_line(entry, analysis, comment_source_node: comment_source_node,
-                                                       comment_analysis: comment_analysis)
+            comment_analysis: comment_analysis)
           content_start_line += 1
         end
 
@@ -1370,11 +1370,11 @@ module Psych
       # @param freeze_node [FreezeNode] Freeze block to emit
       def emit_freeze_block(freeze_node)
         @emitter.emit_raw_lines(freeze_node.lines,
-                                metadata: emitter_block_metadata(@dest_analysis, freeze_node.start_line))
+          metadata: emitter_block_metadata(@dest_analysis, freeze_node.start_line))
       end
 
       def emit_mapping_entry_prelude(entry, analysis, comment_source_node: nil, comment_analysis: analysis,
-                                     comment_source_fallback: false)
+        comment_source_fallback: false)
         content_start_line = mapping_entry_content_start_line(entry)
         return unless content_start_line
 
@@ -1389,7 +1389,7 @@ module Psych
           source_analysis = resolved_comment_analysis(analysis, comment_source_node, comment_analysis, leading_region)
           source_node = resolved_comment_node(entry, comment_source_node, leading_region)
           leading_region = canonical_leading_comment_region(leading_region, source_analysis: source_analysis,
-                                                                            source_node: source_node)
+            source_node: source_node)
           return if leading_region.nil? || leading_region.empty?
 
           source_content_start_line = node_content_start_line(source_node)
@@ -1418,7 +1418,7 @@ module Psych
       end
 
       def emit_node_prelude(node, analysis, comment_source_node: nil, comment_analysis: analysis,
-                            comment_source_fallback: false)
+        comment_source_fallback: false)
         content_start_line = node_content_start_line(node)
         return unless content_start_line
 
@@ -1434,7 +1434,7 @@ module Psych
         source_analysis = resolved_comment_analysis(analysis, comment_source_node, comment_analysis, leading_region)
         source_node = resolved_comment_node(node, comment_source_node, leading_region)
         leading_region = canonical_leading_comment_region(leading_region, source_analysis: source_analysis,
-                                                                          source_node: source_node)
+          source_node: source_node)
         return if leading_region.nil? || leading_region.empty?
 
         source_content_start_line = node_content_start_line(source_node)
@@ -1458,7 +1458,7 @@ module Psych
         return unless key_line
 
         emit_node_first_line(key_line, entry, analysis, comment_source_node: comment_source_node,
-                                                        comment_analysis: comment_analysis)
+          comment_analysis: comment_analysis)
       end
 
       def emit_node_first_line(line, node, analysis, comment_source_node: nil, comment_analysis: analysis)
@@ -1470,23 +1470,23 @@ module Psych
         )
         unless inline_region && !inline_region.empty?
           @emitter.emit_raw_lines([line],
-                                  metadata: emitter_line_metadata(analysis, line_number: node_content_start_line(node)))
+            metadata: emitter_line_metadata(analysis, line_number: node_content_start_line(node)))
           return
         end
 
         existing_inline_region = node_inline_comment_region(node, analysis)
         if existing_inline_region && !existing_inline_region.empty?
           line = strip_inline_comment_from_line(line,
-                                                existing_inline_region)
+            existing_inline_region)
         end
 
         @emitter.emit_raw_lines([line],
-                                metadata: emitter_line_metadata(analysis, line_number: node_content_start_line(node)))
+          metadata: emitter_line_metadata(analysis, line_number: node_content_start_line(node)))
         @emitter.emit_comment_region(
           inline_region,
           inline: true,
           source_lines: resolved_comment_analysis(analysis, comment_source_node, comment_analysis,
-                                                  inline_region)&.lines
+            inline_region)&.lines
         )
       end
 
@@ -1498,7 +1498,7 @@ module Psych
           @emitter.emit_comment_region(leading_region, source_lines: analysis.lines)
           if content_start_line
             emit_interstitial_blank_lines((leading_region.end_line || content_start_line) + 1, content_start_line - 1,
-                                          analysis)
+              analysis)
           end
         end
 
@@ -1545,7 +1545,7 @@ module Psych
         items.each_with_index.with_object({}) do |(item, idx), map|
           match_key = sequence_item_match_key(item, analysis)
           map[match_key] ||= []
-          map[match_key] << { item: item, index: idx }
+          map[match_key] << {item: item, index: idx}
         end
       end
 
@@ -1689,7 +1689,7 @@ module Psych
 
         previous_indent = previous_line[/\A\s*/].to_s.length
         item_indent = item_line[/\A\s*/].to_s.length
-        previous_indent < item_indent ? previous_line_num : item.start_line
+        (previous_indent < item_indent) ? previous_line_num : item.start_line
       end
 
       def sequence_item_end_line(item, analysis, next_node: nil)
@@ -1817,7 +1817,7 @@ module Psych
         if regions.empty?
           unless had_document_trailing_regions || last_node_trailing_region
             emit_trailing_lines_after_last_node(fallback_node,
-                                                analysis)
+              analysis)
           end
           return
         end
@@ -1871,7 +1871,7 @@ module Psych
           first_node_start = effective_start_line(normalized_nodes.first, analysis)
           if last_region_end && first_node_start
             emit_interstitial_blank_lines(last_region_end + 1, first_node_start - 1,
-                                          analysis)
+              analysis)
           end
         elsif last_region_end
           emit_interstitial_blank_lines(last_region_end + 1, analysis.lines.length, analysis)
@@ -1958,7 +1958,7 @@ module Psych
 
         should_heal = handle_suspected_corruption(
           kind: :duplicate_template_preamble_prefix,
-          message: 'document preamble begins with duplicated template-owned YAML preamble comments',
+          message: "document preamble begins with duplicated template-owned YAML preamble comments",
           context: {
             repeated_nodes: repeat_count * template_nodes.length,
             remaining_nodes: remainder_nodes.length
@@ -2065,7 +2065,7 @@ module Psych
           line -= 1
         end
 
-        line >= 1 ? line : end_line
+        (line >= 1) ? line : end_line
       end
 
       def node_content_start_line(node)
@@ -2091,11 +2091,11 @@ module Psych
         return 0 unless node && analysis
 
         anchor_line = if (leading_region = node_leading_comment_region(node,
-                                                                       analysis)) && leading_region.respond_to?(:start_line) && leading_region.start_line
-                        leading_region.start_line
-                      elsif node.respond_to?(:start_line) && node.start_line
-                        node.start_line
-                      end
+          analysis)) && leading_region.respond_to?(:start_line) && leading_region.start_line
+          leading_region.start_line
+        elsif node.respond_to?(:start_line) && node.start_line
+          node.start_line
+        end
         return 0 unless anchor_line
 
         blank_line_count_before(anchor_line, analysis)
@@ -2122,7 +2122,7 @@ module Psych
       def duplicate_destination_context(node, analysis)
         {
           file: analysis.respond_to?(:path) ? analysis.path : nil,
-          owner_type: node&.respond_to?(:type) ? node.type : node.class.name.split('::').last,
+          owner_type: node&.respond_to?(:type) ? node.type : node.class.name.split("::").last,
           semantic_identity: node_semantic_identity(node, analysis),
           line_range: [node&.start_line, node&.end_line].compact
         }.compact
@@ -2133,7 +2133,7 @@ module Psych
           mode: corruption_handling,
           kind: kind,
           message: message,
-          prefix: '[psych-merge]',
+          prefix: "[psych-merge]",
           error_class: Psych::Merge::CorruptionDetectedError,
           warner: ->(formatted) { DebugLogger.debug_warning(formatted, context) }
         )
@@ -2180,7 +2180,7 @@ module Psych
       end
 
       def preferred_leading_comment_region(node, comment_source_node = nil, analysis: nil, comment_analysis: analysis,
-                                           source_fallback: false)
+        source_fallback: false)
         if source_fallback
           node_region = node_leading_comment_region(node, analysis)
           return node_region if node_region && !node_region.empty?
@@ -2206,7 +2206,7 @@ module Psych
       end
 
       def normalize_comment_merge_policy(policy)
-        normalized = policy.to_s.strip.downcase.tr('-', '_').to_sym
+        normalized = policy.to_s.strip.downcase.tr("-", "_").to_sym
         case normalized
         when :preserve_destination, :destination, :git_merge
           :preserve_destination
@@ -2308,13 +2308,13 @@ module Psych
 
         inline_region.nodes.map do |comment_node|
           content = if comment_node.respond_to?(:normalized_content)
-                      comment_node.normalized_content.to_s
-                    else
-                      comment_node.to_s.sub(/\A\s*#\s?/, '')
-                    end
+            comment_node.normalized_content.to_s
+          else
+            comment_node.to_s.sub(/\A\s*#\s?/, "")
+          end
 
           line = +base_indent
-          line << '#'
+          line << "#"
           line << " #{content}" unless content.empty?
           line
         end
@@ -2322,13 +2322,13 @@ module Psych
 
       def strip_inline_comment_from_line(line, inline_region)
         tracked_hash = inline_region.metadata[:tracked_hashes]&.first
-        indent = tracked_hash && (tracked_hash[:indent] || tracked_hash['indent'])
+        indent = tracked_hash && (tracked_hash[:indent] || tracked_hash["indent"])
 
         stripped = if indent
-                     line[0...indent].to_s.rstrip
-                   else
-                     line.sub(/\s+#.*\z/, '')
-                   end
+          line[0...indent].to_s.rstrip
+        else
+          line.sub(/\s+#.*\z/, "")
+        end
 
         stripped.empty? ? line : stripped
       end

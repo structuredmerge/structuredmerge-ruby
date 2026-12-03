@@ -87,7 +87,7 @@ module Psych
         return unless @lines.empty? || @lines.all?(&:nil?)
 
         raise InvalidStructureError.new(
-          'Freeze block is empty',
+          "Freeze block is empty",
           start_line: @start_line,
           end_line: @end_line
         )

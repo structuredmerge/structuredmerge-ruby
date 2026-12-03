@@ -142,7 +142,7 @@ module Psych
         @merge_result = super
         complete_runtime_session!(root_operation, @merge_result)
         @merge_result
-      rescue StandardError => e
+      rescue => e
         fail_runtime_session!(root_operation, e)
         raise
       end
@@ -198,8 +198,8 @@ module Psych
       # @return [Array] Array of errors
       def errors
         errors = []
-        errors.concat(@template_analysis.errors.map { |e| { source: :template, error: e } })
-        errors.concat(@dest_analysis.errors.map { |e| { source: :destination, error: e } })
+        errors.concat(@template_analysis.errors.map { |e| {source: :template, error: e} })
+        errors.concat(@dest_analysis.errors.map { |e| {source: :destination, error: e} })
         errors
       end
 
@@ -231,10 +231,10 @@ module Psych
       def perform_merge
         @resolver.resolve(@result)
 
-        DebugLogger.debug('Merge complete', {
-                            lines: @result.line_count,
-                            decisions: @result.statistics
-                          })
+        DebugLogger.debug("Merge complete", {
+          lines: @result.line_count,
+          decisions: @result.statistics
+        })
 
         @result
       end
@@ -279,9 +279,9 @@ module Psych
           surface_kind: :yaml_document,
           declared_language: :yaml,
           effective_language: :yaml,
-          operation_id: 'yaml-document-root',
-          delegate_name: 'psych-yaml',
-          surface_metadata: { recursive: @recursive },
+          operation_id: "yaml-document-root",
+          delegate_name: "psych-yaml",
+          surface_metadata: {recursive: @recursive},
           policy_context: {
             preference: @preference,
             add_template_only_nodes: @add_template_only_nodes,
@@ -290,7 +290,7 @@ module Psych
             resolution_mode: @resolution_mode,
             unresolved_policy: @unresolved_policy.to_h
           },
-          metadata: { merger: self.class.name },
+          metadata: {merger: self.class.name},
           options: {
             preference: @preference,
             add_template_only_nodes: @add_template_only_nodes,
@@ -300,7 +300,7 @@ module Psych
             unresolved_policy: @unresolved_policy.to_h
           },
           language_chain: [:yaml],
-          delegate_metadata: { merger: self.class.name }
+          delegate_metadata: {merger: self.class.name}
         )
       end
 
