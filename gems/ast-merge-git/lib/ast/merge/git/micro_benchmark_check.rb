@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'json'
+require "json"
 
 module Ast
   module Merge
@@ -13,9 +13,9 @@ module Ast
         # ok: true when every invariant held; checks: name => true/String(failure detail)
         Result = Struct.new(:ok, :checks, keyword_init: true)
 
-        CONFLICT_CASE = 'case.merge3.json.independent-fields.v1'
-        OWNER_CONFLICT_CASE = 'case.merge3.json.same-owner-conflict.v1'
-        MALFORMED_CASE = 'case.merge3.json.malformed-ours.v1'
+        CONFLICT_CASE = "case.merge3.json.independent-fields.v1"
+        OWNER_CONFLICT_CASE = "case.merge3.json.same-owner-conflict.v1"
+        MALFORMED_CASE = "case.merge3.json.malformed-ours.v1"
 
         # @param runner [#run] an Ast::Merge::Git::LocalBenchmarkRunner
         # @param options [Hash] reserved for forward compatibility
@@ -46,22 +46,22 @@ module Ast
         # @return [Result]
         def verify
           cwd_before = Dir.pwd
-          runs = Array.new(2) { @runner.run(profile: 'micro') }
+          runs = Array.new(2) { @runner.run(profile: "micro") }
           checks = invariant_checks(runs, cwd_before)
           Result.new(ok: checks.values.all?(true), checks: checks)
         rescue LocalBenchmark::Error => e
-          Result.new(ok: false, checks: { 'benchmark run' => e.message })
+          Result.new(ok: false, checks: {"benchmark run" => e.message})
         end
 
         private
 
         def invariant_checks(runs, cwd_before)
           {
-            'git text conflict becomes a structurally verified clean candidate' =>
+            "git text conflict becomes a structurally verified clean candidate" =>
               conflict_check(runs.first),
-            'intentional-conflict safety and malformed-input rejection preserved' =>
+            "intentional-conflict safety and malformed-input rejection preserved" =>
               safety_check(runs.first),
-            'cwd preserved, JSON-serializable, stable cache identity' =>
+            "cwd preserved, JSON-serializable, stable cache identity" =>
               stability_check(runs, cwd_before)
           }
         end
@@ -70,10 +70,10 @@ module Ast
           results = results_for(run, CONFLICT_CASE)
           last = results.last
           outcomes(results) == %w[false_conflict correct_clean] &&
-            last.dig('checks', 'parse_validity_only_accepted') == false &&
-            last.dig('checks', 'acceptable') == true &&
-            last.fetch('deterministic_correctness_rerun') == true
-        rescue StandardError
+            last.dig("checks", "parse_validity_only_accepted") == false &&
+            last.dig("checks", "acceptable") == true &&
+            last.fetch("deterministic_correctness_rerun") == true
+        rescue
           false
         end
 
@@ -81,9 +81,9 @@ module Ast
           conflict = results_for(run, OWNER_CONFLICT_CASE)
           malformed = results_for(run, MALFORMED_CASE).last
           outcomes(conflict) == %w[true_conflict true_conflict] &&
-            malformed['outcome'] == 'correct_clean' &&
-            messages_of(malformed).include?('ours parse error')
-        rescue StandardError
+            malformed["outcome"] == "correct_clean" &&
+            messages_of(malformed).include?("ours parse error")
+        rescue
           false
         end
 
@@ -91,22 +91,22 @@ module Ast
           first = runs.first
           last = runs.last
           Dir.pwd == cwd_before &&
-            first.dig('cache_identity', 'sha256') == last.dig('cache_identity', 'sha256') &&
+            first.dig("cache_identity", "sha256") == last.dig("cache_identity", "sha256") &&
             !JSON.generate(first).nil?
-        rescue StandardError
+        rescue
           false
         end
 
         def results_for(run, case_id)
-          run.fetch('results').select { |item| item['case_id'] == case_id }
+          run.fetch("results").select { |item| item["case_id"] == case_id }
         end
 
         def outcomes(records)
-          records.map { |item| item['outcome'] }
+          records.map { |item| item["outcome"] }
         end
 
         def messages_of(record)
-          record.fetch('diagnostics').map { |item| item['message'] }.join
+          record.fetch("diagnostics").map { |item| item["message"] }.join
         end
       end
     end

@@ -1,136 +1,46 @@
 {
-  ".simplecov:74630949": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
+  "ast-merge-git.gemspec:2947832470": [
+    [19, 32, 10, "Gemspec/RequiredRubyVersion: `required_ruby_version` and `TargetRubyVersion` (3.2, which may be specified in .rubocop.yml) should be equal.", 3888670706],
+    [114, 3, 52, "Gemspec/DependencyVersion: Dependency version specification is required.", 3652410985],
+    [115, 3, 53, "Gemspec/DependencyVersion: Dependency version specification is required.", 3353748619]
   ],
-  "Appraisal.root.gemfile:3815892675": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`Appraisal.root.gemfile`) should use snake_case.", 5381]
+  "lib/ast/merge/git/corpus.rb:1922987564": [
+    [379, 27, 10, "ThreadSafety/NewThread: Avoid starting new threads.", 3411682361],
+    [380, 27, 10, "ThreadSafety/NewThread: Avoid starting new threads.", 3411682361]
   ],
-  "Rakefile:170124796": [
-    [18, 121, 17, "Layout/LineLength: Line is too long. [137/120]", 174264873],
-    [87, 3, 1023, "Metrics/BlockLength: Block has too many lines. [32/25]", 54868638],
-    [171, 121, 22, "Layout/LineLength: Line is too long. [142/120]", 1367093088],
-    [174, 121, 18, "Layout/LineLength: Line is too long. [138/120]", 3881946477]
+  "lib/ast/merge/git/local_benchmark.rb:3452096181": [
+    [435, 28, 10, "ThreadSafety/NewThread: Avoid starting new threads.", 3411682361],
+    [473, 20, 10, "ThreadSafety/NewThread: Avoid starting new threads.", 3411682361],
+    [570, 11, 23, "ThreadSafety/DirChdir: Avoid using `Dir.chdir` due to its process-wide effect.", 3239104791],
+    [1022, 27, 10, "ThreadSafety/NewThread: Avoid starting new threads.", 3411682361],
+    [1023, 27, 10, "ThreadSafety/NewThread: Avoid starting new threads.", 3411682361],
+    [1830, 18, 82, "Style/HashExcept: Use `except('runtime', 'deterministic_correctness_rerun')` instead.", 3051197527]
   ],
-  "ast-merge-git.gemspec:2718888790": [
-    [146, 121, 34, "Layout/LineLength: Line is too long. [154/120]", 4147388508],
-    [157, 121, 50, "Layout/LineLength: Line is too long. [170/120]", 3888612416],
-    [158, 121, 29, "Layout/LineLength: Line is too long. [149/120]", 981994949]
+  "lib/ast/merge/git/micro_benchmark_check.rb:595461390": [
+    [14, 43, 18, "Style/RedundantStructKeywordInit: Remove the redundant `keyword_init: true`.", 2300686389]
   ],
-  "gemfiles/benchmark_dev.gemfile:546641812": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
+  "spec/corpus_spec.rb:3304719817": [
+    [9, 1, 38, "RSpec/SpecFilePathFormat: Spec path should end with `ast/merge/git/corpus*_spec.rb`.", 2113006877],
+    [289, 5, 99, "Env/Assign: Mock the return value of an ENV variable instead of assigning to ENV directly.", 2098608383],
+    [300, 5, 43, "Env/Assign: Mock the return value of an ENV variable instead of assigning to ENV directly.", 527486709]
   ],
-  "gemfiles/modular/benchmark/r4/v0.5.gemfile:3644720371": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
+  "spec/fixtures_integration_spec.rb:2178409878": [
+    [56, 1, 30, "RSpec/SpecFilePathFormat: Spec path should end with `ast/merge/git*_spec.rb`.", 757157365]
   ],
-  "gemfiles/modular/benchmark/vHEAD.gemfile:2838879269": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
+  "spec/integration/rust_host_provider_spec.rb:524209620": [
+    [10, 3, 16, "RSpec/BeforeAfterAll: Beware of using `before(:context)` as it may cause state to leak between tests. If you are using `rspec-rails`, and `use_transactional_fixtures` is enabled, then records created in `before(:context)` are not automatically rolled back.", 3964783832]
   ],
-  "gemfiles/modular/cgi/r4/v0.5.gemfile:367169322": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
+  "spec/local_benchmark_spec.rb:3454161086": [
+    [8, 1, 46, "RSpec/SpecFilePathFormat: Spec path should end with `ast/merge/git/local_benchmark*_spec.rb`.", 1170165935],
+    [568, 5, 97, "Env/Assign: Mock the return value of an ENV variable instead of assigning to ENV directly.", 3493802628],
+    [581, 5, 49, "Env/Assign: Mock the return value of an ENV variable instead of assigning to ENV directly.", 3831308139],
+    [696, 5, 68, "Env/Assign: Mock the return value of an ENV variable instead of assigning to ENV directly.", 194773824],
+    [729, 5, 49, "Env/Assign: Mock the return value of an ENV variable instead of assigning to ENV directly.", 3831308139]
   ],
-  "gemfiles/modular/cgi/vHEAD.gemfile:352831605": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
+  "spec/micro_benchmark_check_spec.rb:468484301": [
+    [7, 1, 51, "RSpec/SpecFilePathFormat: Spec path should end with `ast/merge/git/micro_benchmark_check*_spec.rb`.", 2678708574]
   ],
-  "gemfiles/modular/changelog.gemfile:784604421": [
-    [44, 7, 304, "Metrics/BlockNesting: Avoid more than 3 levels of block nesting.", 3580000560],
-    [48, 7, 580, "Metrics/BlockNesting: Avoid more than 3 levels of block nesting.", 393701499]
-  ],
-  "gemfiles/modular/coverage_local.gemfile:4093168259": [
-    [53, 121, 298, "Layout/LineLength: Line is too long. [418/120]", 2837729474]
-  ],
-  "gemfiles/modular/erb/r2/v3.0.gemfile:1688285565": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
-  ],
-  "gemfiles/modular/erb/r3/v5.0.gemfile:343545730": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
-  ],
-  "gemfiles/modular/erb/r4/v5.0.gemfile:343545730": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
-  ],
-  "gemfiles/modular/erb/vHEAD.gemfile:981929959": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/mutex_m/r2/v0.3.gemfile:4055275004": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/mutex_m/r3/v0.3.gemfile:4055275004": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/mutex_m/r4/v0.3.gemfile:4055275004": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/mutex_m/vHEAD.gemfile:556854763": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/ostruct/r4/v0.6.gemfile:3318403163": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/rspec.gemfile:3221137718": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/rspec_junit_formatter/r4/v0.8.gemfile:1550229746": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/stringio/r2/v3.0.gemfile:821604304": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/stringio/r3/v3.0.gemfile:821604304": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/stringio/r4/v3.0.gemfile:1375823756": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/stringio/vHEAD.gemfile:1045839691": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/style_local.gemfile:3537765728": [
-    [67, 1, 875, "Metrics/AbcSize: Assignment Branch Condition size for `local_gem_satisfies?` is too high. [<6, 17, 12> 21.66/17]", 3860978908],
-    [67, 1, 875, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `local_gem_satisfies?` is too high. [12/7]", 3860978908],
-    [67, 1, 875, "Metrics/MethodLength: Method has too many lines. [14/10]", 3860978908],
-    [67, 1, 875, "Metrics/PerceivedComplexity: Perceived complexity for `local_gem_satisfies?` is too high. [12/8]", 3860978908]
-  ],
-  "gemfiles/modular/templating_local.gemfile:889408401": [
-    [54, 121, 298, "Layout/LineLength: Line is too long. [418/120]", 2837729474],
-    [93, 121, 10, "Layout/LineLength: Line is too long. [130/120]", 4273371666]
-  ],
-  "gemfiles/modular/webrick/r4/v1.9.gemfile:3092661193": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
-  ],
-  "gemfiles/modular/webrick/vHEAD.gemfile:2840964886": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177602]
-  ],
-  "gemfiles/modular/x_std_libs.gemfile:132305807": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177542]
-  ],
-  "gemfiles/modular/x_std_libs/r2/libs.gemfile:36276542": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177600]
-  ],
-  "gemfiles/modular/x_std_libs/r3/libs.gemfile:4030570297": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177600]
-  ],
-  "gemfiles/modular/x_std_libs/r4/libs.gemfile:1427643281": [
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177600]
-  ],
-  "gemfiles/modular/x_std_libs/vHEAD.gemfile:2390363993": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`vHEAD.gemfile`) should use snake_case.", 5381],
-    [1, 1, 1, "Style/FrozenStringLiteralComment: Missing frozen string literal comment.", 177600]
-  ],
-  "lib/ast-merge-git.rb:4085939583": [
-    [1, 1, 0, "Naming/FileName: The name of this source file (`ast-merge-git.rb`) should use snake_case.", 5381]
-  ],
-  "lib/ast/merge/git.rb:641030538": [
-    [277, 7, 790, "Metrics/CyclomaticComplexity: Cyclomatic complexity for `register_explicit_rust_provider` is too high. [8/7]", 1977872112]
-  ],
-  "spec/integration/rust_host_provider_spec.rb:3985665377": [
-    [7, 1, 9438, "Metrics/BlockLength: Block has too many lines. [202/25]", 312809233],
-    [122, 121, 30, "Layout/LineLength: Line is too long. [150/120]", 349763508],
-    [137, 121, 28, "Layout/LineLength: Line is too long. [148/120]", 1682513787],
-    [159, 121, 17, "Layout/LineLength: Line is too long. [137/120]", 419467831]
+  "spec/real_git_integration_spec.rb:2080449558": [
+    [22, 16, 26, "RSpec/DescribeClass: The first argument to describe should be the class or module being tested.", 414069585]
   ]
 }

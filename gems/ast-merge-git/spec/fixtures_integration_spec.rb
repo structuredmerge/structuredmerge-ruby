@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative 'spec_helper'
-require 'fileutils'
-require 'json'
+require_relative "spec_helper"
+require "fileutils"
+require "json"
 
 # Format-neutral provider double used to exercise registry dispatch.
 class NeutralGitProvider
@@ -14,8 +14,8 @@ class NeutralGitProvider
     @merge2_calls = 0
   end
 
-  def provider_id = 'test.neutral'
-  def family = 'neutral'
+  def provider_id = "test.neutral"
+  def family = "neutral"
 
   def capabilities
     {
@@ -47,7 +47,7 @@ class NeutralGitProvider
     Ast::Merge::ProviderResult.build(
       operation: operation,
       success: true,
-      envelope: { provider: { provider_id: provider_id } }
+      envelope: {provider: {provider_id: provider_id}}
     )
   end
 end
@@ -55,13 +55,13 @@ end
 # rubocop:disable Metrics/BlockLength -- adapter outcomes share one provider test surface
 RSpec.describe Ast::Merge::Git do
   def fixtures_root
-    Pathname(__dir__).join('..', '..', '..', '..', 'fixtures').expand_path
+    Pathname(__dir__).join("..", "..", "..", "..", "fixtures").expand_path
   end
 
   def adapter_fixture
     JSON.parse(
       fixtures_root
-        .join('diagnostics', 'slice-1020-format-neutral-git-adapter', 'format-neutral-git-adapter.json')
+        .join("diagnostics", "slice-1020-format-neutral-git-adapter", "format-neutral-git-adapter.json")
         .read,
       symbolize_names: true
     )
@@ -73,13 +73,13 @@ RSpec.describe Ast::Merge::Git do
       operation: :merge3,
       success: success,
       envelope: {
-        provider: { provider_id: 'test.neutral' },
+        provider: {provider_id: "test.neutral"},
         conflicts: conflicts,
-        changes: [{ path: '/owner', ours: :edited, theirs: :unchanged }],
-        render_report: { strategy: :exact_source },
-        verification: { base_participated: true }
+        changes: [{path: "/owner", ours: :edited, theirs: :unchanged}],
+        render_report: {strategy: :exact_source},
+        verification: {base_participated: true}
       },
-      **{ output: output, conflicted_output: conflicted_output }.compact
+      **{output: output, conflicted_output: conflicted_output}.compact
     )
   end
   # rubocop:enable Metrics/MethodLength
@@ -101,7 +101,7 @@ RSpec.describe Ast::Merge::Git do
   end
 
   def workspace
-    Pathname(__dir__).join('..', 'tmp', "git-adapter-#{Process.pid}").expand_path
+    Pathname(__dir__).join("..", "tmp", "git-adapter-#{Process.pid}").expand_path
   end
 
   before do
@@ -112,7 +112,7 @@ RSpec.describe Ast::Merge::Git do
     FileUtils.rm_rf(workspace)
   end
 
-  it 'dispatches merge3 without knowing the provider format' do
+  it "dispatches merge3 without knowing the provider format" do
     provider = register(NeutralGitProvider.new { provider_result(success: true, output: "merged\n") })
 
     result = described_class.merge3(request)
@@ -127,7 +127,7 @@ RSpec.describe Ast::Merge::Git do
     )
   end
 
-  it 'conforms to the portable format-neutral adapter fixture' do
+  it "conforms to the portable format-neutral adapter fixture" do
     adapter_fixture.fetch(:cases).each do |test_case|
       outcome = test_case.fetch(:provider_outcome)
       register(NeutralGitProvider.new do
@@ -153,7 +153,7 @@ RSpec.describe Ast::Merge::Git do
     end
   end
 
-  it 'never falls back from unsupported merge3 to merge2' do
+  it "never falls back from unsupported merge3 to merge2" do
     provider = register(NeutralGitProvider.new { provider_result(success: true, output: "unused\n") })
 
     result = described_class.merge3(request.merge(dialect: :unsupported))
@@ -166,7 +166,7 @@ RSpec.describe Ast::Merge::Git do
     expect(described_class.git_exit_code(result)).to eq(described_class::EXIT_ERROR)
   end
 
-  it 'rejects successful provider results without String output' do
+  it "rejects successful provider results without String output" do
     register(NeutralGitProvider.new { provider_result(success: true) })
 
     result = described_class.merge3(request)
@@ -177,7 +177,7 @@ RSpec.describe Ast::Merge::Git do
     )
   end
 
-  it 'writes successful provider output to ours and returns Git success' do
+  it "writes successful provider output to ours and returns Git success" do
     register(NeutralGitProvider.new { provider_result(success: true, output: "merged\n") })
     base, ours, theirs = write_role_files
 
@@ -192,8 +192,8 @@ RSpec.describe Ast::Merge::Git do
     expect(result.fetch(:git)).to include(exit_code: 0, output_written: true, conflict_policy: :write)
   end
 
-  it 'writes provider conflict output under the explicit write policy' do
-    conflict = { conflict_id: 'neutral-owner', category: :edit_edit, path: '/owner' }
+  it "writes provider conflict output under the explicit write policy" do
+    conflict = {conflict_id: "neutral-owner", category: :edit_edit, path: "/owner"}
     register(NeutralGitProvider.new do
       provider_result(
         success: false,
@@ -210,12 +210,12 @@ RSpec.describe Ast::Merge::Git do
       **request.except(:base_source, :ours_source, :theirs_source)
     )
 
-    expect(ours.binread).to start_with('<<<<<<< ours')
+    expect(ours.binread).to start_with("<<<<<<< ours")
     expect(result.fetch(:git)).to include(exit_code: 1, output_written: true)
   end
 
-  it 'leaves ours untouched under the explicit leave_ours conflict policy' do
-    conflict = { conflict_id: 'neutral-owner', category: :edit_edit, path: '/owner' }
+  it "leaves ours untouched under the explicit leave_ours conflict policy" do
+    conflict = {conflict_id: "neutral-owner", category: :edit_edit, path: "/owner"}
     register(NeutralGitProvider.new do
       provider_result(success: false, conflicted_output: "conflict\n", conflicts: [conflict])
     end)
@@ -233,8 +233,8 @@ RSpec.describe Ast::Merge::Git do
     expect(result.fetch(:git)).to include(exit_code: 1, output_written: false, conflict_policy: :leave_ours)
   end
 
-  it 'fails explicitly when the write policy receives no conflict output' do
-    conflict = { conflict_id: 'neutral-owner', category: :edit_edit, path: '/owner' }
+  it "fails explicitly when the write policy receives no conflict output" do
+    conflict = {conflict_id: "neutral-owner", category: :edit_edit, path: "/owner"}
     register(NeutralGitProvider.new do
       provider_result(success: false, conflicts: [conflict])
     end)
@@ -252,32 +252,32 @@ RSpec.describe Ast::Merge::Git do
     expect(result.fetch(:diagnostics)).to include(hash_including(category: :invalid_provider_output))
   end
 
-  it 'maps Git positional roles, labels, and marker size into the provider request' do
+  it "maps Git positional roles, labels, and marker size into the provider request" do
     provider = register(NeutralGitProvider.new { provider_result(success: true, output: "merged\n") })
     base, ours, theirs = write_role_files
     stderr = StringIO.new
 
     exit_code = described_class.run(
-      [base.to_s, ours.to_s, theirs.to_s, 'sample.neutral', '9', 'ancestor', 'current', 'incoming'],
+      [base.to_s, ours.to_s, theirs.to_s, "sample.neutral", "9", "ancestor", "current", "incoming"],
       env: {
-        'AST_MERGE_FAMILY' => 'neutral',
-        'AST_MERGE_DIALECT' => 'plain',
-        'AST_MERGE_BACKEND' => 'test',
-        'AST_MERGE_PROFILE' => 'source_preserving'
+        "AST_MERGE_FAMILY" => "neutral",
+        "AST_MERGE_DIALECT" => "plain",
+        "AST_MERGE_BACKEND" => "test",
+        "AST_MERGE_PROFILE" => "source_preserving"
       },
       stderr: stderr
     )
 
     expect(exit_code).to eq(0)
     expect(provider.requests.last).to include(
-      path_name: 'sample.neutral',
-      conflict_marker_size: '9',
-      labels: { base: 'ancestor', ours: 'current', theirs: 'incoming' }
+      path_name: "sample.neutral",
+      conflict_marker_size: "9",
+      labels: {base: "ancestor", ours: "current", theirs: "incoming"}
     )
     expect(stderr.string).to be_empty
   end
 
-  it 'loads a configured provider package without a runtime family dependency' do
+  it "loads a configured provider package without a runtime family dependency" do
     base, ours, theirs = write_role_files(
       base: "{\"shared\":true}\n",
       ours: "{\"shared\":true,\"ours\":1}\n",
@@ -286,17 +286,17 @@ RSpec.describe Ast::Merge::Git do
     stderr = StringIO.new
 
     exit_code = described_class.run(
-      [base.to_s, ours.to_s, theirs.to_s, 'package.json', '7'],
+      [base.to_s, ours.to_s, theirs.to_s, "package.json", "7"],
       env: {
-        'AST_MERGE_REQUIRE' => 'json/merge',
-        'AST_MERGE_FAMILY' => 'json',
-        'AST_MERGE_DIALECT' => 'json'
+        "AST_MERGE_REQUIRE" => "json/merge",
+        "AST_MERGE_FAMILY" => "json",
+        "AST_MERGE_DIALECT" => "json"
       },
       stderr: stderr
     )
 
     expect(exit_code).to eq(0)
-    expect(JSON.parse(ours.binread)).to eq('shared' => true, 'ours' => 1, 'theirs' => 2)
+    expect(JSON.parse(ours.binread)).to eq("shared" => true, "ours" => 1, "theirs" => 2)
     expect(stderr.string).to be_empty
   end
 

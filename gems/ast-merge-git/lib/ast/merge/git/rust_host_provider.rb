@@ -1,19 +1,19 @@
 # frozen_string_literal: true
 
-require 'ast/merge'
-require 'ast/merge/typed_core_provider'
+require "ast/merge"
+require "ast/merge/typed_core_provider"
 
 module Ast
   module Merge
     module Git
       # Compatibility name only: Rust owns merge decisions and marker rendering.
       class RustHostProvider < Ast::Merge::TypedCoreProvider
-        PROVIDER_ID = 'rust.git.json'
-        FAMILY = 'json'
+        PROVIDER_ID = "rust.git.json"
+        FAMILY = "json"
         OPERATIONS = [:merge3].freeze
-        CORE_PROVIDER = 'kernel.git.json'
-        CORE_PROFILE = 'kernel.git.json.v1'
-        PACKAGE = 'ast-merge-git'
+        CORE_PROVIDER = "kernel.git.json"
+        CORE_PROFILE = "kernel.git.json.v1"
+        PACKAGE = "ast-merge-git"
 
         private
 
@@ -30,7 +30,7 @@ module Ast
           labels = git_labels(request)
           width = git_marker_width(request)
           core::ThreeWayMergePolicy.new(
-            render_policy: 'source-preserving', fallback_policy: 'none',
+            render_policy: "source-preserving", fallback_policy: "none",
             labels: labels.transform_keys(&:to_s), conflict_marker_size: width, extra: {}
           )
         end
@@ -38,7 +38,7 @@ module Ast
         def git_labels(request)
           labels = request.fetch(:labels, {})
           unless labels.is_a?(Hash) && labels.values.all? { |label| label.is_a?(String) }
-            raise ArgumentError, 'Git labels must be a Hash of text values'
+            raise ArgumentError, "Git labels must be a Hash of text values"
           end
 
           labels
@@ -47,7 +47,7 @@ module Ast
         def git_marker_width(request)
           width = request[:conflict_marker_size]
           width = Integer(width, 10) if width.is_a?(String) # Git argv is textual.
-          raise ArgumentError, 'Git marker width must be an Integer' unless width.nil? || width.is_a?(Integer)
+          raise ArgumentError, "Git marker width must be an Integer" unless width.nil? || width.is_a?(Integer)
 
           width
         end

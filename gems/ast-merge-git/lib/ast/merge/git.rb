@@ -1,20 +1,20 @@
 # frozen_string_literal: true
 
-require 'ast/merge'
-require_relative 'git/version'
-require_relative 'git/benchmark_adapter'
-require_relative 'git/corpus'
-require_relative 'git/local_benchmark'
+require "ast/merge"
+require_relative "git/version"
+require_relative "git/benchmark_adapter"
+require_relative "git/corpus"
+require_relative "git/local_benchmark"
 
 module Ast
   module Merge
     # Adapts Git merge-driver roles and outcomes to the portable provider API.
     # rubocop:disable Metrics/AbcSize, Metrics/MethodLength, Metrics/ModuleLength -- Git protocol translation is one cohesive adapter boundary
     module Git
-      PACKAGE_NAME = 'ast-merge-git'
-      autoload :RustHostProvider, 'ast/merge/git/rust_host_provider'
+      PACKAGE_NAME = "ast-merge-git"
+      autoload :RustHostProvider, "ast/merge/git/rust_host_provider"
       # Dev-only benchmark verification; loaded by the benchmark:micro rake task.
-      autoload :MicroBenchmarkCheck, 'ast/merge/git/micro_benchmark_check'
+      autoload :MicroBenchmarkCheck, "ast/merge/git/micro_benchmark_check"
       EXIT_SUCCESS = 0
       EXIT_CONFLICT = 1
       EXIT_ERROR = 2
@@ -25,11 +25,11 @@ module Ast
         invalid_provider_result
       ].freeze
       RUST_PROVIDER_FAMILIES = {
-        'bash' => 'Bash::Merge',
-        'go' => 'Go::Merge',
-        'json' => 'Json::Merge',
-        'rust' => 'Rust::Merge',
-        'typescript' => 'TypeScript::Merge'
+        "bash" => "Bash::Merge",
+        "go" => "Go::Merge",
+        "json" => "Json::Merge",
+        "rust" => "Rust::Merge",
+        "typescript" => "TypeScript::Merge"
       }.freeze
 
       module_function
@@ -67,7 +67,7 @@ module Ast
       end
 
       def run(argv, env: ENV, stderr: $stderr)
-        load_provider_requirements(env['AST_MERGE_REQUIRE'])
+        load_provider_requirements(env["AST_MERGE_REQUIRE"])
         request = command_request(argv, env)
         register_explicit_rust_provider(request)
         result = merge_files(**request)
@@ -114,7 +114,7 @@ module Ast
         if result[:ok]
           output = result[:output]
           unless output.is_a?(String)
-            return invalid_output_result(result, 'Successful provider result is missing String output.')
+            return invalid_output_result(result, "Successful provider result is missing String output.")
           end
 
           result.merge(
@@ -125,7 +125,7 @@ module Ast
         else
           conflicted = result[:conflicted_output]
           if conflicted && !conflicted.is_a?(String)
-            return invalid_output_result(result, 'Provider conflicted_output must be a String when present.')
+            return invalid_output_result(result, "Provider conflicted_output must be a String when present.")
           end
 
           result.merge(
@@ -153,9 +153,9 @@ module Ast
           operation: :merge3,
           success: false,
           envelope: {
-            provider: { adapter: PACKAGE_NAME },
+            provider: {adapter: PACKAGE_NAME},
             diagnostics: [diagnostic(category, message)],
-            verification: { base_participated: false }
+            verification: {base_participated: false}
           }
         )
       end
@@ -173,7 +173,7 @@ module Ast
 
       def write_result(result, ours_path, policy)
         if missing_required_conflict_output?(result, policy)
-          result = invalid_output_result(result, 'Conflict write policy requires String conflicted_output.')
+          result = invalid_output_result(result, "Conflict write policy requires String conflicted_output.")
         end
         output = writable_output(result, policy)
         File.binwrite(ours_path, output) if output
@@ -243,13 +243,13 @@ module Ast
       def command_request(argv, env)
         unless argv.length.between?(3, 8)
           raise ArgumentError,
-                'usage: ast-merge-git BASE OURS THEIRS [PATH [MARKER_SIZE [BASE_LABEL OURS_LABEL THEIRS_LABEL]]]'
+            "usage: ast-merge-git BASE OURS THEIRS [PATH [MARKER_SIZE [BASE_LABEL OURS_LABEL THEIRS_LABEL]]]"
         end
 
-        family = env['AST_MERGE_FAMILY']
-        provider_id = env['AST_MERGE_PROVIDER']
+        family = env["AST_MERGE_FAMILY"]
+        provider_id = env["AST_MERGE_PROVIDER"]
         if family.to_s.empty? && provider_id.to_s.empty?
-          raise ArgumentError, 'AST_MERGE_FAMILY or AST_MERGE_PROVIDER is required'
+          raise ArgumentError, "AST_MERGE_FAMILY or AST_MERGE_PROVIDER is required"
         end
 
         {
@@ -258,34 +258,34 @@ module Ast
           theirs_path: argv.fetch(2),
           path_name: argv[3],
           conflict_marker_size: argv[4],
-          labels: { base: argv[5], ours: argv[6], theirs: argv[7] }.compact,
+          labels: {base: argv[5], ours: argv[6], theirs: argv[7]}.compact,
           family: family,
           provider_id: provider_id,
-          dialect: env['AST_MERGE_DIALECT'],
-          backend: env['AST_MERGE_BACKEND'],
-          profile_id: env['AST_MERGE_PROFILE'],
-          conflict_policy: env.fetch('AST_MERGE_CONFLICT_POLICY', :write)
+          dialect: env["AST_MERGE_DIALECT"],
+          backend: env["AST_MERGE_BACKEND"],
+          profile_id: env["AST_MERGE_PROFILE"],
+          conflict_policy: env.fetch("AST_MERGE_CONFLICT_POLICY", :write)
         }.compact
       end
       private_class_method :command_request
 
       def load_provider_requirements(value)
-        value.to_s.split(',').map(&:strip).reject(&:empty?).each { |require_path| require require_path }
+        value.to_s.split(",").map(&:strip).reject(&:empty?).each { |require_path| require require_path }
       end
       private_class_method :load_provider_requirements
 
       def register_explicit_rust_provider(request)
         provider_id = request[:provider_id].to_s
-        if provider_id == 'rust.git.json'
+        if provider_id == "rust.git.json"
           register_rust_host_provider!(replace: true) if RustHostProvider.available?
           return
         end
-        return unless provider_id.start_with?('rust.')
+        return unless provider_id.start_with?("rust.")
 
         family_module_name = RUST_PROVIDER_FAMILIES[request[:family].to_s]
         return unless family_module_name
 
-        family_module = family_module_name.split('::').inject(Object) do |namespace, name|
+        family_module = family_module_name.split("::").inject(Object) do |namespace, name|
           break nil unless namespace.const_defined?(name, false)
 
           namespace.const_get(name, false)
