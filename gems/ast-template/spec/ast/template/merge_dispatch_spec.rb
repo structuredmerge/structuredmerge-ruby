@@ -3,15 +3,15 @@
 # Conformance specs for the slice-1043 file-type detection and merge dispatch
 # contract. Cases come from the shared fixture manifest; do not add inline
 # cases here — extend the fixture so every host runs the same contract.
-RSpec.describe 'slice-1043 file-type detection and merge dispatch' do
+RSpec.describe "slice-1043 file-type detection and merge dispatch" do
   search_root = Pathname(__dir__).expand_path
-  search_root = search_root.parent until search_root.join('fixtures').directory? || search_root.parent.join('fixtures').directory? || search_root.root?
-  fixture_root = search_root.join('fixtures')
-  fixture_root = search_root.parent.join('fixtures') unless fixture_root.directory?
+  search_root = search_root.parent until search_root.join("fixtures").directory? || search_root.parent.join("fixtures").directory? || search_root.root?
+  fixture_root = search_root.join("fixtures")
+  fixture_root = search_root.parent.join("fixtures") unless fixture_root.directory?
   raise "structuredmerge fixtures not found from #{__dir__}" unless fixture_root.directory?
 
   manifest = JSON.parse(
-    fixture_root.join('templating/slice-1043-merge-dispatch/manifest.json').read,
+    fixture_root.join("templating/slice-1043-merge-dispatch/manifest.json").read,
     symbolize_names: true
   )
 
@@ -53,19 +53,19 @@ RSpec.describe 'slice-1043 file-type detection and merge dispatch' do
       end
     end
 
-    it 'lets a consumer register an adapter for a policy type' do
-      described_class.register(:gemspec) { |t, d, **_opts| { ok: true, output: "#{t}|#{d}", diagnostics: [] } }
+    it "lets a consumer register an adapter for a policy type" do
+      described_class.register(:gemspec) { |t, d, **_opts| {ok: true, output: "#{t}|#{d}", diagnostics: []} }
 
-      result = described_class.dispatch(:gemspec, 'a', 'b')
+      result = described_class.dispatch(:gemspec, "a", "b")
 
-      expect(result[:output]).to eq('a|b')
+      expect(result[:output]).to eq("a|b")
     end
 
-    it 'reports the gem to add when a default adapter is unloadable' do
+    it "reports the gem to add when a default adapter is unloadable" do
       allow(described_class).to receive(:require).and_call_original
-      allow(described_class).to receive(:require).with('psych/merge').and_raise(LoadError)
+      allow(described_class).to receive(:require).with("psych/merge").and_raise(LoadError)
 
-      expect { described_class.dispatch(:yaml, 'a: 1', 'b: 2') }
+      expect { described_class.dispatch(:yaml, "a: 1", "b: 2") }
         .to raise_error(LoadError, /psych-merge/)
     end
   end

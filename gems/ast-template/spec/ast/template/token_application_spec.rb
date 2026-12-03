@@ -7,13 +7,13 @@ RSpec.describe Ast::Template::TokenApplication do
   # The fixtures checkout may be under the local container or a sibling of the
   # repository checkout in CI. Ascend rather than counting path segments.
   search_root = Pathname(__dir__).expand_path
-  search_root = search_root.parent until search_root.join('fixtures').directory? || search_root.parent.join('fixtures').directory? || search_root.root?
-  fixture_root = search_root.join('fixtures')
-  fixture_root = search_root.parent.join('fixtures') unless fixture_root.directory?
+  search_root = search_root.parent until search_root.join("fixtures").directory? || search_root.parent.join("fixtures").directory? || search_root.root?
+  fixture_root = search_root.join("fixtures")
+  fixture_root = search_root.parent.join("fixtures") unless fixture_root.directory?
   raise "structuredmerge fixtures not found from #{__dir__}" unless fixture_root.directory?
 
   manifest = JSON.parse(
-    fixture_root.join('templating/slice-1041-token-application/manifest.json').read,
+    fixture_root.join("templating/slice-1041-token-application/manifest.json").read,
     symbolize_names: true
   )
 
@@ -40,7 +40,7 @@ RSpec.describe Ast::Template::TokenApplication do
         error = nil
         begin
           described_class.apply_tokens(input, replacements, config: config, namespace: namespace,
-                                                            scan_unresolved: scan_unresolved)
+            scan_unresolved: scan_unresolved)
         rescue Ast::Template::TokenApplication::UnresolvedTokensError => e
           error = e
         end
@@ -51,29 +51,29 @@ RSpec.describe Ast::Template::TokenApplication do
         end
       else
         output = described_class.apply_tokens(input, replacements, config: config, namespace: namespace,
-                                                                   scan_unresolved: scan_unresolved)
+          scan_unresolved: scan_unresolved)
         expect(output).to eq(expected.fetch(:output))
       end
     end
   end
 
-  describe '.unresolved_namespaced_tokens' do
-    let(:config) { Token::Resolver::Config.new(separators: ['|', ':']) }
+  describe ".unresolved_namespaced_tokens" do
+    let(:config) { Token::Resolver::Config.new(separators: ["|", ":"]) }
 
-    it 'returns sorted canonical keys for the namespace only' do
-      content = '{KJ|B} {OTHER|X} {KJ|A} {KJ|B}'
-      expect(described_class.unresolved_namespaced_tokens(content, config: config, namespace: 'KJ'))
-        .to eq(['KJ|A', 'KJ|B'])
+    it "returns sorted canonical keys for the namespace only" do
+      content = "{KJ|B} {OTHER|X} {KJ|A} {KJ|B}"
+      expect(described_class.unresolved_namespaced_tokens(content, config: config, namespace: "KJ"))
+        .to eq(["KJ|A", "KJ|B"])
     end
 
-    it 'returns an empty list when no namespaced tokens are present' do
-      expect(described_class.unresolved_namespaced_tokens('plain', config: config, namespace: 'KJ')).to eq([])
+    it "returns an empty list when no namespaced tokens are present" do
+      expect(described_class.unresolved_namespaced_tokens("plain", config: config, namespace: "KJ")).to be_empty
     end
   end
 
-  describe '.stringify_replacements' do
-    it 'stringifies keys and values' do
-      expect(described_class.stringify_replacements({ 'KJ|N': 3 })).to eq({ 'KJ|N' => '3' })
+  describe ".stringify_replacements" do
+    it "stringifies keys and values" do
+      expect(described_class.stringify_replacements({"KJ|N": 3})).to eq({"KJ|N" => "3"})
     end
   end
 end

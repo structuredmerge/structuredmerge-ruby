@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'token/resolver'
+require "token/resolver"
 
 module Ast
   module Template
@@ -19,7 +19,7 @@ module Ast
 
         def initialize(tokens)
           @tokens = tokens
-          super("unresolved template tokens: #{tokens.map { |token| "{#{token}}" }.join(', ')}")
+          super("unresolved template tokens: #{tokens.map { |token| "{#{token}}" }.join(", ")}")
         end
       end
 
@@ -40,7 +40,7 @@ module Ast
       def apply_tokens(content, replacements, config:, namespace:, scan_unresolved: true)
         document = Token::Resolver::Document.new(content.to_s, config: config)
         resolved = Token::Resolver::Resolve.new(on_missing: :keep).resolve(document,
-                                                                           stringify_replacements(replacements))
+          stringify_replacements(replacements))
         return resolved unless scan_unresolved
 
         unresolved = unresolved_namespaced_tokens(resolved, config: config, namespace: namespace)
@@ -55,14 +55,14 @@ module Ast
       # @return [Array<String>]
       def unresolved_namespaced_tokens(content, config:, namespace:)
         Token::Resolver::Document.new(content.to_s, config: config)
-                                 .token_keys
-                                 .select do |key|
+          .token_keys
+          .select do |key|
           key.split(
             config.separators.first, 2
           ).first == namespace
         end
-                                                        .uniq
-                                                        .sort
+          .uniq
+          .sort
       end
 
       # Normalize replacements for the resolver: string keys and values.

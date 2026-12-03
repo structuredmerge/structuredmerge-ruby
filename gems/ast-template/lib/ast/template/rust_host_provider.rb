@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative 'typed_core_bridge'
+require_relative "typed_core_bridge"
 
 module Ast
   module Template
@@ -8,11 +8,12 @@ module Ast
     # Template execution and filesystem mutation remain Ruby-owned.
     class RustHostProvider
       include TypedCoreBridge
-      PROVIDER_ID = 'rust.ast-template.session-reports'
+
+      PROVIDER_ID = "rust.ast-template.session-reports"
 
       class << self
         def available?
-          require 'structuredmerge_core' unless defined?(::StructuredmergeCore)
+          require "structuredmerge_core" unless defined?(::StructuredmergeCore)
           %i[report_template_options report_template_profile plan_template_directory].all? do |name|
             ::StructuredmergeCore.respond_to?(name)
           end
@@ -39,13 +40,13 @@ module Ast
       end
 
       def plan(request)
-        report(request.merge(kind: 'plan'))
+        report(request.merge(kind: "plan"))
       end
 
       private
 
       def host
-        require 'structuredmerge_core' unless defined?(::StructuredmergeCore)
+        require "structuredmerge_core" unless defined?(::StructuredmergeCore)
         ::StructuredmergeCore
       end
     end

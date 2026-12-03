@@ -5,13 +5,13 @@
 # extend the fixture so every host runs the same contract.
 RSpec.describe Ast::Template::Strategies do
   search_root = Pathname(__dir__).expand_path
-  search_root = search_root.parent until search_root.join('fixtures').directory? || search_root.parent.join('fixtures').directory? || search_root.root?
-  fixture_root = search_root.join('fixtures')
-  fixture_root = search_root.parent.join('fixtures') unless fixture_root.directory?
+  search_root = search_root.parent until search_root.join("fixtures").directory? || search_root.parent.join("fixtures").directory? || search_root.root?
+  fixture_root = search_root.join("fixtures")
+  fixture_root = search_root.parent.join("fixtures") unless fixture_root.directory?
   raise "structuredmerge fixtures not found from #{__dir__}" unless fixture_root.directory?
 
   manifest = JSON.parse(
-    fixture_root.join('templating/slice-1042-strategy-application/manifest.json').read,
+    fixture_root.join("templating/slice-1042-strategy-application/manifest.json").read,
     symbolize_names: true
   )
 
@@ -41,21 +41,21 @@ RSpec.describe Ast::Template::Strategies do
     end
   end
 
-  describe '.keep_destination?' do
-    it 'is true only for keep_destination' do
-      expect(described_class.keep_destination?('keep_destination')).to be(true)
-      expect(described_class.keep_destination?('merge')).to be(false)
+  describe ".keep_destination?" do
+    it "is true only for keep_destination" do
+      expect(described_class.keep_destination?("keep_destination")).to be(true)
+      expect(described_class.keep_destination?("merge")).to be(false)
       expect(described_class.keep_destination?(nil)).to be(false)
     end
   end
 
-  describe '.trivial_merge_outcome' do
-    it 'classifies empty, absent, identical, and differing destinations' do
-      expect(described_class.trivial_merge_outcome('t', '')).to eq(:empty_destination)
-      expect(described_class.trivial_merge_outcome('t', nil)).to eq(:empty_destination)
-      expect(described_class.trivial_merge_outcome('t', '  ')).to eq(:empty_destination)
-      expect(described_class.trivial_merge_outcome('t', 't')).to eq(:identical)
-      expect(described_class.trivial_merge_outcome('t', 'other')).to be_nil
+  describe ".trivial_merge_outcome" do
+    it "classifies empty, absent, identical, and differing destinations" do
+      expect(described_class.trivial_merge_outcome("t", "")).to eq(:empty_destination)
+      expect(described_class.trivial_merge_outcome("t", nil)).to eq(:empty_destination)
+      expect(described_class.trivial_merge_outcome("t", "  ")).to eq(:empty_destination)
+      expect(described_class.trivial_merge_outcome("t", "t")).to eq(:identical)
+      expect(described_class.trivial_merge_outcome("t", "other")).to be_nil
     end
   end
 end
