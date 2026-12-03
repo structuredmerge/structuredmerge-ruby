@@ -8,7 +8,7 @@ module Markly
       # rubocop:disable Metrics/MethodLength -- constructor declares the complete backend boundary
       def initialize
         super(
-          provider_id: 'ruby.markdown.markly',
+          provider_id: "ruby.markdown.markly",
           role: :backend,
           backend: Markdown::Merge::ProviderBackend.new(
             id: :markly,

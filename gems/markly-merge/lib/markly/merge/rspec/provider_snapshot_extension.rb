@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'markly/merge'
+require "markly/merge"
 
 module Markly
   module Merge
@@ -23,19 +23,19 @@ module Markly
 
         def call(tree:, **)
           {
-            schema: 'structuredmerge.extension/ruby-markly/v1',
-            namespace: 'ruby-markly',
+            schema: "structuredmerge.extension/ruby-markly/v1",
+            namespace: "ruby-markly",
             capabilities: %w[attributes block-kinds source-positions],
             payload: {
               nodes: project_nodes(tree.root_node),
-              native_tree_visibility: 'provider_internal'
+              native_tree_visibility: "provider_internal"
             }
           }
         end
 
         # rubocop:disable Metrics/MethodLength -- breadth-first projection carries path and native evidence together
         def project_nodes(root)
-          queue = [[root, '0']]
+          queue = [[root, "0"]]
           queue.map do |node, path|
             children = node.children
             children.each_with_index { |child, index| queue << [child, "#{path}.#{index}"] }

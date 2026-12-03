@@ -1,19 +1,19 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
+require "spec_helper"
 
 RSpec.describe Markly::Merge::PartialTemplateMerger, :markly do
-  describe 'standalone HTML comment fixture parity' do
-    let(:fixture_dir) { File.join(__dir__, '../../fixtures/reproducible/07_partial_replace_comments') }
-    let(:template) { File.read(File.join(fixture_dir, 'template.md')) }
-    let(:destination) { File.read(File.join(fixture_dir, 'destination.md')) }
-    let(:expected_result) { File.read(File.join(fixture_dir, 'result.md')) }
+  describe "standalone HTML comment fixture parity" do
+    let(:fixture_dir) { File.join(__dir__, "../../fixtures/reproducible/07_partial_replace_comments") }
+    let(:template) { File.read(File.join(fixture_dir, "template.md")) }
+    let(:destination) { File.read(File.join(fixture_dir, "destination.md")) }
+    let(:expected_result) { File.read(File.join(fixture_dir, "result.md")) }
 
-    it 'preserves a between-block standalone HTML comment during replace_mode section replacement' do
+    it "preserves a between-block standalone HTML comment during replace_mode section replacement" do
       result = described_class.new(
         template: template,
         destination: destination,
-        anchor: { type: :heading, text: /Description/ },
+        anchor: {type: :heading, text: /Description/},
         preference: :template,
         replace_mode: true
       ).merge
@@ -22,7 +22,7 @@ RSpec.describe Markly::Merge::PartialTemplateMerger, :markly do
     end
   end
 
-  it 'preserves destination-only link reference definitions during replace_mode section replacement' do
+  it "preserves destination-only link reference definitions during replace_mode section replacement" do
     template = <<~MARKDOWN
       ## Description
 
@@ -68,7 +68,7 @@ RSpec.describe Markly::Merge::PartialTemplateMerger, :markly do
     result = described_class.new(
       template: template,
       destination: destination,
-      anchor: { type: :heading, text: /Description/ },
+      anchor: {type: :heading, text: /Description/},
       preference: :template,
       replace_mode: true
     ).merge
@@ -81,7 +81,7 @@ RSpec.describe Markly::Merge::PartialTemplateMerger, :markly do
     )
   end
 
-  it 'preserves a trailing standalone HTML comment plus trailing destination-only link reference definitions during replace_mode section replacement' do
+  it "preserves a trailing standalone HTML comment plus trailing destination-only link reference definitions during replace_mode section replacement" do
     template = <<~MARKDOWN
       ## Description
 
@@ -125,7 +125,7 @@ RSpec.describe Markly::Merge::PartialTemplateMerger, :markly do
     result = described_class.new(
       template: template,
       destination: destination,
-      anchor: { type: :heading, text: /Description/ },
+      anchor: {type: :heading, text: /Description/},
       preference: :template,
       replace_mode: true
     ).merge
@@ -138,7 +138,7 @@ RSpec.describe Markly::Merge::PartialTemplateMerger, :markly do
     )
   end
 
-  it 'preserves a destination standalone HTML comment-only fragment at the end of the replaced section' do
+  it "preserves a destination standalone HTML comment-only fragment at the end of the replaced section" do
     template = <<~MARKDOWN
       ## Description
 
@@ -176,7 +176,7 @@ RSpec.describe Markly::Merge::PartialTemplateMerger, :markly do
     result = described_class.new(
       template: template,
       destination: destination,
-      anchor: { type: :heading, text: /Description/ },
+      anchor: {type: :heading, text: /Description/},
       preference: :template,
       replace_mode: true
     ).merge
