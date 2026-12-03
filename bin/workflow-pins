@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Delegates to gems/kettle-jem/bin/kettle-jem-workflow-pins with all arguments forwarded.
+# Clears inherited Bundler env vars so the target boots from gems/kettle-jem/Gemfile.
+%w[
+  BUNDLE_BIN_PATH
+  BUNDLE_FROZEN
+  BUNDLE_GEMFILE
+  BUNDLE_LOCKFILE
+  BUNDLER_SETUP
+  BUNDLER_VERSION
+  RUBYLIB
+  RUBYOPT
+].each { |key| ENV.delete(key) }
+
+target = File.expand_path("../gems/kettle-jem/bin/kettle-jem-workflow-pins", __dir__)
+exec(target, *ARGV)
