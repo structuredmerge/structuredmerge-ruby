@@ -10,11 +10,11 @@ module Ruby
       TREE_SITTER_BACKENDS = [
         *TreeHaver::NATIVE_BACKENDS,
         :tslp,
-        :'kreuzberg-language-pack'
+        :"kreuzberg-language-pack"
       ].freeze
 
-      def provider_id = 'ruby.ruby'
-      def family = 'ruby'
+      def provider_id = "ruby.ruby"
+      def family = "ruby"
 
       def capabilities
         {
@@ -24,8 +24,8 @@ module Ruby
           profiles: [DEFAULT_PROFILE],
           role: :workflow,
           parser_requirements: {
-            allowed_backend_families: ['tree-sitter'],
-            denied_backend_ids: ['prism'],
+            allowed_backend_families: ["tree-sitter"],
+            denied_backend_ids: ["prism"],
             required_capabilities: %w[normalized-nodes exact-byte-spans]
           },
           source_preservation: %i[exact_source owner_fragments line_provenance reparse]
@@ -40,7 +40,7 @@ module Ruby
           :analyze,
           request,
           analysis: parsed.fetch(:analysis),
-          verification: { source_parsed: true }
+          verification: {source_parsed: true}
         )
       end
 
@@ -58,9 +58,9 @@ module Ruby
         result(
           :diff2,
           request,
-          diff: { changes: changes },
+          diff: {changes: changes},
           changes: changes,
-          verification: { before_parsed: true, after_parsed: true }
+          verification: {before_parsed: true, after_parsed: true}
         )
       end
 
@@ -68,7 +68,7 @@ module Ruby
         merged = Ruby::Merge.merge_ruby(
           request.fetch(:incoming_source),
           request.fetch(:current_source),
-          'ruby',
+          "ruby",
           backend: request[:backend]
         )
         return substrate_failure(:merge2, merged, request) unless merged[:ok]
@@ -81,8 +81,8 @@ module Ruby
           :merge2,
           request,
           output: output,
-          render_report: { strategy: :ruby_substrate, synthesis: :family_emission },
-          verification: { output_reparsed: true }
+          render_report: {strategy: :ruby_substrate, synthesis: :family_emission},
+          verification: {output_reparsed: true}
         )
       end
 
@@ -99,8 +99,8 @@ module Ruby
             :merge3,
             request,
             category: :unsupported_capability,
-            message: 'ruby-merge has not proven composite three-way merging for tree-sitter runtimes.',
-            verification: { base_participated: true }
+            message: "ruby-merge has not proven composite three-way merging for tree-sitter runtimes.",
+            verification: {base_participated: true}
           )
         end
 
@@ -109,7 +109,7 @@ module Ruby
           :merge3,
           request,
           output: output,
-          render_report: { strategy: :exact_revision, source_role: winner },
+          render_report: {strategy: :exact_revision, source_role: winner},
           verification: {
             base_participated: true,
             output_reparsed: parsed.fetch(winner)[:ok],
@@ -122,7 +122,7 @@ module Ruby
       private
 
       def parse_source(source, request)
-        Ruby::Merge.parse_ruby(source, 'ruby', backend: request[:backend])
+        Ruby::Merge.parse_ruby(source, "ruby", backend: request[:backend])
       end
 
       def owner_changes(before_source, after_source)
@@ -165,9 +165,9 @@ module Ruby
           operation,
           request,
           category: category,
-          message: "#{role} parse error: #{diagnostic[:message] || 'Ruby parse failed'}",
+          message: "#{role} parse error: #{diagnostic[:message] || "Ruby parse failed"}",
           source_role: role,
-          verification: operation == :merge3 ? { base_participated: true } : {}
+          verification: (operation == :merge3) ? {base_participated: true} : {}
         )
       end
 
@@ -177,7 +177,7 @@ module Ruby
           operation,
           request,
           category: (diagnostic[:category] || :merge_failure).to_sym,
-          message: diagnostic[:message] || 'Ruby substrate merge failed.'
+          message: diagnostic[:message] || "Ruby substrate merge failed."
         )
       end
 
@@ -202,7 +202,7 @@ module Ruby
           success: false,
           envelope: envelope(
             request,
-            diagnostics: [{ category: category, severity: :error, message: message, blocking: true }],
+            diagnostics: [{category: category, severity: :error, message: message, blocking: true}],
             verification: verification
           ),
           **payload
@@ -215,11 +215,11 @@ module Ruby
             provider_id: provider_id,
             family: family,
             dialect: request[:dialect] || :ruby,
-            backend: request[:backend] || :'kreuzberg-language-pack',
+            backend: request[:backend] || :"kreuzberg-language-pack",
             package: Ruby::Merge::PACKAGE_NAME,
             package_version: Ruby::Merge::Version::VERSION
           },
-          profile: { profile_id: request[:profile_id] || DEFAULT_PROFILE }
+          profile: {profile_id: request[:profile_id] || DEFAULT_PROFILE}
         }.merge(fields)
       end
     end

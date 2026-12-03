@@ -39,11 +39,11 @@ module Ruby
       end
 
       def case_statement(predicate)
-        [:case, predicate || '']
+        [:case, predicate || ""]
       end
 
       def case_match_statement(predicate)
-        [:case_match, predicate || '']
+        [:case_match, predicate || ""]
       end
 
       def loop_statement(kind, *parts)
@@ -51,7 +51,7 @@ module Ruby
       end
 
       def begin_block(first_statement_preview)
-        [:begin, first_statement_preview || '']
+        [:begin, first_statement_preview || ""]
       end
 
       def call(method_name, identifier, block: false)
@@ -71,7 +71,7 @@ module Ruby
       end
 
       def lambda_literal(parameters_source)
-        [:lambda, parameters_source || '']
+        [:lambda, parameters_source || ""]
       end
 
       def execution_block(kind, line_number)
@@ -79,11 +79,11 @@ module Ruby
       end
 
       def parenthesized(first_expression_preview)
-        [:parens, first_expression_preview || '']
+        [:parens, first_expression_preview || ""]
       end
 
       def embedded(statements_source)
-        [:embedded, statements_source || '']
+        [:embedded, statements_source || ""]
       end
 
       def other(class_name, line_number)

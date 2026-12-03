@@ -9,7 +9,7 @@ RSpec.describe Ruby::Merge::NocovNodeBase do
     end
   end
 
-  it 'models balanced nocov blocks as Ruby block directives' do
+  it "models balanced nocov blocks as Ruby block directives" do
     analysis = analysis_class.new(["# :nocov:\n", "def skipped\n", "end\n", "# :nocov:\n"])
     node = described_class.new(start_line: 1, end_line: 4, analysis: analysis, nodes: [:method])
 
@@ -21,7 +21,7 @@ RSpec.describe Ruby::Merge::NocovNodeBase do
     expect(node.slice).to eq("# :nocov:\ndef skipped\nend\n# :nocov:\n")
   end
 
-  it 'uses normalized inner block content when multiple nodes are covered' do
+  it "uses normalized inner block content when multiple nodes are covered" do
     analysis = analysis_class.new(["# :nocov:\n", "def a\n", "end\n", "def b\n", "end\n", "# :nocov:\n"])
     node = described_class.new(start_line: 1, end_line: 6, analysis: analysis, nodes: %i[a b])
 

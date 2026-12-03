@@ -60,7 +60,7 @@ result = Ruby::Merge.merge_ruby(
   File.read("template.rb"),
   File.read("app.rb"),
   "ruby",
-  merge_template_requires: true,
+  merge_template_requires: true
 )
 
 abort result.fetch(:diagnostics).inspect unless result.fetch(:ok)

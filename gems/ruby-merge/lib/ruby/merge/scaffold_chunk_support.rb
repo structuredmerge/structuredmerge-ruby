@@ -16,7 +16,7 @@ module Ruby
 
       BUNDLER_GEM_TASKS_SPEC = ChunkSpec.new(
         anchor_type: :require_call,
-        anchor_value: 'bundler/gem_tasks',
+        anchor_value: "bundler/gem_tasks",
         satellite_patterns: [],
         jaccard_threshold: 0.35,
         max_lookahead: 0,
@@ -25,8 +25,8 @@ module Ruby
 
       RSPEC_SPEC = ChunkSpec.new(
         anchor_type: :require_call,
-        anchor_value: 'rspec/core/rake_task',
-        satellite_patterns: ['RSpec::Core::RakeTask.new'],
+        anchor_value: "rspec/core/rake_task",
+        satellite_patterns: ["RSpec::Core::RakeTask.new"],
         jaccard_threshold: 0.35,
         max_lookahead: 5,
         max_lookbehind: 2
@@ -34,8 +34,8 @@ module Ruby
 
       RUBOCOP_SPEC = ChunkSpec.new(
         anchor_type: :require_call,
-        anchor_value: 'rubocop/rake_task',
-        satellite_patterns: ['RuboCop::RakeTask.new'],
+        anchor_value: "rubocop/rake_task",
+        satellite_patterns: ["RuboCop::RakeTask.new"],
         jaccard_threshold: 0.35,
         max_lookahead: 5,
         max_lookbehind: 2
@@ -43,7 +43,7 @@ module Ruby
 
       DEFAULT_TASK_SPEC = ChunkSpec.new(
         anchor_type: :task_call,
-        anchor_value: 'default',
+        anchor_value: "default",
         satellite_patterns: [],
         jaccard_threshold: 0.35,
         max_lookahead: 0,

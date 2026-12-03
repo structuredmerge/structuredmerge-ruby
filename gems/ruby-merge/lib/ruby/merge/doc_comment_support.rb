@@ -18,11 +18,11 @@ module Ruby
       module_function
 
       def normalize_comment_content(raw)
-        raw.to_s.sub(/\A\s*#\s?/, '').strip
+        raw.to_s.sub(/\A\s*#\s?/, "").strip
       end
 
       def comment_prefix_for(raw)
-        raw.to_s[/\A\s*#\s*/] || '# '
+        raw.to_s[/\A\s*#\s*/] || "# "
       end
 
       def doc_comment_content?(raw, magic_comment: false)
@@ -53,7 +53,7 @@ module Ruby
       def normalize_language(language)
         return if language.nil?
 
-        normalized = language.to_s.strip.downcase.tr('-', '_')
+        normalized = language.to_s.strip.downcase.tr("-", "_")
         return if normalized.empty?
 
         normalized

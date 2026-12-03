@@ -6,11 +6,11 @@ RSpec.describe Ruby::Merge::NocovWrapperBase do
     Struct.new(:location, :slice).new(location, "def skipped\nend\n")
   end
 
-  it 'marks wrapped Ruby nodes as nocov block directive participants' do
+  it "marks wrapped Ruby nodes as nocov block directive participants" do
     wrapper = described_class.new(node)
 
     expect(wrapper.kind).to eq(:nocov)
-    expect(wrapper.children).to eq([])
+    expect(wrapper.children).to be_empty
     expect(wrapper.merge_policy).to be_nil
     expect(wrapper.start_line).to eq(2)
     expect(wrapper.end_line).to eq(4)

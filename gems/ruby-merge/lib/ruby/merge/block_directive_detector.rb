@@ -14,7 +14,7 @@ module Ruby
     class BlockDirectiveDetector
       Span = Struct.new(:kind, :start_line, :end_line, :open_marker, :close_marker, keyword_init: true)
 
-      NOCOV_TOKEN = ':nocov:'
+      NOCOV_TOKEN = ":nocov:"
       SIMPLECOV_DISABLE_RE = /\A\s*#\s*simplecov\s*:\s*disable\b/i
       SIMPLECOV_ENABLE_RE = /\A\s*#\s*simplecov\s*:\s*enable\b/i
       DIRECTIVE_CONTENT_RE = /\A(?::nocov:|[\w-]+:(?:freeze|unfreeze))\z/i
@@ -63,7 +63,7 @@ module Ruby
       private
 
       def detector_name
-        'ruby-merge'
+        "ruby-merge"
       end
 
       def directive_error_class
@@ -95,7 +95,7 @@ module Ruby
           line_num = index + 1
           stripped = line.to_s.chomp
           if stripped.match?(freeze_pat)
-            stack.push({ start_line: line_num, open_marker: stripped })
+            stack.push({start_line: line_num, open_marker: stripped})
           elsif stripped.match?(unfreeze_pat)
             if (open = stack.pop)
               spans << Span.new(
@@ -130,7 +130,7 @@ module Ruby
           line_num = index + 1
           stripped = line.to_s.chomp
           if stripped.match?(self.class.simplecov_disable_re)
-            stack.push({ start_line: line_num, open_marker: stripped })
+            stack.push({start_line: line_num, open_marker: stripped})
           elsif stripped.match?(self.class.simplecov_enable_re)
             if (open = stack.pop)
               spans << Span.new(
@@ -145,7 +145,7 @@ module Ruby
             end
           elsif stripped.match?(nocov_pat)
             if stack.empty?
-              stack.push({ start_line: line_num, open_marker: stripped })
+              stack.push({start_line: line_num, open_marker: stripped})
             else
               open = stack.pop
               spans << Span.new(
@@ -196,11 +196,11 @@ module Ruby
 
       def crossing_spans?(first, second)
         first_crosses_second = first.start_line < second.start_line &&
-                               first.end_line > second.start_line &&
-                               first.end_line < second.end_line
+          first.end_line > second.start_line &&
+          first.end_line < second.end_line
         second_crosses_first = second.start_line < first.start_line &&
-                               second.end_line > first.start_line &&
-                               second.end_line < first.end_line
+          second.end_line > first.start_line &&
+          second.end_line < first.end_line
         first_crosses_second || second_crosses_first
       end
 

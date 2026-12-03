@@ -41,7 +41,7 @@ module Ruby
         ordered_rescue_types = rescue_clause_types.dup
 
         if rescue_clause_types.any? { |clause_type| broad_rescue_clause_type?(clause_type) } &&
-           rescue_clause_types.any? { |clause_type| !broad_rescue_clause_type?(clause_type) }
+            rescue_clause_types.any? { |clause_type| !broad_rescue_clause_type?(clause_type) }
           specific_rescue_types = ordered_rescue_types.reject { |clause_type| broad_rescue_clause_type?(clause_type) }
           broad_rescue_types = ordered_rescue_types.select { |clause_type| broad_rescue_clause_type?(clause_type) }
           ordered_rescue_types = specific_rescue_types + broad_rescue_types
@@ -70,13 +70,13 @@ module Ruby
 
       def canonicalize_begin_clause_kind_order(clause_types)
         clause_types.each_with_index
-                    .sort_by { |(clause_type, index)| [clause_kind_sort_key(clause_type), index] }
-                    .map(&:first)
+          .sort_by { |(clause_type, index)| [clause_kind_sort_key(clause_type), index] }
+          .map(&:first)
       end
 
       def rescue_clause_signature(exception_names)
         normalized_exceptions = Array(exception_names).filter_map { |exception| normalize_exception_name(exception) }
-        if normalized_exceptions.empty? || normalized_exceptions == ['StandardError']
+        if normalized_exceptions.empty? || normalized_exceptions == ["StandardError"]
           [:standard_error]
         else
           normalized_exceptions.sort
@@ -100,16 +100,16 @@ module Ruby
       end
 
       def normalize_exception_name(exception_name)
-        return 'StandardError' if exception_name == :standard_error
+        return "StandardError" if exception_name == :standard_error
 
-        name = exception_name.to_s.sub(/\A::/, '')
+        name = exception_name.to_s.sub(/\A::/, "")
         name.empty? ? nil : name
       end
 
       def qualify_source_constant_name(constant_name, namespace = nil)
         normalized_name = normalize_exception_name(constant_name)
         return if normalized_name.nil?
-        return normalized_name if constant_name.to_s.start_with?('::') || namespace.nil? || namespace.empty?
+        return normalized_name if constant_name.to_s.start_with?("::") || namespace.nil? || namespace.empty?
 
         "#{namespace}::#{normalized_name}"
       end
@@ -122,17 +122,17 @@ module Ruby
           definitions.each_with_object({}) do |definition, hierarchy|
             next unless definition[:name] && definition[:superclass]
 
-            superclass_name = if definition[:superclass].to_s.start_with?('::')
-                                normalize_exception_name(definition[:superclass])
-                              else
-                                candidate_name = qualify_source_constant_name(definition[:superclass],
-                                                                              definition[:namespace])
-                                if defined_names.include?(candidate_name)
-                                  candidate_name
-                                else
-                                  normalize_exception_name(definition[:superclass])
-                                end
-                              end
+            superclass_name = if definition[:superclass].to_s.start_with?("::")
+              normalize_exception_name(definition[:superclass])
+            else
+              candidate_name = qualify_source_constant_name(definition[:superclass],
+                definition[:namespace])
+              if defined_names.include?(candidate_name)
+                candidate_name
+              else
+                normalize_exception_name(definition[:superclass])
+              end
+            end
 
             hierarchy[definition[:name]] ||= superclass_name if superclass_name
           end
@@ -143,7 +143,7 @@ module Ruby
         return ::StandardError if exception_name == :standard_error
         return unless exception_name.is_a?(String) && !exception_name.empty?
 
-        exception_name.split('::').reject(&:empty?).inject(Object) { |scope, const_name| scope.const_get(const_name) }
+        exception_name.split("::").reject(&:empty?).inject(Object) { |scope, const_name| scope.const_get(const_name) }
       rescue NameError
         nil
       end
@@ -164,7 +164,7 @@ module Ruby
         return true if covering_constant == covered_constant
 
         covered_constant < covering_constant
-      rescue StandardError
+      rescue
         false
       end
 

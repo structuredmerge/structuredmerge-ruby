@@ -64,7 +64,7 @@ module Ruby
 
       def merge_type = :nocov_block
 
-      alias type merge_type
+      alias_method :type, :merge_type
 
       def nocov_node? = true
 
@@ -72,7 +72,7 @@ module Ruby
         "#<#{self.class} lines=#{@start_line}..#{@end_line} nodes=#{@nodes.length}>"
       end
 
-      alias to_s inspect
+      alias_method :to_s, :inspect
     end
     # rubocop:enable Metrics/CyclomaticComplexity, Metrics/ParameterLists, Metrics/PerceivedComplexity
   end

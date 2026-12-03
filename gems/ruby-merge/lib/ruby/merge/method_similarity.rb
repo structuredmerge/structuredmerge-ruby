@@ -62,7 +62,7 @@ module Ruby
           current_row[0] = j
 
           (1..m).each do |i|
-            cost = str1[i - 1] == str2[j - 1] ? 0 : 1
+            cost = (str1[i - 1] == str2[j - 1]) ? 0 : 1
             current_row[i] = [
               previous_row[i] + 1,
               current_row[i - 1] + 1,

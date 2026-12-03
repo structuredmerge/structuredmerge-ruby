@@ -32,7 +32,7 @@ module Ruby
         duplicate_magic_line_nums = Set.new
 
         if shebang_line?(lines.first)
-          entries << { line_num: 1, text: lines.first.to_s, kind: :shebang }
+          entries << {line_num: 1, text: lines.first.to_s, kind: :shebang}
           suppressed_line_nums << 1
         end
 
@@ -42,7 +42,7 @@ module Ruby
         header_magic_types.keys.sort.each do |line_num|
           magic_type = header_magic_types[line_num]
           suppressed_line_nums << line_num
-          entries << { line_num: line_num, text: lines[line_num - 1].to_s.chomp, kind: :magic }
+          entries << {line_num: line_num, text: lines[line_num - 1].to_s.chomp, kind: :magic}
 
           if seen_magic_types.include?(magic_type)
             duplicate_magic_line_nums << line_num
@@ -55,7 +55,7 @@ module Ruby
           blank_line_num = header_magic_types.keys.max + 1
 
           while blank_line_num <= lines.length && lines[blank_line_num - 1].to_s.rstrip.empty?
-            entries << { line_num: blank_line_num, text: lines[blank_line_num - 1].to_s, kind: :blank }
+            entries << {line_num: blank_line_num, text: lines[blank_line_num - 1].to_s, kind: :blank}
             suppressed_line_nums << blank_line_num
             blank_line_num += 1
           end
@@ -120,11 +120,11 @@ module Ruby
       end
 
       def shebang_line?(line)
-        line.to_s.start_with?('#!')
+        line.to_s.start_with?("#!")
       end
 
       def shebang_comment?(comment)
-        comment&.slice&.start_with?('#!')
+        comment&.slice&.start_with?("#!")
       end
     end
     # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength

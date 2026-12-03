@@ -7,7 +7,7 @@
 # Bootstrapping nomono here cannot rely on a plain `gem "nomono", ...` line.
 # Bundler records that dependency during Gemfile evaluation, but it does not
 # activate that exact version before the immediate `require "nomono/bundler"`.
-nomono_activation_requirements = ["~> 1.1", ">= 1.1.19"]
+nomono_activation_requirements = ["~> 1.1", ">= 1.1.20"]
 nomono_requirement = Gem::Requirement.new(nomono_activation_requirements)
 nomono_already_activated = Gem.loaded_specs["nomono"]
 nomono_eval_gemfile = Array(instance_variable_get(:@gemfiles)).first
@@ -93,7 +93,8 @@ kettle_dev_local_gems = %w[
 ]
 shared_nomono_options = {
   vendored_gems_env: "VENDORED_GEMS",
-  vendor_gem_dir_env: "VENDOR_GEM_DIR"
+  vendor_gem_dir_env: "VENDOR_GEM_DIR",
+  relative_paths: true
 }
 kettle_dev_nomono_options = shared_nomono_options.merge(
   prefix: "KETTLE_DEV",
@@ -134,6 +135,7 @@ if ENV.fetch("STRUCTUREDMERGE_CORE_DEV", "false").casecmp("false") != 0
     path_env: "STRUCTUREDMERGE_CORE_DEV",
     debug_env: "STRUCTUREDMERGE_CORE_DEBUG",
     root: %w[src my structuredmerge structuredmerge],
-    subdirs: {"structuredmerge-core" => "packages/ruby"}
+    subdirs: {"structuredmerge-core" => "packages/ruby"},
+    relative_paths: true
   )
 end

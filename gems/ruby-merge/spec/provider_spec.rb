@@ -1,31 +1,31 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-require 'json'
+require "spec_helper"
+require "json"
 
 # rubocop:disable Metrics/BlockLength -- provider behavior and parser-family boundaries form one executable surface
 RSpec.describe Ruby::Merge::Provider do
   subject(:provider) { described_class.new }
 
-  it 'does not treat a Rust parser or crate as a Rust merge-operation provider' do
+  it "does not treat a Rust parser or crate as a Rust merge-operation provider" do
     result = Ast::Merge.dispatch_provider(
       :merge3,
-      provider_id: 'rust.ruby',
+      provider_id: "rust.ruby",
       family: :ruby,
       dialect: :ruby,
       backend: :rust_tslp,
       profile_id: :source_preserving,
-      base_source: 'base',
-      ours_source: 'ours',
-      theirs_source: 'theirs'
+      base_source: "base",
+      ours_source: "ours",
+      theirs_source: "theirs"
     )
 
     expect(result).to include(operation: :merge3, ok: false)
     expect(result.fetch(:diagnostics)).to include(hash_including(category: :unsupported_capability))
   end
 
-  it 'advertises a workflow for every TreeHaver tree-sitter runtime' do
-    expect(provider).to have_attributes(provider_id: 'ruby.ruby', family: 'ruby')
+  it "advertises a workflow for every TreeHaver tree-sitter runtime" do
+    expect(provider).to have_attributes(provider_id: "ruby.ruby", family: "ruby")
     expect(provider.capabilities).to include(
       operations: %i[analyze diff2 merge2 merge3],
       dialects: %i[ruby],
@@ -33,14 +33,14 @@ RSpec.describe Ruby::Merge::Provider do
       profiles: %i[source_preserving],
       role: :workflow
     )
-    expect(provider.capabilities.dig(:parser_requirements, :allowed_backend_families)).to eq(['tree-sitter'])
-    expect(provider.capabilities.dig(:parser_requirements, :denied_backend_ids)).to eq(['prism'])
+    expect(provider.capabilities.dig(:parser_requirements, :allowed_backend_families)).to eq(["tree-sitter"])
+    expect(provider.capabilities.dig(:parser_requirements, :denied_backend_ids)).to eq(["prism"])
   end
 
-  it 'auto-registers independently of the Prism backend provider' do
+  it "auto-registers independently of the Prism backend provider" do
     expect(
       Ast::Merge.resolve_provider(
-        provider_id: 'ruby.ruby',
+        provider_id: "ruby.ruby",
         family: :ruby,
         dialect: :ruby,
         backend: :tslp,
@@ -50,17 +50,17 @@ RSpec.describe Ruby::Merge::Provider do
     ).to equal(Ruby::Merge.merge_provider)
   end
 
-  it 'routes merge2 through the shared Ruby substrate and selected TreeHaver backend' do
+  it "routes merge2 through the shared Ruby substrate and selected TreeHaver backend" do
     skip_for(
-      engine: 'ruby',
-      versions: 'head',
-      reason: 'Ruby head is permanently unsupported by ' \
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by " \
         "tree_sitter_language_pack's released-ABI-only native gem policy"
     )
     fixture = JSON.parse(
       File.read(
         File.expand_path(
-          '../../../../fixtures/ruby/slice-941-template-only-class-method-merge/class-method-merge.json',
+          "../../../../fixtures/ruby/slice-941-template-only-class-method-merge/class-method-merge.json",
           __dir__
         )
       ),
@@ -79,11 +79,11 @@ RSpec.describe Ruby::Merge::Provider do
     expect(result.dig(:verification, :output_reparsed)).to be(true)
   end
 
-  it 'returns byte-exact one-sided merge3 results and fails closed for unproven composites' do
+  it "returns byte-exact one-sided merge3 results and fails closed for unproven composites" do
     skip_for(
-      engine: 'ruby',
-      versions: 'head',
-      reason: 'Ruby head is permanently unsupported by ' \
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by " \
         "tree_sitter_language_pack's released-ABI-only native gem policy"
     )
     base = "class Demo\nend\n"
@@ -104,11 +104,11 @@ RSpec.describe Ruby::Merge::Provider do
     expect(composite.fetch(:diagnostics)).to include(hash_including(category: :unsupported_capability))
   end
 
-  it 'reports malformed selected input instead of switching parser families' do
+  it "reports malformed selected input instead of switching parser families" do
     skip_for(
-      engine: 'ruby',
-      versions: 'head',
-      reason: 'Ruby head is permanently unsupported by ' \
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by " \
         "tree_sitter_language_pack's released-ABI-only native gem policy"
     )
     result = provider.merge2(

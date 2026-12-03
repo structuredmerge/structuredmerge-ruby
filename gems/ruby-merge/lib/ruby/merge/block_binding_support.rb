@@ -7,7 +7,7 @@ module Ruby
       module_function
 
       def effective_receiver(receiver, block_var, placeholder: :__block_binding__)
-        block_var && receiver == block_var ? placeholder : receiver
+        (block_var && receiver == block_var) ? placeholder : receiver
       end
 
       def preferred_block_var(template_var, destination_var)
