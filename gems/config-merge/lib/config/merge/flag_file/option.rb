@@ -8,7 +8,7 @@ module Config
         def initialize(**attributes)
           attributes[:position] ||= 0
           attributes[:binding] ||= :none
-          super(**attributes)
+          super
           freeze
         end
 

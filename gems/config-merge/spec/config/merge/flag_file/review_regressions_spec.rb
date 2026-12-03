@@ -35,8 +35,8 @@ RSpec.describe Config::Merge::FlagFile::ThreeWayMerger do
     base = "--env A=1\n--env B=1\n"
     theirs = "--env B=1\n--env A=1\n"
     policy = Config::Merge::Policy.new(
-      "defaults" => { "cardinality" => "repeatable", "on_conflict" => "conflict" },
-      "flags" => { "--env" => { "cardinality" => "repeatable", "on_conflict" => "union" } }
+      "defaults" => {"cardinality" => "repeatable", "on_conflict" => "conflict"},
+      "flags" => {"--env" => {"cardinality" => "repeatable", "on_conflict" => "union"}}
     )
 
     result = described_class.new(base: base, ours: base, theirs: theirs, policy: policy).merge

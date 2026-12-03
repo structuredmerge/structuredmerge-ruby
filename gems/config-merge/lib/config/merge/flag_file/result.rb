@@ -25,7 +25,7 @@ module Config
           conflicts.empty?
         end
 
-        alias success? clean?
+        alias_method :success?, :clean?
       end
     end
   end

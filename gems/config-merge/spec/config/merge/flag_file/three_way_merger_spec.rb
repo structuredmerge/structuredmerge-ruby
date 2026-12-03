@@ -4,7 +4,7 @@
 RSpec.describe Config::Merge::FlagFile::ThreeWayMerger do
   def policy(flags = {})
     Config::Merge::Policy.new(
-      "defaults" => { "cardinality" => "repeatable", "on_conflict" => "union" },
+      "defaults" => {"cardinality" => "repeatable", "on_conflict" => "union"},
       "flags" => flags
     )
   end
@@ -14,7 +14,7 @@ RSpec.describe Config::Merge::FlagFile::ThreeWayMerger do
       base: "--format progress\n--require spec_helper\n",
       ours: "--format progress\n--require rails_helper\n",
       theirs: "--format progress\n--require spec_helper\n--exclude-pattern spec/tmp/**/*_spec.rb\n",
-      policy: policy("--require" => { "cardinality" => "single", "on_conflict" => "ours" })
+      policy: policy("--require" => {"cardinality" => "single", "on_conflict" => "ours"})
     ).merge
 
     expect(result).to be_success
@@ -50,7 +50,7 @@ RSpec.describe Config::Merge::FlagFile::ThreeWayMerger do
       base: "--require spec_helper\n",
       ours: "--require rails_helper\n",
       theirs: "--require test_helper\n",
-      policy: policy("--require" => { "cardinality" => "single", "on_conflict" => "conflict" })
+      policy: policy("--require" => {"cardinality" => "single", "on_conflict" => "conflict"})
     ).merge
 
     expect(result).not_to be_success
@@ -65,7 +65,7 @@ RSpec.describe Config::Merge::FlagFile::ThreeWayMerger do
       base: "--require spec_helper\n",
       ours: "--require rails_helper\n",
       theirs: "--require rails_helper\n",
-      policy: policy("--require" => { "cardinality" => "single", "normalizer" => "strip" })
+      policy: policy("--require" => {"cardinality" => "single", "normalizer" => "strip"})
     ).merge
 
     expect(result.output).to include("--require rails_helper")

@@ -70,7 +70,7 @@ module Config
             selected[flag] = chosen if chosen
             conflicts << conflict if conflict
           end
-          { selected: selected, conflicts: conflicts }
+          {selected: selected, conflicts: conflicts}
         end
 
         private
@@ -174,7 +174,7 @@ module Config
           records.sort_by do |line_number, source_rank, position, sequence, _raw|
             [line_number, source_rank, position, sequence]
           end
-                 .map(&:last).join("\n")
+            .map(&:last).join("\n")
         end
 
         private
@@ -196,7 +196,7 @@ module Config
         end
 
         def source_rank(source)
-          { ours: 0, theirs: 1, base: 2 }.fetch(source)
+          {ours: 0, theirs: 1, base: 2}.fetch(source)
         end
 
         def opaque_records(document, source_rank)

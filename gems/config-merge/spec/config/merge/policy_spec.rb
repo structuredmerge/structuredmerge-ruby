@@ -16,13 +16,13 @@ RSpec.describe Config::Merge::Policy do
 
   it "rejects union for singleton flags" do
     expect do
-      described_class.new("flags" => { "--require" => { "cardinality" => "single", "on_conflict" => "union" } })
+      described_class.new("flags" => {"--require" => {"cardinality" => "single", "on_conflict" => "union"}})
     end.to raise_error(ArgumentError, /single-valued flags cannot use the union/)
   end
 
   it "rejects unknown normalizer names before merge execution" do
     expect do
-      described_class.new("flags" => { "--require" => { "normalizer" => "eval" } })
+      described_class.new("flags" => {"--require" => {"normalizer" => "eval"}})
     end.to raise_error(ArgumentError, /unknown normalizer/)
   end
 

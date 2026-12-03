@@ -16,7 +16,7 @@ RSpec.describe Config::Merge::FlagFile::Parser do
   it "parses flags with separate and equals-form arguments" do
     expect(document.options.map { |option| [option.flag, option.value] }).to eq(
       [["--format", "progress"], ["--require", "rails_helper"], ["--out", "results/test results.html"],
-       ["--color", nil]]
+        ["--color", nil]]
     )
   end
 
