@@ -21,12 +21,12 @@ RSpec.describe Toml::Merge do
     TOML
   end
 
-  it 'merges commented qlty-style TOML without treating the path builder block as a Proc intersection' do
-    result = described_class.merge_toml(qlty_toml, qlty_toml, 'toml')
+  it "merges commented qlty-style TOML without treating the path builder block as a Proc intersection" do
+    result = described_class.merge_toml(qlty_toml, qlty_toml, "toml")
 
     expect(result[:ok]).to be(true)
     expect(result[:output]).to include('config_version = "0"')
-    expect(result[:output]).to include('[smells.duplication]')
-    expect(result[:output]).to include('threshold = 20')
+    expect(result[:output]).to include("[smells.duplication]")
+    expect(result[:output]).to include("threshold = 20")
   end
 end

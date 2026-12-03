@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'digest'
+require "digest"
 
 module Toml
   module Merge
@@ -32,7 +32,7 @@ module Toml
       Decision = Data.define(:key, :base, :ours, :theirs, :selected_role, :classification, :conflict)
 
       def provider_id = self.class::PROVIDER_ID
-      def family = 'toml'
+      def family = "toml"
       def backend_reference = self.class::BACKEND
       def backend_id = backend_reference.id
       def package_name = self.class::PACKAGE_NAME
@@ -66,7 +66,7 @@ module Toml
           :analyze,
           request,
           analysis: analysis_payload(document),
-          verification: { source_parsed: true, structurally_unambiguous: true }
+          verification: {source_parsed: true, structurally_unambiguous: true}
         )
       end
 
@@ -80,9 +80,9 @@ module Toml
         result(
           :diff2,
           request,
-          diff: { before: analysis_payload(before), after: analysis_payload(after), changes: changes },
+          diff: {before: analysis_payload(before), after: analysis_payload(after), changes: changes},
           changes: changes,
-          verification: { before_parsed: true, after_parsed: true }
+          verification: {before_parsed: true, after_parsed: true}
         )
       end
 
@@ -96,7 +96,7 @@ module Toml
         return invalid_document_failure(:merge2, request, unsafe) unless unsafe.empty?
 
         additions = documents[:incoming].entries.reject { |entry| documents[:current].by_key.key?(entry.key) }
-        render_documents = { ours: documents[:current], theirs: documents[:incoming] }
+        render_documents = {ours: documents[:current], theirs: documents[:incoming]}
         fragments = [whole_source_fragment(:ours, documents[:current].source)]
         fragments.concat(additions.map { |entry| entry_fragment(:theirs, entry) })
         rendered = render_plan(request, separated_fragments(fragments, render_documents))
@@ -160,8 +160,8 @@ module Toml
             :merge2,
             request,
             category: :verification_failure,
-            message: 'TOML substrate output did not reparse with the selected backend.',
-            verification: { output_reparsed: false }
+            message: "TOML substrate output did not reparse with the selected backend.",
+            verification: {output_reparsed: false}
           )
         end
 
@@ -192,22 +192,22 @@ module Toml
       def analyze_role(role, source)
         analysis = TreeHaver.with_backend(backend_id) { ::Toml::Merge::FileAnalysis.new(source) }
         unless analysis.valid?
-          message = analysis.errors.map(&:to_s).join('; ')
-          return invalid_document(role, source, :parse_error, message.empty? ? 'TOML parse failed' : message)
+          message = analysis.errors.map(&:to_s).join("; ")
+          return invalid_document(role, source, :parse_error, message.empty? ? "TOML parse failed" : message)
         end
 
         issues = []
         if (table = analysis.tables.find(&:table?))
           issues << issue(
             :table,
-            'TOML tables require an exact one-sided merge',
+            "TOML tables require an exact one-sided merge",
             source_lines: [table.start_line, table.effective_end_line]
           )
         end
         if (table_array = analysis.tables.find(&:array_of_tables?))
           issues << issue(
             :array_of_tables,
-            'TOML arrays of tables require an exact one-sided merge',
+            "TOML arrays of tables require an exact one-sided merge",
             source_lines: [table_array.start_line, table_array.effective_end_line]
           )
         end
@@ -222,7 +222,7 @@ module Toml
           )
         end
         entries.each do |entry|
-          if entry.key.include?('.')
+          if entry.key.include?(".")
             issues << issue(
               :dotted_key,
               "TOML key #{entry.key} has ambiguous ownership",
@@ -251,7 +251,7 @@ module Toml
         )
       rescue TreeHaver::Error => e
         invalid_document(role, source, :parse_error, e.message)
-      rescue StandardError => e
+      rescue => e
         invalid_document(role, source, :structural_error, e.message)
       end
 
@@ -340,7 +340,7 @@ module Toml
 
       def analysis_payload(document)
         {
-          dialect: 'toml',
+          dialect: "toml",
           backend: backend_id,
           document_attributes: document.document_attributes,
           entries: document.entries.map do |entry|
@@ -405,7 +405,7 @@ module Toml
           right = after.by_key[key]
           next if entry_state(left) == entry_state(right)
 
-          { path: "/#{key}", ours: :unchanged, theirs: change_kind(left, right) }.freeze
+          {path: "/#{key}", ours: :unchanged, theirs: change_kind(left, right)}.freeze
         end.freeze
       end
 
@@ -451,7 +451,7 @@ module Toml
       end
 
       def side_change(base, side)
-        entry_state(base) == entry_state(side) ? :unchanged : change_kind(base, side)
+        (entry_state(base) == entry_state(side)) ? :unchanged : change_kind(base, side)
       end
 
       def unmanaged_unchanged?(documents)
@@ -608,7 +608,7 @@ module Toml
           theirs: conflict_side(:theirs, decision.theirs),
           labels: request.fetch(:labels, {}),
           marker_size: request.fetch(:conflict_marker_size, 7),
-          metadata: { path: decision.classification[:path], category: conflict_category(decision) }
+          metadata: {path: decision.classification[:path], category: conflict_category(decision)}
         )
       end
 
@@ -619,7 +619,7 @@ module Toml
       end
 
       def conflict_category(decision)
-        decision.ours.nil? || decision.theirs.nil? ? :delete_edit : :edit_edit
+        (decision.ours.nil? || decision.theirs.nil?) ? :delete_edit : :edit_edit
       end
 
       def conflict_id(key)
@@ -631,13 +631,13 @@ module Toml
           :merge3,
           request,
           category: :merge_conflict,
-          message: 'TOML mapping entries changed incompatibly.',
+          message: "TOML mapping entries changed incompatibly.",
           changes: decisions.map(&:classification),
           conflicts: conflicts.map { |decision| conflict_payload(decision) },
           conflicted_output: rendered.content,
           conflicted_source: rendered.content,
           render_report: render_report(rendered, strategy),
-          verification: { base_participated: true }
+          verification: {base_participated: true}
         )
       end
 
@@ -678,14 +678,14 @@ module Toml
           diagnostics: [{
             category: :unmanaged_source_change,
             severity: :error,
-            message: 'Unmanaged TOML layout or comments changed independently.',
+            message: "Unmanaged TOML layout or comments changed independently.",
             blocking: true
           }]
         )
       end
 
       def full_file_conflict(request, documents, decisions, conflicts, reason, diagnostics: nil)
-        conflict = { conflict_id: 'toml-conflict-root', category: reason, path: '<document>' }.freeze
+        conflict = {conflict_id: "toml-conflict-root", category: reason, path: "<document>"}.freeze
         rendered = render_plan(
           request,
           [
@@ -696,7 +696,7 @@ module Toml
               theirs: conflict_source(:theirs, documents[:theirs].source),
               labels: request.fetch(:labels, {}),
               marker_size: request.fetch(:conflict_marker_size, 7),
-              metadata: { category: reason }
+              metadata: {category: reason}
             )
           ]
         )
@@ -704,15 +704,15 @@ module Toml
           :merge3,
           request,
           category: reason,
-          message: 'TOML source cannot be safely combined structurally.',
+          message: "TOML source cannot be safely combined structurally.",
           diagnostics: diagnostics,
           changes: decisions.map(&:classification),
           conflicts: conflicts.empty? ? [conflict] : conflicts.map { |item| conflict_payload(item) },
-          fallbacks: [{ from: :mapping_entry_composite, to: :full_file_conflict, reason: reason }],
+          fallbacks: [{from: :mapping_entry_composite, to: :full_file_conflict, reason: reason}],
           conflicted_output: rendered.content,
           conflicted_source: rendered.content,
           render_report: render_report(rendered, :full_file_conflict),
-          verification: { base_participated: true },
+          verification: {base_participated: true},
           source_role: diagnostics&.first&.fetch(:source_role, nil)
         )
       end
@@ -761,10 +761,10 @@ module Toml
       def whole_source_fragment(role, source, line_bounded: false)
         if source.empty?
           return Ast::Merge::SourceRender::SynthesizedFragment.new(
-            content: '',
+            content: "",
             reason: :exact_empty_source,
             producer: provider_id,
-            metadata: { source_role: role }
+            metadata: {source_role: role}
           )
         end
         fragment = range_fragment(role, 1, source.lines.length)
@@ -774,7 +774,7 @@ module Toml
           content: "#{source}\n",
           reason: :conflict_line_boundary,
           producer: provider_id,
-          metadata: { source_role: role, copied_source: true }
+          metadata: {source_role: role, copied_source: true}
         )
       end
 
@@ -787,7 +787,7 @@ module Toml
           content: "#{entry.fragment}\n",
           reason: :conflict_line_boundary,
           producer: provider_id,
-          metadata: { source_role: role, toml_key: entry.key, copied_source: true }
+          metadata: {source_role: role, toml_key: entry.key, copied_source: true}
         )
       end
 
@@ -798,12 +798,12 @@ module Toml
           revision: role,
           start_line: start_line,
           end_line: end_line,
-          metadata: { source_role: role }.merge(metadata)
+          metadata: {source_role: role}.merge(metadata)
         )
       end
 
       def source_lines(source, start_line, end_line)
-        return '' if end_line < start_line
+        return "" if end_line < start_line
 
         source.lines.slice(start_line - 1, end_line - start_line + 1).to_a.join
       end
@@ -817,7 +817,7 @@ module Toml
               theirs: request[:theirs_source] || request[:incoming_source].to_s
             },
             fragments: fragments,
-            metadata: { provider_id: provider_id }
+            metadata: {provider_id: provider_id}
           )
         )
       end
@@ -833,7 +833,7 @@ module Toml
       end
 
       def issue(category, message, **metadata)
-        { category: category, message: message, **metadata }.freeze
+        {category: category, message: message, **metadata}.freeze
       end
 
       def diagnostics_for(*documents)
@@ -861,15 +861,15 @@ module Toml
           operation,
           request,
           category: :verification_failure,
-          message: 'Rendered TOML did not preserve planned ordered semantics, AST attributes, and source fragments.',
+          message: "Rendered TOML did not preserve planned ordered semantics, AST attributes, and source fragments.",
           changes: decisions.map(&:classification),
           render_report: render_report(rendered, :exact_mapping_entry_composite),
-          verification: operation == :merge3 ? verification.merge(base_participated: true) : verification
+          verification: (operation == :merge3) ? verification.merge(base_participated: true) : verification
         )
       end
 
       def result(operation, request, diagnostics: [], changes: [], conflicts: [], fallbacks: [],
-                 render_report: {}, verification: {}, **payload)
+        render_report: {}, verification: {}, **payload)
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: true,
@@ -887,8 +887,8 @@ module Toml
       end
 
       def failure(operation, request, category:, message:, diagnostics: nil, changes: [], conflicts: [],
-                  fallbacks: [], render_report: {}, verification: {}, **payload)
-        diagnostics ||= [{ category: category, severity: :error, message: message, blocking: true }]
+        fallbacks: [], render_report: {}, verification: {}, **payload)
+        diagnostics ||= [{category: category, severity: :error, message: message, blocking: true}]
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: false,
@@ -915,7 +915,7 @@ module Toml
             package: package_name,
             package_version: package_version
           },
-          profile: { profile_id: request[:profile_id] || DEFAULT_PROFILE }
+          profile: {profile_id: request[:profile_id] || DEFAULT_PROFILE}
         }.merge(fields)
       end
     end

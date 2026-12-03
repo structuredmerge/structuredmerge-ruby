@@ -5,7 +5,7 @@ module Toml
   module Merge
     # Source-preserving TOML workflow configured for kreuzberg-language-pack.
     class Provider < SourcePreservingProvider
-      PROVIDER_ID = 'ruby.toml'
+      PROVIDER_ID = "ruby.toml"
       BACKEND = TREE_SITTER_BACKEND_REFERENCE
       PACKAGE_NAME = Merge::PACKAGE_NAME
       PACKAGE_VERSION = Version::VERSION

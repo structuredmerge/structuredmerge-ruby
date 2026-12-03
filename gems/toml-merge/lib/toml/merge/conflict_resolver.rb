@@ -29,7 +29,7 @@ module Toml
       # @param match_refiner [#call, nil] Optional match refiner for fuzzy matching
       # @param options [Hash] Additional options for forward compatibility
       def initialize(template_analysis, dest_analysis, preference: :destination, add_template_only_nodes: false,
-                     remove_template_missing_nodes: false, resolution_mode: :eager, corruption_handling: :heal, match_refiner: nil, **options)
+        remove_template_missing_nodes: false, resolution_mode: :eager, corruption_handling: :heal, match_refiner: nil, **options)
         super(
           strategy: :batch,
           preference: preference,
@@ -51,7 +51,7 @@ module Toml
       #
       # @param result [MergeResult] Result object to populate
       def resolve_batch(result)
-        DebugLogger.time('ConflictResolver#resolve') do
+        DebugLogger.time("ConflictResolver#resolve") do
           @result = result
           template_statements = @template_analysis.statements
           dest_statements = @dest_analysis.statements
@@ -78,17 +78,17 @@ module Toml
           emit_root_boundary_region(preferred_boundary_analysis(@template_analysis, @dest_analysis), :postlude)
           if @emitter.to_s.empty?
             emit_comment_only_document(preferred_comment_only_analysis(@template_analysis,
-                                                                       @dest_analysis))
+              @dest_analysis))
           end
 
           # Transfer emitter output to result
           transfer_emitter_output(result)
 
-          DebugLogger.debug('Conflict resolution complete', {
-                              template_statements: template_statements.size,
-                              dest_statements: dest_statements.size,
-                              result_lines: result.line_count
-                            })
+          DebugLogger.debug("Conflict resolution complete", {
+            template_statements: template_statements.size,
+            dest_statements: dest_statements.size,
+            result_lines: result.line_count
+          })
         end
       end
 
@@ -187,7 +187,7 @@ module Toml
                 prev_emitted_analysis,
                 dest_owners: dest_nodes,
                 skip_for_borrowed_leading_region: @preference == :template && leading_region_present?(dest_node,
-                                                                                                      dest_analysis)
+                  dest_analysis)
               )
 
               # Both have this node - merge them
@@ -246,7 +246,7 @@ module Toml
               prev_emitted_analysis,
               dest_owners: dest_nodes,
               skip_for_borrowed_leading_region: @preference == :template && leading_region_present?(dest_node,
-                                                                                                    dest_analysis)
+                dest_analysis)
             )
             merge_matched_nodes_to_emitter(template_node, dest_node, template_analysis, dest_analysis)
             prev_emitted_end_line = emitted_end_line_for(selected_node)
@@ -310,10 +310,10 @@ module Toml
             )
 
             comment_source_node, comment_source_analysis = if @preference == :template
-                                                             [dest_node, dest_analysis]
-                                                           else
-                                                             [nil, selected_analysis]
-                                                           end
+              [dest_node, dest_analysis]
+            else
+              [nil, selected_analysis]
+            end
 
             emit_leading_region(
               selected_node,
@@ -373,7 +373,7 @@ module Toml
 
       def merge_unmatched_pair_lists_to_emitter(template_nodes, dest_nodes, template_analysis, dest_analysis)
         entries = template_nodes.map { |node| [node, template_analysis] } +
-                  dest_nodes.map { |node| [node, dest_analysis] }
+          dest_nodes.map { |node| [node, dest_analysis] }
         prev_emitted_end_line = nil
         prev_emitted_analysis = nil
 
@@ -442,9 +442,9 @@ module Toml
 
         # Call the refiner
         matches = @match_refiner.call(unmatched_t_nodes, unmatched_d_nodes, {
-                                        template_analysis: @template_analysis,
-                                        dest_analysis: @dest_analysis
-                                      })
+          template_analysis: @template_analysis,
+          dest_analysis: @dest_analysis
+        })
 
         # Build result map: template node -> dest node
         matches.each_with_object({}) do |match, h|
@@ -476,12 +476,12 @@ module Toml
             @emitter.emit_tracked_comment(comment.merge(indent: indent, full_line: true))
           end
         else
-          @emitter.emit_comment(inline_region.text.to_s.sub(/\A\s*#\s?/, ''))
+          @emitter.emit_comment(inline_region.text.to_s.sub(/\A\s*#\s?/, ""))
         end
       end
 
       def preferred_boundary_analysis(template_analysis, dest_analysis)
-        @preference == :template ? template_analysis : dest_analysis
+        (@preference == :template) ? template_analysis : dest_analysis
       end
 
       def preferred_comment_only_analysis(template_analysis, dest_analysis)
@@ -504,7 +504,7 @@ module Toml
           next unless candidate
 
           augmenter = candidate.comment_augmenter(owners: candidate.statements)
-          region = kind == :preamble ? augmenter.preamble_region : augmenter.postlude_region
+          region = (kind == :preamble) ? augmenter.preamble_region : augmenter.postlude_region
           boundary_lines = canonical_root_boundary_lines_for(region, candidate, kind)
           boundary_lines = fallback_root_boundary_lines_for(candidate, kind) if boundary_lines.empty?
           next if boundary_lines.empty?
@@ -551,7 +551,7 @@ module Toml
 
         should_heal = handle_suspected_corruption(
           kind: :duplicate_template_preamble_prefix,
-          message: 'document preamble begins with duplicated template-owned TOML preamble lines',
+          message: "document preamble begins with duplicated template-owned TOML preamble lines",
           context: {
             repeated_lines: repeat_count * template_lines.length,
             remaining_lines: remainder.length
@@ -643,13 +643,13 @@ module Toml
         if dedup_keys.any? { |key| @emitted_leading_comment_texts.include?(key) }
           should_heal = handle_suspected_corruption(
             kind: :comment_ownership_overlap,
-            message: 'leading comment region overlaps previously emitted TOML comment ownership',
+            message: "leading comment region overlaps previously emitted TOML comment ownership",
             context: dedup_warning_context(region: region, analysis: source_analysis, node: node,
-                                           source_node: source_node)
+              source_node: source_node)
           )
           if should_heal
             emit_interstitial_blank_lines((region.end_line || source_node&.start_line).to_i + 1,
-                                          source_node&.start_line.to_i - 1, source_analysis)
+              source_node&.start_line.to_i - 1, source_analysis)
             return
           end
         end
@@ -658,7 +658,7 @@ module Toml
         emit_preceding_blank_lines(region, source_analysis)
         @emitter.emit_comment_region(region, source_lines: source_analysis&.lines)
         emit_interstitial_blank_lines((region.end_line || source_node&.start_line).to_i + 1,
-                                      source_node&.start_line.to_i - 1, source_analysis)
+          source_node&.start_line.to_i - 1, source_analysis)
       end
 
       def dedup_keys_for_region(region)
@@ -673,7 +673,7 @@ module Toml
 
       def dedup_keys_for_lines(lines)
         normalized = Array(lines).map { |line| normalize_comment_line(line) }.join("\n")
-        normalized = normalized.sub(/\n+\z/, '')
+        normalized = normalized.sub(/\n+\z/, "")
         return [] if normalized.empty?
 
         keys = [normalized]
@@ -683,7 +683,7 @@ module Toml
       end
 
       SHARED_DEV_PREAMBLE_FIRST_LINE = /\AShared development environment for .+\.\z/
-      SHARED_DEV_PREAMBLE_SECOND_LINE = 'Local overrides belong in .env.local (loaded via dotenvy through mise).'
+      SHARED_DEV_PREAMBLE_SECOND_LINE = "Local overrides belong in .env.local (loaded via dotenvy through mise)."
       private_constant :SHARED_DEV_PREAMBLE_FIRST_LINE, :SHARED_DEV_PREAMBLE_SECOND_LINE
 
       def shared_dev_preamble_dedup_key(normalized)
@@ -693,16 +693,16 @@ module Toml
         return unless lines[1] == SHARED_DEV_PREAMBLE_SECOND_LINE
 
         canonicalized = lines.dup
-        canonicalized[0] = 'Shared development environment for __MATCHED_GEM__.'
+        canonicalized[0] = "Shared development environment for __MATCHED_GEM__."
         canonicalized.join("\n")
       end
 
       def normalize_comment_text(text)
-        text.to_s.lines.map { |line| normalize_comment_line(line) }.join("\n").sub(/\n+\z/, '')
+        text.to_s.lines.map { |line| normalize_comment_line(line) }.join("\n").sub(/\n+\z/, "")
       end
 
       def normalize_comment_line(line)
-        line.to_s.sub(/\A\s*#\s?/, '').rstrip
+        line.to_s.sub(/\A\s*#\s?/, "").rstrip
       end
 
       def canonical_leading_region_for(region, source_analysis:, source_node:)
@@ -738,7 +738,7 @@ module Toml
 
         should_heal = handle_suspected_corruption(
           kind: :duplicate_template_preamble_prefix,
-          message: 'first-node leading region begins with duplicated template-owned TOML preamble comments',
+          message: "first-node leading region begins with duplicated template-owned TOML preamble comments",
           context: {
             repeated_nodes: repeat_count * template_nodes.length,
             remaining_nodes: remainder_nodes.length
@@ -793,10 +793,10 @@ module Toml
       def dedup_warning_context(region:, analysis:, node:, source_node:)
         {
           file: analysis.respond_to?(:path) ? analysis.path : nil,
-          owner_type: node.respond_to?(:type) ? node.type : node.class.name.split('::').last,
-          source_owner_type: source_node.respond_to?(:type) ? source_node.type : source_node&.class&.name&.split('::')&.last,
+          owner_type: node.respond_to?(:type) ? node.type : node.class.name.split("::").last,
+          source_owner_type: source_node.respond_to?(:type) ? source_node.type : source_node&.class&.name&.split("::")&.last,
           region_lines: [region.respond_to?(:start_line) ? region.start_line : nil,
-                         region.respond_to?(:end_line) ? region.end_line : nil],
+            region.respond_to?(:end_line) ? region.end_line : nil],
           normalized_content: region.normalized_content
         }.compact
       end
@@ -806,7 +806,7 @@ module Toml
           mode: corruption_handling,
           kind: kind,
           message: message,
-          prefix: '[toml-merge]',
+          prefix: "[toml-merge]",
           error_class: Toml::Merge::CorruptionDetectedError,
           warner: ->(formatted) { DebugLogger.debug_warning(formatted, context) }
         )
@@ -837,7 +837,7 @@ module Toml
           template_text: template_text,
           destination_text: dest_text,
           provisional_winner: provisional_winner,
-          case_prefix: 'toml',
+          case_prefix: "toml",
           case_parts: [dest_node.type, identifier],
           surface_path: surface_path,
           metadata: {
@@ -901,7 +901,7 @@ module Toml
 
           if inline_comment
             raise MissingSharedInlineRegionError,
-                  'Expected shared inline region for owner with inline comment'
+              "Expected shared inline region for owner with inline comment"
           end
 
           return
@@ -911,7 +911,7 @@ module Toml
         return tracked[:text] if tracked && tracked[:text]
 
         raise MissingSharedInlineRegionError,
-              'Expected tracked inline comment metadata for shared inline region'
+          "Expected tracked inline comment metadata for shared inline region"
       end
 
       def emit_node_lines(lines, node, analysis, comment_source_node: nil, comment_analysis: analysis)
@@ -935,17 +935,17 @@ module Toml
         existing_inline_region = attachment_region(node, analysis, :inline_region)
         first_line = strip_inline_region_from_line(lines.first, existing_inline_region)
         first_line = attach_inline_region_to_line(first_line, inline_region,
-                                                  source_lines: inline_source_analysis&.lines)
+          source_lines: inline_source_analysis&.lines)
 
         @emitter.emit_raw_lines([first_line], metadata: emitter_line_metadata(analysis, line_number: node.start_line))
         return unless lines.length > 1
 
         @emitter.emit_raw_lines(lines.drop(1),
-                                metadata: emitter_block_metadata(analysis, node.start_line + 1))
+          metadata: emitter_block_metadata(analysis, node.start_line + 1))
       end
 
       def preferred_region_with_source(node, analysis, region_kind, comment_source_node: nil,
-                                       comment_analysis: analysis)
+        comment_analysis: analysis)
         primary_region = attachment_region(node, analysis, region_kind)
         return [primary_region, analysis, node] if primary_region && !primary_region.empty?
 
@@ -984,7 +984,7 @@ module Toml
 
         base_line = line.to_s
         separator = inline_region_separator(inline_region, source_lines: source_lines, base_line: base_line,
-                                                           raw_inline: raw_inline)
+          raw_inline: raw_inline)
 
         base_line + separator + raw_inline
       end
@@ -1001,9 +1001,9 @@ module Toml
           end
         end
 
-        return '' if base_line.empty? || base_line.end_with?(' ', "\t") || !raw_inline.lstrip.start_with?('#')
+        return "" if base_line.empty? || base_line.end_with?(" ", "\t") || !raw_inline.lstrip.start_with?("#")
 
-        ' '
+        " "
       end
 
       def emit_interstitial_blank_lines(start_line, end_line, analysis)
@@ -1031,9 +1031,9 @@ module Toml
       end
 
       def emit_gap_before_matched_node(selected_node, selected_analysis, template_node, template_analysis, dest_node,
-                                       dest_analysis, prev_end_line, prev_analysis,
-                                       dest_owners: nil,
-                                       skip_for_borrowed_leading_region: false)
+        dest_analysis, prev_end_line, prev_analysis,
+        dest_owners: nil,
+        skip_for_borrowed_leading_region: false)
         before_count = @emitter.lines.length
         emit_gap_before_node(
           selected_node,

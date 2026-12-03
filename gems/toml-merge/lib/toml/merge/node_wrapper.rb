@@ -35,7 +35,7 @@ module Toml
         # @param backend [Symbol] The backend used for parsing (:tree_sitter or :citrus)
         # @return [NodeWrapper, nil] Wrapped node or nil if node is nil
         def wrap(node, lines, source: nil, leading_comments: nil, inline_comment: nil, backend: :tree_sitter,
-                 comment_entries: nil, comment_tracker: nil)
+          comment_entries: nil, comment_tracker: nil)
           return if node.nil?
 
           new(
@@ -85,7 +85,7 @@ module Toml
       end
 
       def node_text(ts_node)
-        return '' unless ts_node.respond_to?(:start_byte) && ts_node.respond_to?(:end_byte)
+        return "" unless ts_node.respond_to?(:start_byte) && ts_node.respond_to?(:end_byte)
 
         length = ts_node.end_byte - ts_node.start_byte
         return @source[ts_node.start_byte, length].to_s if @backend == :citrus
@@ -98,10 +98,10 @@ module Toml
         return unless @start_line && @end_line && @end_line > @start_line
 
         range_text = if @backend == :citrus
-                       node_text(citrus_pair_value_node || @node).rstrip
-                     else
-                       node_text(@node).sub(/\n\z/, '')
-                     end
+          node_text(citrus_pair_value_node || @node).rstrip
+        else
+          node_text(@node).sub(/\n\z/, "")
+        end
         line_count = [range_text.lines.count, 1].max
         @end_line = @start_line + line_count - 1
       end
@@ -224,7 +224,7 @@ module Toml
           key_text = node_text(child)
           # Remove surrounding quotes if present, and strip whitespace
           # (Citrus backend includes trailing space in key nodes)
-          return key_text&.gsub(/\A["']|["']\z/, '')&.strip
+          return key_text&.gsub(/\A["']|["']\z/, "")&.strip
         end
         nil
       end
@@ -380,11 +380,11 @@ module Toml
       #
       # @return [String]
       def content
-        return '' unless @start_line
+        return "" unless @start_line
 
         # For tables with Citrus backend, extend end_line to include pairs
         effective_end = effective_end_line
-        return '' unless effective_end
+        return "" unless effective_end
 
         (@start_line..effective_end).map { |ln| @lines[ln - 1] }.compact.join("\n")
       end
@@ -446,7 +446,7 @@ module Toml
           elements_count = 0
           node.each do |c|
             elements_count += 1 unless %i[comment comma bracket_open
-                                          bracket_close].include?(NodeTypeNormalizer.canonical_type(c.type, @backend))
+              bracket_close].include?(NodeTypeNormalizer.canonical_type(c.type, @backend))
           end
           [:array, elements_count]
         when :string
@@ -516,7 +516,7 @@ module Toml
 
         name = node_text(@node)&.strip
         return if name.nil? || name.empty?
-        return if name.include?('=')
+        return if name.include?("=")
 
         name
       end
@@ -539,7 +539,7 @@ module Toml
         line = @lines[@start_line - 1].to_s
         return if line.empty?
 
-        equals_index = line.index('=')
+        equals_index = line.index("=")
         return unless equals_index
 
         inline_comment = comment_tracker&.inline_comment_for(@node, line_num: @start_line)
@@ -575,7 +575,7 @@ module Toml
               pair_child_canonical = NodeTypeNormalizer.canonical_type(pair_child.type, @backend)
               next unless NodeTypeNormalizer.key_type?(pair_child_canonical)
 
-              key_text = node_text(pair_child)&.gsub(/\A["']|["']\z/, '')&.strip
+              key_text = node_text(pair_child)&.gsub(/\A["']|["']\z/, "")&.strip
               keys << key_text if key_text && !key_text.empty?
               break
             end
@@ -587,7 +587,7 @@ module Toml
 
           # Found a key node - extract the key text (Citrus path)
           if NodeTypeNormalizer.key_type?(child_canonical)
-            key_text = node_text(child)&.gsub(/\A["']|["']\z/, '')&.strip
+            key_text = node_text(child)&.gsub(/\A["']|["']\z/, "")&.strip
             keys << key_text if key_text && !key_text.empty?
           end
         end
@@ -732,7 +732,7 @@ module Toml
         return if @explicit_inline_comment || @start_line.nil?
 
         @inline_comment = comment_tracker.inline_comment_for(@node,
-                                                             line_num: @start_line)
+          line_num: @start_line)
       end
 
       def comment_tracker

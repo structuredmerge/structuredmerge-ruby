@@ -133,7 +133,7 @@ module Toml
         @merge_result = super
         complete_runtime_session!(root_operation, @merge_result)
         @merge_result
-      rescue StandardError => e
+      rescue => e
         fail_runtime_session!(root_operation, e)
         raise
       end
@@ -185,7 +185,7 @@ module Toml
 
       # @return [String] The default freeze token (not used for TOML)
       def default_freeze_token
-        'toml-merge'
+        "toml-merge"
       end
 
       # @return [Class] The resolver class for TOML files
@@ -206,10 +206,10 @@ module Toml
 
         KeySorter.new(@result.lines_array).sort! if @sort_keys
 
-        DebugLogger.debug('Merge complete', {
-                            lines: @result.line_count,
-                            decisions: @result.statistics
-                          })
+        DebugLogger.debug("Merge complete", {
+          lines: @result.line_count,
+          decisions: @result.statistics
+        })
 
         @result
       end
@@ -250,8 +250,8 @@ module Toml
           surface_kind: :toml_document,
           declared_language: :toml,
           effective_language: :toml,
-          operation_id: 'toml-document-root',
-          delegate_name: 'toml-runtime',
+          operation_id: "toml-document-root",
+          delegate_name: "toml-runtime",
           policy_context: {
             preference: @preference,
             add_template_only_nodes: @add_template_only_nodes,
@@ -260,7 +260,7 @@ module Toml
             resolution_mode: @resolution_mode,
             unresolved_policy: @unresolved_policy.to_h
           },
-          metadata: { merger: self.class.name, backend: @backend },
+          metadata: {merger: self.class.name, backend: @backend},
           options: {
             preference: @preference,
             add_template_only_nodes: @add_template_only_nodes,
@@ -270,7 +270,7 @@ module Toml
             unresolved_policy: @unresolved_policy.to_h
           },
           language_chain: [:toml],
-          delegate_metadata: { merger: self.class.name, backend: @backend }
+          delegate_metadata: {merger: self.class.name, backend: @backend}
         )
       end
 
@@ -292,7 +292,7 @@ module Toml
           root_operation: root_operation,
           error: error,
           kind: :merge_failed,
-          metadata: { backend: @backend }
+          metadata: {backend: @backend}
         )
       end
 

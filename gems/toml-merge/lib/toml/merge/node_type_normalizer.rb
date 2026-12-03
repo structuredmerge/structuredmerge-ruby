@@ -127,68 +127,68 @@ module Toml
         # Verified via examples/map_citrus_node_types.rb script
         citrus: {
           # Document structure
-          document: :document,
-          table: :table,
-          table_array: :array_of_tables, # Citrus produces :table_array (not :table_array_element)
+          :document => :document,
+          :table => :table,
+          :table_array => :array_of_tables, # Citrus produces :table_array (not :table_array_element)
 
           # Key-value pairs
-          keyvalue: :pair,  # Citrus produces :keyvalue (not :pair)
-          pair: :pair,      # Keep for compatibility if TreeHaver normalizes
+          :keyvalue => :pair,  # Citrus produces :keyvalue (not :pair)
+          :pair => :pair,      # Keep for compatibility if TreeHaver normalizes
 
           # Key types
-          bare_key: :bare_key,
-          quoted_key: :quoted_key,
-          dotted_key: :dotted_key,
-          key: :bare_key,           # Citrus uses :key wrapper
-          stripped_key: :bare_key,  # Citrus uses :stripped_key wrapper
+          :bare_key => :bare_key,
+          :quoted_key => :quoted_key,
+          :dotted_key => :dotted_key,
+          :key => :bare_key,           # Citrus uses :key wrapper
+          :stripped_key => :bare_key,  # Citrus uses :stripped_key wrapper
 
           # Value types - Citrus uses more specific type names
-          string: :string,
-          basic_string: :string,
-          literal_string: :string,
-          multiline_string: :string,
-          multiline_literal: :string,
-          integer: :integer,
-          decimal_integer: :integer,
-          hexadecimal_integer: :integer,
-          octal_integer: :integer,
-          binary_integer: :integer,
-          float: :float,
-          fractional_float: :float,
-          boolean: :boolean,
+          :string => :string,
+          :basic_string => :string,
+          :literal_string => :string,
+          :multiline_string => :string,
+          :multiline_literal => :string,
+          :integer => :integer,
+          :decimal_integer => :integer,
+          :hexadecimal_integer => :integer,
+          :octal_integer => :integer,
+          :binary_integer => :integer,
+          :float => :float,
+          :fractional_float => :float,
+          :boolean => :boolean,
           true => :boolean,
           false => :boolean,
-          array: :array,
-          inline_table: :inline_table,
+          :array => :array,
+          :inline_table => :inline_table,
 
           # Date/time types - Citrus uses specific names
-          datetime: :datetime,
-          date: :datetime,
-          time: :datetime,
-          local_date: :datetime,
-          local_time: :datetime,
-          local_datetime: :datetime,
-          offset_datetime: :datetime,
-          date_skeleton: :datetime,
-          time_skeleton: :datetime,
+          :datetime => :datetime,
+          :date => :datetime,
+          :time => :datetime,
+          :local_date => :datetime,
+          :local_time => :datetime,
+          :local_datetime => :datetime,
+          :offset_datetime => :datetime,
+          :date_skeleton => :datetime,
+          :time_skeleton => :datetime,
 
           # Other
-          comment: :comment,
-          space: :whitespace,
-          line_break: :whitespace,
-          indent: :whitespace,
-          repeat: :whitespace,
-          unknown: :unknown,
+          :comment => :comment,
+          :space => :whitespace,
+          :line_break => :whitespace,
+          :indent => :whitespace,
+          :repeat => :whitespace,
+          :unknown => :unknown,
 
           # Punctuation
-          "=": :equals,
-          "[": :bracket_open,
-          "]": :bracket_close,
-          "[[": :double_bracket_open,
-          "]]": :double_bracket_close,
-          "{": :brace_open,
-          "}": :brace_close,
-          ",": :comma
+          :"=" => :equals,
+          :"[" => :bracket_open,
+          :"]" => :bracket_close,
+          :"[[" => :double_bracket_open,
+          :"]]" => :double_bracket_close,
+          :"{" => :brace_open,
+          :"}" => :brace_close,
+          :"," => :comma
         }.freeze,
 
         # Parslet/toml gem backend node types
@@ -197,38 +197,38 @@ module Toml
         # Reference: https://github.com/jm/toml (TOML::Parslet grammar)
         parslet: {
           # Document structure
-          document: :document,
-          hash: :document, # Root result is often a hash
-          table: :table,
-          table_array: :array_of_tables,
+          :document => :document,
+          :hash => :document, # Root result is often a hash
+          :table => :table,
+          :table_array => :array_of_tables,
 
           # Key-value pairs - Parslet uses :key and :value hash keys
-          key: :bare_key,
-          value: :value,
-          pair: :pair, # Synthetic type for key-value combinations
+          :key => :bare_key,
+          :value => :value,
+          :pair => :pair, # Synthetic type for key-value combinations
 
           # Value types - from .as(:type) rules in TOML::Parslet
-          string: :string,
-          integer: :integer,
-          float: :float,
-          boolean: :boolean,
+          :string => :string,
+          :integer => :integer,
+          :float => :float,
+          :boolean => :boolean,
           true => :boolean,
           false => :boolean,
-          array: :array,
+          :array => :array,
 
           # Date/time types
-          datetime: :datetime,
-          datetime_rfc3339: :datetime,
+          :datetime => :datetime,
+          :datetime_rfc3339 => :datetime,
 
           # Slice types (terminal values)
-          slice: :string, # Parslet::Slice defaults to string
+          :slice => :string, # Parslet::Slice defaults to string
 
           # Structural types from Parslet result structure
-          element: :element, # Array elements
-          array_element: :element,
+          :element => :element, # Array elements
+          :array_element => :element,
 
           # Unknown/fallback
-          unknown: :unknown
+          :unknown => :unknown
         }.freeze
       )
 
@@ -243,7 +243,7 @@ module Toml
         # @param backend [Symbol] The backend identifier (defaults to :tree_sitter)
         # @return [Symbol, nil] Canonical type (or original if no mapping)
         def canonical_type(backend_type, backend = DEFAULT_BACKEND)
-          super(backend_type, backend)
+          super
         end
 
         # Wrap a node with its canonical type as merge_type.
@@ -253,7 +253,7 @@ module Toml
         # @param backend [Symbol] The backend identifier (defaults to :tree_sitter)
         # @return [Ast::Merge::NodeTyping::Wrapper] Wrapped node with canonical merge_type
         def wrap(node, backend = DEFAULT_BACKEND)
-          super(node, backend)
+          super
         end
 
         # Check if a type is a table type (regular or array of tables)

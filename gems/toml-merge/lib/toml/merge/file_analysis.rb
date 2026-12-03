@@ -79,15 +79,15 @@ module Toml
         # **options captures any additional parameters (e.g., freeze_token, node_typing) for forward compatibility
 
         # Parse the TOML
-        DebugLogger.time('FileAnalysis#parse_toml') { parse_toml }
+        DebugLogger.time("FileAnalysis#parse_toml") { parse_toml }
 
         @statements = integrate_nodes
 
-        DebugLogger.debug('FileAnalysis initialized', {
-                            signature_generator: signature_generator ? 'custom' : 'default',
-                            statements_count: @statements.size,
-                            valid: valid?
-                          })
+        DebugLogger.debug("FileAnalysis initialized", {
+          signature_generator: signature_generator ? "custom" : "default",
+          statements_count: @statements.size,
+          valid: valid?
+        })
       end
 
       # Check if parse was successful
@@ -274,10 +274,10 @@ module Toml
         # - Parslet produces Hash/Array/Slice-based nodes
         backend_sym = parser.backend
         @backend = case backend_sym
-                   when :citrus then :citrus
-                   when :parslet then :parslet
-                   else :tree_sitter # mri, rust, ffi, java all use tree-sitter format
-                   end
+        when :citrus then :citrus
+        when :parslet then :parslet
+        else :tree_sitter # mri, rust, ffi, java all use tree-sitter format
+        end
 
         @ast = parser.parse(@source)
 
@@ -293,14 +293,14 @@ module Toml
         # Catch parse errors from Citrus backend and other TreeHaver errors.
         @errors << e.message
         @ast = nil
-      rescue StandardError => e
+      rescue => e
         @errors << e unless @errors.include?(e)
         @ast = nil
       end
 
       def collect_parse_errors(node)
         # Collect ERROR and MISSING nodes from the tree
-        if node.type.to_s == 'ERROR' || node.missing?
+        if node.type.to_s == "ERROR" || node.missing?
           @errors << {
             type: node.type.to_s,
             start_point: node.start_point,
@@ -419,8 +419,8 @@ module Toml
         line = node_start_line(node)
         return unless line
 
-        raw = node_text(node).to_s.sub(/\n\z/, '')
-        return unless raw.lstrip.start_with?('#')
+        raw = node_text(node).to_s.sub(/\n\z/, "")
+        return unless raw.lstrip.start_with?("#")
 
         raw_line = line_at(line).to_s
         column = raw_line.index(raw) || node_start_column(node) || 0
@@ -437,7 +437,7 @@ module Toml
           next unless column
 
           raw_line = line.to_s
-          raw = raw_line.byteslice(column..) || ''
+          raw = raw_line.byteslice(column..) || ""
           prefix = raw_line.byteslice(0, column).to_s
           build_comment_entry(line: index + 1, column: column, prefix: prefix, raw: raw, source: :scanner)
         end
@@ -531,14 +531,14 @@ module Toml
       end
 
       def build_comment_entry(line:, column:, prefix:, raw:, source:)
-        cleaned_raw = raw.sub(/\n\z/, '')
+        cleaned_raw = raw.sub(/\n\z/, "")
         return if cleaned_raw.empty?
 
         {
           line: line,
           column: column,
           indent: prefix[/\A[ \t]*/].to_s.length,
-          text: cleaned_raw.sub(/\A\s*#\s?/, ''),
+          text: cleaned_raw.sub(/\A\s*#\s?/, ""),
           full_line: prefix.strip.empty?,
           raw: cleaned_raw,
           source: source
@@ -572,7 +572,7 @@ module Toml
       end
 
       def node_text(node)
-        return '' unless node.respond_to?(:start_byte) && node.respond_to?(:end_byte)
+        return "" unless node.respond_to?(:start_byte) && node.respond_to?(:end_byte)
 
         length = node.end_byte - node.start_byte
         return @source[node.start_byte, length].to_s if @backend == :citrus

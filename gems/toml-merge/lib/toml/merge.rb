@@ -4,11 +4,11 @@
 # TreeHaver provides a unified cross-Ruby interface to tree-sitter.
 # Toml::Merge registers TOML-specific backends with TreeHaver when loaded so
 # parser_for(:toml) can resolve registered grammars and backends consistently.
-require 'tree_haver'
+require "tree_haver"
 
 # Shared merge infrastructure
-require 'ast/merge'
-require_relative 'merge/version'
+require "ast/merge"
+require_relative "merge/version"
 
 # This gem
 
@@ -36,13 +36,13 @@ module Toml
   # @see FileAnalysis Analyzes TOML structure
   # @see ConflictResolver Resolves content conflicts
   module Merge
-    PACKAGE_NAME = 'toml-merge'
+    PACKAGE_NAME = "toml-merge"
     DESTINATION_WINS_ARRAY_POLICY = {
-      surface: 'array',
-      name: 'destination_wins_array'
+      surface: "array",
+      name: "destination_wins_array"
     }.freeze
-    TREE_SITTER_BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: 'kreuzberg-language-pack',
-                                                                    family: 'tree-sitter').freeze
+    TREE_SITTER_BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: "kreuzberg-language-pack",
+      family: "tree-sitter").freeze
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
 
     # Base error class for Toml::Merge
@@ -98,24 +98,24 @@ module Toml
 
     class CorruptionDetectedError < Error; end
 
-    autoload :CommentTracker, 'toml/merge/comment_tracker'
-    autoload :DebugLogger, 'toml/merge/debug_logger'
-    autoload :Emitter, 'toml/merge/emitter'
-    autoload :FileAnalysis, 'toml/merge/file_analysis'
-    autoload :KeySorter, 'toml/merge/key_sorter'
-    autoload :MergeResult, 'toml/merge/merge_result'
-    autoload :NodeTypeNormalizer, 'toml/merge/node_type_normalizer'
-    autoload :NodeWrapper, 'toml/merge/node_wrapper'
-    autoload :ConflictResolver, 'toml/merge/conflict_resolver'
-    autoload :SmartMerger, 'toml/merge/smart_merger'
-    autoload :SourcePreservingProvider, 'toml/merge/source_preserving_provider'
-    autoload :TableMatchRefiner, 'toml/merge/table_match_refiner'
+    autoload :CommentTracker, "toml/merge/comment_tracker"
+    autoload :DebugLogger, "toml/merge/debug_logger"
+    autoload :Emitter, "toml/merge/emitter"
+    autoload :FileAnalysis, "toml/merge/file_analysis"
+    autoload :KeySorter, "toml/merge/key_sorter"
+    autoload :MergeResult, "toml/merge/merge_result"
+    autoload :NodeTypeNormalizer, "toml/merge/node_type_normalizer"
+    autoload :NodeWrapper, "toml/merge/node_wrapper"
+    autoload :ConflictResolver, "toml/merge/conflict_resolver"
+    autoload :SmartMerger, "toml/merge/smart_merger"
+    autoload :SourcePreservingProvider, "toml/merge/source_preserving_provider"
+    autoload :TableMatchRefiner, "toml/merge/table_match_refiner"
 
     class << self
       def toml_feature_profile
         {
-          family: 'toml',
-          supported_dialects: ['toml'],
+          family: "toml",
+          supported_dialects: ["toml"],
           supported_policies: [DESTINATION_WINS_ARRAY_POLICY]
         }
       end
@@ -150,7 +150,7 @@ module Toml
       end
 
       def parse_toml(source, dialect, backend: nil)
-        return unsupported_feature_parse_result("Unsupported TOML dialect #{dialect}.") unless dialect == 'toml'
+        return unsupported_feature_parse_result("Unsupported TOML dialect #{dialect}.") unless dialect == "toml"
 
         requested = requested_toml_backend_id(backend)
         return unsupported_feature_parse_result("Unsupported TOML backend #{requested}.") unless available_toml_backends.any? do |candidate|
@@ -158,29 +158,29 @@ module Toml
         end
 
         TreeHaver.with_backend(requested) { analyze_toml_source(source, dialect) }
-      rescue StandardError => e
+      rescue => e
         parse_error_result(e.message)
       end
 
       def analyze_toml_source(source, dialect)
-        return unsupported_feature_parse_result("Unsupported TOML dialect #{dialect}.") unless dialect == 'toml'
+        return unsupported_feature_parse_result("Unsupported TOML dialect #{dialect}.") unless dialect == "toml"
 
         analysis = FileAnalysis.new(source)
-        return parse_error_result(analysis.errors.map(&:to_s).join('; ')) unless analysis.valid?
+        return parse_error_result(analysis.errors.map(&:to_s).join("; ")) unless analysis.valid?
 
         {
           ok: true,
           diagnostics: [],
           analysis: {
-            kind: 'toml',
-            dialect: 'toml',
+            kind: "toml",
+            dialect: "toml",
             normalized_source: normalize_toml_source(source),
-            root_kind: 'table',
+            root_kind: "table",
             owners: collect_file_analysis_owners(analysis)
           },
           policies: []
         }
-      rescue StandardError => e
+      rescue => e
         parse_error_result(e.message)
       end
 
@@ -189,7 +189,7 @@ module Toml
       end
 
       def merge_toml(template_source, destination_source, dialect, backend: nil)
-        return unsupported_feature_merge_result("Unsupported TOML dialect #{dialect}.") unless dialect == 'toml'
+        return unsupported_feature_merge_result("Unsupported TOML dialect #{dialect}.") unless dialect == "toml"
 
         requested = requested_toml_backend_id(backend)
         return unsupported_feature_merge_result("Unsupported TOML backend #{requested}.") unless available_toml_backends.any? do |candidate|
@@ -212,16 +212,16 @@ module Toml
           policies: [DESTINATION_WINS_ARRAY_POLICY]
         }
       rescue TemplateParseError => e
-        { ok: false, diagnostics: [diagnostic('error', 'template_parse_error', e.message)], policies: [] }
+        {ok: false, diagnostics: [diagnostic("error", "template_parse_error", e.message)], policies: []}
       rescue DestinationParseError => e
-        { ok: false, diagnostics: [diagnostic('error', 'destination_parse_error', e.message)], policies: [] }
-      rescue StandardError => e
-        { ok: false, diagnostics: [diagnostic('error', 'merge_error', e.message)], policies: [] }
+        {ok: false, diagnostics: [diagnostic("error", "destination_parse_error", e.message)], policies: []}
+      rescue => e
+        {ok: false, diagnostics: [diagnostic("error", "merge_error", e.message)], policies: []}
       end
 
       def merge_toml_with_parser(template_source, destination_source, dialect)
-        return unsupported_feature_merge_result("Unsupported TOML dialect #{dialect}.") unless dialect == 'toml'
-        raise ArgumentError, 'merge_toml_with_parser requires a parser block' unless block_given?
+        return unsupported_feature_merge_result("Unsupported TOML dialect #{dialect}.") unless dialect == "toml"
+        raise ArgumentError, "merge_toml_with_parser requires a parser block" unless block_given?
 
         template_parse = yield(template_source, dialect)
         return provider_parse_failure(:template_parse_error, template_parse) unless template_parse[:ok]
@@ -243,11 +243,11 @@ module Toml
           policies: [DESTINATION_WINS_ARRAY_POLICY]
         }
       rescue TemplateParseError => e
-        { ok: false, diagnostics: [diagnostic('error', 'template_parse_error', e.message)], policies: [] }
+        {ok: false, diagnostics: [diagnostic("error", "template_parse_error", e.message)], policies: []}
       rescue DestinationParseError => e
-        { ok: false, diagnostics: [diagnostic('error', 'destination_parse_error', e.message)], policies: [] }
-      rescue StandardError => e
-        { ok: false, diagnostics: [diagnostic('error', 'merge_error', e.message)], policies: [] }
+        {ok: false, diagnostics: [diagnostic("error", "destination_parse_error", e.message)], policies: []}
+      rescue => e
+        {ok: false, diagnostics: [diagnostic("error", "merge_error", e.message)], policies: []}
       end
 
       def register_backend!
@@ -281,18 +281,18 @@ module Toml
       end
 
       def diagnostic(severity, category, message)
-        { severity: severity, category: category, message: message }
+        {severity: severity, category: category, message: message}
       end
 
       def parse_error_result(message)
-        { ok: false, diagnostics: [diagnostic('error', 'parse_error', message)], policies: [] }
+        {ok: false, diagnostics: [diagnostic("error", "parse_error", message)], policies: []}
       end
 
       def provider_parse_failure(category, parse_result)
         diagnostics = Array(parse_result[:diagnostics])
-        message = diagnostics.map { |diagnostic| diagnostic[:message] || diagnostic['message'] }.compact.join('; ')
-        message = 'provider parse failed' if message.empty?
-        { ok: false, diagnostics: [diagnostic('error', category.to_s, message)], policies: [] }
+        message = diagnostics.map { |diagnostic| diagnostic[:message] || diagnostic["message"] }.compact.join("; ")
+        message = "provider parse failed" if message.empty?
+        {ok: false, diagnostics: [diagnostic("error", category.to_s, message)], policies: []}
       end
 
       def normalize_toml_source(source)
@@ -324,49 +324,49 @@ module Toml
 
       def collect_table_statement_owners(statement)
         table_path = toml_owner_path_parts(statement.table_name)
-        owner_kind = statement.array_of_tables? ? 'table_array' : 'table'
+        owner_kind = statement.array_of_tables? ? "table_array" : "table"
         [
-          { path: toml_owner_path(table_path), owner_kind: owner_kind, match_key: table_path.last }
+          {path: toml_owner_path(table_path), owner_kind: owner_kind, match_key: table_path.last}
         ] + statement.pairs.flat_map { |pair| collect_pair_statement_owners(pair, table_path) }
       end
 
       def collect_pair_statement_owners(pair, parent_path)
         key_path = parent_path + toml_owner_path_parts(pair.key_name)
-        owners = [{ path: toml_owner_path(key_path), owner_kind: 'key_value', match_key: key_path.last }]
+        owners = [{path: toml_owner_path(key_path), owner_kind: "key_value", match_key: key_path.last}]
         value = pair.value_node
         if value&.array?
           owners.concat(value.elements.each_with_index.map do |_element, index|
-            { path: toml_owner_path(key_path + [index.to_s]), owner_kind: 'array_item' }
+            {path: toml_owner_path(key_path + [index.to_s]), owner_kind: "array_item"}
           end)
         end
         owners
       end
 
       def toml_owner_path_parts(value)
-        value.to_s.split('.').map(&:strip).reject(&:empty?)
+        value.to_s.split(".").map(&:strip).reject(&:empty?)
       end
 
       def toml_owner_path(parts)
-        "/#{parts.join('/')}"
+        "/#{parts.join("/")}"
       end
 
       def unsupported_feature_parse_result(message)
-        { ok: false, diagnostics: [diagnostic('error', 'unsupported_feature', message)], policies: [] }
+        {ok: false, diagnostics: [diagnostic("error", "unsupported_feature", message)], policies: []}
       end
 
       def unsupported_feature_merge_result(message)
-        { ok: false, diagnostics: [diagnostic('error', 'unsupported_feature', message)], policies: [] }
+        {ok: false, diagnostics: [diagnostic("error", "unsupported_feature", message)], policies: []}
       end
 
       def unsupported_feature_result(message)
-        { ok: false, diagnostic: diagnostic('error', 'unsupported_feature', message) }
+        {ok: false, diagnostic: diagnostic("error", "unsupported_feature", message)}
       end
     end
   end
 end
 
 Toml::Merge.register_backend!
-require_relative 'merge/provider'
+require_relative "merge/provider"
 Toml::Merge.register_provider!
 
 # Register with ast-merge's MergeGemRegistry for RSpec dependency tags
@@ -374,8 +374,8 @@ Toml::Merge.register_provider!
 if defined?(Ast::Merge::RSpec::MergeGemRegistry)
   Ast::Merge::RSpec::MergeGemRegistry.register(
     :toml_merge,
-    require_path: 'toml/merge',
-    merger_class: 'Toml::Merge::SmartMerger',
+    require_path: "toml/merge",
+    merger_class: "Toml::Merge::SmartMerger",
     test_source: "[section]\nkey = \"value\"",
     category: :config
   )

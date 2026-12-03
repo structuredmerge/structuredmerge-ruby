@@ -56,10 +56,10 @@ module Toml
         return [] unless start_line
 
         end_line = if owner_table_like?(owner)
-                     start_line
-                   else
-                     owner_end_line(owner) || start_line
-                   end
+          start_line
+        else
+          owner_end_line(owner) || start_line
+        end
 
         @comment_entries.select do |entry|
           !entry[:full_line] && (start_line..end_line).cover?(entry[:line])
