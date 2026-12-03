@@ -34,7 +34,7 @@ module Bash
       def shebang?(line_num)
         return false if line_num < 1 || line_num > @lines.length
 
-        @lines[line_num - 1].start_with?('#!')
+        @lines[line_num - 1].start_with?("#!")
       end
 
       def augment(owners: [], **options)
@@ -58,7 +58,7 @@ module Bash
           line_num = idx + 1
 
           # Skip shebang lines
-          next if line.start_with?('#!')
+          next if line.start_with?("#!")
 
           parsed = @line_parser.parse(line)
           next unless parsed

@@ -10,16 +10,16 @@
 # BACKEND COMPATIBILITY for Bash:
 # - FFI: Most portable and reliable with bash grammar (recommended)
 # - MRI: Has ABI incompatibility with bash grammar
-require_relative 'merge/version'
+require_relative "merge/version"
 # - Rust: Has version mismatch with bash grammar
 #
 # Set TREE_HAVER_BACKEND=ffi (or mri/rust) to control backend selection.
 # When MRI loads a grammar first, FFI gets incompatible pointers (symbol conflict).
 # MRI statically links tree-sitter, FFI dynamically links libtree-sitter.so.
-require 'tree_haver'
+require "tree_haver"
 
 # Shared merge infrastructure
-require 'ast/merge'
+require "ast/merge"
 
 # This gem
 
@@ -112,16 +112,16 @@ module Bash
 
     class CorruptionDetectedError < Error; end
 
-    autoload :CommentTracker, 'bash/merge/comment_tracker'
-    autoload :DebugLogger, 'bash/merge/debug_logger'
-    autoload :Emitter, 'bash/merge/emitter'
-    autoload :FreezeNode, 'bash/merge/freeze_node'
-    autoload :FileAnalysis, 'bash/merge/file_analysis'
-    autoload :MergeResult, 'bash/merge/merge_result'
-    autoload :NodeWrapper, 'bash/merge/node_wrapper'
-    autoload :Provider, 'bash/merge/provider'
-    autoload :RustHostProvider, 'bash/merge/rust_host_provider'
-    autoload :SmartMerger, 'bash/merge/smart_merger'
+    autoload :CommentTracker, "bash/merge/comment_tracker"
+    autoload :DebugLogger, "bash/merge/debug_logger"
+    autoload :Emitter, "bash/merge/emitter"
+    autoload :FreezeNode, "bash/merge/freeze_node"
+    autoload :FileAnalysis, "bash/merge/file_analysis"
+    autoload :MergeResult, "bash/merge/merge_result"
+    autoload :NodeWrapper, "bash/merge/node_wrapper"
+    autoload :Provider, "bash/merge/provider"
+    autoload :RustHostProvider, "bash/merge/rust_host_provider"
+    autoload :SmartMerger, "bash/merge/smart_merger"
 
     class << self
       def register_backend!
@@ -168,29 +168,29 @@ module Bash
       def bash_grammar_path(diagnostics)
         TreeHaver::GrammarFinder.new(:bash).find_library_path
       rescue TreeHaver::Error => e
-        diagnostics << { kind: 'bash_grammar_unavailable', message: e.message }
+        diagnostics << {kind: "bash_grammar_unavailable", message: e.message}
         nil
       end
 
       def node_parser_available_for?(source, grammar_path, diagnostics)
         register_backend!
         parser = if grammar_path
-                   TreeHaver.with_language_registration(
-                     :bash,
-                     :tree_sitter,
-                     path: grammar_path,
-                     symbol: TreeHaver::GrammarFinder.new(:bash).symbol_name
-                   ) { TreeHaver.parser_for(:bash, backend_type: :tree_sitter) }
-                 else
-                   TreeHaver.parser_for(:bash, backend_type: :tree_sitter)
-                 end
+          TreeHaver.with_language_registration(
+            :bash,
+            :tree_sitter,
+            path: grammar_path,
+            symbol: TreeHaver::GrammarFinder.new(:bash).symbol_name
+          ) { TreeHaver.parser_for(:bash, backend_type: :tree_sitter) }
+        else
+          TreeHaver.parser_for(:bash, backend_type: :tree_sitter)
+        end
         tree = parser.parse(source)
         !tree.nil? && !tree.root_node.nil?
       rescue TreeHaver::Error => e
-        diagnostics << { kind: 'bash_node_parser_unavailable', message: e.message }
+        diagnostics << {kind: "bash_node_parser_unavailable", message: e.message}
         false
-      rescue StandardError => e
-        diagnostics << { kind: 'bash_node_parser_unavailable', message: e.message }
+      rescue => e
+        diagnostics << {kind: "bash_node_parser_unavailable", message: e.message}
         false
       end
 
@@ -218,7 +218,7 @@ TreeHaver::BackendRegistry.register_tag(:bash_grammar, category: :grammar, backe
   Bash::Merge.available?
 end
 
-require_relative 'merge/provider'
+require_relative "merge/provider"
 Bash::Merge.register_provider!
 
 # Register with ast-merge's MergeGemRegistry for RSpec dependency tags
@@ -226,8 +226,8 @@ Bash::Merge.register_provider!
 if defined?(Ast::Merge::RSpec::MergeGemRegistry)
   Ast::Merge::RSpec::MergeGemRegistry.register(
     :bash_merge,
-    require_path: 'bash/merge',
-    merger_class: 'Bash::Merge::SmartMerger',
+    require_path: "bash/merge",
+    merger_class: "Bash::Merge::SmartMerger",
     test_source: "#!/bin/bash\necho hello",
     category: :code
   )

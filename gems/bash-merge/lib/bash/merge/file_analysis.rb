@@ -14,7 +14,7 @@ module Bash
       include Ast::Merge::FileAnalyzable
 
       # Default freeze token for identifying freeze blocks
-      DEFAULT_FREEZE_TOKEN = 'bash-merge'
+      DEFAULT_FREEZE_TOKEN = "bash-merge"
 
       # @return [CommentTracker] Comment tracker for this file
       attr_reader :comment_tracker
@@ -55,18 +55,18 @@ module Bash
         @comment_tracker = CommentTracker.new(source)
 
         # Parse the Bash script
-        DebugLogger.time('FileAnalysis#parse_bash') { parse_bash }
+        DebugLogger.time("FileAnalysis#parse_bash") { parse_bash }
 
         # Extract freeze blocks and integrate with nodes
         @freeze_blocks = extract_freeze_blocks
         @nodes = integrate_nodes_and_freeze_blocks
 
-        DebugLogger.debug('FileAnalysis initialized', {
-                            signature_generator: signature_generator ? 'custom' : 'default',
-                            nodes_count: @nodes.size,
-                            freeze_blocks: @freeze_blocks.size,
-                            valid: valid?
-                          })
+        DebugLogger.debug("FileAnalysis initialized", {
+          signature_generator: signature_generator ? "custom" : "default",
+          nodes_count: @nodes.size,
+          freeze_blocks: @freeze_blocks.size,
+          valid: valid?
+        })
       end
 
       # Check if parse was successful
@@ -170,7 +170,7 @@ module Bash
       end
 
       # Alias for convenience - bash-merge prefers "nodes" terminology
-      alias nodes statements
+      alias_method :nodes, :statements
 
       # Check if a line is within a freeze block.
       #
@@ -213,7 +213,7 @@ module Bash
           if root
             statements = []
             root.each do |child|
-              next if child.type.to_s == 'comment' # Comments handled separately
+              next if child.type.to_s == "comment" # Comments handled separately
 
               statements << NodeWrapper.new(child, lines: @lines, source: @source)
             end
@@ -230,20 +230,20 @@ module Bash
         # TreeHaver handles backend selection against the grammars Bash::Merge
         # has already registered during bootstrap.
         # Set TREE_HAVER_BACKEND=ffi for bash (MRI/Rust have compatibility issues)
-        if @parser_path && (TreeHaver.current_backend_id || ENV['TREE_HAVER_BACKEND']).to_s == 'rust_tslp'
-          raise TreeHaver::NotAvailable, 'Rust TSLP fallback does not support an explicit parser path'
+        if @parser_path && (TreeHaver.current_backend_id || ENV["TREE_HAVER_BACKEND"]).to_s == "rust_tslp"
+          raise TreeHaver::NotAvailable, "Rust TSLP fallback does not support an explicit parser path"
         end
 
         parser = if @parser_path
-                   TreeHaver.with_language_registration(
-                     :bash,
-                     :tree_sitter,
-                     path: @parser_path,
-                     symbol: TreeHaver::GrammarFinder.new(:bash).symbol_name
-                   ) { TreeHaver.parser_for(:bash, backend_type: :tree_sitter) }
-                 else
-                   TreeHaver.parser_for(:bash, backend_type: :tree_sitter)
-                 end
+          TreeHaver.with_language_registration(
+            :bash,
+            :tree_sitter,
+            path: @parser_path,
+            symbol: TreeHaver::GrammarFinder.new(:bash).symbol_name
+          ) { TreeHaver.parser_for(:bash, backend_type: :tree_sitter) }
+        else
+          TreeHaver.parser_for(:bash, backend_type: :tree_sitter)
+        end
         @ast = parser.parse(@source)
 
         # Check for parse errors in the tree
@@ -253,14 +253,14 @@ module Bash
         # This also catches TreeHaver::NotAvailable (subclass of Error).
         @errors << e.message
         @ast = nil
-      rescue StandardError => e
+      rescue => e
         @errors << e.message
         @ast = nil
       end
 
       def collect_parse_errors(node)
         # Collect ERROR and MISSING nodes from the tree
-        if node.type.to_s == 'ERROR' || node.missing?
+        if node.type.to_s == "ERROR" || node.missing?
           @errors << {
             type: node.type.to_s,
             start_point: node.start_point,
@@ -284,10 +284,10 @@ module Bash
           next unless (match = line.match(freeze_pattern))
 
           marker_type = match[1]&.downcase # 'freeze' or 'unfreeze'
-          if marker_type == 'freeze'
-            freeze_starts << { line: line_num, marker: line }
-          elsif marker_type == 'unfreeze'
-            freeze_ends << { line: line_num, marker: line }
+          if marker_type == "freeze"
+            freeze_starts << {line: line_num, marker: line}
+          elsif marker_type == "unfreeze"
+            freeze_ends << {line: line_num, marker: line}
           end
         end
 

@@ -111,7 +111,7 @@ module Bash
         @merge_result = super
         complete_runtime_session!(root_operation, @merge_result)
         @merge_result
-      rescue StandardError => e
+      rescue => e
         fail_runtime_session!(root_operation, e)
         raise
       end
@@ -166,8 +166,8 @@ module Bash
       # @return [Array] Array of errors
       def errors
         errors = []
-        errors.concat(@template_analysis.errors.map { |e| { source: :template, error: e } })
-        errors.concat(@dest_analysis.errors.map { |e| { source: :destination, error: e } })
+        errors.concat(@template_analysis.errors.map { |e| {source: :template, error: e} })
+        errors.concat(@dest_analysis.errors.map { |e| {source: :destination, error: e} })
         errors
       end
 
@@ -180,7 +180,7 @@ module Bash
 
       # @return [String] The default freeze token
       def default_freeze_token
-        'bash-merge'
+        "bash-merge"
       end
 
       # No separate resolver — SmartMerger handles merge logic directly
@@ -334,8 +334,8 @@ module Bash
           surface_kind: :bash_document,
           declared_language: :bash,
           effective_language: :bash,
-          operation_id: 'bash-document-root',
-          delegate_name: 'bash-shell',
+          operation_id: "bash-document-root",
+          delegate_name: "bash-shell",
           policy_context: {
             preference: @preference,
             add_template_only_nodes: @add_template_only_nodes,
@@ -343,7 +343,7 @@ module Bash
             resolution_mode: @resolution_mode,
             unresolved_policy: @unresolved_policy.to_h
           },
-          metadata: { merger: self.class.name },
+          metadata: {merger: self.class.name},
           options: {
             preference: @preference,
             add_template_only_nodes: @add_template_only_nodes,
@@ -352,7 +352,7 @@ module Bash
             unresolved_policy: @unresolved_policy.to_h
           },
           language_chain: [:bash],
-          delegate_metadata: { merger: self.class.name }
+          delegate_metadata: {merger: self.class.name}
         )
       end
 
@@ -386,7 +386,7 @@ module Bash
         map = Hash.new { |h, k| h[k] = [] }
         nodes.each_with_index do |node, idx|
           sig = analysis.generate_signature(node)
-          map[sig] << { node: node, index: idx } if sig
+          map[sig] << {node: node, index: idx} if sig
         end
         map
       end
@@ -402,7 +402,7 @@ module Bash
           next if lines.empty?
           next if skip_root_boundary_lines?(kind, analysis, lines)
 
-          start_line = kind == :preamble ? 1 : (analysis.lines.length - lines.length + 1)
+          start_line = (kind == :preamble) ? 1 : (analysis.lines.length - lines.length + 1)
           emitter.emit_raw_lines(lines, metadata: emitter_block_metadata(analysis, start_line))
           true
         end
@@ -425,15 +425,15 @@ module Bash
         should_heal = ::Ast::Merge::Healer.handle(
           mode: @corruption_handling,
           kind: :duplicate_template_preamble_prefix,
-          message: 'merged Bash preamble begins with duplicated template-owned comment lines',
-          prefix: '[bash-merge]',
+          message: "merged Bash preamble begins with duplicated template-owned comment lines",
+          prefix: "[bash-merge]",
           error_class: Bash::Merge::CorruptionDetectedError,
           warner: lambda { |formatted|
             DebugLogger.debug_warning(formatted, {
-                                        template_comment_lines: template_comments.length,
-                                        merged_comment_lines: merged_comments.length,
-                                        destination_specific_comment_lines: destination_specific_comments.length
-                                      })
+              template_comment_lines: template_comments.length,
+              merged_comment_lines: merged_comments.length,
+              destination_specific_comment_lines: destination_specific_comments.length
+            })
           }
         )
         return emitter unless should_heal
@@ -441,7 +441,7 @@ module Bash
         destination_specific_entries = leading_entries.reject { |entry| template_comments.include?(entry[:line]) }
         trimmed_remainder_entries = remainder_entries.drop_while { |entry| entry[:line].strip.empty? }
         rebuilt_entries = destination_specific_entries.dup
-        rebuilt_entries << { line: '', metadata: {} } if rebuilt_entries.any? && trimmed_remainder_entries.any?
+        rebuilt_entries << {line: "", metadata: {}} if rebuilt_entries.any? && trimmed_remainder_entries.any?
         rebuilt_entries.concat(trimmed_remainder_entries)
 
         emitter.lines.replace(rebuilt_entries.map { |entry| entry[:line] })
@@ -473,7 +473,7 @@ module Bash
 
       def leading_standalone_comment_entries(emitter)
         entries = emitter.lines.each_with_index.map do |line, idx|
-          { line: line.to_s, metadata: emitter.line_metadata[idx].to_h }
+          {line: line.to_s, metadata: emitter.line_metadata[idx].to_h}
         end
 
         leading_entries = []
@@ -510,7 +510,7 @@ module Bash
 
       def preferred_root_boundary_analysis
         pref = @preference.is_a?(Hash) ? (@preference[:default] || :destination) : @preference
-        pref == :template ? @template_analysis : @dest_analysis
+        (pref == :template) ? @template_analysis : @dest_analysis
       end
 
       def root_boundary_analysis_candidates
@@ -656,7 +656,7 @@ module Bash
         raw_line = analysis.line_at(node.start_line)
         return unless raw_line
 
-        "#{raw_line[/\A\s*/]}#{inline_comment[:raw].sub(/\A\s+/, '')}"
+        "#{raw_line[/\A\s*/]}#{inline_comment[:raw].sub(/\A\s+/, "")}"
       end
 
       def removed_destination_node_lines_for(node, analysis)
@@ -710,7 +710,7 @@ module Bash
           template_text: template_text,
           destination_text: dest_text,
           provisional_winner: provisional_winner,
-          case_prefix: 'bash',
+          case_prefix: "bash",
           case_parts: [dest_node.type, identifier],
           surface_path: surface_path,
           metadata: {
@@ -749,7 +749,7 @@ module Bash
 
       # Emit a single node (with its leading comments) to an emitter.
       def emit_node_to(emitter, node, analysis, comment_source_node: node, comment_source_analysis: analysis,
-                       inline_comment: nil)
+        inline_comment: nil)
         # Emit the node content
         return unless node.start_line && node.end_line
 
@@ -765,7 +765,7 @@ module Bash
         return lines if inline_comment.nil? || lines.empty?
 
         updated_lines = lines.dup
-        updated_lines[-1] = "#{updated_lines[-1].rstrip} #{inline_comment[:raw].sub(/\A\s+/, '')}"
+        updated_lines[-1] = "#{updated_lines[-1].rstrip} #{inline_comment[:raw].sub(/\A\s+/, "")}"
         updated_lines
       end
 

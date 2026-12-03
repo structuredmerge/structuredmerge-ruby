@@ -27,7 +27,7 @@ module Bash
       # Initialize a new merge result
       # @param options [Hash] Additional options for forward compatibility
       def initialize(**options)
-        super(**options)
+        super
         @statistics = {
           template_lines: 0,
           dest_lines: 0,
@@ -73,7 +73,7 @@ module Bash
       # @param decision [Symbol] Decision for the blank line
       # @param source [Symbol] Source
       def add_blank_line(decision: DECISION_MERGED, source: :merged)
-        add_line('', decision: decision, source: source)
+        add_line("", decision: decision, source: source)
       end
 
       # Add content from a freeze block

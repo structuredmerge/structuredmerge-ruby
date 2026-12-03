@@ -6,7 +6,7 @@ module Bash
     class TestHarnessIdentity
       class << self
         def for(wrapper)
-          return unless wrapper.command? && wrapper.command_name == 'test_expect_success'
+          return unless wrapper.command? && wrapper.command_name == "test_expect_success"
 
           identity = literal_identity(wrapper)
           [:test_expect_success, *identity] if identity
@@ -28,7 +28,7 @@ module Bash
           return [] unless command_index
 
           arguments = children.drop(command_index + 1)
-          arguments.any? { |child| child.type.to_s.include?('redirect') } ? [] : arguments
+          (arguments.any? { |child| child.type.to_s.include?("redirect") }) ? [] : arguments
         end
 
         def simple_literal_title?(arguments)
@@ -42,14 +42,14 @@ module Bash
         end
 
         def literal_prerequisite?(argument)
-          argument.type.to_s == 'word' && argument.children.none?(&:named?)
+          argument.type.to_s == "word" && argument.children.none?(&:named?)
         end
 
         def literal_title?(argument)
-          return true if argument.type.to_s == 'raw_string'
-          return false unless argument.type.to_s == 'string'
+          return true if argument.type.to_s == "raw_string"
+          return false unless argument.type.to_s == "string"
 
-          argument.children.select(&:named?).all? { |child| child.type.to_s == 'string_content' }
+          argument.children.select(&:named?).all? { |child| child.type.to_s == "string_content" }
         end
 
         def source_for(wrapper, node)
