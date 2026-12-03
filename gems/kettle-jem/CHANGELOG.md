@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - CONTRIBUTING.md: `## Ruby engine CI branches` is now dynamic based on enabled `engines:` (both JRuby and TruffleRuby, JRuby-only, TruffleRuby-only, or omitted entirely for MRI-only projects), and the manual release steps are collapsed by default inside a `<details>` block.
 
+- CODE_OF_CONDUCT.md and README.md badges updated from Contributor Covenant 2.1 to Contributor Covenant 3.0.
+
 - [kc] kettle-jem/template: updated 9 project files since the last release:
   - code and tests (1)
   - dependencies (4)
