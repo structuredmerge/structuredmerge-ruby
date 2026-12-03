@@ -8,7 +8,7 @@ module Kramdown
       # rubocop:disable Metrics/MethodLength -- constructor declares the complete backend boundary
       def initialize
         super(
-          provider_id: 'ruby.markdown.kramdown',
+          provider_id: "ruby.markdown.kramdown",
           role: :backend,
           backend: Markdown::Merge::ProviderBackend.new(
             id: :kramdown,

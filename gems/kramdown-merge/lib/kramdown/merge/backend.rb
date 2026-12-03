@@ -6,8 +6,8 @@ module Kramdown
       Markdown::Merge::BackendSupport.install!(
         backend_module: self,
         backend_name: :kramdown,
-        gem_name: 'kramdown',
-        require_path: 'kramdown/merge'
+        gem_name: "kramdown",
+        require_path: "kramdown/merge"
       )
 
       class Language < ::TreeHaver::Base::Language
@@ -23,15 +23,15 @@ module Kramdown
 
         Markdown::Merge::BackendSupport.configure_markdown_only_language_class!(
           self,
-          backend_label: 'Kramdown'
+          backend_label: "Kramdown"
         )
       end
 
       class Parser < ::TreeHaver::Base::Parser
         def parse(source)
-          raise 'Language not set' unless language
+          raise "Language not set" unless language
 
-          Backend.available? or raise 'Kramdown not available'
+          Backend.available? or raise "Kramdown not available"
 
           document = ::Kramdown::Document.new(source, **(language.options || {}))
           Tree.new(document.root, source)
@@ -40,10 +40,10 @@ module Kramdown
 
       class Node < ::TreeHaver::Base::Node
         TYPE_MAP = {
-          root: 'document',
-          header: 'heading',
-          codeblock: 'code_block',
-          p: 'paragraph'
+          root: "document",
+          header: "heading",
+          codeblock: "code_block",
+          p: "paragraph"
         }.freeze
 
         Markdown::Merge::BackendSupport.configure_node_link_and_navigation!(
@@ -54,8 +54,8 @@ module Kramdown
         )
         Markdown::Merge::BackendSupport.configure_node_heading_and_code_block_helpers!(
           self,
-          heading_matcher: ->(node) { node.raw_type == 'header' },
-          code_block_matcher: ->(node) { node.raw_type == 'codeblock' },
+          heading_matcher: ->(node) { node.raw_type == "header" },
+          code_block_matcher: ->(node) { node.raw_type == "codeblock" },
           heading_level_extractor: ->(inner_node) { inner_node.options[:level] },
           code_block_info_extractor: ->(inner_node) { inner_node.options[:lang] }
         )
@@ -64,7 +64,7 @@ module Kramdown
           TYPE_MAP.fetch(raw_type.to_sym, raw_type)
         end
 
-        alias kind type
+        alias_method :kind, :type
 
         def raw_type
           inner_node.type.to_s

@@ -1,16 +1,16 @@
 # frozen_string_literal: true
 
-require 'markdown-merge'
-require 'kramdown'
-require_relative 'merge/version'
-require_relative 'merge/backend'
+require "markdown-merge"
+require "kramdown"
+require_relative "merge/version"
+require_relative "merge/backend"
 
 module Kramdown
   module Merge
     module_function
 
-    PACKAGE_NAME = 'kramdown-merge'
-    BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: 'kramdown', family: 'native').freeze
+    PACKAGE_NAME = "kramdown-merge"
+    BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: "kramdown", family: "native").freeze
     TreeHaver::BackendRegistry.register(BACKEND_REFERENCE)
 
     def markdown_feature_profile
@@ -50,7 +50,7 @@ module Kramdown
         return unsupported_feature_result("Unsupported Markdown backend #{requested}.")
       end
 
-      return unsupported_feature_result("Unsupported Markdown dialect #{dialect}.") unless dialect == 'markdown'
+      return unsupported_feature_result("Unsupported Markdown dialect #{dialect}.") unless dialect == "markdown"
 
       TreeHaver.with_backend(BACKEND_REFERENCE.id) { TreeHaver.parser_for(:markdown).parse(source) }
       normalized = Markdown::Merge.normalize_source(source)
@@ -58,18 +58,18 @@ module Kramdown
         ok: true,
         diagnostics: [],
         analysis: {
-          kind: 'markdown',
+          kind: "markdown",
           dialect: dialect,
           normalized_source: normalized,
-          root_kind: 'document',
+          root_kind: "document",
           owners: Markdown::Merge.collect_markdown_owners(normalized)
         },
         policies: []
       }
-    rescue StandardError => e
+    rescue => e
       {
         ok: false,
-        diagnostics: [{ severity: 'error', category: 'parse_error', message: e.message }],
+        diagnostics: [{severity: "error", category: "parse_error", message: e.message}],
         policies: []
       }
     end
@@ -88,7 +88,7 @@ module Kramdown
     end
 
     def merge_markdown_with_reviewed_nested_outputs(template_source, destination_source, dialect, review_state,
-                                                    applied_children, backend: nil)
+      applied_children, backend: nil)
       requested = backend.to_s.empty? ? BACKEND_REFERENCE.id : backend.to_s
       unless requested == BACKEND_REFERENCE.id
         return unsupported_feature_result("Unsupported Markdown backend #{requested}.")
@@ -105,7 +105,7 @@ module Kramdown
     end
 
     def merge_markdown_with_reviewed_nested_outputs_from_replay_bundle(template_source, destination_source, dialect,
-                                                                       replay_bundle, backend: nil)
+      replay_bundle, backend: nil)
       requested = backend.to_s.empty? ? BACKEND_REFERENCE.id : backend.to_s
       unless requested == BACKEND_REFERENCE.id
         return unsupported_feature_result("Unsupported Markdown backend #{requested}.")
@@ -121,7 +121,7 @@ module Kramdown
     end
 
     def merge_markdown_with_reviewed_nested_outputs_from_replay_bundle_envelope(template_source, destination_source,
-                                                                                dialect, envelope, backend: nil)
+      dialect, envelope, backend: nil)
       requested = backend.to_s.empty? ? BACKEND_REFERENCE.id : backend.to_s
       unless requested == BACKEND_REFERENCE.id
         return unsupported_feature_result("Unsupported Markdown backend #{requested}.")
@@ -137,7 +137,7 @@ module Kramdown
     end
 
     def merge_markdown_with_reviewed_nested_outputs_from_review_state(template_source, destination_source, dialect,
-                                                                      review_state, backend: nil)
+      review_state, backend: nil)
       requested = backend.to_s.empty? ? BACKEND_REFERENCE.id : backend.to_s
       unless requested == BACKEND_REFERENCE.id
         return unsupported_feature_result("Unsupported Markdown backend #{requested}.")
@@ -153,7 +153,7 @@ module Kramdown
     end
 
     def merge_markdown_with_reviewed_nested_outputs_from_review_state_envelope(template_source, destination_source,
-                                                                               dialect, envelope, backend: nil)
+      dialect, envelope, backend: nil)
       requested = backend.to_s.empty? ? BACKEND_REFERENCE.id : backend.to_s
       unless requested == BACKEND_REFERENCE.id
         return unsupported_feature_result("Unsupported Markdown backend #{requested}.")
@@ -175,7 +175,7 @@ module Kramdown
     def unsupported_feature_result(message)
       {
         ok: false,
-        diagnostics: [{ severity: 'error', category: 'unsupported_feature', message: message }],
+        diagnostics: [{severity: "error", category: "unsupported_feature", message: message}],
         policies: []
       }
     end
@@ -199,5 +199,5 @@ module Kramdown
   end
 end
 
-require_relative 'merge/provider'
+require_relative "merge/provider"
 Kramdown::Merge.register_provider!
