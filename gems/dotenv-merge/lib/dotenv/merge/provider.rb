@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'digest'
+require "digest"
 
 module Dotenv
   module Merge
@@ -13,8 +13,8 @@ module Dotenv
       Analysis = Data.define(:role, :source, :file, :lines, :assignments, :by_key, :unowned, :issues)
       Decision = Data.define(:key, :base, :ours, :theirs, :selected_role, :classification, :conflict)
 
-      def provider_id = 'ruby.dotenv'
-      def family = 'dotenv'
+      def provider_id = "ruby.dotenv"
+      def family = "dotenv"
 
       def capabilities
         {
@@ -34,7 +34,7 @@ module Dotenv
           request,
           analysis: analysis_payload(analysis),
           diagnostics: diagnostics_for(analysis),
-          verification: { source_parsed: true, structurally_unambiguous: analysis.issues.empty? }
+          verification: {source_parsed: true, structurally_unambiguous: analysis.issues.empty?}
         )
       end
 
@@ -45,10 +45,10 @@ module Dotenv
         result(
           :diff2,
           request,
-          diff: { before: analysis_payload(before), after: analysis_payload(after), changes: changes },
+          diff: {before: analysis_payload(before), after: analysis_payload(after), changes: changes},
           changes: changes,
           diagnostics: diagnostics_for(before, after),
-          verification: { before_parsed: true, after_parsed: true }
+          verification: {before_parsed: true, after_parsed: true}
         )
       end
 
@@ -65,7 +65,7 @@ module Dotenv
             :merge2,
             request,
             unsafe,
-            message: 'dotenv merge2 input is structurally ambiguous'
+            message: "dotenv merge2 input is structurally ambiguous"
           )
         end
 
@@ -76,7 +76,7 @@ module Dotenv
             :merge2,
             request,
             [output],
-            message: 'dotenv merge2 output is structurally ambiguous'
+            message: "dotenv merge2 output is structurally ambiguous"
           )
         end
 
@@ -84,8 +84,8 @@ module Dotenv
           :merge2,
           request,
           output: merged,
-          render_report: { strategy: :dotenv_smart_merger, synthesis: :family_emission },
-          verification: { output_reparsed: true, ordered_assignments: semantic_assignments(output) }
+          render_report: {strategy: :dotenv_smart_merger, synthesis: :family_emission},
+          verification: {output_reparsed: true, ordered_assignments: semantic_assignments(output)}
         )
       rescue Dotenv::Merge::ParseError => e
         failure(:merge2, request, category: :parse_error, message: e.message)
@@ -125,7 +125,7 @@ module Dotenv
         grouped.each do |key, values|
           next if values.one?
 
-          issues << { category: :duplicate_key, key: key, message: "Duplicate dotenv key #{key}" }.freeze
+          issues << {category: :duplicate_key, key: key, message: "Duplicate dotenv key #{key}"}.freeze
         end
         lines.select(&:invalid?).each do |line|
           issues << {
@@ -135,7 +135,7 @@ module Dotenv
           }.freeze
         end
         if file.structural_owners.any? { |owner| owner.is_a?(FreezeNode) }
-          issues << { category: :freeze_block, message: 'Freeze blocks require an exact one-sided merge' }.freeze
+          issues << {category: :freeze_block, message: "Freeze blocks require an exact one-sided merge"}.freeze
         end
 
         Analysis.new(
@@ -152,7 +152,7 @@ module Dotenv
 
       def analysis_payload(analysis)
         {
-          dialect: 'dotenv',
+          dialect: "dotenv",
           backend: Dotenv::Merge::BACKEND_REFERENCE.id,
           assignments: semantic_assignments(analysis),
           comment_capability: analysis.file.comment_capability.to_h,
@@ -163,7 +163,7 @@ module Dotenv
 
       def semantic_assignments(analysis)
         analysis.assignments.map do |line|
-          { key: line.key, value: line.value, export: line.export? }.freeze
+          {key: line.key, value: line.value, export: line.export?}.freeze
         end.freeze
       end
 
@@ -318,7 +318,7 @@ module Dotenv
           source_role: decision.selected_role,
           source_line: line.line_number,
           source: line.raw,
-          semantic: { key: line.key, value: line.value, export: line.export? }.freeze
+          semantic: {key: line.key, value: line.value, export: line.export?}.freeze
         }.freeze
       end
 
@@ -361,7 +361,7 @@ module Dotenv
 
       def verify_output(output, expected_lines, role)
         parsed = analyze_role(:output, output)
-        expected = expected_lines.map { |line| { key: line.key, value: line.value, export: line.export? }.freeze }
+        expected = expected_lines.map { |line| {key: line.key, value: line.value, export: line.export?}.freeze }
         {
           output_reparsed: true,
           semantic_match: semantic_assignments(parsed) == expected,
@@ -399,7 +399,7 @@ module Dotenv
           theirs: conflict_side(request, :theirs, decision.theirs),
           labels: request.fetch(:labels, {}),
           marker_size: request.fetch(:conflict_marker_size, 7),
-          metadata: { path: decision.classification.fetch(:path), category: conflict_category(decision) }
+          metadata: {path: decision.classification.fetch(:path), category: conflict_category(decision)}
         )
       end
 
@@ -415,7 +415,7 @@ module Dotenv
             content: "#{source_line}\n",
             reason: :conflict_line_boundary,
             producer: provider_id,
-            metadata: { source_role: role, assignment_key: line.key, copied_source: true }
+            metadata: {source_role: role, assignment_key: line.key, copied_source: true}
           )
         ]
       end
@@ -435,7 +435,7 @@ module Dotenv
           :merge3,
           request,
           category: :merge_conflict,
-          message: 'Dotenv assignments changed incompatibly.',
+          message: "Dotenv assignments changed incompatibly.",
           changes: decisions.map(&:classification),
           conflicts: conflicts.map do |decision|
             {
@@ -448,7 +448,7 @@ module Dotenv
           conflicted_output: rendered.content,
           conflicted_source: rendered.content,
           render_report: render_report(rendered, strategy),
-          verification: { base_participated: true }
+          verification: {base_participated: true}
         )
       end
 
@@ -481,7 +481,7 @@ module Dotenv
           diagnostics: [{
             category: :unmanaged_source_change,
             severity: :error,
-            message: 'Non-assignment dotenv source changed independently.',
+            message: "Non-assignment dotenv source changed independently.",
             blocking: true
           }]
         )
@@ -489,9 +489,9 @@ module Dotenv
 
       def full_file_conflict(request, analyses, decisions, conflicts, reason, diagnostics: nil)
         conflict = {
-          conflict_id: 'dotenv-conflict-root',
+          conflict_id: "dotenv-conflict-root",
           category: reason,
-          path: '<unmanaged-source>'
+          path: "<unmanaged-source>"
         }.freeze
         rendered = render_plan(
           request,
@@ -503,7 +503,7 @@ module Dotenv
               theirs: conflict_source(:theirs, analyses[:theirs].source),
               labels: request.fetch(:labels, {}),
               marker_size: request.fetch(:conflict_marker_size, 7),
-              metadata: { category: reason }
+              metadata: {category: reason}
             )
           ]
         )
@@ -511,15 +511,15 @@ module Dotenv
           :merge3,
           request,
           category: reason,
-          message: 'Dotenv source cannot be safely combined structurally.',
+          message: "Dotenv source cannot be safely combined structurally.",
           diagnostics: diagnostics,
           changes: decisions.map(&:classification),
           conflicts: conflicts.empty? ? [conflict] : conflicts.map { |item| conflict_payload(item) },
-          fallbacks: [{ from: :assignment_composite, to: :full_file_conflict, reason: reason }],
+          fallbacks: [{from: :assignment_composite, to: :full_file_conflict, reason: reason}],
           conflicted_output: rendered.content,
           conflicted_source: rendered.content,
           render_report: render_report(rendered, :full_file_conflict),
-          verification: { base_participated: true },
+          verification: {base_participated: true},
           source_role: diagnostics&.first&.fetch(:source_role, nil)
         )
       end
@@ -533,7 +533,7 @@ module Dotenv
             content: "#{source}\n",
             reason: :conflict_line_boundary,
             producer: provider_id,
-            metadata: { source_role: role, copied_source: true }
+            metadata: {source_role: role, copied_source: true}
           )
         ]
       end
@@ -552,10 +552,10 @@ module Dotenv
       def whole_source_fragment(role, source)
         if source.empty?
           return Ast::Merge::SourceRender::SynthesizedFragment.new(
-            content: '',
+            content: "",
             reason: :exact_empty_source,
             producer: provider_id,
-            metadata: { source_role: role }
+            metadata: {source_role: role}
           )
         end
 
@@ -563,7 +563,7 @@ module Dotenv
           revision: role,
           start_line: 1,
           end_line: source.lines.length,
-          metadata: { source_role: role }
+          metadata: {source_role: role}
         )
       end
 
@@ -572,7 +572,7 @@ module Dotenv
           revision: role,
           start_line: line_number,
           end_line: line_number,
-          metadata: { source_role: role, assignment_key: key }.compact
+          metadata: {source_role: role, assignment_key: key}.compact
         )
       end
 
@@ -585,7 +585,7 @@ module Dotenv
               theirs: request[:theirs_source].to_s
             },
             fragments: fragments,
-            metadata: { provider_id: provider_id }
+            metadata: {provider_id: provider_id}
           )
         )
       end
@@ -627,7 +627,7 @@ module Dotenv
           :merge3,
           request,
           category: :verification_failure,
-          message: 'Rendered dotenv assignments did not match the planned ordered semantics.',
+          message: "Rendered dotenv assignments did not match the planned ordered semantics.",
           changes: decisions.map(&:classification),
           render_report: render_report(rendered, :exact_assignment_composite),
           verification: verification.merge(base_participated: true)
@@ -635,7 +635,7 @@ module Dotenv
       end
 
       def result(operation, request, diagnostics: [], changes: [], conflicts: [], fallbacks: [],
-                 render_report: {}, verification: {}, **payload)
+        render_report: {}, verification: {}, **payload)
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: true,
@@ -653,8 +653,8 @@ module Dotenv
       end
 
       def failure(operation, request, category:, message:, diagnostics: nil, changes: [], conflicts: [],
-                  fallbacks: [], render_report: {}, verification: {}, **payload)
-        diagnostics ||= [{ category: category, severity: :error, message: message, blocking: true }]
+        fallbacks: [], render_report: {}, verification: {}, **payload)
+        diagnostics ||= [{category: category, severity: :error, message: message, blocking: true}]
         Ast::Merge::ProviderResult.build(
           operation: operation,
           success: false,
@@ -678,10 +678,10 @@ module Dotenv
             family: family,
             dialect: request[:dialect] || :dotenv,
             backend: request[:backend] || Dotenv::Merge::BACKEND_REFERENCE.id,
-            package: 'dotenv-merge',
+            package: "dotenv-merge",
             package_version: Dotenv::Merge::Version::VERSION
           },
-          profile: { profile_id: request[:profile_id] || DEFAULT_PROFILE }
+          profile: {profile_id: request[:profile_id] || DEFAULT_PROFILE}
         }.merge(fields)
       end
     end

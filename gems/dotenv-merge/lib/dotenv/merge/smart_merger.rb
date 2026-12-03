@@ -93,7 +93,7 @@ module Dotenv
 
       # @return [String] The default freeze token
       def default_freeze_token
-        'dotenv-merge'
+        "dotenv-merge"
       end
 
       # @return [Class, nil] No separate resolver class for dotenv
@@ -195,7 +195,7 @@ module Dotenv
           next if freeze_node?(node)
 
           key = analysis.generate_signature(node)
-          index[key] << { node: node, index: idx }
+          index[key] << {node: node, index: idx}
         end
         index
       end
@@ -264,7 +264,7 @@ module Dotenv
         return stmt unless stmt
 
         # Check by class name
-        type_key = stmt.class.name&.split('::')&.last
+        type_key = stmt.class.name&.split("::")&.last
         callable = @node_typing[type_key] || @node_typing[type_key&.to_sym]
         return callable.call(stmt) if callable
 
@@ -371,7 +371,7 @@ module Dotenv
       def emission_start_line_for(node, analysis)
         region_start = region_start_line(leading_region_for(node, analysis))
         preamble_start = analysis.comment_augmenter.preamble_region&.start_line if first_structural_owner?(node,
-                                                                                                           analysis)
+          analysis)
         preceding_blank_line_start(region_start || preamble_start || node.start_line, analysis)
       end
 
@@ -395,18 +395,18 @@ module Dotenv
         return freeze_block_lines_for(node) if freeze_node?(node)
 
         leading_lines = if include_leading_segment
-                          leading_segment_lines_for(comment_source_node,
-                                                    comment_source_analysis)
-                        else
-                          []
-                        end
+          leading_segment_lines_for(comment_source_node,
+            comment_source_analysis)
+        else
+          []
+        end
         node_lines = (node.start_line..node.end_line).filter_map { |line_number| raw_line_at(analysis, line_number) }
         trailing_lines = if include_interstitial_trailing_segment
-                           interstitial_trailing_segment_lines_for(node,
-                                                                   analysis)
-                         else
-                           []
-                         end
+          interstitial_trailing_segment_lines_for(node,
+            analysis)
+        else
+          []
+        end
         leading_lines + apply_inline_comment(node_lines, inline_comment) + trailing_lines
       end
 
@@ -448,7 +448,7 @@ module Dotenv
         return lines if inline_comment.nil? || lines.empty?
 
         updated_lines = lines.dup
-        updated_lines[-1] = "#{updated_lines[-1].rstrip} #{inline_comment[:raw].sub(/\A\s+/, '')}"
+        updated_lines[-1] = "#{updated_lines[-1].rstrip} #{inline_comment[:raw].sub(/\A\s+/, "")}"
         updated_lines
       end
 
@@ -456,7 +456,7 @@ module Dotenv
         raw_line = raw_line_at(analysis, node.start_line)
         return unless raw_line
 
-        "#{raw_line[/\A\s*/]}#{inline_comment[:raw].sub(/\A\s+/, '')}"
+        "#{raw_line[/\A\s*/]}#{inline_comment[:raw].sub(/\A\s+/, "")}"
       end
 
       def freeze_block_lines_for(node)
@@ -486,20 +486,20 @@ module Dotenv
         should_heal = ::Ast::Merge::Healer.handle(
           mode: @corruption_handling,
           kind: :duplicate_template_preamble_prefix,
-          message: 'merged dotenv preamble begins with duplicated template-owned comment lines',
-          prefix: '[dotenv-merge]',
+          message: "merged dotenv preamble begins with duplicated template-owned comment lines",
+          prefix: "[dotenv-merge]",
           error_class: Dotenv::Merge::CorruptionDetectedError,
           warner: lambda { |formatted|
             DebugLogger.debug_warning(formatted, {
-                                        template_comment_lines: template_comments.length,
-                                        merged_comment_lines: merged_comments.length,
-                                        destination_specific_comment_lines: destination_specific_comments.length
-                                      })
+              template_comment_lines: template_comments.length,
+              merged_comment_lines: merged_comments.length,
+              destination_specific_comment_lines: destination_specific_comments.length
+            })
           }
         )
         return content unless should_heal
 
-        remainder = remainder.sub(/\A(?:\s*\n)+/, '')
+        remainder = remainder.sub(/\A(?:\s*\n)+/, "")
         rebuilt = destination_specific_comments.join("\n")
         return rebuilt if remainder.empty?
 
@@ -536,7 +536,7 @@ module Dotenv
       def leading_segment_anchor_line_for(node, analysis, owners: nil, leading_region: nil)
         region_start = super(node, analysis, owners: owners || analysis.structural_owners, leading_region: leading_region)
         preamble_start = analysis.comment_augmenter.preamble_region&.start_line if first_structural_owner?(node,
-                                                                                                           analysis)
+          analysis)
         region_start || preamble_start
       end
 

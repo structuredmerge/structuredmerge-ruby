@@ -26,7 +26,7 @@ module Dotenv
 
       # Default freeze token for identifying freeze blocks
       # @return [String]
-      DEFAULT_FREEZE_TOKEN = 'dotenv-merge'
+      DEFAULT_FREEZE_TOKEN = "dotenv-merge"
 
       # @return [CommentTracker] Comment tracker for this file
       attr_reader :comment_tracker, :structural_diagnostics
@@ -53,13 +53,13 @@ module Dotenv
         # Extract and integrate freeze blocks
         @statements = extract_and_integrate_statements
 
-        DebugLogger.debug('FileAnalysis initialized', {
-                            signature_generator: signature_generator ? 'custom' : 'default',
-                            lines_count: @lines.size,
-                            statements_count: @statements.size,
-                            freeze_blocks: freeze_blocks.size,
-                            assignments: assignment_lines.size
-                          })
+        DebugLogger.debug("FileAnalysis initialized", {
+          signature_generator: signature_generator ? "custom" : "default",
+          lines_count: @lines.size,
+          statements_count: @statements.size,
+          freeze_blocks: freeze_blocks.size,
+          assignments: assignment_lines.size
+        })
       end
 
       # Check if parse was successful (dotenv always succeeds, may have invalid lines)
@@ -289,7 +289,7 @@ module Dotenv
               @structural_diagnostics << {
                 category: :freeze_ambiguity,
                 line: marker[:line],
-                message: 'Nested freeze marker'
+                message: "Nested freeze marker"
               }.freeze
               DebugLogger.warning("Nested freeze block at line #{marker[:line]}, ignoring")
             else
@@ -308,7 +308,7 @@ module Dotenv
               @structural_diagnostics << {
                 category: :freeze_ambiguity,
                 line: marker[:line],
-                message: 'Unfreeze marker without matching freeze marker'
+                message: "Unfreeze marker without matching freeze marker"
               }.freeze
               DebugLogger.warning("Unfreeze without freeze at line #{marker[:line]}, ignoring")
             end
@@ -319,7 +319,7 @@ module Dotenv
           @structural_diagnostics << {
             category: :freeze_ambiguity,
             line: open_marker[:line],
-            message: 'Unclosed freeze marker'
+            message: "Unclosed freeze marker"
           }.freeze
           DebugLogger.warning("Unclosed freeze block starting at line #{open_marker[:line]}")
         end

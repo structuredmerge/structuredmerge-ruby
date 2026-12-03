@@ -3,10 +3,10 @@
 # External gems
 
 # Shared merge infrastructure
-require 'ast/merge'
-require 'plain/merge'
-require 'tree_haver'
-require_relative 'merge/version'
+require "ast/merge"
+require "plain/merge"
+require "tree_haver"
+require_relative "merge/version"
 
 # This gem
 
@@ -62,15 +62,15 @@ module Dotenv
     # Raised when merge-time corruption detection is configured to error.
     class CorruptionDetectedError < Error; end
 
-    autoload :DebugLogger, 'dotenv/merge/debug_logger'
-    autoload :Backend, 'dotenv/merge/backend'
-    autoload :CommentTracker, 'dotenv/merge/comment_tracker'
-    autoload :EnvLine, 'dotenv/merge/env_line'
-    autoload :FreezeNode, 'dotenv/merge/freeze_node'
-    autoload :FileAnalysis, 'dotenv/merge/file_analysis'
-    autoload :MergeResult, 'dotenv/merge/merge_result'
-    autoload :Provider, 'dotenv/merge/provider'
-    autoload :SmartMerger, 'dotenv/merge/smart_merger'
+    autoload :DebugLogger, "dotenv/merge/debug_logger"
+    autoload :Backend, "dotenv/merge/backend"
+    autoload :CommentTracker, "dotenv/merge/comment_tracker"
+    autoload :EnvLine, "dotenv/merge/env_line"
+    autoload :FreezeNode, "dotenv/merge/freeze_node"
+    autoload :FileAnalysis, "dotenv/merge/file_analysis"
+    autoload :MergeResult, "dotenv/merge/merge_result"
+    autoload :Provider, "dotenv/merge/provider"
+    autoload :SmartMerger, "dotenv/merge/smart_merger"
 
     module_function
 
@@ -84,7 +84,7 @@ module Dotenv
   end
 end
 
-require_relative 'merge/backend'
+require_relative "merge/backend"
 Dotenv::Merge.register_backend!
 Dotenv::Merge.register_provider!
 
@@ -93,9 +93,9 @@ Dotenv::Merge.register_provider!
 if defined?(Ast::Merge::RSpec::MergeGemRegistry)
   Ast::Merge::RSpec::MergeGemRegistry.register(
     :dotenv_merge,
-    require_path: 'dotenv/merge',
-    merger_class: 'Dotenv::Merge::SmartMerger',
-    test_source: 'KEY=value',
+    require_path: "dotenv/merge",
+    merger_class: "Dotenv::Merge::SmartMerger",
+    test_source: "KEY=value",
     category: :config
   )
 end

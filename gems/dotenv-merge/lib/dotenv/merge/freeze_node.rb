@@ -26,12 +26,7 @@ module Dotenv
       # @param analysis [FileAnalysis] The file analysis
       # @param reason [String, nil] Optional reason from freeze marker
       def initialize(start_line:, end_line:, analysis:, reason: nil)
-        super(
-          start_line: start_line,
-          end_line: end_line,
-          analysis: analysis,
-          reason: reason
-        )
+        super
       end
 
       # Get the content of this freeze block
@@ -43,7 +38,7 @@ module Dotenv
       # Get a signature for this freeze block
       # @return [Array] Signature based on normalized content
       def signature
-        [:FreezeNode, content.gsub(/\s+/, ' ').strip]
+        [:FreezeNode, content.gsub(/\s+/, " ").strip]
       end
 
       # Get environment variable lines within the freeze block

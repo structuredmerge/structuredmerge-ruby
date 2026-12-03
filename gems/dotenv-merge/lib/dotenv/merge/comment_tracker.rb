@@ -92,8 +92,8 @@ module Dotenv
       end
 
       def raw_value_part(line)
-        raw = line.raw.sub(/\A\s*export\s+/, '')
-        _key_part, value_part = raw.split('=', 2)
+        raw = line.raw.sub(/\A\s*export\s+/, "")
+        _key_part, value_part = raw.split("=", 2)
         value_part
       end
 

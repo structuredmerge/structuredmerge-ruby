@@ -3,7 +3,7 @@
 module Dotenv
   # StructuredMerge dotenv assignment and comment merge behavior.
   module Merge
-    BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: 'dotenv-line', family: 'line')
+    BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: "dotenv-line", family: "line")
 
     module Backend
       # TreeHaver language wrapper for dotenv files parsed through the line
@@ -26,7 +26,7 @@ module Dotenv
       # TreeHaver.parser_for(:dotenv, backend_type: :line).
       class Parser < TreeHaver::Base::Parser
         def parse(source)
-          raise 'Language not set' unless language
+          raise "Language not set" unless language
 
           attach_line_analysis(Dotenv::Merge::FileAnalysis.new(source), source)
         end
@@ -62,7 +62,7 @@ module Dotenv
         language_name,
         backend_module: Backend,
         backend_type: :line,
-        gem_name: 'dotenv-merge',
+        gem_name: "dotenv-merge",
         contract: :line
       )
     end

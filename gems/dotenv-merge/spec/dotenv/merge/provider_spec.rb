@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-require 'ast/merge/rspec/shared_examples'
+require "spec_helper"
+require "ast/merge/rspec/shared_examples"
 
 # rubocop:disable Metrics/BlockLength -- provider contract and adversarial three-way cases share one fixture surface
 RSpec.describe Dotenv::Merge::Provider do
@@ -11,45 +11,45 @@ RSpec.describe Dotenv::Merge::Provider do
   let(:ours) { "# retained\nA=ours\nB=base\nOURS=left\n" }
   let(:theirs) { "# retained\nA=base\nB=theirs\nTHEIRS=right\n" }
 
-  it 'advertises the exact dotenv-line workflow selector' do
-    expect(provider).to have_attributes(provider_id: 'ruby.dotenv', family: 'dotenv')
+  it "advertises the exact dotenv-line workflow selector" do
+    expect(provider).to have_attributes(provider_id: "ruby.dotenv", family: "dotenv")
     expect(provider.capabilities).to include(
       operations: %i[analyze diff2 merge2 merge3],
       dialects: %i[dotenv],
-      backends: [:'dotenv-line'],
+      backends: [:"dotenv-line"],
       profiles: %i[source_preserving],
       role: :workflow
     )
   end
 
-  it 'auto-registers when dotenv/merge is required' do
+  it "auto-registers when dotenv/merge is required" do
     resolved = Ast::Merge.resolve_provider(
-      provider_id: 'ruby.dotenv',
+      provider_id: "ruby.dotenv",
       family: :dotenv,
       operation: :merge3,
       dialect: :dotenv,
-      backend: :'dotenv-line',
+      backend: :"dotenv-line",
       profile_id: :source_preserving
     )
 
     expect(resolved).to equal(Dotenv::Merge.merge_provider)
   end
 
-  it 'analyzes assignments with key, value, export, comments, and backend identity' do
+  it "analyzes assignments with key, value, export, comments, and backend identity" do
     result = provider.analyze(source: "# heading\nexport TOKEN='a#b' # literal\nEMPTY=\n")
 
     expect(result).to include(ok: true, operation: :analyze)
-    expect(result.dig(:analysis, :backend)).to eq('dotenv-line')
+    expect(result.dig(:analysis, :backend)).to eq("dotenv-line")
     expect(result.dig(:analysis, :assignments)).to eq(
       [
-        { key: 'TOKEN', value: "'a#b'", export: true },
-        { key: 'EMPTY', value: '', export: false }
+        {key: "TOKEN", value: "'a#b'", export: true},
+        {key: "EMPTY", value: "", export: false}
       ]
     )
     expect(result.dig(:analysis, :comment_support_style, :available)).to be(true)
   end
 
-  it 'returns exact one-sided revision bytes after structural analysis' do
+  it "returns exact one-sided revision bytes after structural analysis" do
     winner = "# exact\r\nexport A = \"theirs\"\r\n"
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: winner)
 
@@ -58,7 +58,7 @@ RSpec.describe Dotenv::Merge::Provider do
     expect(result.dig(:verification, :source_role)).to eq(:theirs)
   end
 
-  it 'combines independent edits and additions in ours order then theirs-only order' do
+  it "combines independent edits and additions in ours order then theirs-only order" do
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(
@@ -68,15 +68,15 @@ RSpec.describe Dotenv::Merge::Provider do
     expect(result.dig(:render_report, :strategy)).to eq(:exact_assignment_composite)
     expect(result.dig(:verification, :assignment_sources)).to eq(
       [
-        { key: 'A', source_role: :ours, source_line: 2 },
-        { key: 'B', source_role: :theirs, source_line: 3 },
-        { key: 'OURS', source_role: :ours, source_line: 4 },
-        { key: 'THEIRS', source_role: :theirs, source_line: 4 }
+        {key: "A", source_role: :ours, source_line: 2},
+        {key: "B", source_role: :theirs, source_line: 3},
+        {key: "OURS", source_role: :ours, source_line: 4},
+        {key: "THEIRS", source_role: :theirs, source_line: 4}
       ]
     )
   end
 
-  it 'combines an independent deletion with an independent edit' do
+  it "combines an independent deletion with an independent edit" do
     result = provider.merge3(
       base_source: "DELETE=1\nEDIT=base\nKEEP=1\n",
       ours_source: "EDIT=base\nKEEP=1\n",
@@ -86,7 +86,7 @@ RSpec.describe Dotenv::Merge::Provider do
     expect(result).to include(ok: true, output: "EDIT=theirs\nKEEP=1\n")
   end
 
-  it 'adds a line boundary only when exact fragments require one' do
+  it "adds a line boundary only when exact fragments require one" do
     result = provider.merge3(
       base_source: "A=1\n",
       ours_source: "A=1\nOURS=1",
@@ -99,7 +99,7 @@ RSpec.describe Dotenv::Merge::Provider do
     )
   end
 
-  it 'localizes divergent same-key source edits' do
+  it "localizes divergent same-key source edits" do
     result = provider.merge3(
       base_source: "STABLE=1\nVALUE=base\nTAIL=1\n",
       ours_source: "STABLE=1\nVALUE=ours # left\nTAIL=1\n",
@@ -110,26 +110,26 @@ RSpec.describe Dotenv::Merge::Provider do
     expect(result.fetch(:conflicted_output)).to start_with("STABLE=1\n<<<<<<< ours\n")
     expect(result.fetch(:conflicted_output)).to end_with(">>>>>>> theirs\nTAIL=1\n")
     expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :edit_edit, path: '/assignments/VALUE')
+      hash_including(category: :edit_edit, path: "/assignments/VALUE")
     )
     expect(result.dig(:render_report, :strategy)).to eq(:assignment_localized_conflict)
   end
 
-  it 'serializes non-addressable delete/edit conflicts as public conflict records' do
+  it "serializes non-addressable delete/edit conflicts as public conflict records" do
     result = provider.merge3(
       base_source: "VALUE=base\n",
-      ours_source: '',
+      ours_source: "",
       theirs_source: "VALUE=theirs\n"
     )
 
     expect(result).to include(ok: false)
     expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :delete_edit, path: '/assignments/VALUE')
+      hash_including(category: :delete_edit, path: "/assignments/VALUE")
     )
     expect { JSON.generate(Ast::Merge.json_ready(result)) }.not_to raise_error
   end
 
-  it 'fails conservatively on duplicate keys but permits an exact one-sided winner' do
+  it "fails conservatively on duplicate keys but permits an exact one-sided winner" do
     duplicate = "A=1\nA=2\n"
     exact = provider.merge3(base_source: duplicate, ours_source: duplicate, theirs_source: "A=3\n")
     ambiguous = provider.merge3(
@@ -146,7 +146,7 @@ RSpec.describe Dotenv::Merge::Provider do
     )
   end
 
-  it 'rejects an ambiguous exact winner after structural validation' do
+  it "rejects an ambiguous exact winner after structural validation" do
     invalid = "not an assignment\n"
     result = provider.merge3(base_source: "A=1\n", ours_source: invalid, theirs_source: invalid)
 
@@ -156,7 +156,7 @@ RSpec.describe Dotenv::Merge::Provider do
     )
   end
 
-  it 'fails conservatively on invalid lines and freeze ambiguity with source roles' do
+  it "fails conservatively on invalid lines and freeze ambiguity with source roles" do
     invalid = provider.merge3(
       base_source: "A=1\n",
       ours_source: "not an assignment\nA=ours\n",
@@ -178,7 +178,7 @@ RSpec.describe Dotenv::Merge::Provider do
     )
   end
 
-  it 'conflicts instead of dropping independently changed unowned comments' do
+  it "conflicts instead of dropping independently changed unowned comments" do
     result = provider.merge3(
       base_source: "# base\nA=1\n",
       ours_source: "# ours\nA=1\n",
@@ -192,7 +192,7 @@ RSpec.describe Dotenv::Merge::Provider do
     expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
   end
 
-  it 'conflicts when unmanaged source moves across a stable assignment anchor' do
+  it "conflicts when unmanaged source moves across a stable assignment anchor" do
     result = provider.merge3(
       base_source: "# owned layout\nA=1\nB=1\n",
       ours_source: "A=1\n# owned layout\nB=ours\n",
@@ -205,7 +205,7 @@ RSpec.describe Dotenv::Merge::Provider do
     )
   end
 
-  it 'rejects structurally ambiguous merge2 inputs with source attribution' do
+  it "rejects structurally ambiguous merge2 inputs with source attribution" do
     result = provider.merge2(
       current_source: "A=1\n",
       incoming_source: "not an assignment\nA=2\n"
@@ -218,7 +218,7 @@ RSpec.describe Dotenv::Merge::Provider do
   end
 end
 
-RSpec.describe 'Dotenv::Merge provider conformance' do
+RSpec.describe "Dotenv::Merge provider conformance" do
   subject(:provider) { Dotenv::Merge.merge_provider }
 
   def parsed_assignments(source)
@@ -233,14 +233,14 @@ RSpec.describe 'Dotenv::Merge provider conformance' do
   let(:provider_conformance) do
     {
       dialect: :dotenv,
-      backend: :'dotenv-line',
+      backend: :"dotenv-line",
       profile_id: :source_preserving,
       role: :workflow,
       requests: {
-        analyze: { source: stable },
-        diff2: { before_source: stable, after_source: ours_add },
-        merge2: { current_source: ours_add, incoming_source: theirs_add },
-        merge3: { base_source: stable, ours_source: ours_add, theirs_source: theirs_add }
+        analyze: {source: stable},
+        diff2: {before_source: stable, after_source: ours_add},
+        merge2: {current_source: ours_add, incoming_source: theirs_add},
+        merge3: {base_source: stable, ours_source: ours_add, theirs_source: theirs_add}
       },
       invalid_merge3: {
         base_source: stable,
@@ -260,6 +260,6 @@ RSpec.describe 'Dotenv::Merge provider conformance' do
     }
   end
 
-  it_behaves_like 'Ast::Merge::ProviderConformance'
+  it_behaves_like "Ast::Merge::ProviderConformance"
 end
 # rubocop:enable Metrics/BlockLength
