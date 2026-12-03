@@ -24,6 +24,12 @@ RSpec.describe Kettle::Jem do
     )
   end
 
+  let(:platforms_yml_template) do
+    File.read(
+      File.expand_path("../../lib/kettle/jem/templates/.github/workflows/platforms.yml.example", __dir__)
+    )
+  end
+
   def ci_facts(platforms, exec_cmd: "bundle exec kettle-test")
     {ci: {exec_cmd: exec_cmd, platforms: platforms}}
   end
@@ -139,20 +145,36 @@ RSpec.describe Kettle::Jem do
     end
   end
 
-  describe "github_actions_current_os_matrix_entries" do
-    it "emits one entry per declared platform in order, with runner labels from the evidence data" do
-      entries = described_class.send(:github_actions_current_os_matrix_entries, ci_facts(%w[linux macos windows]))
+  describe "github_actions_current_os_matrix_entries and github_actions_platforms_os_matrix_entries" do
+    it "keeps current.yml Linux-only and routes macOS/Windows to platforms.yml when linux is declared" do
+      facts = ci_facts(%w[linux macos windows])
+      current_entries = described_class.send(:github_actions_current_os_matrix_entries, facts)
+      platform_entries = described_class.send(:github_actions_platforms_os_matrix_entries, facts)
 
-      expect(entries.scan('- ruby: "ruby"').length).to eq(3)
-      expect(entries).to include("os: ubuntu-latest", "os: macos-latest", "os: windows-latest")
-      expect(entries).to include('exec_cmd: "bundle exec kettle-test"')
+      expect(current_entries.scan('- ruby: "ruby"').length).to eq(1)
+      expect(current_entries).to include("os: ubuntu-latest")
+      expect(current_entries).not_to include("os: macos-latest", "os: windows-latest")
+      expect(current_entries).to include('exec_cmd: "bundle exec kettle-test"')
+
+      expect(platform_entries.scan('- ruby: "ruby"').length).to eq(2)
+      expect(platform_entries).to include("os: macos-latest", "os: windows-latest")
+      expect(platform_entries).not_to include("os: ubuntu-latest")
     end
 
-    it "falls back to the default platforms when facts are absent" do
-      entries = described_class.send(:github_actions_current_os_matrix_entries, {ci: {}})
+    it "falls back to the default platforms when facts are absent (linux in current.yml, macos in platforms.yml)" do
+      current_entries = described_class.send(:github_actions_current_os_matrix_entries, {ci: {}})
+      platform_entries = described_class.send(:github_actions_platforms_os_matrix_entries, {ci: {}})
 
-      expect(entries).to include("os: ubuntu-latest", "os: macos-latest")
-      expect(entries).not_to include("os: windows-latest")
+      expect(current_entries).to include("os: ubuntu-latest")
+      expect(current_entries).not_to include("os: macos-latest", "os: windows-latest")
+      expect(platform_entries).to include("os: macos-latest")
+      expect(platform_entries).not_to include("os: ubuntu-latest", "os: windows-latest")
+    end
+
+    it "keeps non-Linux platforms in current.yml when linux is not declared" do
+      facts = ci_facts(%w[macos windows])
+      expect(described_class.send(:github_actions_current_os_matrix_entries, facts)).to include("os: macos-latest", "os: windows-latest")
+      expect(described_class.send(:github_actions_platforms_os_matrix_entries, facts)).to eq("")
     end
 
     it "raises on an unknown OS family rather than silently dropping a lane" do
@@ -162,22 +184,43 @@ RSpec.describe Kettle::Jem do
     end
   end
 
-  describe "github_actions_current_os_test_steps" do
-    it "emits a single unguarded step when windows is not declared" do
-      steps = described_class.send(:github_actions_current_os_test_steps, ci_facts(%w[linux macos]))
-
-      expect(steps).not_to include("windows-latest")
-      expect(steps).not_to include("if:")
-      expect(steps).to include("run: bundle exec appraisal ${{ matrix.appraisal }} ${{ matrix.exec_cmd }}")
+  describe "skip_packaged_workflow_template? for platforms.yml" do
+    it "skips platforms.yml when only linux is configured" do
+      expect(described_class.send(:skip_packaged_workflow_template?, ".github/workflows/platforms.yml", {"platforms" => ["linux"]})).to be(true)
     end
 
-    it "emits the guard and the Windows-only step only when windows is declared" do
-      steps = described_class.send(:github_actions_current_os_test_steps, ci_facts(%w[linux macos windows]))
+    it "includes platforms.yml by default (linux + macos) and when windows is added" do
+      expect(described_class.send(:skip_packaged_workflow_template?, ".github/workflows/platforms.yml", {})).to be(false)
+      expect(described_class.send(:skip_packaged_workflow_template?, ".github/workflows/platforms.yml", {"platforms" => %w[linux macos windows]})).to be(false)
+    end
 
-      expect(steps).to include("if: matrix.os != 'windows-latest'")
-      expect(steps).to include("if: matrix.os == 'windows-latest'")
-      expect(steps).to include("run: ruby -rbundler/setup bin/kettle-test")
-      expect(steps).to include("BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/current.gemfile")
+    it "skips platforms.yml when linux is absent (all lanes stay in current.yml)" do
+      expect(described_class.send(:skip_packaged_workflow_template?, ".github/workflows/platforms.yml", {"platforms" => ["windows"]})).to be(true)
+    end
+  end
+
+  describe "github_actions_current_os_test_steps and github_actions_platforms_os_test_steps" do
+    it "emits a single unguarded step for current.yml and macos-only platforms.yml when windows is not declared" do
+      current_steps = described_class.send(:github_actions_current_os_test_steps, ci_facts(%w[linux macos]))
+      platform_steps = described_class.send(:github_actions_platforms_os_test_steps, ci_facts(%w[linux macos]))
+
+      [current_steps, platform_steps].each do |steps|
+        expect(steps).not_to include("windows-latest")
+        expect(steps).not_to include("if:")
+        expect(steps).to include("run: bundle exec appraisal ${{ matrix.appraisal }} ${{ matrix.exec_cmd }}")
+      end
+    end
+
+    it "emits the Windows guard and step in platforms.yml (not current.yml) when linux and windows are both declared" do
+      facts = ci_facts(%w[linux macos windows])
+      current_steps = described_class.send(:github_actions_current_os_test_steps, facts)
+      platform_steps = described_class.send(:github_actions_platforms_os_test_steps, facts)
+
+      expect(current_steps).not_to include("windows-latest")
+      expect(platform_steps).to include("if: matrix.os != 'windows-latest'")
+      expect(platform_steps).to include("if: matrix.os == 'windows-latest'")
+      expect(platform_steps).to include("run: ruby -rbundler/setup bin/kettle-test")
+      expect(platform_steps).to include("BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/current.gemfile")
     end
 
     it "derives the Windows step's binstub from the destination's own exec_cmd" do
@@ -195,29 +238,39 @@ RSpec.describe Kettle::Jem do
     end
   end
 
-  describe "github_actions_macos_hardening_step" do
+  describe "github_actions_macos_hardening_step and github_actions_platforms_macos_hardening_step" do
     let(:script) { File.read(File.expand_path("../../lib/kettle/jem/ci/harden_macos_ca_bundle.sh", __dir__)).rstrip }
 
-    def step_for(platforms)
+    def current_step_for(platforms)
       described_class.send(:github_actions_macos_hardening_step, ci_facts(platforms))
     end
 
-    it "is empty when macos is not declared, so no dead step is emitted" do
-      expect(step_for(%w[linux])).to eq("")
-      expect(step_for(%w[linux windows])).to eq("")
+    def platforms_step_for(platforms)
+      described_class.send(:github_actions_platforms_macos_hardening_step, ci_facts(platforms))
     end
 
-    it "emits a macOS-only inline step when macos is declared, including by default" do
-      step = step_for(%w[linux macos])
+    it "is empty in current.yml when linux is declared (macOS runs in platforms.yml)" do
+      expect(current_step_for(%w[linux])).to eq("")
+      expect(current_step_for(%w[linux macos])).to eq("")
+      expect(current_step_for(%w[linux windows])).to eq("")
+    end
+
+    it "is empty in platforms.yml when macos is not declared" do
+      expect(platforms_step_for(%w[linux])).to eq("")
+      expect(platforms_step_for(%w[linux windows])).to eq("")
+    end
+
+    it "emits a macOS-only inline step in platforms.yml when macos is declared, including by default" do
+      step = platforms_step_for(%w[linux macos])
 
       expect(step).to start_with("      - name: Remove eMudhra roots from the macOS CA bundle\n")
       expect(step).to include("        if: runner.os == 'macOS'\n")
       expect(step).to end_with("\n\n")
-      expect(described_class.send(:github_actions_macos_hardening_step, {ci: {}})).to eq(step)
+      expect(described_class.send(:github_actions_platforms_macos_hardening_step, {ci: {}})).to eq(step)
     end
 
     it "inlines the packaged script verbatim and parses as a workflow step" do
-      steps = YAML.safe_load(step_for(%w[linux macos windows]))
+      steps = YAML.safe_load(platforms_step_for(%w[linux macos windows]))
 
       expect(steps.length).to eq(1)
       expect(steps.first).to include("if" => "runner.os == 'macOS'", "shell" => "bash")
@@ -225,24 +278,21 @@ RSpec.describe Kettle::Jem do
       expect(steps.first).not_to have_key("uses")
     end
 
-    it "is wired in before checkout in the current.yml template" do
-      template = File.read(File.expand_path("../../lib/kettle/jem/templates/.github/workflows/current.yml.example", __dir__))
-
-      expect(template).to match(/steps:\n\{KJ\|CI:MACOS_HARDENING_STEP\}      - name: Checkout\n/)
+    it "is wired in before checkout in both current.yml and platforms.yml templates" do
+      expect(current_yml_template).to match(/steps:\n\{KJ\|CI:MACOS_HARDENING_STEP\}      - name: Checkout\n/)
+      expect(platforms_yml_template).to match(/steps:\n\{KJ\|CI:PLATFORMS_MACOS_HARDENING_STEP\}      - name: Checkout\n/)
     end
 
-    it "produces a current.yml whose first step hardens macOS before checkout" do
-      template = File.read(File.expand_path("../../lib/kettle/jem/templates/.github/workflows/current.yml.example", __dir__))
-      rendered = template.sub("{KJ|CI:MACOS_HARDENING_STEP}", step_for(%w[linux macos]))
-      rendered = rendered.sub("{KJ|CI:OS_MATRIX_ENTRIES}", "")
+    it "produces a platforms.yml whose first step hardens macOS before checkout" do
+      rendered = platforms_yml_template.sub("{KJ|CI:PLATFORMS_MACOS_HARDENING_STEP}", platforms_step_for(%w[linux macos]))
+      rendered = rendered.sub("{KJ|CI:PLATFORMS_OS_MATRIX_ENTRIES}", "")
       names = rendered.scan(/^      - name: (.+)$/).flatten
 
       expect(names.first(2)).to eq(["Remove eMudhra roots from the macOS CA bundle", "Checkout"])
     end
 
-    it "leaves the template unchanged for destinations without macos" do
-      template = File.read(File.expand_path("../../lib/kettle/jem/templates/.github/workflows/current.yml.example", __dir__))
-      rendered = template.sub("{KJ|CI:MACOS_HARDENING_STEP}", step_for(%w[linux]))
+    it "leaves current.yml without a macOS hardening step when linux is declared" do
+      rendered = current_yml_template.sub("{KJ|CI:MACOS_HARDENING_STEP}", current_step_for(%w[linux macos]))
 
       expect(rendered).to include("    steps:\n      - name: Checkout\n")
     end
@@ -267,10 +317,10 @@ RSpec.describe Kettle::Jem do
     end
   end
 
-  describe "packaged current.yml template" do
-    it "resolves its tokens through the real pipeline into valid YAML" do
+  describe "packaged current.yml and platforms.yml templates" do
+    it "resolves current.yml tokens to Linux-only valid YAML and platforms.yml tokens to macOS+Windows valid YAML" do
       facts = ci_facts(%w[linux macos windows])
-      resolved = described_class.send(
+      resolved_current = described_class.send(
         :resolve_template_tokens,
         current_yml_template,
         {
@@ -280,11 +330,27 @@ RSpec.describe Kettle::Jem do
           "KJ|CI:MACOS_HARDENING_STEP" => described_class.send(:github_actions_macos_hardening_step, facts)
         }
       )
+      resolved_platforms = described_class.send(
+        :resolve_template_tokens,
+        platforms_yml_template,
+        {
+          "KJ|CI:EXEC_CMD" => "bundle exec kettle-test",
+          "KJ|CI:PLATFORMS_OS_MATRIX_ENTRIES" => described_class.send(:github_actions_platforms_os_matrix_entries, facts),
+          "KJ|CI:PLATFORMS_OS_TEST_STEPS" => described_class.send(:github_actions_platforms_os_test_steps, facts),
+          "KJ|CI:PLATFORMS_MACOS_HARDENING_STEP" => described_class.send(:github_actions_platforms_macos_hardening_step, facts)
+        }
+      )
 
-      expect(resolved).not_to include("{KJ|")
-      workflow = YAML.safe_load(resolved.gsub(/\{\{.*?}}/, "x"), aliases: true)
-      expect(workflow.dig("jobs", "test", "strategy", "matrix", "include").length).to eq(3)
-      steps = workflow.dig("jobs", "test", "steps")
+      expect(resolved_current).not_to include("{KJ|")
+      current_workflow = YAML.safe_load(resolved_current.gsub(/\{\{.*?}}/, "x"), aliases: true)
+      expect(current_workflow.dig("jobs", "test", "strategy", "matrix", "include").length).to eq(1)
+      expect(current_workflow.dig("jobs", "test", "steps").first["name"]).to eq("Checkout")
+
+      expect(resolved_platforms).not_to include("{KJ|")
+      platforms_workflow = YAML.safe_load(resolved_platforms.gsub(/\{\{.*?}}/, "x"), aliases: true)
+      expect(platforms_workflow.dig("jobs", "test", "strategy", "fail-fast")).to be(false)
+      expect(platforms_workflow.dig("jobs", "test", "strategy", "matrix", "include").length).to eq(2)
+      steps = platforms_workflow.dig("jobs", "test", "steps")
       expect(steps.first(2).map { |step| step["name"] }).to eq(["Remove eMudhra roots from the macOS CA bundle", "Checkout"])
       expect(steps.first["if"]).to eq("runner.os == 'macOS'")
     end

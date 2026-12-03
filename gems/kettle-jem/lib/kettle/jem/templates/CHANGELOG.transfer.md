@@ -90,6 +90,9 @@ Validate entries after editing with:
 - kettle-jem-template-20261203-006 [if topology=standalone] - Trimmed generated `AGENTS.md` to ~4k
   characters by removing duplicate sections, a hardcoded local path, and
   IDE-specific tool names.
+- kettle-jem-template-20261203-007 [if topology=standalone] - Split non-Linux CI lanes (macOS and
+  Windows) out of `.github/workflows/current.yml` into `.github/workflows/platforms.yml`
+  (with `fail-fast: false`) so macOS runner starvation does not turn the Current MRI badge red.
 
 ## Removed
 

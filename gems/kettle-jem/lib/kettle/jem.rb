@@ -153,7 +153,7 @@ module Kettle
     # (templates/.structuredmerge/kettle-jem.yml.example).
     PLATFORMS_CONFIG_DOCUMENTATION = [
       "# List the OS platforms this project's CI exercises. kettle-jem uses this to",
-      "# generate the current.yml OS matrix and the README platform tier table.",
+      "# generate the current.yml and platforms.yml OS matrices and the README platform tier table.",
       "# Windows applies only when declared: the `if: matrix.os` guards and the",
       "# Windows-only test step are emitted solely for destinations that opt in.",
       "#",
@@ -15797,6 +15797,9 @@ module Kettle
         "KJ|CI:OS_MATRIX_ENTRIES" => github_actions_current_os_matrix_entries(facts),
         "KJ|CI:OS_TEST_STEPS" => github_actions_current_os_test_steps(facts),
         "KJ|CI:MACOS_HARDENING_STEP" => github_actions_macos_hardening_step(facts),
+        "KJ|CI:PLATFORMS_OS_MATRIX_ENTRIES" => github_actions_platforms_os_matrix_entries(facts),
+        "KJ|CI:PLATFORMS_OS_TEST_STEPS" => github_actions_platforms_os_test_steps(facts),
+        "KJ|CI:PLATFORMS_MACOS_HARDENING_STEP" => github_actions_platforms_macos_hardening_step(facts),
         "KJ|README:CURRENT_MRI_PLATFORMS" => readme_current_mri_platforms(facts),
         "KJ|RAKE:TOP_LEVEL_DOCS_TASK" => rake_top_level_docs_task_token(facts).rstrip,
         "KJ|GITHUB_ACTIONS:COVERAGE_UPLOAD_STEPS" => github_actions_coverage_steps(disabled_integrations: facts.dig(:integrations, :disabled))
@@ -20871,6 +20874,12 @@ module Kettle
         return matrix.empty? || !matrix.fetch(:workflow, true)
       end
 
+      if basename == "platforms"
+        platforms = os_platforms_config(config)
+        platforms = DEFAULT_PLATFORMS if platforms.nil? || platforms.empty?
+        return !platforms.include?("linux") || (platforms - ["linux"]).empty?
+      end
+
       min_ruby = config_test_min_ruby(config)
       workflow_floor = Kettle::Rb::CompatMatrix.workflow_ruby_floor(basename)
       return true if workflow_floor && min_ruby && Gem::Version.new(workflow_floor) < min_ruby
@@ -22129,17 +22138,35 @@ module Kettle
       update_github_actions_pins(updated)
     end
 
-    # The current.yml OS matrix entries, generated from the destination's
-    # declared CI OS families (facts[:ci][:platforms]). current.yml is
-    # strategy: accept_template, so it is replaced wholesale and the matrix
-    # must be generated from facts rather than pruned from a destination file
-    # (spec slice 1038). Runner labels come from Kettle::Rb::PlatformSupport,
-    # and an unknown family raises rather than silently dropping a lane, since
-    # a typo'd family would otherwise produce no CI for that platform at all.
-    def github_actions_current_os_matrix_entries(facts)
+    def configured_ci_platforms(facts)
       platforms = facts.dig(:ci, :platforms)
-      platforms = DEFAULT_PLATFORMS if platforms.nil? || platforms.empty?
+      (platforms.nil? || platforms.empty?) ? DEFAULT_PLATFORMS : platforms
+    end
+
+    def current_workflow_platforms(facts)
+      platforms = configured_ci_platforms(facts)
+      platforms.include?("linux") ? ["linux"] : platforms
+    end
+
+    def platforms_workflow_platforms(facts)
+      platforms = configured_ci_platforms(facts)
+      platforms.include?("linux") ? (platforms - ["linux"]) : []
+    end
+
+    # The current.yml OS matrix entries, generated from the destination's
+    # declared CI OS families (facts[:ci][:platforms]). When linux is declared,
+    # current.yml stays Linux-only so the flagship Current MRI badge is not
+    # poisoned by macOS/Windows runner starvation; non-Linux lanes move to
+    # platforms.yml. Runner labels come from Kettle::Rb::PlatformSupport, and
+    # an unknown family raises rather than silently dropping a lane.
+    def github_actions_current_os_matrix_entries(facts, platforms: current_workflow_platforms(facts))
       exec_cmd = facts.dig(:ci, :exec_cmd).to_s
+      # Validate all declared platforms up front so typos never vanish silently.
+      configured_ci_platforms(facts).each do |platform|
+        next if Kettle::Rb::PlatformSupport.runner_label(platform)
+
+        raise Error, "Unknown CI OS family in platforms config: #{platform.inspect} (expected one of #{Kettle::Rb::PlatformSupport::OS_FAMILIES.join(", ")})"
+      end
 
       platforms.map do |platform|
         label = Kettle::Rb::PlatformSupport.runner_label(platform)
@@ -22156,23 +22183,18 @@ module Kettle
       end.join("\n")
     end
 
+    def github_actions_platforms_os_matrix_entries(facts)
+      github_actions_current_os_matrix_entries(facts, platforms: platforms_workflow_platforms(facts))
+    end
+
     MACOS_CA_HARDENING_SCRIPT = File.expand_path("jem/ci/harden_macos_ca_bundle.sh", __dir__)
     private_constant :MACOS_CA_HARDENING_SCRIPT
 
-    # The first step of current.yml's test job when macos is a declared platform:
-    # removes the eMudhra-related roots Apple still ships in /etc/ssl/cert.pem
-    # (https://github.com/galadran/we-have-a-problem.com/issues/157). The script is
-    # inlined, not fetched or run from the repo, because it has to run before the
-    # first download, and actions/checkout runs git. Like the Windows guard, the
-    # step exists only when its platform is declared, so no dead `if:` is emitted
-    # for linux-only or linux+windows destinations. Returns the step plus a blank
-    # line, or "" so the token vanishes without leaving a stray line behind. The
-    # script is a copy of structuredmerge/structuredmerge
-    # workspace-scripts/harden_macos_ca_bundle.sh (tested there against a bundle
-    # containing an eMudhra root).
-    def github_actions_macos_hardening_step(facts)
-      platforms = facts.dig(:ci, :platforms)
-      platforms = DEFAULT_PLATFORMS if platforms.nil? || platforms.empty?
+    # The first step of a workflow's test job when macos is in that workflow's
+    # platforms: removes the eMudhra-related roots Apple still ships in
+    # /etc/ssl/cert.pem (https://github.com/galadran/we-have-a-problem.com/issues/157).
+    # Inlined because it must run before actions/checkout runs git.
+    def github_actions_macos_hardening_step(facts, platforms: current_workflow_platforms(facts))
       return "" unless platforms.include?("macos")
 
       header = [
@@ -22188,15 +22210,14 @@ module Kettle
       "#{(header + script).join("\n")}\n\n"
     end
 
-    # The current.yml test steps, generated from the same platforms facts. The
-    # Windows-only guard and step exist only when windows is declared, so no
-    # tautological `if:` survives in a linux+macos destination (spec slice
-    # 1038). The Windows step bypasses Appraisal and invokes the destination's
-    # own configured test command, resolved to its binstub from
-    # facts[:ci][:exec_cmd] -- never a hardcoded binstub of any one repo.
-    def github_actions_current_os_test_steps(facts)
-      platforms = facts.dig(:ci, :platforms)
-      platforms = DEFAULT_PLATFORMS if platforms.nil? || platforms.empty?
+    def github_actions_platforms_macos_hardening_step(facts)
+      github_actions_macos_hardening_step(facts, platforms: platforms_workflow_platforms(facts))
+    end
+
+    # The workflow test steps, generated from the workflow's OS platforms. The
+    # Windows-only guard and step exist only when windows is in that workflow,
+    # so no tautological `if:` survives in a Linux-only or macOS-only workflow.
+    def github_actions_current_os_test_steps(facts, platforms: current_workflow_platforms(facts))
       windows = platforms.include?("windows")
       windows_label = Kettle::Rb::PlatformSupport.runner_label("windows")
 
@@ -22214,6 +22235,10 @@ module Kettle
         "          BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/current.gemfile",
         "        run: ruby -rbundler/setup bin/#{binstub}"
       ]).join("\n")
+    end
+
+    def github_actions_platforms_os_test_steps(facts)
+      github_actions_current_os_test_steps(facts, platforms: platforms_workflow_platforms(facts))
     end
 
     def github_actions_push_branches_yaml(content, default_branch:, indent: "              ")

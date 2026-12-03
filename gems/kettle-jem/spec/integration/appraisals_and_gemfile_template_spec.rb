@@ -1367,6 +1367,8 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
     truffleruby_workflow = File.read(project_root.join("lib/kettle/jem/templates/.github/workflows/truffleruby-25.0.yml.example"))
     framework_workflow = File.read(project_root.join("lib/kettle/jem/templates/.github/workflows/framework-ci.yml.example"))
 
+    platforms_workflow = File.read(project_root.join("lib/kettle/jem/templates/.github/workflows/platforms.yml.example"))
+    all_platform_facts = {ci: {exec_cmd: "bundle exec kettle-test", platforms: %w[linux macos windows]}}
     expect(current_workflow).to include("rspec-status-current-${{matrix.os}}-${{matrix.ruby}}-${{matrix.appraisal}}-")
     expect(current_workflow).to include("runs-on: ${{ matrix.os }}")
     resolved_current_workflow = described_class.send(
@@ -1374,17 +1376,28 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
       current_workflow,
       {
         "KJ|CI:EXEC_CMD" => "bundle exec kettle-test",
-        "KJ|CI:OS_MATRIX_ENTRIES" => described_class.send(:github_actions_current_os_matrix_entries, {ci: {exec_cmd: "bundle exec kettle-test", platforms: %w[linux macos windows]}}),
-        "KJ|CI:OS_TEST_STEPS" => described_class.send(:github_actions_current_os_test_steps, {ci: {exec_cmd: "bundle exec kettle-test", platforms: %w[linux macos windows]}}),
-        "KJ|CI:MACOS_HARDENING_STEP" => described_class.send(:github_actions_macos_hardening_step, {ci: {exec_cmd: "bundle exec kettle-test", platforms: %w[linux macos windows]}})
+        "KJ|CI:OS_MATRIX_ENTRIES" => described_class.send(:github_actions_current_os_matrix_entries, all_platform_facts),
+        "KJ|CI:OS_TEST_STEPS" => described_class.send(:github_actions_current_os_test_steps, all_platform_facts),
+        "KJ|CI:MACOS_HARDENING_STEP" => described_class.send(:github_actions_macos_hardening_step, all_platform_facts)
       }
     )
-    expect(resolved_current_workflow.index("Remove eMudhra roots from the macOS CA bundle")).to be < resolved_current_workflow.index("- name: Checkout")
+    resolved_platforms_workflow = described_class.send(
+      :resolve_template_tokens,
+      platforms_workflow,
+      {
+        "KJ|CI:EXEC_CMD" => "bundle exec kettle-test",
+        "KJ|CI:PLATFORMS_OS_MATRIX_ENTRIES" => described_class.send(:github_actions_platforms_os_matrix_entries, all_platform_facts),
+        "KJ|CI:PLATFORMS_OS_TEST_STEPS" => described_class.send(:github_actions_platforms_os_test_steps, all_platform_facts),
+        "KJ|CI:PLATFORMS_MACOS_HARDENING_STEP" => described_class.send(:github_actions_platforms_macos_hardening_step, all_platform_facts)
+      }
+    )
     expect(resolved_current_workflow).to include("appraisal: \"current\"\n            os: ubuntu-latest")
-    expect(resolved_current_workflow).to include("appraisal: \"current\"\n            os: macos-latest")
-    expect(resolved_current_workflow).to include("appraisal: \"current\"\n            os: windows-latest")
-    expect(resolved_current_workflow).not_to include("appraisal: \"unlocked_deps\"\n            os: windows-latest")
-    expect(resolved_current_workflow).to include("run: ruby -rbundler/setup bin/kettle-test")
+    expect(resolved_current_workflow).not_to include("os: macos-latest", "os: windows-latest")
+    expect(resolved_platforms_workflow.index("Remove eMudhra roots from the macOS CA bundle")).to be < resolved_platforms_workflow.index("- name: Checkout")
+    expect(resolved_platforms_workflow).to include("appraisal: \"current\"\n            os: macos-latest")
+    expect(resolved_platforms_workflow).to include("appraisal: \"current\"\n            os: windows-latest")
+    expect(resolved_platforms_workflow).not_to include("appraisal: \"unlocked_deps\"\n            os: windows-latest")
+    expect(resolved_platforms_workflow).to include("run: ruby -rbundler/setup bin/kettle-test")
     turbo_tests2_launcher = File.read(project_root.join("lib/kettle/jem/templates/bin/turbo_tests2.example"))
     expect(turbo_tests2_launcher).to include('load Gem.bin_path("turbo_tests2", "turbo_tests2")')
     template_entries = described_class.send(
