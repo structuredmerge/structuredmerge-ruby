@@ -53,6 +53,9 @@ Please file a bug if you notice a violation of semantic versioning.
   - kettle-family (>= 1.3.57 -> >= 1.3.59)
   - nomono (>= 1.1.19 -> >= 1.1.21)
 
+- [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
+  - ruby/setup-ruby v1.346.0 (13841a643d859a0b8166ebb0211afbf488121be4) -> v1.347.0 (dded702b094698505298fa97dd589e6cd7f0db38)
+
 ### Deprecated
 
 ### Removed
