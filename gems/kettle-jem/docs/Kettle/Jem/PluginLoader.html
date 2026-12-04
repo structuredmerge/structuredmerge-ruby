@@ -280,12 +280,12 @@
       <pre class="lines">
 
 
-1881
-1882
-1883</pre>
+1909
+1910
+1911</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1881</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1909</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_camelize'>camelize</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_split'>split</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>_</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:capitalize</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span>
@@ -310,15 +310,15 @@
       <pre class="lines">
 
 
-1843
-1844
-1845
-1846
-1847
-1848</pre>
+1871
+1872
+1873
+1874
+1875
+1876</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1843</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1871</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_load!'>load!</span><span class='lparen'>(</span><span class='label'>plugin_names:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_names'>names</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_plugin_names'>normalize_plugin_names</span><span class='lparen'>(</span><span class='id identifier rubyid_plugin_names'>plugin_names</span><span class='rparen'>)</span>
@@ -346,24 +346,24 @@
       <pre class="lines">
 
 
-1850
-1851
-1852
-1853
-1854
-1855
-1856
-1857
-1858
-1859
-1860
-1861
-1862
-1863
-1864</pre>
+1878
+1879
+1880
+1881
+1882
+1883
+1884
+1885
+1886
+1887
+1888
+1889
+1890
+1891
+1892</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1850</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1878</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_load_plugin!'>load_plugin!</span><span class='lparen'>(</span><span class='id identifier rubyid_plugin_name'>plugin_name</span><span class='comma'>,</span> <span class='label'>registry:</span><span class='rparen'>)</span>
   <span class='comment'># Plugins are apply-time main-Ractor extensions; workers receive reports, not plugin callbacks.
@@ -400,12 +400,12 @@
       <pre class="lines">
 
 
-1866
-1867
-1868</pre>
+1894
+1895
+1896</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1866</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1894</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_normalize_plugin_names'>normalize_plugin_names</span><span class='lparen'>(</span><span class='id identifier rubyid_plugin_names'>plugin_names</span><span class='rparen'>)</span>
   <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_plugin_names'>plugin_names</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_flatten'>flatten</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_name'>name</span><span class='op'>|</span> <span class='id identifier rubyid_name'>name</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span> <span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_reject'>reject</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:empty?</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span>
@@ -430,15 +430,15 @@
       <pre class="lines">
 
 
-1874
-1875
-1876
-1877
-1878
-1879</pre>
+1902
+1903
+1904
+1905
+1906
+1907</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1874</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1902</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_plugin_handle'>plugin_handle</span><span class='lparen'>(</span><span class='id identifier rubyid_plugin_name'>plugin_name</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_constant_name'>constant_name</span> <span class='op'>=</span> <span class='id identifier rubyid_plugin_name'>plugin_name</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_split'>split</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>-</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_part'>part</span><span class='op'>|</span> <span class='id identifier rubyid_camelize'>camelize</span><span class='lparen'>(</span><span class='id identifier rubyid_part'>part</span><span class='rparen'>)</span> <span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>::</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -466,12 +466,12 @@
       <pre class="lines">
 
 
-1870
-1871
-1872</pre>
+1898
+1899
+1900</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1870</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1898</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_plugin_require_path'>plugin_require_path</span><span class='lparen'>(</span><span class='id identifier rubyid_plugin_name'>plugin_name</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_plugin_name'>plugin_name</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_tr'>tr</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>-</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>/</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>

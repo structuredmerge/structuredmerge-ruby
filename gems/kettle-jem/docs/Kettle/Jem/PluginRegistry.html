@@ -386,15 +386,15 @@
       <pre class="lines">
 
 
-1760
-1761
-1762
-1763
-1764
-1765</pre>
+1776
+1777
+1778
+1779
+1780
+1781</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1760</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1776</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>configured_plugins:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='label'>loaded_plugins:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span>
   <span class='ivar'>@hooks</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -439,12 +439,12 @@
       <pre class="lines">
 
 
-1758
-1759
-1760</pre>
+1774
+1775
+1776</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1758</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1774</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_configured_plugins'>configured_plugins</span>
   <span class='ivar'>@configured_plugins</span>
@@ -481,12 +481,12 @@
       <pre class="lines">
 
 
-1758
-1759
-1760</pre>
+1774
+1775
+1776</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1758</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1774</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_hooks'>hooks</span>
   <span class='ivar'>@hooks</span>
@@ -523,12 +523,12 @@
       <pre class="lines">
 
 
-1758
-1759
-1760</pre>
+1774
+1775
+1776</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1758</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1774</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_load_errors'>load_errors</span>
   <span class='ivar'>@load_errors</span>
@@ -565,12 +565,12 @@
       <pre class="lines">
 
 
-1758
-1759
-1760</pre>
+1774
+1775
+1776</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1758</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1774</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_loaded_plugins'>loaded_plugins</span>
   <span class='ivar'>@loaded_plugins</span>
@@ -625,12 +625,12 @@
       <pre class="lines">
 
 
-1792
-1793
-1794</pre>
+1809
+1810
+1811</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1792</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1809</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_empty?'>empty?</span>
   <span class='ivar'>@hooks</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
@@ -678,19 +678,19 @@
       <pre class="lines">
 
 
-1767
-1768
-1769
-1770
-1771
-1772
-1773
-1774
-1775
-1776</pre>
+1783
+1784
+1785
+1786
+1787
+1788
+1789
+1790
+1791
+1792</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1767</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1783</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_register'>register</span><span class='lparen'>(</span><span class='label'>plugin_name:</span><span class='comma'>,</span> <span class='label'>phase:</span><span class='comma'>,</span> <span class='label'>timing:</span><span class='comma'>,</span> <span class='op'>&amp;</span><span class='id identifier rubyid_callback'>callback</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Plugin callbacks require a block</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_callback'>callback</span>
@@ -722,34 +722,36 @@
       <pre class="lines">
 
 
-1778
-1779
-1780
-1781
-1782
-1783
-1784
-1785
-1786
-1787
-1788
-1789
-1790</pre>
+1794
+1795
+1796
+1797
+1798
+1799
+1800
+1801
+1802
+1803
+1804
+1805
+1806
+1807</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1778</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1794</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_run'>run</span><span class='lparen'>(</span><span class='label'>timing:</span><span class='comma'>,</span> <span class='label'>phase:</span><span class='comma'>,</span> <span class='label'>context:</span><span class='comma'>,</span> <span class='label'>actor:</span><span class='comma'>,</span> <span class='label'>phase_stats:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_normalized_phase'>normalized_phase</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_phase'>normalize_phase</span><span class='lparen'>(</span><span class='id identifier rubyid_phase'>phase</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_normalized_timing'>normalized_timing</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_timing'>normalize_timing</span><span class='lparen'>(</span><span class='id identifier rubyid_timing'>timing</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_hooks_for'>hooks_for</span><span class='lparen'>(</span><span class='id identifier rubyid_normalized_timing'>normalized_timing</span><span class='comma'>,</span> <span class='id identifier rubyid_normalized_phase'>normalized_phase</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_hook'>hook</span><span class='op'>|</span>
-    <span class='id identifier rubyid_hook'>hook</span><span class='period'>.</span><span class='id identifier rubyid_callback'>callback</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span>
+    <span class='id identifier rubyid_arguments'>arguments</span> <span class='op'>=</span> <span class='lbrace'>{</span>
       <span class='label'>context:</span> <span class='id identifier rubyid_context'>context</span><span class='comma'>,</span>
       <span class='label'>actor:</span> <span class='id identifier rubyid_actor'>actor</span><span class='comma'>,</span>
       <span class='label'>phase:</span> <span class='id identifier rubyid_normalized_phase'>normalized_phase</span><span class='comma'>,</span>
       <span class='label'>phase_stats:</span> <span class='id identifier rubyid_phase_stats'>phase_stats</span><span class='comma'>,</span>
       <span class='label'>plugin_name:</span> <span class='id identifier rubyid_hook'>hook</span><span class='period'>.</span><span class='id identifier rubyid_plugin_name'>plugin_name</span>
-    <span class='rparen'>)</span>
+    <span class='rbrace'>}</span>
+    <span class='id identifier rubyid_hook'>hook</span><span class='period'>.</span><span class='id identifier rubyid_callback'>callback</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_accepted_keywords'>accepted_keywords</span><span class='lparen'>(</span><span class='id identifier rubyid_hook'>hook</span><span class='period'>.</span><span class='id identifier rubyid_callback'>callback</span><span class='comma'>,</span> <span class='id identifier rubyid_arguments'>arguments</span><span class='rparen'>)</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>

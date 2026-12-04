@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [8.0.0] - 2026-12-04
+
+- TAG: [v8.0.0][8.0.0t]
+- COVERAGE: 93.90% -- 12488/13299 lines in 18 files
+- BRANCH COVERAGE: 77.88% -- 5460/7011 branches in 18 files
+- 22.90% documented
+
+### Added
+
 - Opt-in Cloudroom referral paragraph in README.md (`## 🤝 Contributing` and the ungated star section, outside the Open Collective blocks, so it renders for every license), both FUNDING.md variants, and CONTRIBUTING.md (`### AI-assisted contributions`); configure tokens.funding.cloudroom_referral or KJ_FUNDING_CLOUDROOM_REFERRAL with the full referral URL; omitted entirely when unset
 
 - kettle-jem-template-20261203-001 - Monorepo subgems now include
@@ -72,8 +91,6 @@ Please file a bug if you notice a violation of semantic versioning.
   `relative_paths: true` to `nomono` (`>= 1.1.20`) so sibling `Gemfile.lock`
   PATH remotes stay relative and checkout-independent.
 
-### Deprecated
-
 ### Removed
 
 - Tidelift scrubbed post-Sonar-shutdown: the funding platform is never enabled, so README Tidelift badges, the Enterprise Support Tidelift block, and FUNDING.yml `tidelift:` keys are always cleaned from destinations instead of emitted; SECURITY.md now points at the destination's own GitHub Private Vulnerability Reporting page (`{KJ|README:GH_REPOSITORY_URL}/security/advisories/new`).
@@ -109,8 +126,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - Boilerplate/generated Markdown templates (`AGENTS.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `FUNDING.md`, `IRP.md`, `LICENSE.md`, `RUBOCOP.md`, `SECURITY.md`, `.github/copilot_instructions.md`, and `spec/README.md`) now default to `strategy: accept_template`, so template updates inside existing sections—such as replacing the retired Tidelift security contact in `SECURITY.md` or updated guidance in `RUBOCOP.md` and `CONTRIBUTING.md`—actually land on already-templated projects instead of being kept untouched by section-level markdown merge. `README.md`, `CHANGELOG.md`, and verbatim SPDX license texts remain on `strategy: merge`; projects that hand-edit any boilerplate file can set `strategy: merge` or `keep_destination` in `kettle-jem.yml`.
 
 - Allowlist CI macOS hardening step tokens in EMPTY_TEMPLATE_TOKENS, so MRI-only (or otherwise macOS-less) workflow platform sets no longer abort templating with "unresolved kettle-jem template tokens"
-
-### Security
 
 ## [7.1.45] - 2026-12-01
 
@@ -2843,7 +2858,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released kettle-jem as part of the initial StructuredMerge Ruby 7.0.0 gem set.
 - Included packaged templates and parser-backed merge support for Ruby gem templating.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.45...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.0...HEAD
+[8.0.0]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.45...v8.0.0
+[8.0.0t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.0
 [7.1.45]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.44...v7.1.45
 [7.1.45t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v7.1.45
 [7.1.44]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.43...v7.1.44
