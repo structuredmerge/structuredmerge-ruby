@@ -24,7 +24,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- Opt into `Token::Resolver::Config`'s compiled `:scanner` parser backend for `TEMPLATE_TOKEN_CONFIG` when supported (`token-resolver >= 2.0.19`), speeding up template token resolution without breaking older `token-resolver` versions.
+- Opt into `Token::Resolver::Config`'s compiled `:scanner` parser backend for `TEMPLATE_TOKEN_CONFIG` (raising `token-resolver` floor to `>= 2.0.20`), speeding up template token resolution while remaining backward-compatible with older `token-resolver` versions.
 
 - README: Corporate Sponsorship moved out of the license-gated FLOSS Funding section into its own un-gated `## 🏢 Corporate Sponsorship` section (sponsor cards slot, sponsor detail block, and company pitch), so non-MIT destinations keep their corporate sponsor badges while FLOSS Funding stays license-gated; destinations with the old nested `### Corporate Sponsorship` layout converge without duplication. The monorepo-subgem thin README projection keep list now includes `corporate sponsorship`, so family templating of monorepo members does not delete the section either.
 
