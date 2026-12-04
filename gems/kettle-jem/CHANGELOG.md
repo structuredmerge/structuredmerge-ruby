@@ -78,6 +78,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Widen `TEMPLATE_MANAGED_DEPENDENCIES` for `kettle-jem` from `["~> 7.1", ">= 7.1.28"]` to `[">= 7.1.28", "< 9"]` so `kettle-jem prepare` in `STRUCTUREDMERGE_DEV` mode does not downgrade `>= 7.1.28, < 9` destination dependencies (like `kettle-jem-appraisals`) back to `< 8.A` and break resolution against `8.0.0` siblings.
+
 - Serialize mutating Bundler steps (`bundle install`, `bundle update`, and `bin/setup`) in `Kettle::Jem::Tasks::InstallTask` across parallel processes with the shared XDG `bundle-install-<ruby-abi>.lock` flock (overridable via `KETTLE_DEV_BUNDLE_INSTALL_LOCK`), and classify `Text file busy` / `Text+file+busy` (`Errno::ETXTBSY`) binstub races as transient Bundler errors for backoff retry.
 
 - `discover_monorepo_root_facts` now prefers configured `licenses:` in `.structuredmerge/kettle-jem.yml` over existing license `.md` files detected on disk (falling back to detected license files only when `licenses:` is unset or empty), so changing a monorepo root's configured license (e.g., to `MIT`) actually regenerates root `LICENSE.md` and `MIT.md`

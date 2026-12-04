@@ -70,7 +70,7 @@ module Kettle
     # declarations in the destination and reconciles their complete requirement
     # set in place before Bundler is allowed to evaluate that destination.
     TEMPLATE_MANAGED_DEPENDENCIES = [
-      {name: PACKAGE_NAME, requirements: ["~> 7.1", ">= 7.1.28"], bootstrap: false},
+      {name: PACKAGE_NAME, requirements: [">= 7.1.28", "< 9"], bootstrap: false},
       {name: "nomono", requirements: ["~> 1.1", ">= 1.1.22"], bootstrap: true},
       {name: "kettle-dev", requirements: ["~> 3.1", ">= 3.1.41"], bootstrap: true},
       {
