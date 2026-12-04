@@ -363,7 +363,7 @@ creating a Tree object.</p>
   <span class='id identifier rubyid_proc'>proc</span> <span class='lbrace'>{</span>
     <span class='kw'>begin</span>
       <span class='const'><span class='object_link'><a href="Native.html" title="TreeHaver::Backends::FFI::Native (module)">Native</a></span></span><span class='period'>.</span><span class='id identifier rubyid_ts_tree_delete'>ts_tree_delete</span><span class='lparen'>(</span><span class='id identifier rubyid_ptr'>ptr</span><span class='rparen'>)</span>
-    <span class='kw'>rescue</span> <span class='const'>StandardError</span>
+    <span class='kw'>rescue</span>
       <span class='comment'># Silently ignore errors during finalization to prevent crashes
 </span>      <span class='comment'># during GC. If the library is unloaded or ptr is invalid, we
 </span>      <span class='comment'># don&#39;t want to crash the entire process.
