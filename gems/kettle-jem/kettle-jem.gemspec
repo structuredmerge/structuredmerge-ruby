@@ -100,34 +100,34 @@ Gem::Specification.new do |spec|
 
   # Utilities
   spec.add_dependency("addressable", ">= 2.8", "< 3")                     # ruby >= 2.2.0
-  spec.add_dependency("ast-crispr-markdown-markly", "~> 7.1", ">= 7.1.8")  # ruby >= 4.0.0
-  spec.add_dependency("ast-crispr-ruby-prism", "~> 7.1", ">= 7.1.10")       # ruby >= 4.0.0
-  spec.add_dependency("ast-merge", "~> 7.1", ">= 7.1.8")                  # ruby >= 4.0.0
-  spec.add_dependency("ast-template", "~> 7.1", ">= 7.1.11")              # ruby >= 4.0.0, token application contract (slice-1041)
-  spec.add_dependency("bash-merge", "~> 7.1", ">= 7.1.8")                 # ruby >= 4.0.0
-  spec.add_dependency("citrus-toml-merge", "~> 7.1", ">= 7.1.8")          # ruby >= 4.0.0
-  spec.add_dependency("dotenv-merge", "~> 7.1", ">= 7.1.8")              # ruby >= 4.0.0
-  spec.add_dependency("json-merge", "~> 7.1", ">= 7.1.8")                 # ruby >= 4.0.0
+  spec.add_dependency("ast-crispr-markdown-markly", "~> 8.0")             # ruby >= 4.0.0
+  spec.add_dependency("ast-crispr-ruby-prism", "~> 8.0")                  # ruby >= 4.0.0
+  spec.add_dependency("ast-merge", "~> 8.0")                              # ruby >= 4.0.0
+  spec.add_dependency("ast-template", "~> 8.0")                           # ruby >= 4.0.0, token application contract (slice-1041)
+  spec.add_dependency("bash-merge", "~> 8.0")                             # ruby >= 4.0.0
+  spec.add_dependency("citrus-toml-merge", "~> 8.0")                      # ruby >= 4.0.0
+  spec.add_dependency("dotenv-merge", "~> 8.0")                           # ruby >= 4.0.0
+  spec.add_dependency("json-merge", "~> 8.0")                             # ruby >= 4.0.0
   spec.add_dependency("kettle-changelog", "~> 1.0", ">= 1.0.25")          # ruby >= 4.0.0
   spec.add_dependency("kettle-deps-floor", "~> 0.1", ">= 0.1.0")              # ruby >= 4.0.0
   spec.add_dependency("kettle-dev", "~> 3.1", ">= 3.1.41")               # ruby >= 2.4.0
   spec.add_dependency("kettle-gha-pins", "~> 0.3", ">= 0.3.14")          # ruby >= 2.4.0
   spec.add_dependency("kettle-ndjson", "~> 0.1", ">= 0.1.13")            # ruby >= 2.4.0
   spec.add_dependency("kettle-rb", "~> 0.1", ">= 0.1.19")                 # ruby >= 1.8.7; shared Ruby-series bucket ranges
-  spec.add_dependency("markdown-merge", "~> 7.1", ">= 7.1.8")             # ruby >= 4.0.0
-  spec.add_dependency("markly-merge", "~> 7.1", ">= 7.1.8")               # ruby >= 4.0.0
+  spec.add_dependency("markdown-merge", "~> 8.0")                         # ruby >= 4.0.0
+  spec.add_dependency("markly-merge", "~> 8.0")                           # ruby >= 4.0.0
   spec.add_dependency("parslet", "~> 2.0")                               # ruby >= 2.6.0
-  spec.add_dependency("prism-merge", "~> 7.1", ">= 7.1.8")                # ruby >= 4.0.0
-  spec.add_dependency("psych-merge", "~> 7.1", ">= 7.1.8")                # ruby >= 4.0.0
+  spec.add_dependency("prism-merge", "~> 8.0")                            # ruby >= 4.0.0
+  spec.add_dependency("psych-merge", "~> 8.0")                            # ruby >= 4.0.0
   spec.add_dependency("rbs", ">= 3.10")                                  # ruby >= 3.1.0
-  spec.add_dependency("rbs-merge", "~> 7.1", ">= 7.1.8")                  # ruby >= 4.0.0
-  spec.add_dependency("ruby-merge", "~> 7.1", ">= 7.1.8")                 # ruby >= 4.0.0
+  spec.add_dependency("rbs-merge", "~> 8.0")                              # ruby >= 4.0.0
+  spec.add_dependency("ruby-merge", "~> 8.0")                             # ruby >= 4.0.0
   spec.add_dependency("token-resolver", "~> 2.0", ">= 2.0.20")           # ruby >= 3.2.0
-  spec.add_dependency("toml-merge", "~> 7.1", ">= 7.1.8")                 # ruby >= 4.0.0
+  spec.add_dependency("toml-merge", "~> 8.0")                             # ruby >= 4.0.0
   spec.add_dependency("toml-rb", "~> 4.2")                               # ruby >= 3.2.0
-  spec.add_dependency("tree_haver", "~> 7.1", ">= 7.1.8")                 # ruby >= 4.0.0
+  spec.add_dependency("tree_haver", "~> 8.0")                             # ruby >= 4.0.0
   spec.add_dependency("version_gem", "~> 1.1", ">= 1.1.17")              # ruby >= 2.2.0
-  spec.add_dependency("yaml-merge", "~> 7.1", ">= 7.1.8")                 # ruby >= 4.0.0
+  spec.add_dependency("yaml-merge", "~> 8.0")                             # ruby >= 4.0.0
 
   # NOTE: It is preferable to list development dependencies in the gemspec due to increased
   #       visibility and discoverability.

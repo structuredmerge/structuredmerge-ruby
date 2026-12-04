@@ -65,9 +65,9 @@ direct_sibling_gems = %w[
 # in the ordinary development bundle as well as in the templating bundle.
 unless ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero? ||
     ENV.fetch("STRUCTUREDMERGE_DEV", "false").casecmp("false") != 0
-  gem "markly-merge", "~> 7.1", ">= 7.1.0", require: false
-  gem "prism-merge", "~> 7.1", ">= 7.1.0", require: false
-  gem "toml-merge", "~> 7.1", ">= 7.1.0", require: false
+  gem "markly-merge", "~> 8.0", require: false
+  gem "prism-merge", "~> 8.0", require: false
+  gem "toml-merge", "~> 8.0", require: false
 end
 
 direct_sibling_dev = ENV.fetch("STRUCTUREDMERGE_DEV", "")
