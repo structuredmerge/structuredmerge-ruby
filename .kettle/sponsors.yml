@@ -1,25 +1,21 @@
-# Canonical sponsor configuration for kettle-sponsors.
-# Badges are hosted centrally at https://logos.galtzo.com/assets/images/sponsors/
-# (published via galtzo-floss/logos).
+# kettle-sponsors configuration. Managed independently of kettle-jem.
 server:
   url: https://logos.galtzo.com
   asset_root: assets/images/sponsors
-
 readme:
   shields_anchor: "#corporate-sponsorship"
-
 sponsors:
-  - name: HealthSherpa
-    target_href: https://healthsherpa.com
-    description: GitHub Sponsors => @pboling (maintainer)
-    kind: financial
-  - name: Microsoft
-    target_href: https://opensource.microsoft.com
-    since: "2026-03-01"
-    description: Azure compute resources
-    kind: compute
-  - name: GitHub
-    target_href: https://github.com
-    since: "2026-12-01"
-    description: Copilot Max
-    kind: services
+- name: GitHub
+  target_href: https://github.com
+  since: '2026-12-01'
+  description: Copilot Max
+  kind: services
+- name: HealthSherpa
+  target_href: https://healthsherpa.com
+  description: GitHub Sponsors => @pboling (maintainer)
+  kind: financial
+- name: Microsoft
+  target_href: https://opensource.microsoft.com
+  since: '2026-03-01'
+  description: Azure compute resources
+  kind: compute
