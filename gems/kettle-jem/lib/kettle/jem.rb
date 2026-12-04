@@ -609,7 +609,11 @@ module Kettle
     RUBY_TEMPLATE_BASENAMES = Ast::Template::FileTypes::RUBY_BASENAMES
     RUBY_TEMPLATE_SUFFIXES = Ast::Template::FileTypes::RUBY_SUFFIXES
     RUBY_TEMPLATE_EXTENSIONS = Ast::Template::FileTypes::RUBY_EXTENSIONS
-    TEMPLATE_TOKEN_CONFIG = Token::Resolver::Config.new(separators: ["|", ":"]).freeze
+    TEMPLATE_TOKEN_CONFIG = if Token::Resolver::Config.const_defined?(:VALID_PARSERS)
+      Token::Resolver::Config.new(separators: ["|", ":"], parser: :scanner).freeze
+    else
+      Token::Resolver::Config.new(separators: ["|", ":"]).freeze
+    end
     EMPTY_TEMPLATE_TOKENS = %w[
       KJ|CB:USER
       KJ|COPYRIGHT_PREFIX
