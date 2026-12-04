@@ -16395,17 +16395,26 @@ module Kettle
       configured.map { |user| user.to_s.downcase.strip }.reject(&:empty?).uniq
     end
 
+    GIT_BLAME_FILE_LIMIT = 64
+
     def git_copyright_lines(project_root, machine_users, author_aliases: {})
       files = git_capture(project_root, "ls-files", "-z")
       return [] if files.to_s.empty?
 
+      tracked = files.split("\0").reject(&:empty?)
       author_map = Hash.new { |hash, email| hash[email] = {name: nil, years: [], email: email} }
-      files.split("\0").reject(&:empty?).each do |relative_path|
-        next unless File.exist?(File.join(project_root, relative_path))
+      if tracked.length <= GIT_BLAME_FILE_LIMIT
+        tracked.each do |relative_path|
+          next unless File.exist?(File.join(project_root, relative_path))
 
-        parse_blame_porcelain(git_capture(project_root, "blame", "--porcelain", "--", relative_path), author_map)
-      rescue ArgumentError
-        next
+          parse_blame_porcelain(git_capture(project_root, "blame", "--porcelain", "--", relative_path), author_map)
+        rescue ArgumentError
+          next
+        end
+      else
+        parse_git_log_copyright(git_capture(project_root, "log", "--format=%an%x1f%ae%x1f%at", "--", "."), author_map)
+        dirty = git_capture(project_root, "status", "--porcelain", "--", ".")
+        author_map[NOT_COMMITTED_EMAIL][:years] << Time.now.utc.year.to_s unless dirty.strip.empty?
       end
       resolve_uncommitted_author!(project_root, author_map)
       consolidated = author_map.values
@@ -16433,6 +16442,18 @@ module Kettle
       raise ArgumentError, "git #{args.join(" ")} failed" unless status.success?
 
       output.to_s
+    end
+
+    def parse_git_log_copyright(output, author_map)
+      output.to_s.each_line do |raw_line|
+        name, email, timestamp = raw_line.chomp.split("\x1f", 3)
+        next if email.to_s.strip.empty?
+
+        year = timestamp.to_i.positive? ? Time.at(timestamp.to_i).utc.year.to_s : Time.now.utc.year.to_s
+        entry = author_map[email.strip]
+        entry[:name] ||= name.to_s.strip
+        entry[:years] << year
+      end
     end
 
     def parse_blame_porcelain(output, author_map)
