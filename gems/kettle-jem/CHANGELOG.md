@@ -78,6 +78,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `discover_monorepo_root_facts` now prefers configured `licenses:` in `.structuredmerge/kettle-jem.yml` over existing license `.md` files detected on disk (falling back to detected license files only when `licenses:` is unset or empty), so changing a monorepo root's configured license (e.g., to `MIT`) actually regenerates root `LICENSE.md` and `MIT.md`
+
 - Unified `prepare` and `template` maintenance changelog entries under the single `kettle-jem/template` key (stopping duplicate `[kc] kettle-jem/prepare` + `[kc] kettle-jem/template` bullets and double-counted file totals); existing `kettle-jem/prepare` lockfile paths and `[kc] kettle-jem/prepare:` Unreleased entries are automatically folded into `kettle-jem/template` on the next run.
 
 - FUNDING.md now defaults to `strategy: accept_template`: the section-level markdown merge dropped new template paragraphs (such as the Cloudroom referral) inside existing sections while still appending their link definitions. Set `strategy: merge` in kettle-jem.yml to keep hand edits.

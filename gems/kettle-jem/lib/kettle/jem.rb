@@ -2942,8 +2942,8 @@ module Kettle
       source_url = git_remote_source_url(project_root)
       package_name = repository_name_from_source_url(source_url)
       package_name = File.basename(project_root.to_s) if package_name.empty?
-      configured_or_detected_licenses = detected_license_ids(project_root)
-      configured_or_detected_licenses = Array(kettle_config["licenses"]) if configured_or_detected_licenses.empty?
+      configured_licenses = Array(kettle_config["licenses"]).map { |id| id.to_s.strip }.reject(&:empty?)
+      configured_or_detected_licenses = configured_licenses.empty? ? detected_license_ids(project_root) : configured_licenses
       copyright = copyright_facts(project_root, kettle_config)
       author = author_facts(kettle_config, env, copyright: copyright)
       license = license_facts(

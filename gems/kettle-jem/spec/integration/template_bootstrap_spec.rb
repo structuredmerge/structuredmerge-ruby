@@ -1789,7 +1789,7 @@ RSpec.describe Kettle::Jem, "template selection and bootstrap behavior" do
       rakefile = File.read(File.join(root, "Rakefile"))
 
       expect(report.fetch(:changed_files)).to include("Gemfile", "LICENSE.md")
-      expect(report.fetch(:facts).dig(:license, :spdx)).to eq(["AGPL-3.0-only", "PolyForm-Small-Business-1.0.0"])
+      expect(report.fetch(:facts).dig(:license, :spdx)).to eq(["MIT"])
       expect(gemfile).to include('gemspec path: "gems/kettle-jem"')
       expect(gemfile).not_to include('gem "kettle-jem", "~> 7.0"')
       expect_gem_dependency_declared(gemfile, "kettle-dev")
