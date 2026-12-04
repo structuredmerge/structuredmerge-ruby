@@ -175,7 +175,7 @@ PATH
       rbs (>= 3.10)
       rbs-merge (~> 7.1, >= 7.1.8)
       ruby-merge (~> 7.1, >= 7.1.8)
-      token-resolver (~> 2.0, >= 2.0.10)
+      token-resolver (~> 2.0, >= 2.0.20)
       toml-merge (~> 7.1, >= 7.1.8)
       toml-rb (~> 4.2)
       tree_haver (~> 7.1, >= 7.1.8)
@@ -435,9 +435,9 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     json (3.2.0)
-    kettle-changelog (1.0.23)
+    kettle-changelog (1.0.24)
       ast-crispr-markdown-markly (~> 7.1, >= 7.1.1)
-      kettle-dev (~> 3.1, >= 3.1.35)
+      kettle-dev (~> 3.1, >= 3.1.38)
       version_gem (~> 1.1, >= 1.1.17)
     kettle-deps-floor (0.1.4)
       kettle-changelog (~> 1.0, >= 1.0.22)
@@ -445,7 +445,7 @@ GEM
       kettle-ndjson (~> 0.1, >= 0.1.24)
       prism (>= 1.3)
       version_gem (~> 1.1, >= 1.1.17)
-    kettle-dev (3.1.36)
+    kettle-dev (3.1.39)
       emoji_regex (>= 15.0)
       kettle-gha-pins (~> 0.3, >= 0.3.22)
       kettle-ndjson (~> 0.1, >= 0.1.25)
@@ -456,15 +456,15 @@ GEM
       version_gem (~> 1.1, >= 1.1.17)
     kettle-drift (1.0.21)
       version_gem (~> 1.1, >= 1.1.17)
-    kettle-family (1.3.57)
+    kettle-family (1.3.61)
       ast-crispr (~> 7.1, >= 7.1.11)
       ast-crispr-ruby-prism (~> 7.1, >= 7.1.10)
       ast-crispr-toml (~> 7.1, >= 7.1.11)
       command_kit (~> 0.6)
       command_kit-completion (~> 0.1)
-      kettle-changelog (~> 1.0, >= 1.0.23)
+      kettle-changelog (~> 1.0, >= 1.0.24)
       kettle-deps-floor (~> 0.1, >= 0.1.4)
-      kettle-dev (~> 3.1, >= 3.1.36)
+      kettle-dev (~> 3.1, >= 3.1.39)
       kettle-gha-pins (~> 0.3, >= 0.3.22)
       kettle-jem (~> 7.1, >= 7.1.28)
       kettle-ndjson (~> 0.1, >= 0.1.25)
@@ -480,9 +480,9 @@ GEM
       ruby-progressbar (~> 1.13)
       tty-progressbar (~> 0.18)
       version_gem (~> 1.1, >= 1.1.17)
-    kettle-ndjson (0.1.25)
+    kettle-ndjson (0.1.26)
       version_gem (~> 1.1, >= 1.1.17)
-    kettle-rb (0.1.22)
+    kettle-rb (0.1.23)
     kettle-soup-cover (3.0.18)
       kettle-wash (~> 0.1, >= 0.1.14)
       simplecov (>= 1.0)
@@ -506,7 +506,7 @@ GEM
       timecop-rspec (~> 1.0, >= 1.0.3)
       turbo_tests2 (>= 4.0.2)
       version_gem (~> 1.1, >= 1.1.17)
-    kettle-wash (0.1.15)
+    kettle-wash (0.1.16)
       version_gem (~> 1.1, >= 1.1.17)
     kramdown (2.6.1)
       rexml (>= 3.4.4)
@@ -541,7 +541,7 @@ GEM
       racc (~> 1.4)
     nokogiri (1.19.7-x86_64-linux-musl)
       racc (~> 1.4)
-    nomono (1.1.20)
+    nomono (1.1.21)
       version_gem (~> 1.1, >= 1.1.17)
     openssl (4.0.2)
     ostruct (0.6.3)
@@ -715,7 +715,7 @@ GEM
       simplecov (>= 0.4.1)
     simplecov_lcov_formatter (0.9.0)
       simplecov (>= 0.18)
-    sorbet-runtime (0.6.13737)
+    sorbet-runtime (0.6.13739)
     standard (1.57.0)
       language_server-protocol (~> 3.17.0.2)
       lint_roller (~> 1.0)
@@ -757,7 +757,7 @@ GEM
       delegate (~> 0.1)
       rspec (~> 3.0)
       timecop (>= 0.7, < 1)
-    token-resolver (2.0.17)
+    token-resolver (2.0.20)
       parslet (~> 2.0)
       version_gem (~> 1.1, >= 1.1.17)
     toml (0.3.0)
@@ -765,16 +765,16 @@ GEM
     toml-rb (4.2.2)
       citrus (~> 3.0, > 3.0)
       racc (~> 1.7)
-    tree_sitter_language_pack (1.28.0)
+    tree_sitter_language_pack (1.29.0)
       rb_sys (>= 0.9.130, < 0.10)
       sorbet-runtime (~> 0.6)
-    tree_sitter_language_pack (1.28.0-aarch64-linux)
+    tree_sitter_language_pack (1.29.0-aarch64-linux)
       sorbet-runtime (~> 0.6)
-    tree_sitter_language_pack (1.28.0-arm64-darwin)
+    tree_sitter_language_pack (1.29.0-arm64-darwin)
       sorbet-runtime (~> 0.6)
-    tree_sitter_language_pack (1.28.0-x86_64-darwin)
+    tree_sitter_language_pack (1.29.0-x86_64-darwin)
       sorbet-runtime (~> 0.6)
-    tree_sitter_language_pack (1.28.0-x86_64-linux)
+    tree_sitter_language_pack (1.29.0-x86_64-linux)
       sorbet-runtime (~> 0.6)
     tsort (0.2.0)
     tty-cursor (0.7.1)
@@ -862,9 +862,9 @@ DEPENDENCIES
   html-merge!
   irb (~> 1.17)
   json-merge!
-  kettle-dev (~> 3.1, >= 3.1.36)
+  kettle-dev (~> 3.1, >= 3.1.39)
   kettle-drift (~> 1.0, >= 1.0.21)
-  kettle-family (~> 1.3, >= 1.3.57)
+  kettle-family (~> 1.3, >= 1.3.61)
   kettle-jem!
   kettle-soup-cover (~> 3.0, >= 3.0.18)
   kettle-sponsors (~> 1.0, >= 1.0.0)
@@ -875,7 +875,7 @@ DEPENDENCIES
   markdown-merge!
   markly-merge!
   mutex_m (~> 0.2)
-  nomono (~> 1.1, >= 1.1.20)
+  nomono (~> 1.1, >= 1.1.21)
   ostruct (~> 0.6, >= 0.6.1)
   parslet-toml-merge!
   plain-merge!
@@ -986,19 +986,19 @@ CHECKSUMS
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   json (3.2.0) sha256=4a4e222a9ee6ffb296ab3171b6b39d85fec83afc4e7b57eee17edf68c74aec87
   json-merge (7.1.22)
-  kettle-changelog (1.0.23) sha256=174ae6739a47f709387534eda3d6a8b9a538fb2ec116dda20a4e06fcceba76ff
+  kettle-changelog (1.0.24) sha256=d207bfbfbdca491a21660d248d3f7cc99f681f16afb100d072de1b02d05eda11
   kettle-deps-floor (0.1.4) sha256=8ff539b448c41141ee7003c55fbb5bacdc166644adf3d96b663e6ec6ea7690cf
-  kettle-dev (3.1.36) sha256=1d72a6ff357755c8b74f2959436fbafd6c984a796d82ea4dcd7209627d6c0673
+  kettle-dev (3.1.39) sha256=2512a2c9d57769d7d5acae5f1dcf0a5aeabf25be4925e450232fb25e26182eca
   kettle-drift (1.0.21) sha256=dd42e3bb15615e654c20c88d901b47d131abc689db9793937f0b4323647a75d2
-  kettle-family (1.3.57) sha256=5620caad662d734e9fb7a7a131d16d64ab121c0eab4a006d494138c26f75d0ac
+  kettle-family (1.3.61) sha256=7733518d9c51b35c8aeb17e52d2c7285fe62e0048fae179d8b678ac710c981b5
   kettle-gha-pins (0.3.22) sha256=5ea0e34419c6da8b277ee44acc19afbe06ea64a56cfec8945fc7346f57bc7cf2
   kettle-jem (7.1.45)
-  kettle-ndjson (0.1.25) sha256=a5dd239c1f4e1a5ddcf80ff9b09d6b6dd24d3df51461cfb0bca0b28080dbdff4
-  kettle-rb (0.1.22) sha256=ee456dfbddae0b32b0afc738d0634d4095119933f58aa017195f6c68c2b62bb9
+  kettle-ndjson (0.1.26) sha256=2cec6c4ca2c4b9ee1e6b893f8c4a9a47d70354b6b78d0e8076465e295a39e6dc
+  kettle-rb (0.1.23) sha256=39c1559f9954cf5b0d34a4218f606f76d307b5b15c6b33c4cf6fcd1f4fbbdd63
   kettle-soup-cover (3.0.18) sha256=583eef5c0f69f533467ff45cadb4b078909d2de078b58ca80efe6bf44e35e6a2
   kettle-sponsors (1.0.0) sha256=a7af0077a1846e14cd0281ebda3d4ac1716823d09ec085a1e47438407b261991
   kettle-test (2.0.31) sha256=e7d54080253f245db24104b41ccc7784888aacd89619809656992dfee5300c75
-  kettle-wash (0.1.15) sha256=01d4fec9403b80cdab6f9018ec1b0e4839768561276e5f8e0535371f75c4e13f
+  kettle-wash (0.1.16) sha256=b6b895fc6042176249aee6bc1b0e9a2495f3d80e6f55feddbddb98a94d0a7ff8
   kramdown (2.6.1) sha256=fbef3479b69c875aacb118dde77a40d6cc3a91e2c1d505a4c3f3f9e92d142641
   kramdown-merge (7.1.22)
   kramdown-parser-gfm (1.1.0) sha256=fb39745516427d2988543bf01fc4cf0ab1149476382393e0e9c48592f6581729
@@ -1020,7 +1020,7 @@ CHECKSUMS
   nokogiri (1.19.7-x86_64-darwin) sha256=508e81e8c5f84aaa240dce981bf1c43faae60808726f0ce7024ee92effc5cafe
   nokogiri (1.19.7-x86_64-linux-gnu) sha256=25865ccb462f714e712fdf8906fde07849cb6704a808e3d629d75baa5af5dd3b
   nokogiri (1.19.7-x86_64-linux-musl) sha256=464d1f3dfb0d53cf54c0c6a7e23e8e91cf68ec3cafc2b27dc4a7682f2d9bf546
-  nomono (1.1.20) sha256=96e08c157e48e3200aced82929378a0a5eb499ea83dfcf1e4c4c02b9df1bf132
+  nomono (1.1.21) sha256=32290787e023e4c53586c60f9ff982d6e135b667a61c592022b2412c94059a60
   openssl (4.0.2) sha256=1037ad2868ae58df9ad917891c0c0f9815a1172f6846d4bcdd508e4c2ee747c2
   ostruct (0.6.3) sha256=95a2ed4a4bd1d190784e666b47b2d3f078e4a9efda2fccf18f84ddc6538ed912
   parallel (1.28.0) sha256=33e6de1484baf2524792d178b0913fc8eb94c628d6cfe45599ad4458c638c970
@@ -1091,7 +1091,7 @@ CHECKSUMS
   simplecov-rcov (0.3.7) sha256=372f50bf6df6b6350b7d0c840f2f8bdabe021861a43c26877b747c9ac96139fc
   simplecov_lcov_formatter (0.9.0) sha256=4c1839bb31dcf7a8f7a6474c94ed228aa03b994e9dd5e1965e58b4121b049bed
   smorg-rb (7.1.22)
-  sorbet-runtime (0.6.13737) sha256=ee3fe1df7309068f5b1fb87947a0fd42c06e5289233a464c033a8ee0ce23dbc3
+  sorbet-runtime (0.6.13739) sha256=c64283abe2d43dee22576369f3709ab7dbdced29cf892724a07dd9ed2c980b2b
   standard (1.57.0) sha256=4a65ea92421fbaf77fb54da91e16093cf79b335b8f62c35aaa3dd714c8592858
   standard-custom (1.0.2) sha256=424adc84179a074f1a2a309bb9cf7cd6bfdb2b6541f20c6bf9436c0ba22a652b
   standard-performance (1.9.0) sha256=49483d31be448292951d80e5e67cdcb576c2502103c7b40aec6f1b6e9c88e3f2
@@ -1106,16 +1106,16 @@ CHECKSUMS
   thor (1.5.0) sha256=e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73
   timecop (0.9.11) sha256=41284dc6e5041f2184f781ace766f942108c842f8d8c1386a26e6343decc7542
   timecop-rspec (1.0.3) sha256=005f14841bb606dcaefb060e321b5388e2e59537742bee8b3a9a9a40e598fab9
-  token-resolver (2.0.17) sha256=63cc44400294406052eebb9c9f886fe05c667be5bf36235a9b8d26a36581dba7
+  token-resolver (2.0.20) sha256=b99fec22799a0618c424312618a5c22075a7e3f196bd7bd01cfb592e13c73967
   toml (0.3.0) sha256=0a91d0f76a9036e84e44f95693b12f58d358c1df3ac8e3b5271f2056ecc6e4b9
   toml-merge (7.1.22)
   toml-rb (4.2.2) sha256=b41cf36117bafab84c72017697ab49fe49a065e2bcfa6dffb704389fb7b0a60a
   tree_haver (7.1.22)
-  tree_sitter_language_pack (1.28.0) sha256=bc075cb1fe2fe88819d0f3a7d69464b8485e12217312a7b2f341e7d22c12f908
-  tree_sitter_language_pack (1.28.0-aarch64-linux) sha256=ab79f7cdff4a35ce3958026dafe7cd90e48ec786b721f13dec348279b5d8ffa8
-  tree_sitter_language_pack (1.28.0-arm64-darwin) sha256=17c545eb64bed34520d20f90667a64ee6fe3a80272839decd81ca6dfa133a56e
-  tree_sitter_language_pack (1.28.0-x86_64-darwin) sha256=f6b51769450ae83731ddb1da00d57a84ccc9978af613ee1538bdcba03365d768
-  tree_sitter_language_pack (1.28.0-x86_64-linux) sha256=a97fbdb098f8b064989bbce626c025b7b1f177d6978a8c27dcbe050ffe390ca5
+  tree_sitter_language_pack (1.29.0) sha256=eea695043aab25405e0ebe713610f8500c038c314c0db50d04b18d00e0ef2027
+  tree_sitter_language_pack (1.29.0-aarch64-linux) sha256=140a8ffd8ea3538cfe203831919698304b587ab8b4754a43e6cb6afe0ca2c2fe
+  tree_sitter_language_pack (1.29.0-arm64-darwin) sha256=db7cda1aa59db68de965c74653ec1b244e90a5e54e488265612d81684eb76091
+  tree_sitter_language_pack (1.29.0-x86_64-darwin) sha256=7e7e5872c01d831a1c9619f97c590025fce590eee3997521783e465ac8a8f2f0
+  tree_sitter_language_pack (1.29.0-x86_64-linux) sha256=d80216dcb08a155b4f26729a2f82b5f7afef7203208ebe78db6f8cb818ab4232
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
   tty-cursor (0.7.1) sha256=79534185e6a777888d88628b14b6a1fdf5154a603f285f80b1753e1908e0bf48
   tty-progressbar (0.18.3) sha256=6cbb4260e55e74a9180d502143eb6a467d2c8e51bf5f3c9509fb5cacc3d4a5f6
