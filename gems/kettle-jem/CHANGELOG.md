@@ -22,6 +22,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Document the `autoload` convention (and the `kettle-jem`-managed `require_relative "<gem>/version"` exception) in `AGENTS.md.example`.
 - Raise the `kettle-sponsors` requirement in `gemfiles/modular/templating.gemfile.example` and monorepo-root `Gemfile` templates from `"~> 1.0", ">= 1.0.0"` to `"~> 2.0", ">= 2.0.2"` so released-mode templating installs `kettle-sponsors` 2.x (with StructuredMerge 8.x support, AST slot injection, and attribution blurbs).
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
