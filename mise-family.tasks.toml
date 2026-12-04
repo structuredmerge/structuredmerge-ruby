@@ -36,6 +36,11 @@ description = "Report changelog release state for every family member"
 raw = true
 run = "bundle exec kettle-family release-state"
 
+[ci]
+description = "Monitor GitHub Actions CI for the current branch across family members"
+raw = true
+run = "bundle exec kettle-family ci"
+
 [template]
 description = "Apply kettle-jem templates across family members"
 raw = true
