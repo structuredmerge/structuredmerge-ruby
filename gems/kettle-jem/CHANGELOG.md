@@ -52,7 +52,7 @@ Please file a bug if you notice a violation of semantic versioning.
   - duel (>= 0.3.1 -> >= 0.3.2)
   - kettle-changelog (>= 1.0.23 -> >= 1.0.24)
   - kettle-dev (>= 3.1.36 -> >= 3.1.39)
-  - kettle-family (>= 1.3.57 -> >= 1.3.59)
+  - kettle-family (>= 1.3.57 -> >= 1.3.61)
   - nomono (>= 1.1.19 -> >= 1.1.21)
 
 - [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
