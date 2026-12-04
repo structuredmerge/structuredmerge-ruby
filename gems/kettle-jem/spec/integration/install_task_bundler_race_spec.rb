@@ -41,7 +41,9 @@ RSpec.describe Kettle::Jem::Tasks::InstallTask, "transient Bundler races" do
 
     {
       "an unreadable git gemspec" => "[/gems/bundler/gems/rubocop-packaging-3539ba858d37/rubocop-packaging.gemspec] isn't a Gem::Specification (NilClass instead).",
-      "a stub specification with no data" => "stub_specification.rb:184:in 'Gem::StubSpecification#content_address': undefined method 'content_address' for nil (NoMethodError)"
+      "a stub specification with no data" => "stub_specification.rb:184:in 'Gem::StubSpecification#content_address': undefined method 'content_address' for nil (NoMethodError)",
+      "a concurrent binstub write (ETXTBSY)" => "Errno::ETXTBSY: Text file busy - /gems/bin/kettle-jem",
+      "a truncated Bundler bug report URL for ETXTBSY" => "https://github.com/ruby/rubygems/search?q=Text+file+busy+-+%2Fgems%2Fbin%2Fkettle-jem&type=Issues"
     }.each do |description, stderr|
       it "retries and then succeeds when Bundler reports #{description}" do
         runner, calls = scripted_runner(failure(stderr), success)
@@ -95,6 +97,42 @@ RSpec.describe Kettle::Jem::Tasks::InstallTask, "transient Bundler races" do
 
       expect(run_step(runner)).to include(success: true, attempts: 5)
       expect(calls.size).to eq(5)
+    end
+  end
+
+  describe "bundle install cross-process lock" do
+    let(:project_root) { Dir.mktmpdir("kettle-jem-bundle-lock") }
+    let(:lock_path) { File.join(project_root, "bundle-install.lock") }
+
+    after { FileUtils.rm_rf(project_root) }
+
+    it "identifies mutating Bundler commands and leaves read-only commands unlocked" do
+      expect(described_class.bundle_install_mutating_command?(%w[bundle install])).to be(true)
+      expect(described_class.bundle_install_mutating_command?(%w[bundle update nomono])).to be(true)
+      expect(described_class.bundle_install_mutating_command?(["bin/setup", "--quiet"])).to be(true)
+      expect(described_class.bundle_install_mutating_command?(%w[bundle binstubs rake])).to be(false)
+      expect(described_class.bundle_install_mutating_command?(%w[bin/rake appraisal:generate])).to be(false)
+    end
+
+    it "acquires the shared bundle install flock for mutating commands" do
+      acquired_exclusively = false
+      runner = lambda do |_cmd, chdir:, env:, quiet:|
+        File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |probe|
+          acquired_exclusively = !probe.flock(File::LOCK_EX | File::LOCK_NB)
+        end
+        {success: true, exitstatus: 0, stdout: "", stderr: ""}
+      end
+
+      described_class.run_command_step(
+        "bundle_install",
+        %w[bundle install],
+        project_root: project_root,
+        env: {"KETTLE_DEV_BUNDLE_INSTALL_LOCK" => lock_path},
+        quiet: true,
+        command_runner: runner
+      )
+
+      expect(acquired_exclusively).to be(true)
     end
   end
 

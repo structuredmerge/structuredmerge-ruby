@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "rbconfig"
 require "bundler"
 require "json"
 require "open3"
@@ -39,7 +40,9 @@ module Kettle
         TRANSIENT_BUNDLER_RETRY_MAX_SECONDS = 16.0
         TRANSIENT_BUNDLER_ERRORS = [
           "isn't a Gem::Specification (NilClass instead)",
-          "undefined method 'content_address' for nil"
+          "undefined method 'content_address' for nil",
+          "Text file busy",
+          "Text+file+busy"
         ].freeze
 
         def run(project_root: Dir.pwd, env: ENV, run_options: {}, command_runner: method(:run_system_command))
@@ -2236,13 +2239,55 @@ module Kettle
         # with a known transient Bundler race. Returns the last result and how many times the command ran.
         def call_command_with_transient_bundler_retry(command, chdir:, env:, quiet:, command_runner:)
           calls = 0
+          mutating_bundle = bundle_install_mutating_command?(command)
           loop do
             calls += 1
-            result = command_runner.call(command, chdir: chdir, env: env, quiet: quiet)
+            result = if mutating_bundle
+              with_bundle_install_lock(env) do
+                command_runner.call(command, chdir: chdir, env: env, quiet: quiet)
+              end
+            else
+              command_runner.call(command, chdir: chdir, env: env, quiet: quiet)
+            end
             return [result, calls] if result.fetch(:success) || calls >= TRANSIENT_BUNDLER_RETRY_ATTEMPTS
             return [result, calls] unless transient_bundler_failure?(result[:stderr])
 
             sleep(transient_bundler_retry_delay(calls))
+          end
+        end
+
+        def bundle_install_mutating_command?(command)
+          tokens = Array(command).map(&:to_s)
+          return false if tokens.empty?
+
+          first = tokens.first
+          return true if first == File.join("bin", "setup") || first.end_with?("/bin/setup")
+
+          bundle_index = tokens.index { |token| File.basename(token) == "bundle" }
+          return false unless bundle_index
+
+          %w[install update].include?(tokens[bundle_index + 1])
+        end
+
+        def bundle_install_lock_path(env = ENV)
+          env_hash = env || {}
+          override = (env_hash["KETTLE_DEV_BUNDLE_INSTALL_LOCK"] || ENV["KETTLE_DEV_BUNDLE_INSTALL_LOCK"]).to_s.strip
+          return override unless override.empty?
+
+          xdg_state = (env_hash["XDG_STATE_HOME"] || ENV["XDG_STATE_HOME"]).to_s.strip
+          base = xdg_state.empty? ? File.join(Dir.home, ".local", "state") : xdg_state
+          ruby_abi = "#{RUBY_ENGINE}-#{RbConfig::CONFIG["ruby_version"]}-#{RUBY_PLATFORM}"
+          File.join(base, "kettle-dev", "bundle-install-#{ruby_abi}.lock")
+        end
+
+        def with_bundle_install_lock(env = ENV)
+          lock_path = bundle_install_lock_path(env)
+          FileUtils.mkdir_p(File.dirname(lock_path))
+          File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |lock|
+            lock.flock(File::LOCK_EX)
+            yield
+          ensure
+            lock&.flock(File::LOCK_UN)
           end
         end
 
