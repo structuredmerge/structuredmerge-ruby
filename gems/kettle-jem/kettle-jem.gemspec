@@ -15,7 +15,7 @@ Gem::Specification.new do |spec|
   spec.summary = "🔮 Gem templating engine using AST-based merging and configurable token resolution."
   spec.description = "🔮 Kettle::Jem provides gem scaffolding, templating, and setup automation using the *-merge gem family for AST-based file merging and token-resolver for template token resolution. Includes MergerConfig presets, YAML recipes, and a complete gem template scaffold."
   spec.homepage = "https://github.com/structuredmerge/structuredmerge-ruby"
-  spec.licenses = ["AGPL-3.0-only", "PolyForm-Small-Business-1.0.0"]
+  spec.licenses = ["MIT"]
   spec.required_ruby_version = ">= 4.0.0"
 
   # Linux distros often package gems and securely certify them independent
@@ -108,7 +108,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency("citrus-toml-merge", "~> 7.1", ">= 7.1.8")          # ruby >= 4.0.0
   spec.add_dependency("dotenv-merge", "~> 7.1", ">= 7.1.8")              # ruby >= 4.0.0
   spec.add_dependency("json-merge", "~> 7.1", ">= 7.1.8")                 # ruby >= 4.0.0
-  spec.add_dependency("kettle-changelog", "~> 1.0", ">= 1.0.24")          # ruby >= 4.0.0
+  spec.add_dependency("kettle-changelog", "~> 1.0", ">= 1.0.25")          # ruby >= 4.0.0
   spec.add_dependency("kettle-deps-floor", "~> 0.1", ">= 0.1.0")              # ruby >= 4.0.0
   spec.add_dependency("kettle-dev", "~> 3.1", ">= 3.1.41")               # ruby >= 2.4.0
   spec.add_dependency("kettle-gha-pins", "~> 0.3", ">= 0.3.14")          # ruby >= 2.4.0

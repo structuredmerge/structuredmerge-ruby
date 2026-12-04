@@ -42,11 +42,11 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - CI workflows: split non-Linux OS lanes (`macos`, `windows`) out of `.github/workflows/current.yml` into `.github/workflows/platforms.yml` (`Current MRI (Platforms)`, `fail-fast: false`, using `Jitujoshi71/soft-fail`) when `linux` is declared, keeping the flagship `Current MRI` workflow and badge Linux-only so macOS runner starvation does not turn it red; Linux-only projects skip and prune `platforms.yml`.
 
-- [kc] kettle-jem/template: updated 16 project files since the last release:
+- [kc] kettle-jem/template: updated 20 project files since the last release:
   - code and tests (1)
-  - dependencies (9)
+  - dependencies (10)
   - documentation (1)
-  - other (3)
+  - other (6)
   - workflows (2)
 
 - Local modular gemfiles and the main Gemfile sibling block pass relative_paths: true to nomono, so Gemfile.lock PATH remotes are identical in every checkout location (requires nomono with relative path support; older nomono ignores the option)
