@@ -52,11 +52,13 @@ Please file a bug if you notice a violation of semantic versioning.
 - Local modular gemfiles and the main Gemfile sibling block pass relative_paths: true to nomono, so Gemfile.lock PATH remotes are identical in every checkout location (requires nomono with relative path support; older nomono ignores the option)
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
+  - appraisal2 (>= 3.2.6 -> >= 3.2.7)
+  - appraisal2-rubocop (>= 1.0.5 -> >= 1.0.6)
   - duel (>= 0.3.1 -> >= 0.3.2)
-  - kettle-changelog (>= 1.0.23 -> >= 1.0.25)
+  - kettle-changelog (>= 1.0.23 -> >= 1.0.26)
   - kettle-dev (>= 3.1.36 -> >= 3.1.41)
   - kettle-drift (>= 1.0.21 -> >= 1.0.22)
-  - kettle-family (>= 1.3.57 -> >= 1.3.63)
+  - kettle-family (>= 1.3.57 -> >= 1.3.64)
   - kettle-soup-cover (>= 3.0.18 -> >= 3.0.19)
   - kettle-test (>= 2.0.31 -> >= 2.0.32)
   - nomono (>= 1.1.19 -> >= 1.1.22)
