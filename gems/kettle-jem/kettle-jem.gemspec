@@ -108,9 +108,9 @@ Gem::Specification.new do |spec|
   spec.add_dependency("citrus-toml-merge", "~> 8.0")                      # ruby >= 4.0.0
   spec.add_dependency("dotenv-merge", "~> 8.0")                           # ruby >= 4.0.0
   spec.add_dependency("json-merge", "~> 8.0")                             # ruby >= 4.0.0
-  spec.add_dependency("kettle-changelog", "~> 1.0", ">= 1.0.25")          # ruby >= 4.0.0
+  spec.add_dependency("kettle-changelog", "~> 1.0", ">= 1.0.27")          # ruby >= 4.0.0
   spec.add_dependency("kettle-deps-floor", "~> 0.1", ">= 0.1.0")              # ruby >= 4.0.0
-  spec.add_dependency("kettle-dev", "~> 3.1", ">= 3.1.41")               # ruby >= 2.4.0
+  spec.add_dependency("kettle-dev", "~> 3.1", ">= 3.1.43")               # ruby >= 2.4.0
   spec.add_dependency("kettle-gha-pins", "~> 0.3", ">= 0.3.14")          # ruby >= 2.4.0
   spec.add_dependency("kettle-ndjson", "~> 0.1", ">= 0.1.13")            # ruby >= 2.4.0
   spec.add_dependency("kettle-rb", "~> 0.1", ">= 0.1.19")                 # ruby >= 1.8.7; shared Ruby-series bucket ranges
@@ -154,9 +154,9 @@ Gem::Specification.new do |spec|
   # Testing
   # Loads version files in anonymous namespaces for coverage without constant redefinition warnings.
   spec.add_development_dependency("anonymous_loader", "~> 0.1", ">= 0.1.5")         # ruby >= 2.2.0
-  spec.add_development_dependency("appraisal2", "~> 3.2", ">= 3.2.6")               # ruby >= 1.8.7, for testing against multiple versions of dependencies
-  spec.add_development_dependency("kettle-test", "~> 2.0", ">= 2.0.32")            # ruby >= 4.0.0
-  spec.add_development_dependency("turbo_tests2", "~> 4.0", ">= 4.0.2")           # ruby >= 2.4.0, default kettle-test runner
+  spec.add_development_dependency("appraisal2", "~> 3.2", ">= 3.2.8")               # ruby >= 1.8.7, for testing against multiple versions of dependencies
+  spec.add_development_dependency("kettle-test", "~> 2.0", ">= 2.0.33")            # ruby >= 4.0.0
+  spec.add_development_dependency("turbo_tests2", "~> 4.0", ">= 4.0.3")           # ruby >= 2.4.0, default kettle-test runner
 
   # Releasing
   spec.add_development_dependency("ruby-progressbar", "~> 1.13")                    # ruby >= 0

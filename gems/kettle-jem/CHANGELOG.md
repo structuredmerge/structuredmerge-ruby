@@ -39,6 +39,12 @@ Please file a bug if you notice a violation of semantic versioning.
   - nomono (>= 1.1.22 -> >= 1.1.23)
   - turbo_tests2 (>= 4.0.2 -> >= 4.0.3)
 
+- [kc] kettle-jem/template: updated 13 project files since the last release:
+  - code and tests (1)
+  - dependencies (10)
+  - documentation (1)
+  - other (1)
+
 ### Deprecated
 
 ### Removed
