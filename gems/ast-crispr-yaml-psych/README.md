@@ -159,7 +159,7 @@ For most applications, prefer the [Pessimistic Version Constraint][📌pvc] with
 For example:
 
 ```ruby
-spec.add_dependency("ast-crispr-yaml-psych", "~> 7.0")
+spec.add_dependency("ast-crispr-yaml-psych", "~> 8.0")
 ```
 
 <details markdown="1">
