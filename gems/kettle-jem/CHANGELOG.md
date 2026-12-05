@@ -29,7 +29,7 @@ Please file a bug if you notice a violation of semantic versioning.
   - kettle-changelog (>= 1.0.26 -> >= 1.0.27)
   - kettle-dev (>= 3.1.41 -> >= 3.1.42)
   - kettle-drift (>= 1.0.22 -> >= 1.0.23)
-  - kettle-family (>= 1.3.64 -> >= 1.3.67)
+  - kettle-family (>= 1.3.64 -> >= 1.3.68)
   - kettle-soup-cover (>= 3.0.19 -> >= 3.0.20)
   - kettle-sponsors (>= 2.0.2 -> >= 2.0.3)
   - kettle-test (>= 2.0.32 -> >= 2.0.33)
