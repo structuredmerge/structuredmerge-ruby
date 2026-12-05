@@ -18,7 +18,7 @@ git_source(:gitlab) { |repo_name| "https://gitlab.com/#{repo_name}" }
 # Include dependencies from smorg-rb.gemspec
 gemspec
 
-gem "kettle-family", "~> 1.3", ">= 1.3.62"
+gem "kettle-family", "~> 1.3", ">= 1.3.72"
 
 # Local workspace dependency wiring for *_local.gemfile overrides
 gem "nomono", "~> 1.1", ">= 1.1.23", require: false # ruby >= 3.2.0
@@ -119,7 +119,7 @@ if direct_sibling_gems.any? &&
 
     eval_nomono_gems(
       gems: direct_sibling_gems,
-      requirements: {"kettle-jem" => ["~> 8.0"]},
+      requirements: {"kettle-jem" => [">= 7.1.28", "< 9"]},
       prefix: "STRUCTUREDMERGE",
       path_env: "STRUCTUREDMERGE_DEV",
       root: ["src", "my", "structuredmerge", "ruby", "gems"],
