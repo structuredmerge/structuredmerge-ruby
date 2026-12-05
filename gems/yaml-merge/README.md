@@ -157,7 +157,7 @@ For most applications, prefer the [Pessimistic Version Constraint][📌pvc] with
 For example:
 
 ```ruby
-spec.add_dependency("yaml-merge", "~> 7.0")
+spec.add_dependency("yaml-merge", "~> 8.0")
 ```
 
 <details markdown="1">
