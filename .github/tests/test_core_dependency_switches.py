@@ -25,7 +25,8 @@ result = ARGV.to_h do |name|
   dsl.eval_gemfile(File.join("gems", name, "Gemfile"))
   selected = dsl.dependencies.select { |dep| ["structuredmerge-core", "structuredmerge_host_prototype"].include?(dep.name) }
   [name, selected.map { |dep| {name: dep.name, requirement: dep.requirement.to_s,
-    path: dep.source.is_a?(Bundler::Source::Path) ? dep.source.path.to_s : nil} }]
+    path: dep.source.is_a?(Bundler::Source::Path) ? dep.source.expanded_original_path.to_s : nil,
+    relative: dep.source.is_a?(Bundler::Source::Path) ? dep.source.path.relative? : nil} }]
 end
 puts JSON.generate(result: result, home: Dir.home)
 '''
@@ -51,11 +52,15 @@ puts JSON.generate(result: result, home: Dir.home)
             with self.subTest(value=value):
                 result = self.evaluate(self.consumers, {"STRUCTUREDMERGE_CORE_DEV": value})
                 home = pathlib.Path(result["home"])
-                expected = (home / "src/my/structuredmerge/structuredmerge" if value in ["true", "1", "yes", "on"]
-                            else home / value) / "packages/ruby"
+                expected = ((home / "src/my/structuredmerge/structuredmerge" if value in ["true", "1", "yes", "on"]
+                             else home / value) / "packages/ruby").resolve()
                 for name, deps in result["result"].items():
-                    self.assertEqual(deps, [{"name": "structuredmerge-core", "requirement": ">= 0",
-                                             "path": str(expected)}], name)
+                    normalized = [
+                        {**dep, "path": str(pathlib.Path(dep["path"]).resolve()) if dep["path"] else None}
+                        for dep in deps
+                    ]
+                    self.assertEqual(normalized, [{"name": "structuredmerge-core", "requirement": ">= 0",
+                                                   "path": str(expected), "relative": True}], name)
 
     def test_old_switches_cannot_select_prototype_or_kernel(self):
         result = self.evaluate(self.consumers,
