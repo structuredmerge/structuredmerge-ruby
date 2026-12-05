@@ -42,6 +42,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Replace safe navigation (`spec&.version`) in `gemfiles/modular/style_local.gemfile.example` with Ruby 2.0-compatible guard clauses (`return false unless spec` / `return false unless spec.version`) so RuboCop-LTS does not report `Lint/Syntax` offenses on projects targeting Ruby < 2.3.
+
 ### Security
 
 ## [8.0.0] - 2026-12-04

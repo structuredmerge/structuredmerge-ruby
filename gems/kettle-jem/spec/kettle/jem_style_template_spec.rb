@@ -134,6 +134,7 @@ RSpec.describe Kettle::Jem do
       '  github: "pboling/rubocop-packaging",',
       '  ref: "3539ba858d379740d638566faee9e56b2b854145"'
     )
+    expect(local_style).not_to include("&.")
   end
 
   it "renders README dev and test stack table with self-exclusion" do
