@@ -22,6 +22,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Gate the `autoload` library-loading convention in `AGENTS.md.example` on `required_ruby_version >= 3.2` (and single-threaded CLIs), advising eager `require_relative` (`require` on `< 1.9.2`) for multi-threaded `< 3.2` or TruffleRuby library gems while keeping `kettle-jem`'s generated `version.rb` loading intact.
 - Document the `autoload` convention (and the `kettle-jem`-managed `require_relative "<gem>/version"` exception) in `AGENTS.md.example`.
 - Raise the `kettle-sponsors` requirement in `gemfiles/modular/templating.gemfile.example` and monorepo-root `Gemfile` templates from `"~> 1.0", ">= 1.0.0"` to `"~> 2.0", ">= 2.0.2"` so released-mode templating installs `kettle-sponsors` 2.x (with StructuredMerge 8.x support, AST slot injection, and attribution blurbs).
 
