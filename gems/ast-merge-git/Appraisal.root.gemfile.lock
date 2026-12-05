@@ -144,9 +144,9 @@ PATH
       citrus-toml-merge (~> 8.0)
       dotenv-merge (~> 8.0)
       json-merge (~> 8.0)
-      kettle-changelog (~> 1.0, >= 1.0.25)
+      kettle-changelog (~> 1.0, >= 1.0.27)
       kettle-deps-floor (~> 0.1, >= 0.1.0)
-      kettle-dev (~> 3.1, >= 3.1.41)
+      kettle-dev (~> 3.1, >= 3.1.43)
       kettle-gha-pins (~> 0.3, >= 0.3.14)
       kettle-ndjson (~> 0.1, >= 0.1.13)
       kettle-rb (~> 0.1, >= 0.1.19)
@@ -261,7 +261,7 @@ PATH
       go-merge (= 8.0.0)
       html-merge (= 8.0.0)
       json-merge (= 8.0.0)
-      kettle-jem (~> 8.0)
+      kettle-jem (>= 7.1.28, < 9)
       markdown-merge (= 8.0.0)
       plain-merge (= 8.0.0)
       prism-merge (= 8.0.0)
@@ -352,7 +352,7 @@ GEM
     delegate (0.7.0)
     diff-lcs (1.6.2)
     emoji_regex (15.0.0)
-    gitmoji-regex (2.0.17)
+    gitmoji-regex (2.0.18)
       version_gem (~> 1.1, >= 1.1.17)
     kettle-changelog (1.0.27)
       ast-crispr-markdown-markly (>= 7.1.1, < 9)
@@ -434,11 +434,11 @@ GEM
     rspec-mocks (3.13.9)
       diff-lcs (>= 1.2.0, < 2.0)
       rspec-support (~> 3.13.0)
-    rspec-pending_for (0.1.29)
+    rspec-pending_for (0.1.30)
       rspec-core (~> 3.0)
       ruby_engine (~> 2.0)
       ruby_version (~> 1.0)
-    rspec-stubbed_env (1.0.19)
+    rspec-stubbed_env (1.0.20)
     rspec-support (3.13.8)
     rspec_junit_formatter (0.8.0)
       rspec-core (>= 3.13, < 4)
@@ -453,7 +453,7 @@ GEM
       logger (~> 1.2)
       version_gem (>= 1.1.8, < 3)
     sorbet-runtime (0.6.13743)
-    stone_checksums (1.0.11)
+    stone_checksums (1.0.12)
       version_gem (~> 1.1, >= 1.1.17)
     strings-ansi (0.2.0)
     structuredmerge-core (0.4.0)
@@ -598,7 +598,7 @@ CHECKSUMS
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
   dotenv-merge (8.0.0)
   emoji_regex (15.0.0) sha256=a508b2c0bee561169564e0aec96085020c900520d335e5533fd8e78e59493829
-  gitmoji-regex (2.0.17) sha256=b5613403eeeed0c01310cefb0c8b0eb196623800468942ecfc3ef33715b67c89
+  gitmoji-regex (2.0.18) sha256=987a8e1540da3581b0a31350248b6c9a4136e44b847a4bbbcf22e721e112640f
   go-merge (8.0.0)
   html-merge (8.0.0)
   json-merge (8.0.0)
@@ -639,8 +639,8 @@ CHECKSUMS
   rspec-core (3.13.7) sha256=c64ff16d9788119805cbc6a3f4b6d87cc22417c2d25976a3330de136896b5469
   rspec-expectations (3.13.6) sha256=bf538ca6d367ff5b0d85a87fdb5c0c6038f2cd1308a0eeba07476caa02d22f35
   rspec-mocks (3.13.9) sha256=ea5c7ff3054a6098ca6039aacef80aec69d5a8a3ef80be8fc88337359b672a30
-  rspec-pending_for (0.1.29) sha256=11f7b21c87f22ac9a7d1e17ee1dbcdc1b43a0717d733efb0862f3deb39c97a7f
-  rspec-stubbed_env (1.0.19) sha256=f4a02c639f36cb80f7dc1e7e1a01df06f8981d29cac209a30bf336b13cecdc78
+  rspec-pending_for (0.1.30) sha256=1a3ec0b46e2bd6ec8b223d6dd259e7657ab5e7fbc5e3edb69c2c8290344e5e32
+  rspec-stubbed_env (1.0.20) sha256=4f874bad8727feee64570aa890d9c1ab61fd2ae040aadd4b1a8880384e749363
   rspec-support (3.13.8) sha256=e4160030309b7e3e9d9863dfe720a35dfcc577162f5402cd68fc8c5258a0ffd6
   rspec_junit_formatter (0.8.0) sha256=2c505d4a79713d298bc8361532cc3eb3427d9279ffe3f8ceeeeeb72ffc279a20
   ruby-merge (8.0.0)
@@ -653,7 +653,7 @@ CHECKSUMS
   silent_stream (1.0.13) sha256=beed122ee712d968d9029b169a8e293df149a5fba8b7ea39165b418b70063666
   smorg-rb (8.0.0)
   sorbet-runtime (0.6.13743) sha256=71d849499d28d1b265ece5fa3b291ad899b0df1a6477746e9e25593e2b1998c8
-  stone_checksums (1.0.11) sha256=b9f2f188cb3b47375774cb77b57bf7477d7ae104e57c91ca48cecb472aa42d66
+  stone_checksums (1.0.12) sha256=b5bfef43a98dc29cabdb335c33a9c448757ad6ed9d1e5d2a5905dfac6600f2fb
   strings-ansi (0.2.0) sha256=90262d760ea4a94cc2ae8d58205277a343409c288cbe7c29416b1826bd511c88
   structuredmerge-core (0.4.0) sha256=22db2b3ac4f220f4b79fb1ca01ffc3ce9ee88bcaf8bb9da349b0f45db633d918
   thor (1.5.0) sha256=e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73
