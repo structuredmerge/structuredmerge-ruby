@@ -4,6 +4,25 @@ RSpec.describe Kettle::Jem, "GitHub workflow templating" do
   include_context "with isolated kettle-jem environment"
   include_context "with kettle-jem fixture contracts"
 
+  it "installs the modern jar resolver before JRuby bundle setup" do
+    %w[jruby.yml.example jruby-10.0.yml.example].each do |name|
+      path = File.expand_path("../../lib/kettle/jem/templates/.github/workflows/#{name}", __dir__)
+      expect(File.read(path)).to include("pre-bundle-gems: jar-dependencies -v 0.6.2")
+    end
+  end
+
+  it "reinstalls the bootstrap bundle before retrying after deleting it" do
+    templates = Dir[File.expand_path("../../lib/kettle/jem/templates/.github/workflows/*.yml.example", __dir__)]
+    retries = templates.select { |path| File.read(path).include?(%q{rm -rf vendor/bundle "$HOME/.bundle/cache"}) }
+
+    expect(retries).not_to be_empty
+    retries.each do |path|
+      content = File.read(path)
+      expect(content).to match(/rm -rf vendor\/bundle .*?\n\s+bundle install\n\s+bundle exec appraisal/m), path
+      expect(content).not_to include('rm -f gemfiles/${{ matrix.appraisal }}.gemfile.lock')
+    end
+  end
+
   it "does not synthesize a standalone coverage workflow outside the packaged template inventory" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
