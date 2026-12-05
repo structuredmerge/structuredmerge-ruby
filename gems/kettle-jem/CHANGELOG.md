@@ -26,7 +26,14 @@ Please file a bug if you notice a violation of semantic versioning.
 - Raise the `kettle-sponsors` requirement in `gemfiles/modular/templating.gemfile.example` and monorepo-root `Gemfile` templates from `"~> 1.0", ">= 1.0.0"` to `"~> 2.0", ">= 2.0.2"` so released-mode templating installs `kettle-sponsors` 2.x (with StructuredMerge 8.x support, AST slot injection, and attribution blurbs).
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
-  - kettle-family (>= 1.3.64 -> >= 1.3.66)
+  - kettle-changelog (>= 1.0.26 -> >= 1.0.27)
+  - kettle-dev (>= 3.1.41 -> >= 3.1.42)
+  - kettle-drift (>= 1.0.22 -> >= 1.0.23)
+  - kettle-family (>= 1.3.64 -> >= 1.3.67)
+  - kettle-soup-cover (>= 3.0.19 -> >= 3.0.20)
+  - kettle-sponsors (>= 2.0.2 -> >= 2.0.3)
+  - kettle-test (>= 2.0.32 -> >= 2.0.33)
+  - nomono (>= 1.1.22 -> >= 1.1.23)
 
 ### Deprecated
 
