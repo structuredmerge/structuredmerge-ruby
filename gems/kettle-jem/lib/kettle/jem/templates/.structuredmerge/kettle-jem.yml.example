@@ -507,6 +507,20 @@ templates:
   #
   # ENV override: KETTLE_JEM_TEMPLATE_PROFILE
   profile: full
+  # Optional durable per-project deviations from the profile's entry list.
+  # Both are re-applied on every templating run (profile sync computes
+  # default(profile) + include - exclude), so unlike hand-editing
+  # templates.entries, these survive. exclude matches a plain path exactly,
+  # and a source/target entry on either source or target. Typical use: a
+  # monorepo that lints at the root excludes the member rubocop configs.
+  # exclude:
+  #   - .rubocop
+  #   - .rubocop.yml
+  #   - .rubocop_rspec.yml
+  # include:
+  #   - CUSTOM.md
+  #   - source: extras/tool.rb
+  #     target: bin/tool
 
 # StructuredMerge Git diff driver setup.
 # Default: semantic-diff installs local .gitattributes entries for semantic

@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Durable per-project `templates.include` / `templates.exclude` config keys, layered over the profile's default entry inventory. The monorepo subgem profile sync and plan-time entry selection both compute `default(profile) + include - exclude`, so per-member deviations survive every templating run (hand-edits to `templates.entries` are still regenerated). `exclude` matches plain paths exactly and source/target entries on either field. Validation rejects non-list values. Regression coverage: repeated syncs, exclude by target, include layering, first-apply effectiveness, and idempotency ([structuredmerge-ruby#171](https://github.com/structuredmerge/structuredmerge-ruby/issues/171)).
+
 ### Changed
 
 - Admit `tree_sitter_language_pack` 2.x in `gemfiles/modular/templating.gemfile.example`: the default requirements move from `"~> 1.16", ">= 1.16.2"` to `"< 3", ">= 1.16.2"`, so templating-mode bundles resolve the alef-generated TSLP 2.0 native binding while keeping 1.x available (TSLP 2.0 requires Ruby >= 3.3; older Rubies keep resolving 1.x).

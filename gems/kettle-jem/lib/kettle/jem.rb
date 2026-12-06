@@ -5148,6 +5148,7 @@ module Kettle
     def sync_kettle_config_monorepo_subgem_profile(content, gemspec_path, profile)
       normalized_profile = normalize_template_profile(profile)
       entries = monorepo_subgem_template_entries(gemspec_path, normalized_profile)
+      entries = adjusted_template_entries(entries, kettle_config_templates_mapping(content))
       lines = content.to_s.lines(chomp: true)
       templates_index = lines.index("templates:")
       return content unless templates_index
@@ -15248,6 +15249,12 @@ module Kettle
       if templates && !templates.is_a?(Hash)
         raise Error, "Invalid kettle-jem config: templates must be a mapping"
       end
+      %w[include exclude].each do |key|
+        next unless templates&.key?(key)
+
+        raise Error, "Invalid kettle-jem config: templates.#{key} must be a list" unless templates[key].is_a?(Array)
+      end
+
       return unless templates&.key?("entries")
       return if templates["entries"].is_a?(Array)
 
@@ -20384,8 +20391,47 @@ module Kettle
       config["tokens"].is_a?(Hash)
     end
 
+    # Effective template entries: the given entries plus any templates.include
+    # entries, minus any templates.exclude paths. Exclude matches string
+    # entries exactly, and source/target entries on either source or target.
+    # This is what makes per-member include/exclude lists durable: both the
+    # profile sync (which regenerates templates.entries from the profile
+    # default) and plan-time entry selection apply the same adjustment.
+    def adjusted_template_entries(entries, templates)
+      adjustments = templates.is_a?(Hash) ? templates : {}
+      include_entries = template_entry_adjustment_list(adjustments["include"])
+      exclude_paths = template_entry_adjustment_list(adjustments["exclude"]).map do |entry|
+        template_entry_adjustment_path(entry)
+      end
+      filtered = entries.reject do |entry|
+        exclude_paths.include?(template_entry_adjustment_path(entry)) ||
+          (entry.is_a?(Hash) && (exclude_paths.include?(entry["source"]) || exclude_paths.include?(entry["target"])))
+      end
+      (filtered + include_entries).uniq { |entry| template_entry_adjustment_path(entry) }
+    end
+
+    def template_entry_adjustment_list(raw)
+      case raw
+      when Array then raw
+      when nil then []
+      else [raw]
+      end
+    end
+
+    def template_entry_adjustment_path(entry)
+      entry.is_a?(Hash) ? entry["target"].to_s : entry.to_s
+    end
+
+    def kettle_config_templates_mapping(content)
+      parsed = YAML.safe_load(content.to_s)
+      templates = parsed.is_a?(Hash) ? parsed["templates"] : nil
+      templates.is_a?(Hash) ? templates : {}
+    rescue Psych::Exception
+      {}
+    end
+
     def template_entries(project_root, root, templates)
-      return templates["entries"] if templates["entries"].is_a?(Array)
+      return adjusted_template_entries(templates["entries"], templates) if templates["entries"].is_a?(Array)
       return [] if templates.key?("entries")
 
       template_inventory_entries(project_root, root.fetch(:path), templates: templates)

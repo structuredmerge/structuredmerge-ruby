@@ -1743,6 +1743,147 @@ RSpec.describe Kettle::Jem, "template selection and bootstrap behavior" do
     )
   end
 
+  it "applies templates.exclude durably across repeated monorepo subgem profile syncs" do
+    content = <<~YAML
+      project_emoji: "💎"
+      templates:
+        root: packaged
+        apply: true
+        profile: monorepo-subgem-package
+        exclude:
+          - .rubocop
+          - .rubocop.yml
+          - .rubocop_rspec.yml
+        entries:
+          - README.md
+    YAML
+
+    updated = content
+    2.times do
+      updated = described_class.send(
+        :sync_kettle_config_monorepo_subgem_profile,
+        updated,
+        "tree_haver.gemspec",
+        "monorepo-subgem-package"
+      )
+    end
+    config_yaml = YAML.safe_load(updated)
+
+    entries = config_yaml.dig("templates", "entries")
+    expect(entries).not_to include(".rubocop", ".rubocop.yml", ".rubocop_rspec.yml")
+    expect(entries).to include("README.md", "Rakefile", "Gemfile")
+    expect(config_yaml.dig("templates", "exclude")).to eq([".rubocop", ".rubocop.yml", ".rubocop_rspec.yml"])
+  end
+
+  it "removes source/target entries by target (or source) via templates.exclude" do
+    content = <<~YAML
+      project_emoji: "💎"
+      templates:
+        root: packaged
+        apply: true
+        profile: monorepo-subgem-package
+        exclude:
+          - tree_haver.gemspec
+        entries:
+          - README.md
+    YAML
+
+    updated = described_class.send(
+      :sync_kettle_config_monorepo_subgem_profile,
+      content,
+      "tree_haver.gemspec",
+      "monorepo-subgem-package"
+    )
+    entries = YAML.safe_load(updated).dig("templates", "entries")
+
+    expect(entries).not_to include({"source" => "gem.gemspec", "target" => "tree_haver.gemspec"})
+    expect(entries).to include("README.md")
+  end
+
+  it "layers templates.include over the profile default entries" do
+    content = <<~YAML
+      project_emoji: "💎"
+      templates:
+        root: packaged
+        apply: true
+        profile: monorepo-subgem-package
+        include:
+          - CUSTOM.md
+          - source: extras/tool.rb
+            target: bin/tool
+        entries:
+          - README.md
+    YAML
+
+    updated = content
+    2.times do
+      updated = described_class.send(
+        :sync_kettle_config_monorepo_subgem_profile,
+        updated,
+        "tree_haver.gemspec",
+        "monorepo-subgem-package"
+      )
+    end
+    entries = YAML.safe_load(updated).dig("templates", "entries")
+
+    expect(entries).to include("README.md", "CUSTOM.md", {"source" => "extras/tool.rb", "target" => "bin/tool"})
+    expect(entries.count("CUSTOM.md")).to eq(1)
+  end
+
+  it "honors templates.exclude in plan-time entry selection, before any sync has run" do
+    root = Dir.mktmpdir("kettle-jem-template-entries-exclude")
+    templates = {
+      "entries" => [".rubocop.yml", "README.md", {"source" => "gem.gemspec", "target" => "demo.gemspec"}],
+      "exclude" => [".rubocop.yml", "demo.gemspec"]
+    }
+
+    entries = described_class.send(:template_entries, root, {"path" => "packaged"}, templates)
+
+    expect(entries).to eq(["README.md"])
+  ensure
+    FileUtils.remove_entry(root) if root && File.directory?(root)
+  end
+
+  it "does not template files named in templates.exclude on the first apply" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-subgem-exclude-rubocop", tmp_root) do |root|
+      write_tree(root, {
+        "tree_haver.gemspec" => <<~RUBY
+          Gem::Specification.new do |spec|
+            spec.name = "tree_haver"
+            spec.summary = "Example gem"
+            spec.required_ruby_version = ">= 3.2"
+          end
+        RUBY
+      })
+
+      described_class.setup_project(
+        root,
+        env: {},
+        run_options: {bootstrap_mode: true, template_profile: "monorepo-subgem", skip_commit: true}
+      )
+
+      config_path = File.join(root, ".structuredmerge", "kettle-jem.yml")
+      config = File.read(config_path)
+      File.write(config_path, config.sub("  entries:\n", "  exclude:\n    - .rubocop\n    - .rubocop.yml\n    - .rubocop_rspec.yml\n  entries:\n"))
+
+      described_class.apply_project(root, env: {}, run_options: {accept: true, skip_commit: true})
+
+      expect(File).not_to exist(File.join(root, ".rubocop.yml"))
+      expect(File).not_to exist(File.join(root, ".rubocop_rspec.yml"))
+      expect(File).not_to exist(File.join(root, ".rubocop"))
+      expect(File).to exist(File.join(root, "Rakefile"))
+
+      updated_config = YAML.safe_load_file(config_path)
+      expect(updated_config.dig("templates", "entries")).not_to include(".rubocop", ".rubocop.yml", ".rubocop_rspec.yml")
+      expect(updated_config.dig("templates", "exclude")).to eq([".rubocop", ".rubocop.yml", ".rubocop_rspec.yml"])
+
+      described_class.apply_project(root, env: {}, run_options: {accept: true, skip_commit: true})
+      expect(File).not_to exist(File.join(root, ".rubocop.yml"))
+    end
+  end
+
   it "templates a monorepo root without a gemspec and syncs root Gemfile tooling dependencies" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
