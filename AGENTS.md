@@ -51,9 +51,12 @@ kettle-jem is the family's templating engine but a monorepo member like any othe
 
 Contrast with the kettle-dev monorepo, where the engine gems (kettle-dev, kettle-family) use `profile: "full"`. SM-ruby's root provides shared CI substrate (typed core, fixtures), so the subgem profile + exceptions is the intended shape here; do not "fix" it to `full` without a ruling.
 
-### The `templates.entries` fossil trap
+### The `templates.entries` sync mechanics (and the fossil trap)
 
-`templates.profile` selects the **default file inventory** (`MONOREPO_SUBGEM_TEMPLATE_ENTRIES` in `lib/kettle/jem.rb`); applying a profile materializes that list into the member's `templates.entries`. After that, **destination wins**: later additions to the profile's default inventory do NOT re-sync into existing member configs. kettle-jem itself spent 4 months missing the rubocop trio (`.rubocop`, `.rubocop.yml`, `.rubocop_rspec.yml`) because its entries were materialized 2026-07-30 and the trio only entered the default 2026-12-02 (`a39530e69`). After changing the default inventory, audit every member's `templates.entries` — including kettle-jem's.
+`templates.profile` selects the **default file inventory** (`MONOREPO_SUBGEM_TEMPLATE_ENTRIES` in `lib/kettle/jem.rb`). Since 2026-05-31, every full `kettle-jem install` runs `monorepo_subgem_kettle_config_profile_sync_step`, which **replaces** a member's `templates.entries` with the running tool's generated list for that profile. Two consequences:
+
+- **Manual entry edits are not durable** — the next install regenerates them. Durable per-member deviations need an explicit add/exclude layer ([structuredmerge-ruby#171](https://github.com/structuredmerge/structuredmerge-ruby/issues/171)); do not hand-edit entries and do not change the shared profile default to special-case one member (other families' subgems use the same profiles).
+- **Fossils happen when the templating tool lags the default.** kettle-jem itself missed the rubocop trio for 4 months because the installs in that window ran a kettle-jem older than `a39530e69` (2026-12-02, which added the trio to the default). If a member's entries look stale relative to the default, check the *version of kettle-jem that last templated it*, not just the config.
 
 ### Lint: one root config, one root lock
 
