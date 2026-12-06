@@ -4067,7 +4067,11 @@ module Kettle
       basename = File.basename(relative_path.to_s)
       return :appraisals if basename.start_with?("Appraisals") || basename == "Appraisal.root.gemfile"
 
-      nil
+      # Everything else goes through the canonical detector so that type-keyed
+      # fingerprint payload entries (e.g. GEMSPEC_TEMPLATE_POLICY_FINGERPRINT_VERSION)
+      # actually participate in the checksum fast-path record. Returning nil here
+      # previously made those policy-version bumps no-ops for gemspecs.
+      Ast::Template::FileTypes.detect(relative_path.to_s)
     end
 
     def template_source_absolute_path(project_root, preference)

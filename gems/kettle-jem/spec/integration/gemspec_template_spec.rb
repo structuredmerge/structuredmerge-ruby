@@ -337,6 +337,50 @@ RSpec.describe Kettle::Jem, "gemspec templating" do
     end
   end
 
+  it "includes the gemspec template policy version in the gemspec input fingerprint" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-gemspec-policy-fingerprint", tmp_root) do |root|
+      write_tree(root, {
+        "my-gem.gemspec" => <<~RUBY,
+          Gem::Specification.new do |gem|
+            gem.name = "my-gem"
+            gem.version = "0.1.0"
+            gem.summary = "Fingerprint"
+            gem.required_ruby_version = ">= 3.0"
+            gem.homepage = "https://github.com/acme/my-gem"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML,
+          templates:
+            root: template
+            apply: true
+            entries:
+              - my-gem.gemspec
+        YAML
+        "template/my-gem.gemspec.example" => <<~RUBY
+          Gem::Specification.new do |spec|
+            spec.name = "{KJ|GEM_NAME}"
+            spec.version = "0.0.0"
+            spec.summary = "Template summary"
+            spec.required_ruby_version = ">= 2.3.0"
+          end
+        RUBY
+      })
+
+      apply = described_class.apply_project(root, env: {})
+      gemspec_report = apply.fetch(:recipe_reports).find { |report| report.fetch(:recipe_name) == "template_source_application_my_gem_gemspec" }
+
+      # Regression: the relative-path classifier only ever returned :appraisals,
+      # so GEMSPEC_TEMPLATE_POLICY_FINGERPRINT_VERSION never reached the payload
+      # and bumping it could not invalidate a gemspec's checksum fast-path record.
+      expect(described_class.send(:template_file_type_for_relative_path, "my-gem.gemspec")).to eq(:gemspec)
+      expect(described_class.send(:template_file_type_for_relative_path, "Appraisal.root.gemfile")).to eq(:appraisals)
+      expect(described_class.send(:template_file_type_for_relative_path, "Appraisals")).to eq(:appraisals)
+      expect(described_class.template_input_fingerprint_payload(root, gemspec_report)).to include(gemspec_template_policy_fingerprint_version: described_class::GEMSPEC_TEMPLATE_POLICY_FINGERPRINT_VERSION)
+    end
+  end
+
   it "keeps gemspec legacy version loading with anonymous module_eval when minimum Ruby is below 3.1 and at least 2.2" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)

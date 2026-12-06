@@ -60,6 +60,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Superclass-sensitive gemspecs no longer require the anonymous_loader development gem from the Ruby < 3.1 version-loading branch. Bundler evaluates a gemspec before `bundle install` (e.g. `Appraisal.root.gemfile` -> `gemspec`), so that branch raised LoadError on every Ruby 2.4-3.0 lane. version.rb is now evaluated inside an anonymous module via `module_eval`, which isolates the namesake namespace the same way `Kernel.load(path, module)` does on Ruby 3.1+. GEMSPEC_TEMPLATE_POLICY_FINGERPRINT_VERSION bumped to 3 so existing gemspecs re-render.
 
+- GEMSPEC_TEMPLATE_POLICY_FINGERPRINT_VERSION now participates in a gemspec's template input fingerprint. The relative-path file-type classifier only ever returned :appraisals, so the gemspec policy version never reached the checksum fast-path payload and bumping it could not invalidate an existing gemspec lock record. The classifier now delegates to Ast::Template::FileTypes.detect (Appraisals / Appraisal.root.gemfile still classify as appraisals), so gemspecs re-render when their policy version changes.
+
 ### Security
 
 ## [8.0.0] - 2026-12-04
