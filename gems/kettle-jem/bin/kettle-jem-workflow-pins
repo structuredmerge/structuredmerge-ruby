@@ -469,7 +469,9 @@ class KettleJemWorkflowPins
 
       old_line = "#{record.fetch(:prefix)}#{record.fetch(:version)}#{record.fetch(:suffix)}"
       new_line = "#{record.fetch(:prefix)}#{latest}#{record.fetch(:suffix)}"
-      replacements[old_line] = {
+      # Keyed by path + line: two template files may carry the same static pin
+      # (e.g. mise.toml.example and mise.toml.no-osc.example) and both must apply.
+      replacements[[record.fetch(:path), old_line]] = {
         path: record.fetch(:path),
         old_line: old_line,
         new_line: new_line,

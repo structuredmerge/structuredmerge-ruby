@@ -481,6 +481,17 @@ RSpec.describe KettleJemWorkflowPins do
       expect(workflow).to include('matrix-ruby: ["3.2", "3.3", "ruby", "head"]')
     end
 
+    it "applies the same static pin found in multiple template files to every file" do
+      no_osc_path = File.join(project_root, "lib", "kettle", "jem", "templates", "mise.toml.no-osc.example")
+      File.write(no_osc_path, "[tools]\nruby = \"4.0.7\"\n")
+
+      result = tool(write: true, commit: false).run
+
+      expect(File.read(mise_path)).to include('ruby = "4.0.10"')
+      expect(File.read(no_osc_path)).to include('ruby = "4.0.10"')
+      expect(result[:ruby_changes].count { |change| change[:old_version] == "4.0.7" }).to eq(2)
+    end
+
     it "is idempotent after writing" do
       tool(write: true, commit: false).run
 
