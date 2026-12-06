@@ -24,32 +24,32 @@ RSpec/ExpectInHook:
 
 RSpec/DescribeClass:
   Exclude:
-    - 'spec/examples/*'
-    - 'spec/integration/*'
-    - 'spec/system/*'
-    - 'spec/e2e/*'
+    - '**/spec/examples/*'
+    - '**/spec/integration/*'
+    - '**/spec/system/*'
+    - '**/spec/e2e/*'
 
 RSpec/MultipleMemoizedHelpers:
   Enabled: false
 
 RSpec/SpecFilePathSuffix:
   Exclude:
-    - 'spec/README.md'
+    - '**/spec/README.md'
 
 RSpec/NoExpectationExample:
   Exclude:
-    - 'spec/README.md'
+    - '**/spec/README.md'
 
 RSpec/MultipleDescribes:
   Exclude:
-    - 'spec/README.md'
+    - '**/spec/README.md'
 
 RSpec/RepeatedExampleGroupDescription:
   Exclude:
-    - 'spec/README.md'
+    - '**/spec/README.md'
 
 RSpec/Output:
   Exclude:
-    - 'spec/support/**/*'
-    - 'spec/config/**/*'
-    - 'spec/fixtures/**/*'
+    - '**/spec/support/**/*'
+    - '**/spec/config/**/*'
+    - '**/spec/fixtures/**/*'

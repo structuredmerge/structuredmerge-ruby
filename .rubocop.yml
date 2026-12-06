@@ -16,28 +16,27 @@ inherit_mode:
   merge:
     - Exclude
 
-# Monorepo root: lint only root-owned files with the house rules.
-# Each member in gems/ lints itself with its own kettle-jem-managed
-# config and gradual lock, so the root must not sweep them (its run used
-# to apply factory defaults to member gemfiles, fixtures, and READMEs).
+# Monorepo root: one house config and one gradual lock for all
+# monorepo-subgem members. Independent members (kettle-jem — the
+# templating engine) are excluded here and lint themselves with their
+# own config and gradual lock.
 AllCops:
   Exclude:
-    - gems/**/*
-    - certs/**/*
-    - checksums/**/*
-    - docs/**/*
-    - examples/**/*
-    - fixtures/**/*
-    - gemfiles/*.gemfile
-    - gemfiles/vendor/**/*
-    - pkg/**/*
-    - README.md
-    - results/**/*
-    - spec/fixtures/**/*
-    - tmp/**/*
-    - vendor/**/*
+    - gems/kettle-jem/**/*
+    - "**/certs/**/*"
+    - "**/checksums/**/*"
+    - "**/docs/**/*"
+    - "**/examples/**/*"
+    - "**/fixtures/**/*"
+    - "**/gemfiles/*.gemfile"
+    - "**/gemfiles/vendor/**/*"
+    - "**/pkg/**/*"
+    - "**/README.md"
+    - "**/results/**/*"
+    - "**/spec/fixtures/**/*"
+    - "**/tmp/**/*"
     - "**/vendor/**/*"
-    - AGENTS.md
+    - "**/AGENTS.md"
 
 RBS:
   Enabled: true
