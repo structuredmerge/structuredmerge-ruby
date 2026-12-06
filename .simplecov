@@ -3,12 +3,12 @@
 # Family root (monorepo) coverage: the aggregate suite at the repository root
 # loads every member's code from gems/*/lib, so track those files here.
 SimpleCov.configure do
-  if SimpleCov::Configuration.instance_methods.include?(:cover)
-    cover 'gems/*/lib/**/*.rb', 'gems/*/lib/**/*.rake', 'gems/*/exe/*.rb'
+  if SimpleCov::Configuration.method_defined?(:cover)
+    cover "gems/*/lib/**/*.rb", "gems/*/lib/**/*.rake", "gems/*/exe/*.rb"
   else
-    track_files '{gems/*/lib/**/*.rb,gems/*/lib/**/*.rake,gems/*/exe/*.rb}'
+    track_files "{gems/*/lib/**/*.rb,gems/*/lib/**/*.rake,gems/*/exe/*.rb}"
   end
-  Dir.glob('gems/*').each do |dir|
+  Dir.glob("gems/*").each do |dir|
     group File.basename(dir), "#{dir}/"
   end
 end

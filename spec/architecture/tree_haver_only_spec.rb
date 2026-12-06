@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
-require 'pathname'
-require 'set'
+require "pathname"
 
-RSpec.describe 'TreeHaver-only merge architecture' do
-  ROOT = Pathname.new(__dir__).join('..', '..').expand_path
+RSpec.describe "TreeHaver-only merge architecture" do
+  ROOT = Pathname.new(__dir__).join("..", "..").expand_path
 
   PARSER_BYPASS_PATTERN = /
     TreeHaver\.(?:parse_with_language_pack|process_with_language_pack|parse_with_citrus|parse_with_parslet) |
@@ -20,8 +19,7 @@ RSpec.describe 'TreeHaver-only merge architecture' do
   /x
 
   KNOWN_PARSER_BYPASS_REFERENCES = Set.new(
-    [
-    ]
+    []
   ).freeze
 
   OWNERSHIP_SCAN_PATTERN = /
@@ -86,15 +84,15 @@ RSpec.describe 'TreeHaver-only merge architecture' do
   ).freeze
 
   def current_parser_bypass_references
-    Dir.glob(ROOT.join('gems', '{*-merge,*-merge-git}', 'lib', '**', '*.rb')).each_with_object(Set.new) do |path, matches|
+    Dir.glob(ROOT.join("gems", "{*-merge,*-merge-git}", "lib", "**", "*.rb")).each_with_object(Set.new) do |path, matches|
       relative_path = Pathname.new(path).relative_path_from(ROOT).to_s
-      next if relative_path.include?('/rspec/')
-      next if relative_path.include?('/backends/')
-      next if relative_path.start_with?('gems/ast-merge/lib/ast/merge/recipe/')
+      next if relative_path.include?("/rspec/")
+      next if relative_path.include?("/backends/")
+      next if relative_path.start_with?("gems/ast-merge/lib/ast/merge/recipe/")
 
       File.foreach(path) do |line|
         stripped = line.strip
-        next if stripped.start_with?('#')
+        next if stripped.start_with?("#")
         next unless stripped.match?(PARSER_BYPASS_PATTERN)
 
         matches << "#{relative_path}:#{stripped}"
@@ -103,13 +101,13 @@ RSpec.describe 'TreeHaver-only merge architecture' do
   end
 
   def current_ownership_scan_references
-    Dir.glob(ROOT.join('gems', '*-merge', 'lib', '**', '*.rb')).each_with_object(Set.new) do |path, matches|
+    Dir.glob(ROOT.join("gems", "*-merge", "lib", "**", "*.rb")).each_with_object(Set.new) do |path, matches|
       relative_path = Pathname.new(path).relative_path_from(ROOT).to_s
       next unless relative_path.match?(MERGE_EMISSION_FILE_PATTERN)
 
       File.foreach(path) do |line|
         stripped = line.strip
-        next if stripped.start_with?('#')
+        next if stripped.start_with?("#")
         next unless stripped.match?(OWNERSHIP_SCAN_PATTERN)
 
         matches << "#{relative_path}:#{stripped}"
@@ -117,31 +115,31 @@ RSpec.describe 'TreeHaver-only merge architecture' do
     end
   end
 
-  it 'does not add new merge-gem parser bypasses outside TreeHaver parser_for' do
+  it "does not add new merge-gem parser bypasses outside TreeHaver parser_for" do
     current = current_parser_bypass_references
     new_references = current - KNOWN_PARSER_BYPASS_REFERENCES
 
-    expect(new_references.to_a.sort).to eq([])
+    expect(new_references.to_a.sort).to be_empty
   end
 
-  it 'keeps the parser bypass debt snapshot current' do
+  it "keeps the parser bypass debt snapshot current" do
     current = current_parser_bypass_references
     removed_references = KNOWN_PARSER_BYPASS_REFERENCES - current
 
-    expect(removed_references.to_a.sort).to eq([])
+    expect(removed_references.to_a.sort).to be_empty
   end
 
-  it 'does not add new merge-emission comment or blank-line ownership scans' do
+  it "does not add new merge-emission comment or blank-line ownership scans" do
     current = current_ownership_scan_references
     new_references = current - KNOWN_OWNERSHIP_SCAN_REFERENCES
 
-    expect(new_references.to_a.sort).to eq([])
+    expect(new_references.to_a.sort).to be_empty
   end
 
-  it 'keeps the merge-emission ownership scan debt snapshot current' do
+  it "keeps the merge-emission ownership scan debt snapshot current" do
     current = current_ownership_scan_references
     removed_references = KNOWN_OWNERSHIP_SCAN_REFERENCES - current
 
-    expect(removed_references.to_a.sort).to eq([])
+    expect(removed_references.to_a.sort).to be_empty
   end
 end

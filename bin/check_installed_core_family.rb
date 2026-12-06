@@ -10,7 +10,6 @@ require "open3"
 require "optparse"
 require "rbconfig"
 require "rubygems/package"
-require "set"
 require "tmpdir"
 require "yaml"
 require_relative "core_family_checkpoint"
@@ -22,7 +21,10 @@ parser = OptionParser.new do |opts|
   opts.on("--run-family-tests") { options[:run_family_tests] = true }
   opts.on("--checkpoint-dir PATH", "Resume verified member suites from this directory") { |value| options[:checkpoint_dir] = value }
   opts.on("--only GEMS", "Run selected member suites (partial verification)") { |value| options[:only] = value.split(",").map(&:strip) }
-  opts.on("-h", "--help") { puts opts; exit 0 }
+  opts.on("-h", "--help") {
+    puts opts
+    exit 0
+  }
 end
 begin
   parser.parse!
@@ -55,7 +57,7 @@ core_package.verify
 core_spec = core_package.spec
 abort "expected structuredmerge-core archive" unless core_spec.name == "structuredmerge-core"
 
-family = YAML.safe_load(File.read(File.join(root, ".kettle-family.yml")), aliases: true)
+family = YAML.safe_load_file(File.join(root, ".kettle-family.yml"), aliases: true)
 member_roots = family.fetch("members").fetch("roots").map { |path| File.expand_path(path, root) }
 abort "no family members configured" if member_roots.empty?
 members = member_roots.map do |member_root|
@@ -70,7 +72,7 @@ end
 all_names = members.map { |entry| entry.last.name }
 selected_names = options[:only] || all_names
 unknown_names = selected_names - all_names
-abort "unknown family members: #{unknown_names.join(', ')}" unless unknown_names.empty?
+abort "unknown family members: #{unknown_names.join(", ")}" unless unknown_names.empty?
 selected_names = selected_names.uniq
 
 tree_haver = members.map(&:last).find { |spec| spec.name == "tree_haver" }
@@ -195,7 +197,7 @@ Bundler.with_unbundled_env do
       end
       consumer_names = members.filter_map { |_dir, _gemspec, spec| spec.name if core_consumers.include?(spec.name) }
       family_config_path = File.join(stage, "kettle-family.yml")
-      family_config = YAML.safe_load(File.read(File.join(root, ".kettle-family.yml")), aliases: true)
+      family_config = YAML.safe_load_file(File.join(root, ".kettle-family.yml"), aliases: true)
       family_config["test"] ||= {}
       family_config["test"]["monorepo_mode"] = "worktrees"
       # Kettle Family's default string runs through a login shell, which may

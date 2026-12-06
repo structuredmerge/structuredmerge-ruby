@@ -1,0 +1,51 @@
+inherit_gem:
+  rubocop-lts: config/rubygem_rspec.yml
+
+inherit_from:
+  - .rubocop_rspec.yml
+
+plugins:
+  - rubocop-rspec
+  - rubocop-on-rbs
+  - rubocop-packaging
+
+# This tells RuboCop to add the exclusions in this file
+# to the default exclusions (and those from other inherited files),
+# rather than overwriting them.
+inherit_mode:
+  merge:
+    - Exclude
+
+# Monorepo root: lint only root-owned files with the house rules.
+# Each member in gems/ lints itself with its own kettle-jem-managed
+# config and gradual lock, so the root must not sweep them (its run used
+# to apply factory defaults to member gemfiles, fixtures, and READMEs).
+AllCops:
+  Exclude:
+    - gems/**/*
+    - certs/**/*
+    - checksums/**/*
+    - docs/**/*
+    - examples/**/*
+    - fixtures/**/*
+    - gemfiles/*.gemfile
+    - gemfiles/vendor/**/*
+    - pkg/**/*
+    - README.md
+    - results/**/*
+    - spec/fixtures/**/*
+    - tmp/**/*
+    - vendor/**/*
+    - "**/vendor/**/*"
+    - AGENTS.md
+
+RBS:
+  Enabled: true
+
+Layout/IndentationConsistency:
+  Exclude: ['*.md']
+
+# Appraisal uses this filename for the moving HEAD dependency fixture.
+Naming/FileName:
+  Exclude:
+    - '**/vHEAD.gemfile'

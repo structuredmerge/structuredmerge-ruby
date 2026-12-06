@@ -15,7 +15,10 @@ parser = OptionParser.new do |opts|
   opts.banner = "Usage: test_installed_core_family.rb [--only GEMS] (set STRUCTUREDMERGE_CORE_DEV)"
   opts.on("--checkpoint-dir PATH", "Store per-member results for resume") { |value| options[:checkpoint_dir] = value }
   opts.on("--only GEMS", "Run selected member suites (partial verification)") { |value| options[:only] = value }
-  opts.on("-h", "--help") { puts opts; exit 0 }
+  opts.on("-h", "--help") {
+    puts opts
+    exit 0
+  }
 end
 begin
   parser.parse!
