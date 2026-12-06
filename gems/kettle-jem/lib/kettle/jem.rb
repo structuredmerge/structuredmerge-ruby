@@ -48,7 +48,7 @@ module Kettle
     CONTENT_RECIPE_TRANSPORT_VERSION = Ast::Merge::STRUCTURED_EDIT_TRANSPORT_VERSION
     TEMPLATE_SOURCE_APPLICATION_FINGERPRINT_VERSION = 1
     APPRAISALS_TEMPLATE_POLICY_FINGERPRINT_VERSION = 3
-    GEMSPEC_TEMPLATE_POLICY_FINGERPRINT_VERSION = 2
+    GEMSPEC_TEMPLATE_POLICY_FINGERPRINT_VERSION = 3
     SPEC_HELPER_TEMPLATE_POLICY_FINGERPRINT_VERSION = 1
     VERSION_NAMESPACE_TEMPLATE_POLICY_FINGERPRINT_VERSION = 2
     KETTLE_CONFIG_PATH = ".structuredmerge/kettle-jem.yml"
@@ -11943,15 +11943,15 @@ module Kettle
         )
       end
 
-      anonymous_loader = <<~RUBY.chomp
-        require "anonymous_loader"
-        path = File.expand_path("lib/#{entrypoint_require}/version.rb", __dir__)
-        anonymous_namespace = AnonymousLoader.load(files: path)
-        anonymous_namespace::#{namespace}::#{version_constant_path}
-      RUBY
-      anonymous_loader_lines = anonymous_loader.lines.map { |line| "    #{line.chomp}" }
       fallback = fallback_version.to_s
       fallback = "0.0.0" if fallback.empty?
+      # The namesake namespace has a superclass, so version.rb must never be loaded at
+      # the top level on legacy Ruby (it opens the class without one). Evaluating it inside
+      # an anonymous module isolates it exactly like Kernel.load(path, module) on 3.1+.
+      # Never require the anonymous_loader gem from a gemspec: Bundler evaluates the
+      # gemspec (e.g. Appraisal.root.gemfile -> gemspec) before `bundle install`, so a
+      # development dependency is not loadable yet on Ruby < 3.1.
+      anonymous_module_lines = gemspec_module_eval_legacy_version_loader_lines(entrypoint_require: entrypoint_require, namespace: namespace, version_constant_path: version_constant_path)
       lines = [
         "gem_version =",
         "  if Gem.ruby_version >= Gem::Version.new(\"3.1\")",
@@ -11960,32 +11960,40 @@ module Kettle
         "    # See: https://github.com/panorama-ed/memo_wise/pull/397",
         "    #{gemspec_modern_version_loader_expression(entrypoint_require: entrypoint_require, namespace: namespace, version_constant_path: version_constant_path)}"
       ]
-      lines << "  # The namesake namespace has a superclass. Directly requiring version.rb"
-      lines << "  # on legacy Ruby could define that namespace with the wrong superclass."
+      lines << "  # The namesake namespace has a superclass, so version.rb is evaluated inside an anonymous"
+      lines << "  # module here as well: loading it at the top level would define it with the wrong superclass."
       if min_ruby < ANONYMOUS_VERSION_LOADER_MIN_RUBY
         lines << "  elsif Gem.ruby_version >= Gem::Version.new(\"2.2\")"
-        lines.concat(anonymous_loader_lines)
+        lines.concat(anonymous_module_lines)
         lines << "  else"
         lines << "    #{fallback.dump}"
       else
         lines << "  else"
-        lines.concat(anonymous_loader_lines)
+        lines.concat(anonymous_module_lines)
       end
       lines << "  end"
       "#{lines.join("\n")}\n"
     end
 
+    def gemspec_module_eval_legacy_version_loader_source(entrypoint_require:, namespace:, version_constant_path: "Version::VERSION")
+      <<~RUBY.chomp
+        # Ruby < 3.1: Kernel.load(path, module) is unavailable, but Module#module_eval with file
+        # metadata works on Ruby 2.2+. Anonymous loading matters beyond coverage: evaluating this
+        # gemspec (e.g. by bundler/setup in a subprocess) must not define top-level constants,
+        # which isolated-loading specs assert on.
+        version_path = "\#{__dir__}/lib/#{entrypoint_require}/version.rb"
+        Module.new.tap { |mod| mod.module_eval(File.read(version_path), version_path, 1) }::#{namespace}::#{version_constant_path}
+      RUBY
+    end
+
+    def gemspec_module_eval_legacy_version_loader_lines(entrypoint_require:, namespace:, version_constant_path: "Version::VERSION")
+      gemspec_module_eval_legacy_version_loader_source(entrypoint_require: entrypoint_require, namespace: namespace, version_constant_path: version_constant_path).lines.map { |line| "    #{line.chomp}" }
+    end
+
     def gemspec_standard_legacy_version_loader_block(entrypoint_require:, namespace:, min_ruby:, version_constant_path: "Version::VERSION")
       legacy_else =
         if min_ruby >= REQUIRE_RELATIVE_MIN_RUBY
-          <<~RUBY.chomp
-            # Ruby < 3.1: Kernel.load(path, module) is unavailable, but Module#module_eval with file
-            # metadata works on Ruby 2.2+. Anonymous loading matters beyond coverage: evaluating this
-            # gemspec (e.g. by bundler/setup in a subprocess) must not define top-level constants,
-            # which isolated-loading specs assert on.
-            version_path = "\#{__dir__}/lib/#{entrypoint_require}/version.rb"
-            Module.new.tap { |mod| mod.module_eval(File.read(version_path), version_path, 1) }::#{namespace}::#{version_constant_path}
-          RUBY
+          gemspec_module_eval_legacy_version_loader_source(entrypoint_require: entrypoint_require, namespace: namespace, version_constant_path: version_constant_path)
         else
           <<~RUBY.chomp
             # NOTE: Use __FILE__ or __dir__ until removal of Ruby 1.x support

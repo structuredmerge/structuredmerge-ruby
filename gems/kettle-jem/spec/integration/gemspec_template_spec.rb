@@ -404,7 +404,7 @@ RSpec.describe Kettle::Jem, "gemspec templating" do
     end
   end
 
-  it "uses anonymous legacy version loading only for low-floor namesake superclasses" do
+  it "isolates superclass-sensitive legacy version loading with an anonymous module, not AnonymousLoader" do
     content = <<~RUBY
       Gem::Specification.new do |spec|
         spec.name = "my-gem"
@@ -426,14 +426,60 @@ RSpec.describe Kettle::Jem, "gemspec templating" do
     gemspec = described_class.send(:rewrite_gemspec_version_loader, content, facts: facts)
 
     expect(gemspec).to include('if Gem.ruby_version >= Gem::Version.new("3.1")')
-    expect(gemspec).to include('require "anonymous_loader"')
-    expect(gemspec).to include("anonymous_namespace = AnonymousLoader.load(files: path)")
+    # Regression: this branch used `require "anonymous_loader"` (a development
+    # dependency) while the gemspec itself was being evaluated. Under
+    # Appraisal.root.gemfile the gemspec is evaluated before `bundle install`,
+    # so every Ruby < 3.1 lane died with LoadError. Evaluating version.rb inside
+    # an anonymous module isolates the namesake namespace just as well.
+    expect(gemspec).not_to include("anonymous_loader")
+    expect(gemspec).not_to include("AnonymousLoader")
+    expect(gemspec).to include("mod.module_eval(File.read(version_path), version_path, 1)")
+    expect(gemspec).to include("::My::Gem::Version::VERSION")
     expect(gemspec).not_to include('elsif Gem.ruby_version >= Gem::Version.new("2.2")')
-    expect(gemspec).to include("anonymous_namespace::My::Gem::Version::VERSION")
+    expect(gemspec).to include("namesake namespace has a superclass")
     expect(gemspec).to include("spec.version = gem_version")
+
+    # Behavior: the legacy (< 3.1) branch must read the version without
+    # disturbing the real top-level namesake class or its superclass.
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-gemspec-superclass-version-loader", tmp_root) do |root|
+      write_tree(root, {
+        "my-gem.gemspec" => gemspec,
+        "lib/my/gem/version.rb" => <<~RUBY
+          module My
+            class Gem
+              module Version
+                VERSION = "0.1.0"
+              end
+            end
+          end
+        RUBY
+      })
+      probe = <<~RUBY
+        module My
+          class Gem < Module; end
+        end
+        module Gem
+          def self.ruby_version
+            Gem::Version.new("2.7.0")
+          end
+        end
+        module SpecificationSpy
+          def new(*args, &block)
+            ($last_spec = super)
+          end
+        end
+        Gem::Specification.singleton_class.prepend(SpecificationSpy)
+        load #{File.join(root, "my-gem.gemspec").dump}
+        exit((My::Gem.superclass == Module && $last_spec.version.to_s == "0.1.0") ? 0 : 1)
+      RUBY
+      probe_output, probe_status = Open3.capture2e(RbConfig.ruby, "-e", probe)
+      expect(probe_status).to be_success, probe_output
+    end
   end
 
-  it "uses a literal gemspec version below the anonymous-loader Ruby floor" do
+  it "uses a literal gemspec version below the anonymous-module Ruby floor" do
     content = <<~RUBY
       Gem::Specification.new do |spec|
         spec.name = "my-gem"
@@ -455,6 +501,8 @@ RSpec.describe Kettle::Jem, "gemspec templating" do
     gemspec = described_class.send(:rewrite_gemspec_version_loader, content, facts: facts)
 
     expect(gemspec).to include('elsif Gem.ruby_version >= Gem::Version.new("2.2")')
+    expect(gemspec).to include("mod.module_eval(File.read(version_path), version_path, 1)")
+    expect(gemspec).not_to include("anonymous_loader")
     expect(gemspec).to include("else\n    \"0.1.0\"")
   end
 
