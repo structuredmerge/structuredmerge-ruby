@@ -198,6 +198,9 @@ release:
   version_series:
     # kettle-jem keeps its own monotonic series; lockstep shared-version raises
     # skip it and the aggregate same-version invariant tolerates it.
+    # kettle-jem's full exception set (this key, its wave, the forbidden-dirs
+    # exemption, repository.ci/ci_prelude) is documented in root AGENTS.md
+    # under "Monorepo architecture: kettle-jem is a subgem with declared exceptions".
     independent_members:
       - kettle-jem
 

@@ -39,3 +39,26 @@ When changing `gems/kettle-jem/lib/kettle/jem/templates/` or `kettle-jem`'s gene
   `- kettle-jem-template-YYYYMMDD-NNN [if <filter>] - <destination release note>`
 - **Filter fields:** `profile` (`full`, `monorepo-root`, `monorepo-subgem-package`, `monorepo-subgem-release`, `monorepo-subgem-full`, `shim`), `topology` (`standalone`, `monorepo-subproject`), `version_gem.mode` (`inline`, `dedicated`, `disabled`), `ruby.min` (version comparisons), and booleans (`true`/`false`) `engine.jruby`, `engine.truffleruby`, `engine.alternates`, `feature.appraisals`, `feature.rubyforum`, `feature.rubyforum_project_tag`, `feature.corporate_sponsors`, `feature.organization_logo`, `feature.structuredmerge_driver`, `feature.dedicated_version_gem`, `workflow.dep_heads`, `workflow.jruby_94`, `workflow.duel`.
 - **Validate:** `bundle exec rspec spec/integration/readme_changelog_template_spec.rb -e "transfer"` inside `gems/kettle-jem`.
+
+## Monorepo architecture: kettle-jem is a subgem with declared exceptions
+
+kettle-jem is the family's templating engine but a monorepo member like any other (`templates.profile: monorepo-subgem-package`). Its exceptionalism is **declared in config**, not emergent — extend these lists rather than special-casing in code:
+
+- `.kettle/family.yml` → `release.version_series.independent_members: [kettle-jem]` — it keeps its own monotonic version series; lockstep shared-version raises skip it and the aggregate same-version invariant tolerates the divergence.
+- `.kettle/family.yml` → `release.waves` — kettle-jem is its own wave (second to last, before smorg-rb). Template floors/pins are refreshed by `release.preflight_commands` before the wave validates.
+- `.kettle/family.yml` → `forbidden_tracked_member_dirs_except: [kettle-jem]` — the only member allowed tracked `.github/` (its own workflows).
+- `gems/kettle-jem/.structuredmerge/kettle-jem.yml` → `repository.ci: own` + `ci_prelude` — its CI runs its own workflows, borrowing the root's typed-core composite action and fixtures.
+
+Contrast with the kettle-dev monorepo, where the engine gems (kettle-dev, kettle-family) use `profile: "full"`. SM-ruby's root provides shared CI substrate (typed core, fixtures), so the subgem profile + exceptions is the intended shape here; do not "fix" it to `full` without a ruling.
+
+### The `templates.entries` fossil trap
+
+`templates.profile` selects the **default file inventory** (`MONOREPO_SUBGEM_TEMPLATE_ENTRIES` in `lib/kettle/jem.rb`); applying a profile materializes that list into the member's `templates.entries`. After that, **destination wins**: later additions to the profile's default inventory do NOT re-sync into existing member configs. kettle-jem itself spent 4 months missing the rubocop trio (`.rubocop`, `.rubocop.yml`, `.rubocop_rspec.yml`) because its entries were materialized 2026-07-30 and the trio only entered the default 2026-12-02 (`a39530e69`). After changing the default inventory, audit every member's `templates.entries` — including kettle-jem's.
+
+### Lint: one root config, one root lock
+
+Root `.rubocop.yml` + `.rubocop_rspec.yml` + `.rubocop_gradual.lock` lint all monorepo-subgem members with the house rules (`rubocop-lts` base, member plugins, `**/`-prefixed exclusions for member-depth fixtures/gemfiles/READMEs). kettle-jem is excluded (`gems/kettle-jem/**/*`) and lints itself — nothing lints twice. Member-level rubocop configs/locks are transitional until kettle-dev skips `linting_tasks` for config-less members and the trio is dropped from subgem `templates.entries` ([kettle-dev#81](https://github.com/kettle-dev/kettle-dev/issues/81)). Never let the root run without its config: factory defaults sweep the tree (65 files of quote churn per `rake` run).
+
+### typed_core gemfiles (pre-publication lane)
+
+`gems/*/gemfiles/typed_core.gemfile` bundles test members against the released structuredmerge-core artifact with local sibling wiring. They only resolve with `STRUCTUREDMERGE_DEV=<abs path to gems/>` (released env falls through to unpublished lockstep versions), and their nomono sibling lists must cover the member's full transitive 8.x closure or version solving fails on "could not be found" for a sibling.
