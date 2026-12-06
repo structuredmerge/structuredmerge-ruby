@@ -60,7 +60,7 @@ Contrast with the kettle-dev monorepo, where the engine gems (kettle-dev, kettle
 
 ### Lint: one root config, one root lock
 
-Root `.rubocop.yml` + `.rubocop_rspec.yml` + `.rubocop_gradual.lock` lint all monorepo-subgem members with the house rules (`rubocop-lts` base, member plugins, `**/`-prefixed exclusions for member-depth fixtures/gemfiles/READMEs). kettle-jem is excluded (`gems/kettle-jem/**/*`) and lints itself — nothing lints twice. Member-level rubocop configs/locks are transitional until kettle-dev skips `linting_tasks` for config-less members and the trio is dropped from subgem `templates.entries` ([kettle-dev#81](https://github.com/kettle-dev/kettle-dev/issues/81)). Never let the root run without its config: factory defaults sweep the tree (65 files of quote churn per `rake` run).
+Root `.rubocop.yml` + `.rubocop_rspec.yml` + `.rubocop_gradual.lock` lint all monorepo-subgem members with the house rules (`rubocop-lts` base, member plugins, `**/`-prefixed exclusions for member-depth fixtures/gemfiles/READMEs). kettle-jem is excluded (`gems/kettle-jem/**/*`) and lints itself — nothing lints twice. Members opt out of the rubocop trio durably via `templates.exclude` in their `.structuredmerge/kettle-jem.yml` (durable since kettle-jem 8.0.1, `fb86e5519`); their trio files and member gradual locks are deleted. Until the kettle-dev guard release (kettle-dev#82) ships, a member-local rake lint run cascades to the root config and passes with a throwaway first-time lock — harmless in CI, but don't commit a recreated member `.rubocop_gradual.lock`. Never let the root run without its config: factory defaults sweep the tree (65 files of quote churn per `rake` run).
 
 ### typed_core gemfiles (pre-publication lane)
 
