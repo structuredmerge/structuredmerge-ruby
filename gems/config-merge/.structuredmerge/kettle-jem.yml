@@ -472,6 +472,10 @@ homepage_uri: "https://structuredmerge.org"
 templates:
   root: packaged
   apply: true
+  exclude:
+    - .rubocop
+    - .rubocop.yml
+    - .rubocop_rspec.yml
   entries:
     - README.md
     - source: gem.gemspec

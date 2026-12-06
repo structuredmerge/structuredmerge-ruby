@@ -481,6 +481,10 @@ templates:
   #
   # ENV override: KETTLE_JEM_TEMPLATE_PROFILE
   profile: monorepo-subgem-package
+  exclude:
+    - .rubocop
+    - .rubocop.yml
+    - .rubocop_rspec.yml
   entries:
     - README.md
     - source: gem.gemspec

@@ -39,6 +39,9 @@ Validate entries after editing with:
 
 ## Added
 
+- kettle-jem-template-20261206-002 - New optional `templates.include` / `templates.exclude` config keys layer durable per-project deviations over the template profile's default entries; both are re-applied on every templating run. Typical use: monorepos that lint at the root can exclude member RuboCop configs (`exclude: [.rubocop, .rubocop.yml, .rubocop_rspec.yml]`) without the profile sync restoring them.
+
+
 - kettle-jem-template-20260720-001 [if feature.corporate_sponsors=true] - READMEs can now display configured
   corporate sponsor logos.
 - kettle-jem-template-20260720-005 - README Support & Community links now
