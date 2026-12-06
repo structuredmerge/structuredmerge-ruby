@@ -113,7 +113,7 @@ Validate entries after editing with:
 
 - kettle-jem-template-20261206-004 - Monorepo coverage wrappers find the generated coverage summary when posting pull request comments.
 
-- kettle-jem-template-20261206-002 - README metadata tables render correctly in Kramdown-based YARD documentation.
+- kettle-jem-template-20261206-005 - README metadata tables render correctly in Kramdown-based YARD documentation.
 
 - kettle-jem-template-20260802-001 - Devcontainer JSON files now merge as JSONC,
   preserving comments and trailing commas during template updates.
