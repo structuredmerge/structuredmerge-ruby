@@ -238,6 +238,10 @@ templates:
   root: packaged
   apply: true
   profile: monorepo-subgem-package
+  exclude:
+    - .rubocop
+    - .rubocop.yml
+    - .rubocop_rspec.yml
   entries:
     - README.md
     - source: gem.gemspec
