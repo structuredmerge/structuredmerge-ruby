@@ -60,6 +60,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - kettle-jem-template-20261206-001 - The modular templating Gemfile now admits `tree_sitter_language_pack` 2.x
   (default requirements `"< 3", ">= 1.16.2"`, was `"~> 1.16", ">= 1.16.2"`), so bundles resolve the TSLP 2.0 alef-generated native binding; TSLP 2.0 requires Ruby >= 3.3, so older Rubies keep resolving 1.x.
 
+- [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
+  - appraisal-rb/setup-ruby-flash v2.15 (b04c0c9f2e443c909968abc828a0b53e77567cf9) -> v2.16 (bc88c70194e0dc0f6901013a2152effa8fe9f817)
+
 ### Deprecated
 
 ### Removed
