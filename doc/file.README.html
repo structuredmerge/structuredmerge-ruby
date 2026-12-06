@@ -6,7 +6,7 @@
 <title>
   File: README
   
-    &mdash; Documentation by YARD 0.9.45
+    &mdash; Documentation by YARD 0.9.46
   
 </title>
 
@@ -61,6 +61,9 @@
 
       <div id="content"><div id='filecontents'><p><a href="https://discord.gg/3qme4XHNKN"><img src="https://logos.galtzo.com/assets/images/galtzo-floss/avatar-192px.svg" alt="Galtzo FLOSS Logo by Aboling0, CC BY-SA 4.0" /></a> <a href="https://www.ruby-lang.org/"><img src="https://logos.galtzo.com/assets/images/ruby-lang/avatar-192px.svg" alt="ruby-lang Logo, Yukihiro Matsumoto, Ruby Visual Identity Team, CC BY-SA 2.5" /></a> <a href="https://github.com/structuredmerge"><img src="https://logos.galtzo.com/assets/images/structuredmerge/avatar-192px.svg" alt="structuredmerge Logo by Aboling0, CC BY-SA 4.0" /></a></p>
 <h1 id="StructuredMerge_Ruby">StructuredMerge Ruby</h1>
+<!-- kettle-sponsors:shields:start -->
+<p><a href="#corporate-sponsorship"><img src="https://logos.galtzo.com/assets/images/sponsors/shield/github.svg" alt="services: GitHub"></a> <a href="#corporate-sponsorship"><img src="https://logos.galtzo.com/assets/images/sponsors/shield/healthsherpa.svg" alt="sponsor: HealthSherpa"></a> <a href="#corporate-sponsorship"><img src="https://logos.galtzo.com/assets/images/sponsors/shield/microsoft.svg" alt="compute: Microsoft"></a></p>
+<!-- kettle-sponsors:shields:end -->
 <p>StructuredMerge Ruby provides Ruby gems for building merge-aware tools that need
 portable structured-merge contracts, fixture-backed behavior, and Ruby-native
 integration points.</p>
@@ -112,6 +115,11 @@ backend coverage, or wire a focused backend into a test suite.</p>
 <td>AST merge contracts, diagnostics, structural edit plans, review/replay vocabulary, nested merge orchestration, backend provider registration, and shared spec helpers.</td>
 </tr>
 <tr>
+<td><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/config-merge"><code>config-merge</code></a></td>
+<td>Configuration policies</td>
+<td>Three-way option-file policies, named normalizers, and adapters to existing structural format providers.</td>
+</tr>
+<tr>
 <td><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/ast-template"><code>ast-template</code></a></td>
 <td>Template substrate</td>
 <td>Template/session transport objects used by recipe tooling and language-specific templating layers.</td>
@@ -157,6 +165,16 @@ backend coverage, or wire a focused backend into a test suite.</p>
 <td><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/ast-crispr-markdown-markly"><code>ast-crispr-markdown-markly</code></a></td>
 <td>Markdown AST edits</td>
 <td><a href="https://github.com/ioquatix/markly">Markly</a>-backed Markdown block replacement and README recipe support.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/ast-crispr-toml"><code>ast-crispr-toml</code></a></td>
+<td>TOML AST edits</td>
+<td><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/toml-merge">toml-merge</a>-backed TOML table and dotted-key-path selection (mise.toml and friends).</td>
+</tr>
+<tr>
+<td><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/ast-crispr-yaml-psych"><code>ast-crispr-yaml-psych</code></a></td>
+<td>YAML AST edits</td>
+<td><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/psych-merge">psych-merge</a>-backed YAML mapping-entry and sequence-item selectors for structural edits.</td>
 </tr>
 </tbody>
 </table>
@@ -340,8 +358,8 @@ tags are capability names, not package preferences.</p>
 </tr>
 <tr>
 <td><a href="https://github.com/ruby/psych">Psych</a></td>
-<td><code>yaml-merge</code>, <code>psych-merge</code></td>
-<td>Ruby standard YAML parser/emitter path.</td>
+<td><code>yaml-merge</code>, <code>psych-merge</code>, <code>ast-crispr-yaml-psych</code></td>
+<td>Ruby standard YAML parser/emitter path, including structural YAML selectors.</td>
 </tr>
 <tr>
 <td><a href="https://github.com/ruby/rbs">RBS</a></td>
@@ -355,7 +373,7 @@ tags are capability names, not package preferences.</p>
 </tr>
 <tr>
 <td><a href="https://github.com/mjackson/citrus">Citrus</a>, <a href="https://github.com/kschiess/parslet">Parslet</a></td>
-<td><code>toml-merge</code> providers</td>
+<td><code>toml-merge</code> providers, <code>ast-crispr-toml</code></td>
 <td>Pure-Ruby TOML parser families exposed as provider-specific TreeHaver backend paths.</td>
 </tr>
 <tr>
@@ -496,10 +514,13 @@ coverage.</p>
 <ul>
 <li><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/tree_haver"><code>tree_haver</code></a> - parser substrate, byte ranges, backend adapters, and binary tree contracts.</li>
 <li><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/ast-merge"><code>ast-merge</code></a> - AST merge contracts, diagnostics, planning, review, replay, and nested-merge vocabulary.</li>
+<li><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/config-merge"><code>config-merge</code></a> - validated per-format configuration policies, flag-aware three-way merging, and named normalizers.</li>
 <li><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/ast-template"><code>ast-template</code></a> - template/session transport contracts.</li>
 <li><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/ast-crispr"><code>ast-crispr</code></a> - generic AST edit recipes for generated blocks and template-owned regions.</li>
 <li><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/ast-crispr-ruby-prism"><code>ast-crispr-ruby-prism</code></a> - Prism-backed Ruby source edits.</li>
 <li><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/ast-crispr-markdown-markly"><code>ast-crispr-markdown-markly</code></a> - Markly-backed Markdown source edits.</li>
+<li><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/ast-crispr-toml"><code>ast-crispr-toml</code></a> - TOML table and dotted-key-path selectors.</li>
+<li><a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/ast-crispr-yaml-psych"><code>ast-crispr-yaml-psych</code></a> - Psych-backed YAML mapping-entry and sequence-item selectors for structural edits.</li>
 </ul>
 <p>Format libraries:</p>
 <ul>
@@ -536,12 +557,44 @@ coverage.</p>
 Those fixtures define the cross-language behavior expected from the Go,
 TypeScript, Rust, and Ruby implementations. Conformance checks live in gem specs
 and in the shared spec/fixture tooling rather than in a static status document.</p>
+<h2 id="__Corporate_Sponsorship">🏢 Corporate Sponsorship</h2>
+<!-- kettle-sponsors:cards:start -->
+<p><a href="https://github.com"><picture><source media="(max-width: 600px)" srcset="https://logos.galtzo.com/assets/images/sponsors/phone/github.svg"><img src="https://logos.galtzo.com/assets/images/sponsors/github.svg" align="top" alt="Sponsor: GitHub - Copilot Max"></picture></a> <a href="https://healthsherpa.com"><picture><source media="(max-width: 600px)" srcset="https://logos.galtzo.com/assets/images/sponsors/phone/healthsherpa.svg"><img src="https://logos.galtzo.com/assets/images/sponsors/healthsherpa.svg" align="top" alt="Sponsor: HealthSherpa - GitHub Sponsors =&gt; @pboling (maintainer)"></picture></a> <a href="https://opensource.microsoft.com"><picture><source media="(max-width: 600px)" srcset="https://logos.galtzo.com/assets/images/sponsors/phone/microsoft.svg"><img src="https://logos.galtzo.com/assets/images/sponsors/microsoft.svg" align="top" alt="Sponsor: Microsoft - Azure compute resources"></picture></a></p>
+<!-- kettle-sponsors:cards:end -->
+<p><strong>If you're working in a company that's making significant use of StructuredMerge tools we'd
+appreciate it if you suggest to your company to become a sponsor.</strong></p>
 <h2 id="Development">Development</h2>
-<p>Use the family tooling from the monorepo root for broad checks:</p>
-<pre class="code sh"><code class="sh">bundle exec kettle-family install --execute
-bundle exec kettle-family lint --execute
-bundle exec kettle-family test --execute
+<p>Use the consistent family task names from the monorepo root. The root
+<code>mise.toml</code> files are manually maintained workspace configuration, so the
+invocation adapts to each family's local Bundler and path wiring while the task
+names stay the same:</p>
+<pre class="code sh"><code class="sh">mise run install
+mise run readiness
+mise run lint
+mise run test
+mise run check
 </code></pre>
+<p><code>lint</code> is read-only. Use <code>mise run lint-fix</code> when applying RuboCop Gradual
+autocorrections is intentional. <code>mise run bup</code> is the normal dependency update:
+it resolves the in-repository StructuredMerge sibling graph, uses released
+Kettle tooling, validates that no external paths entered the lockfiles, and
+commits the resulting lockfile changes. <code>mise run bupb</code> uses the same local
+StructuredMerge graph when updating Bundler itself. <code>mise run deps-local</code> is the exceptional
+integration path for testing unreleased StructuredMerge and Kettle sources; it
+does not commit because the adjacent Kettle checkout is not available in CI.
+Both tasks boot the root orchestration bundle with registry dependencies and
+pass local-path settings only to member updates, so local Kettle testing cannot
+rewrite the root <code>Gemfile.lock</code> during <code>bundle exec</code> startup.
+<code>mise run deps</code> previews a registry-only update without committing, while
+<code>mise run deps-release</code> performs and commits that registry-only update.
+<code>mise run state</code> shows release state, while <code>mise run release-plan</code> previews a
+publish and <code>mise run release -- --only pend</code> executes one with additional
+release options forwarded after <code>--</code>.</p>
+<p>The same task names are available from the other Ruby family roots in this
+workspace, including <code>appraisal-rb</code>, <code>galtzo-floss</code>, <code>kettle-dev</code>, <code>omniauth</code>,
+<code>resque</code>, <code>rubocop-lts</code>, <code>ruby-oauth</code>, <code>ruby-openid</code>, <code>rubythems</code>, and
+<code>ur-brain</code>. The StructuredMerge Go, Rust, and TypeScript roots retain their
+language-specific native tasks.</p>
 <p>For a single gem, run commands from that gem directory:</p>
 <pre class="code sh"><code class="sh">bundle exec kettle-test
 bin/rake rubocop_gradual:autocorrect
@@ -557,9 +610,9 @@ itself, prefer <code>nomono</code>-driven Bundler wiring rather than manual Ruby
 changes.</p></div></div>
 
       <div id="footer">
-  Generated on Tue Aug 11 03:58:12 2026 by
+  Generated on Sun Dec  6 14:34:25 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-4.0.6).
+  0.9.46 (ruby-4.0.10).
 </div>
 
     </div>
