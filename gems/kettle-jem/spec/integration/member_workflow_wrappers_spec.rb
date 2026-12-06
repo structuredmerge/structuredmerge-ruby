@@ -131,6 +131,23 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
     expect(steps[3].dig("with", "files")).to eq("gems/kettle-jem/coverage/lcov.info,gems/kettle-jem/coverage/coverage.xml")
   end
 
+  it "keeps the coverage summary action's workspace-root output path while scoping other comment files" do
+    steps = [
+      {"uses" => "irongut/CodeCoverageSummary@v1", "with" => {"filename" => "./coverage/coverage.xml"}},
+      {"uses" => "marocchino/sticky-pull-request-comment@v3", "with" => {"path" => "code-coverage-results.md"}},
+      {"uses" => "marocchino/sticky-pull-request-comment@v3", "with" => {"path" => "reports/other.md"}}
+    ]
+
+    described_class.rewrite!(steps, "gems/kettle-jem")
+    expect(steps[0].dig("with", "filename")).to eq("gems/kettle-jem/./coverage/coverage.xml")
+    expect(steps[1].dig("with", "path")).to eq("code-coverage-results.md")
+    expect(steps[2].dig("with", "path")).to eq("gems/kettle-jem/reports/other.md")
+
+    comment_only = [{"uses" => "marocchino/sticky-pull-request-comment@v3", "with" => {"path" => "code-coverage-results.md"}}]
+    described_class.rewrite!(comment_only, "gems/kettle-jem")
+    expect(comment_only[0].dig("with", "path")).to eq("gems/kettle-jem/code-coverage-results.md")
+  end
+
   it "wraps every member workflow except repository-level ones, named <member>--<workflow>.yml" do
     expect(described_class.wrapped_workflow?("heads.yml")).to be(true)
     expect(described_class.wrapped_workflow?("ruby-3.4.yml")).to be(true)

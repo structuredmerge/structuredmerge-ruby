@@ -155,7 +155,7 @@ module Kettle
       end
 
       # Walk the YAML structure: prefix workspace-relative values, and point setup-ruby-flash at the member.
-      def rewrite!(node, member_dir)
+      def rewrite!(node, member_dir, coverage_summary = false)
         case node
         when Hash
           if SETUP_RUBY_ACTIONS.include?(action_name(node["uses"]))
@@ -163,13 +163,19 @@ module Kettle
           end
           if PATH_PARAM_ACTIONS.include?(action_name(node["uses"])) && node["with"].is_a?(Hash)
             PATH_PARAM_KEYS.each do |param|
+              # CodeCoverageSummary writes this file in the workspace root, even
+              # when the job's shell commands run from the member directory.
+              next if coverage_summary && action_name(node["uses"]) == "marocchino/sticky-pull-request-comment" &&
+                param == "path" && node["with"][param] == "code-coverage-results.md"
+
               node["with"][param] = prefix_paths(node["with"][param], member_dir) if node["with"][param].is_a?(String)
             end
           end
           node.each_key { |key| node[key] = rewrite_string(node[key], member_dir) if node[key].is_a?(String) }
-          node.each_value { |value| rewrite!(value, member_dir) }
+          node.each_value { |value| rewrite!(value, member_dir, coverage_summary) }
         when Array
-          node.each_with_index { |value, index| value.is_a?(String) ? node[index] = rewrite_string(value, member_dir) : rewrite!(value, member_dir) }
+          has_summary = node.any? { |value| value.is_a?(Hash) && action_name(value["uses"]) == "irongut/CodeCoverageSummary" }
+          node.each_with_index { |value, index| value.is_a?(String) ? node[index] = rewrite_string(value, member_dir) : rewrite!(value, member_dir, coverage_summary || has_summary) }
         end
         node
       end

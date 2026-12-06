@@ -63,6 +63,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Monorepo workflow wrappers keep coverage-summary comment paths at the workspace root, where the summary action writes them.
+
 - Separate README metadata table markers with blank lines so Kramdown renders the table in YARD documentation.
 
 - Replace safe navigation (`spec&.version`) in `gemfiles/modular/style_local.gemfile.example` with Ruby 2.0-compatible guard clauses (`return false unless spec` / `return false unless spec.version`) so RuboCop-LTS does not report `Lint/Syntax` offenses on projects targeting Ruby < 2.3.

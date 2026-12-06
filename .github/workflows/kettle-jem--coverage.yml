@@ -150,7 +150,7 @@ jobs:
       if: "${{ !env.ACT && github.event_name == 'pull_request' }}"
       with:
         recreate: true
-        path: gems/kettle-jem/code-coverage-results.md
+        path: code-coverage-results.md
       continue-on-error: "${{ matrix.experimental || endsWith(matrix.ruby, 'head')
         }}"
     needs:
