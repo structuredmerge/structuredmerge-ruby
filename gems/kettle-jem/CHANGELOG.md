@@ -27,8 +27,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - Raise the `kettle-sponsors` requirement in `gemfiles/modular/templating.gemfile.example` and monorepo-root `Gemfile` templates from `"~> 1.0", ">= 1.0.0"` to `"~> 2.0", ">= 2.0.2"` so released-mode templating installs `kettle-sponsors` 2.x (with StructuredMerge 8.x support, AST slot injection, and attribution blurbs).
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
-  - appraisal2 (>= 3.2.7 -> >= 3.2.8)
-  - appraisal2-rubocop (>= 1.0.6 -> >= 1.0.7)
+  - appraisal2 (>= 3.2.7 -> >= 3.2.9)
+  - appraisal2-rubocop (>= 1.0.6 -> >= 1.0.8)
   - gem_bench (>= 2.0.6 -> >= 2.0.7)
   - gitmoji-regex (>= 2.0.17 -> >= 2.0.19)
   - kettle-changelog (>= 1.0.26 -> >= 1.0.28)
