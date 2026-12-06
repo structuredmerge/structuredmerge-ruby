@@ -5,7 +5,7 @@ kettle_dev_dev = ENV.fetch('KETTLE_DEV_DEV', 'false')
 source 'https://rubygems.org'
 
 # Use released TSLP with the Ruby ABI platform-gem fix.
-gem 'tree_sitter_language_pack', '~> 1.16', '>= 1.16.2'
+gem 'tree_sitter_language_pack', '>= 1.16.2', '< 3'
 
 unless kettle_dev_dev.casecmp('false').zero?
   require 'nomono/bundler'
@@ -92,7 +92,7 @@ gem 'appraisal2', '~> 3.2', '>= 3.2.0'
 gem 'bundler-audit', '~> 0.9.3'
 
 if kettle_dev_dev.casecmp('false').zero?
-  gem 'kettle-dev', "~> 3.1", ">= 3.1.44"
+  gem 'kettle-dev', '~> 3.1', '>= 3.1.44'
 
   gem 'kettle-family', '~> 1.2', '>= 1.2.97'
 
@@ -178,4 +178,4 @@ else
   gem 'stringio', '>= 3.0'
 end
 
-gem "kettle-sponsors", "~> 1.0", ">= 1.0.0"
+gem 'kettle-sponsors', '~> 1.0', '>= 1.0.0'

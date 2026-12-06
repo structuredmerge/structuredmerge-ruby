@@ -22,6 +22,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Admit `tree_sitter_language_pack` 2.x in `gemfiles/modular/templating.gemfile.example`: the default requirements move from `"~> 1.16", ">= 1.16.2"` to `"< 3", ">= 1.16.2"`, so templating-mode bundles resolve the alef-generated TSLP 2.0 native binding while keeping 1.x available (TSLP 2.0 requires Ruby >= 3.3; older Rubies keep resolving 1.x).
 - Gate the `autoload` library-loading convention in `AGENTS.md.example` on `required_ruby_version >= 3.2` (and single-threaded CLIs), advising eager `require_relative` (`require` on `< 1.9.2`) for multi-threaded `< 3.2` or TruffleRuby library gems while keeping `kettle-jem`'s generated `version.rb` loading intact.
 - Document the `autoload` convention (and the `kettle-jem`-managed `require_relative "<gem>/version"` exception) in `AGENTS.md.example`.
 - Raise the `kettle-sponsors` requirement in `gemfiles/modular/templating.gemfile.example` and monorepo-root `Gemfile` templates from `"~> 1.0", ">= 1.0.0"` to `"~> 2.0", ">= 2.0.2"` so released-mode templating installs `kettle-sponsors` 2.x (with StructuredMerge 8.x support, AST slot injection, and attribution blurbs).

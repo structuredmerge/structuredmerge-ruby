@@ -97,6 +97,8 @@ Validate entries after editing with:
   convention and the `kettle-jem`-managed `version.rb` `require_relative` exception in `AGENTS.md`.
 - kettle-jem-template-20261204-002 [if topology=standalone] - Gated the `AGENTS.md` `autoload` loading
   guidance on Ruby `>= 3.2` (and single-threaded CLIs), recommending eager `require_relative` (`require` on `< 1.9.2`) for multi-threaded `< 3.2` or TruffleRuby libraries.
+- kettle-jem-template-20261206-001 - The modular templating Gemfile now admits `tree_sitter_language_pack` 2.x
+  (default requirements `"< 3", ">= 1.16.2"`, was `"~> 1.16", ">= 1.16.2"`), so bundles resolve the TSLP 2.0 alef-generated native binding; TSLP 2.0 requires Ruby >= 3.3, so older Rubies keep resolving 1.x.
 
 ## Removed
 

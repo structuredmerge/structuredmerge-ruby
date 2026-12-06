@@ -428,8 +428,7 @@ module TreeHaver
         else
           require "tree_sitter_language_pack" unless defined?(::TreeSitterLanguagePack)
           TreeHaver::Backends::Tslp.available? &&
-            ::TreeSitterLanguagePack.respond_to?(:has_language) &&
-            ::TreeSitterLanguagePack.has_language(@language_name.to_s) &&
+            TreeHaver::Backends::Tslp.language_published?(@language_name) &&
             TreeHaver::Backends::Tslp.parser_available_for?(@language_name)
         end
       rescue LoadError

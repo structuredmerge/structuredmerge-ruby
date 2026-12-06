@@ -298,7 +298,7 @@ RSpec.describe TreeHaver::Backends::Tslp do
     unless described_class.available?
       skip described_class.unavailable_reason || "tree_sitter_language_pack parser API is unavailable"
     end
-    skip "tree_sitter_language_pack does not publish json" unless TreeSitterLanguagePack.has_language("json")
+    skip "tree_sitter_language_pack does not publish json" unless described_class.language_published?("json")
 
     tree_haver_parser = described_class::Parser.new
     tree_haver_parser.language = described_class::Language.new(:json)
@@ -325,7 +325,7 @@ RSpec.describe TreeHaver::Backends::Tslp do
     unless described_class.available?
       skip described_class.unavailable_reason || "tree_sitter_language_pack parser API is unavailable"
     end
-    skip "tree_sitter_language_pack does not publish json5" unless TreeSitterLanguagePack.has_language("json5")
+    skip "tree_sitter_language_pack does not publish json5" unless described_class.language_published?("json5")
 
     TreeHaver::GrammarFinder.new(:json5).register!(raise_on_missing: true)
     tree = TreeHaver.with_backend("tslp") do
@@ -358,7 +358,7 @@ RSpec.describe TreeHaver::Backends::Tslp do
     unless described_class.available?
       skip described_class.unavailable_reason || "tree_sitter_language_pack parser API is unavailable"
     end
-    skip "tree_sitter_language_pack does not publish json" unless TreeSitterLanguagePack.has_language("json")
+    skip "tree_sitter_language_pack does not publish json" unless described_class.language_published?("json")
 
     tree_haver_parser = described_class::Parser.new
     tree_haver_parser.language = described_class::Language.new(:json)
@@ -402,7 +402,7 @@ RSpec.describe TreeHaver::Backends::Tslp do
     }
 
     fixtures.each do |language, (source, expected_root)|
-      unless TreeSitterLanguagePack.has_language(language.to_s)
+      unless described_class.language_published?(language.to_s)
         skip "tree_sitter_language_pack does not publish #{language}"
       end
 

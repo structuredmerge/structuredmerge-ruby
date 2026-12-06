@@ -55,6 +55,32 @@ module TreeHaver
       class << self
         attr_reader :unavailable_reason
 
+        # Whether the installed tree_sitter_language_pack exposes the 2.x
+        # native-binding API (Pack/pack_with_config) rather than the 1.x
+        # module-function API (get_parser/has_language/prefetch). The 2.x gem
+        # is an alef-generated native binding whose Pack class must be built
+        # through pack_with_config — Pack.new returns a broken receiver.
+        def tslp_2x?
+          defined?(::TreeSitterLanguagePack::Pack) &&
+            ::TreeSitterLanguagePack.respond_to?(:pack_with_config)
+        end
+
+        # Whether the pack publishes a grammar for the language, through
+        # whichever API generation is installed. 1.x gems without a
+        # has_language function report false here (unknowable is not
+        # publishable at this call site; the smoke probe stays permissive).
+        def language_published?(language_name)
+          require "tree_sitter_language_pack" unless defined?(::TreeSitterLanguagePack)
+          if tslp_2x?
+            tslp_manifest_languages.include?(language_name.to_s)
+          else
+            ::TreeSitterLanguagePack.respond_to?(:has_language) &&
+              ::TreeSitterLanguagePack.has_language(language_name.to_s)
+          end
+        rescue LoadError
+          false
+        end
+
         def available?
           return true if @loaded
           return false if @permanently_unavailable
@@ -95,6 +121,20 @@ module TreeHaver
             return prefetch_skip_report("tree_sitter_language_pack is not installed", e.message, names)
           end
 
+          if tslp_2x?
+            # 2.x has no prefetch function; acquiring the language through the
+            # module-level binding triggers the same on-demand download.
+            failures = {}
+            prefetched = names.select do |name|
+              ::TreeSitterLanguagePack.get_language(name)
+              true
+            rescue => e
+              failures[name] = e.message
+              false
+            end
+            return {attempted: true, prefetched: prefetched, failures: failures}
+          end
+
           unless ::TreeSitterLanguagePack.respond_to?(:prefetch)
             return prefetch_skip_report("tree_sitter_language_pack does not expose prefetch", nil, names)
           end
@@ -122,6 +162,8 @@ module TreeHaver
           @language_availability = {}
           @language_unavailable_reasons = {}
           @language_attempts = {}
+          @tslp_pack = nil
+          @tslp_manifest_languages = nil
         end
 
         def capabilities
@@ -200,7 +242,7 @@ module TreeHaver
         end
 
         def parser_api_available?
-          return false unless ::TreeSitterLanguagePack.respond_to?(:get_parser)
+          return false unless tslp_2x? || ::TreeSitterLanguagePack.respond_to?(:get_parser)
           return false unless defined?(::TreeSitterLanguagePack::Parser)
           return false unless ::TreeSitterLanguagePack::Parser.method_defined?(:parse)
 
@@ -212,8 +254,7 @@ module TreeHaver
 
         def parser_api_smoke_test
           language_name, source = PARSER_SMOKE_SOURCES.find do |name, _smoke_source|
-            !::TreeSitterLanguagePack.respond_to?(:has_language) ||
-              ::TreeSitterLanguagePack.has_language(name)
+            !tslp_language_unpublished?(name)
           end
           return false unless language_name
 
@@ -222,13 +263,12 @@ module TreeHaver
 
         def smoke_parse_language(language_name, source: smoke_source_for(language_name))
           name = language_name.to_s
-          if ::TreeSitterLanguagePack.respond_to?(:has_language) &&
-              !::TreeSitterLanguagePack.has_language(name)
+          if tslp_language_unpublished?(name)
             @unavailable_reason = "tree_sitter_language_pack does not publish #{name}"
             return false
           end
 
-          parser = ::TreeSitterLanguagePack.get_parser(name)
+          parser = tslp_get_parser(name)
           return false unless parser
 
           tree = parser.parse(source)
@@ -240,6 +280,36 @@ module TreeHaver
 
         def smoke_source_for(language_name)
           PARSER_SMOKE_SOURCES.fetch(language_name.to_s, DEFAULT_PARSER_SMOKE_SOURCE)
+        end
+
+        # 2.x Pack must be built through the module factory: Pack.new returns
+        # a receiver the native extension rejects with a TypeError claiming it
+        # cannot convert Pack into Pack (alef-generated constructor gap).
+        def tslp_pack
+          @tslp_pack ||= ::TreeSitterLanguagePack.pack_with_config(::TreeSitterLanguagePack::PackConfig.new)
+        end
+
+        def tslp_manifest_languages
+          @tslp_manifest_languages ||= ::TreeSitterLanguagePack.manifest_languages
+        end
+
+        def tslp_get_parser(name)
+          if tslp_2x?
+            tslp_pack.parser(name)
+          else
+            ::TreeSitterLanguagePack.get_parser(name)
+          end
+        end
+
+        # Unknowable (1.x without has_language) is treated as publishable so
+        # the smoke probe can still try the grammar.
+        def tslp_language_unpublished?(name)
+          if tslp_2x?
+            !tslp_manifest_languages.include?(name)
+          else
+            ::TreeSitterLanguagePack.respond_to?(:has_language) &&
+              !::TreeSitterLanguagePack.has_language(name)
+          end
         end
 
         def node_has_error?(node)
@@ -270,7 +340,7 @@ module TreeHaver
           raise TreeHaver::NotAvailable, unavailable_message unless Tslp.available?
           raise TreeHaver::NotAvailable, "TSLP language is not set" unless language
 
-          parser = ::TreeSitterLanguagePack.get_parser(language.name.to_s)
+          parser = Tslp.send(:tslp_get_parser, language.name.to_s)
           raise TreeHaver::NotAvailable, "TSLP did not return a parser for #{language.name}" unless parser
 
           normalized_source = normalize_source_encoding(source)
