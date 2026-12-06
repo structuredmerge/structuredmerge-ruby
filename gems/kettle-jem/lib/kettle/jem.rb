@@ -64,7 +64,7 @@ module Kettle
     MANAGED_BLOCK_OPEN = "# <<kettle-jem:generated>> do not edit below this line"
     MANAGED_BLOCK_CLOSE = "# <</kettle-jem:generated>>"
     GEMSPEC_DEPENDENCY_MINIMUM_REQUIREMENTS = {
-      "rspec-stubbed_env" => ">= 1.0.19"
+      "rspec-stubbed_env" => ">= 1.0.20"
     }.freeze
     # Template dependency transitions are location-independent. Prepare finds
     # declarations in the destination and reconciles their complete requirement
@@ -5329,7 +5329,7 @@ module Kettle
         {name: "kettle-test", source: %(gem "kettle-test", "~> 2.0", ">= 2.0.33"\n)},
         {name: "rake", source: %(gem "rake", "~> 13.0"\n)},
         {name: "rspec", source: %(gem "rspec", "~> 3.0"\n)},
-        {name: "stone_checksums", source: %(gem "stone_checksums", "~> 1.0", ">= 1.0.11"\n)},
+        {name: "stone_checksums", source: %(gem "stone_checksums", "~> 1.0", ">= 1.0.12"\n)},
         {name: "turbo_tests2", source: %(gem "turbo_tests2", "~> 4.0", ">= 4.0.3"\n)}
       ].freeze
     end

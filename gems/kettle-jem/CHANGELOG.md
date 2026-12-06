@@ -29,6 +29,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
   - appraisal2 (>= 3.2.7 -> >= 3.2.8)
   - appraisal2-rubocop (>= 1.0.6 -> >= 1.0.7)
+  - gitmoji-regex (>= 2.0.17 -> >= 2.0.18)
   - kettle-changelog (>= 1.0.26 -> >= 1.0.27)
   - kettle-dev (>= 3.1.41 -> >= 3.1.43)
   - kettle-drift (>= 1.0.22 -> >= 1.0.23)
@@ -37,7 +38,11 @@ Please file a bug if you notice a violation of semantic versioning.
   - kettle-sponsors (>= 2.0.2 -> >= 2.0.3)
   - kettle-test (>= 2.0.32 -> >= 2.0.33)
   - nomono (>= 1.1.22 -> >= 1.1.23)
+  - rspec-stubbed_env (>= 1.0.19 -> >= 1.0.20)
+  - stone_checksums (>= 1.0.11 -> >= 1.0.12)
   - turbo_tests2 (>= 4.0.2 -> >= 4.0.3)
+  - yaml-converter (>= 0.2.8 -> >= 0.2.9)
+  - yard-timekeeper (>= 0.2.11 -> >= 0.2.12)
 
 - [kc] kettle-jem/template: updated 14 project files since the last release:
   - code and tests (2)
