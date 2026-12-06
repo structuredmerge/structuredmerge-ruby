@@ -437,4 +437,64 @@ RSpec.describe KettleJemWorkflowPins do
       hash_including(token: "gh-token", user_agent: "kettle-jem-workflow-pins")
     )
   end
+
+  describe "static Ruby version pins" do
+    let(:mise_path) { File.join(project_root, "lib", "kettle", "jem", "templates", "mise.toml.example") }
+    let(:ruby_index) { ["3.2.9", "3.3.14", "3.4.13", "4.0.7", "4.0.10"] }
+
+    before do
+      FileUtils.mkdir_p(File.dirname(mise_path))
+      File.write(mise_path, "[tools]\nruby = \"4.0.7\"\n")
+      File.write(workflow_path, "steps:\n  - uses: #{old_pin}\n    with:\n      ruby-version: \"3.4.2\"\n      matrix-ruby: [\"3.2\", \"3.3\", \"ruby\", \"head\"]\n")
+      allow_any_instance_of(described_class).to receive(:ruby_index_versions).and_return(ruby_index)
+    end
+
+    def tool(options = {})
+      described_class.new(project_root: project_root, env: env, options: options)
+    end
+
+    it "resolves the latest patch of each static pin's major.minor" do
+      expect(tool.send(:latest_ruby_patch, "4.0.7")).to eq("4.0.10")
+      expect(tool.send(:latest_ruby_patch, "3.4.2")).to eq("3.4.13")
+      expect(tool.send(:latest_ruby_patch, "3.4.13")).to eq("3.4.13")
+    end
+
+    it "reports stale static Ruby pins in dry-run without writing" do
+      result = tool.run
+
+      expect(result[:ruby_updates]).to eq(2)
+      expect(result[:ruby_changes]).to contain_exactly(
+        {path: "lib/kettle/jem/templates/mise.toml.example", old_version: "4.0.7", new_version: "4.0.10"},
+        {path: "lib/kettle/jem/templates/.github/workflows/ci.yml.example", old_version: "3.4.2", new_version: "3.4.13"}
+      )
+      expect(File.read(mise_path)).to include('ruby = "4.0.7"')
+      expect(File.read(workflow_path)).to include('ruby-version: "3.4.2"')
+    end
+
+    it "writes latest patches on --write and leaves floats, aliases, and engines alone" do
+      result = tool(write: true, commit: false).run
+
+      expect(result[:ruby_updates]).to eq(2)
+      expect(File.read(mise_path)).to include('ruby = "4.0.10"')
+      workflow = File.read(workflow_path)
+      expect(workflow).to include('ruby-version: "3.4.13"')
+      expect(workflow).to include('matrix-ruby: ["3.2", "3.3", "ruby", "head"]')
+    end
+
+    it "is idempotent after writing" do
+      tool(write: true, commit: false).run
+
+      result = tool.run
+
+      expect(result[:ruby_updates]).to eq(0)
+    end
+
+    it "skips the Ruby pass when the index is unavailable" do
+      allow_any_instance_of(described_class).to receive(:ruby_index_versions).and_return([])
+
+      result = tool.run
+
+      expect(result[:ruby_updates]).to eq(0)
+    end
+  end
 end

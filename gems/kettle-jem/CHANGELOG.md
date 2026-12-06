@@ -20,6 +20,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- `bin/kettle-jem-workflow-pins` now also maintains static Ruby version pins in template sources: `ruby = "X.Y.Z"` in `mise.toml*.example` and `ruby-version: "X.Y.Z"` literals in workflow templates are bumped to the latest patch of their major.minor from the canonical ruby-versions index. Floats (`"4.0"`), aliases (`ruby`, `head`), engine versions, and matrix lists are left alone. Ships with offline skip (index unavailable = no-op), idempotency, and per-file change reporting in dry-run and `--write` output.
 - Durable per-project `templates.include` / `templates.exclude` config keys, layered over the profile's default entry inventory. The monorepo subgem profile sync and plan-time entry selection both compute `default(profile) + include - exclude`, so per-member deviations survive every templating run (hand-edits to `templates.entries` are still regenerated). `exclude` matches plain paths exactly and source/target entries on either field. Validation rejects non-list values. Regression coverage: repeated syncs, exclude by target, include layering, first-apply effectiveness, and idempotency ([structuredmerge-ruby#171](https://github.com/structuredmerge/structuredmerge-ruby/issues/171)).
 
 ### Changed
