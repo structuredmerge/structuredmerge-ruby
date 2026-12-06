@@ -63,6 +63,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Separate README metadata table markers with blank lines so Kramdown renders the table in YARD documentation.
+
 - Replace safe navigation (`spec&.version`) in `gemfiles/modular/style_local.gemfile.example` with Ruby 2.0-compatible guard clauses (`return false unless spec` / `return false unless spec.version`) so RuboCop-LTS does not report `Lint/Syntax` offenses on projects targeting Ruby < 2.3.
 
 - Superclass-sensitive gemspecs no longer require the anonymous_loader development gem from the Ruby < 3.1 version-loading branch. Bundler evaluates a gemspec before `bundle install` (e.g. `Appraisal.root.gemfile` -> `gemspec`), so that branch raised LoadError on every Ruby 2.4-3.0 lane. version.rb is now evaluated inside an anonymous module via `module_eval`, which isolates the namesake namespace the same way `Kernel.load(path, module)` does on Ruby 3.1+. GEMSPEC_TEMPLATE_POLICY_FINGERPRINT_VERSION bumped to 3 so existing gemspecs re-render.

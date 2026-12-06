@@ -21633,11 +21633,13 @@ module Kettle
 
       [
         "<!-- kettle-jem:metadata:start -->",
+        "",
         "| Field | Value |",
         "|---|---|",
         *rows.map do |field, value|
           "| #{readme_metadata_table_cell(field)} | #{readme_metadata_table_cell(value)} |"
         end,
+        "",
         "<!-- kettle-jem:metadata:end -->"
       ].join("\n")
     end

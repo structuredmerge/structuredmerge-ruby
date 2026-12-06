@@ -850,6 +850,22 @@ RSpec.describe Kettle::Jem, "appraisal helpers and template tokens" do
     expect(block).not_to include("First line\n")
   end
 
+  it "renders the managed README metadata block as a GFM table in Kramdown" do
+    require "kramdown"
+    require "kramdown-parser-gfm"
+
+    block = described_class.readme_metadata_block(
+      package: {name: "example", description: "Example gem", homepage_url: "https://example.test", source_url: "https://example.test/source", license_expression: "MIT"},
+      license: {spdx: ["MIT"]},
+      funding: {urls: ["https://example.test/fund"]}
+    )
+    html = Kramdown::Document.new(block, input: "GFM").to_html
+
+    expect(html).to include("<table>", "<th>Field</th>", "<td>Example gem</td>", "<td><code>MIT</code></td>", "<td>https://example.test/fund</td>")
+    expect(html.scan("<tr>").size).to eq(7)
+    expect(html).to include("<!-- kettle-jem:metadata:start -->", "<!-- kettle-jem:metadata:end -->")
+  end
+
   it "renders optional FOSSA README badge tokens from configuration" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
