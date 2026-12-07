@@ -606,6 +606,7 @@ jobs:
           export CARGO_TARGET_DIR="${GITHUB_WORKSPACE}/kernel/tmp/benchmark-core-target"
           mkdir -p ../../tmp
           bundle install --jobs 4 --retry 8
+          gem install version_gem --no-document
           bundle exec rake compile
       - name: Run affected-capability benchmark
         working-directory: gems/ast-merge-git
@@ -780,6 +781,10 @@ jobs:
           export CARGO_TARGET_DIR="${GITHUB_WORKSPACE}/kernel/tmp/tslp-core-target"
           mkdir -p ../../tmp
           bundle install --jobs 4 --retry 8
+          # bundle install silently skips version_gem (some path on the
+          # runner already satisfies it), but the isolated bundle exec
+          # needs a physical copy in this bundle path.
+          gem install version_gem --no-document
           bundle exec rake compile
       - name: Run cold-start TSLP checks
         working-directory: gems/tree_haver
