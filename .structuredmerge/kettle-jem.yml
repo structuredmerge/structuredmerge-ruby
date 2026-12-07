@@ -192,6 +192,17 @@ readme:
 #   - Any non-MIT license adds a "contact for commercial license" prompt.
 #   - When MIT (or AGPL), a PolyForm variant, AND LicenseRef-Big-Time-Public-License
 #     are all present, a use-case guide table is added to README and LICENSE.md.
+workflows:
+  # Default command used by generated test workflows.
+  # ENV override: KJ_EXEC_CMD
+  exec_cmd: kettle-test
+  # Duel performance regression guards (https://github.com/sferik/duel-ruby):
+  # perf.yml + perf-comment.yml workflows, gemfiles/modular/duel.gemfile, the
+  # `rake duel` task, the RuboCop include for .duel.rb, and the README badge.
+  # Benchmarks live in duel/ (duel/merge_duel.rb covers the four SmartMerger
+  # families); the correctness/effectiveness gate stays with benchmark-dev.
+  duel: true
+
 licenses:
   - MIT
 
