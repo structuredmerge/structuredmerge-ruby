@@ -1,13 +1,4 @@
 GIT
-  remote: https://github.com/galtzo-floss/yard-galtzo.git
-  revision: d9f96fd031cb1a842cd26fca07f5dc166fb5ae12
-  branch: main
-  specs:
-    yard-galtzo (0.1.0)
-      version_gem (~> 1.1, >= 1.1.17)
-      yard (>= 0.9.34, < 1.0)
-
-GIT
   remote: https://github.com/pboling/rubocop-packaging.git
   revision: 3539ba858d379740d638566faee9e56b2b854145
   ref: 3539ba858d379740d638566faee9e56b2b854145
@@ -811,6 +802,9 @@ GEM
       rdoc (>= 6.11, < 8)
       version_gem (~> 1.1, >= 1.1.17)
       yard (~> 0.9, >= 0.9.37)
+    yard-galtzo (0.1.0)
+      version_gem (~> 1.1, >= 1.1.17)
+      yard (>= 0.9.34, < 1.0)
     yard-junk (0.1.0)
       benchmark
       ostruct
@@ -921,7 +915,7 @@ DEPENDENCIES
   yaml-merge!
   yard (~> 0.9, >= 0.9.46)
   yard-fence (~> 0.9, >= 0.9.13)
-  yard-galtzo!
+  yard-galtzo (~> 0.1, >= 0.1.0)
   yard-junk (~> 0.1, >= 0.1.0)
   yard-lint (~> 1.15, >= 1.15.0)
   yard-relative_markdown_links (~> 0.6)
@@ -1139,7 +1133,7 @@ CHECKSUMS
   yaml-merge (8.0.1)
   yard (0.9.46) sha256=9b1ee37b5da942811dc584d8bb2dfd0efca0a72c44be30bf8282c34955902855
   yard-fence (0.9.13) sha256=24cfeaaa5e0e2f39c2dff1b1d9c0e3f8042e88621309b730884025587be1cda1
-  yard-galtzo (0.1.0)
+  yard-galtzo (0.1.0) sha256=238e7a5379709021065c3fce346a864effcf8c24b5bb0cc8e841a45cd14abd20
   yard-junk (0.1.0) sha256=e85fe2ec1afa47313decd333447b53458cb1ed49b510b70015fdc3041a94bcdd
   yard-lint (1.15.0) sha256=e96da1b8cd052c5af09616db7729c7e9aa651a984c63ea322f55c9e422e52480
   yard-relative_markdown_links (0.6.0) sha256=3e5ffa85cbad9bac70bee5421774b190fb25d3bdf489323a5b3534f647d1a70e
