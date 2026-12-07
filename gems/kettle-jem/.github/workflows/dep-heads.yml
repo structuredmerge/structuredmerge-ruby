@@ -61,7 +61,7 @@ jobs:
 
       - name: Setup Ruby & RubyGems
         if: ${{ !env.ACT }}
-        uses: appraisal-rb/setup-ruby-flash@bc88c70194e0dc0f6901013a2152effa8fe9f817 # v2.16
+        uses: appraisal-rb/setup-ruby-flash@ebd0a808575303c9a095ada62f54eb34ebc373a8 # v2.17
         with:
           ruby-version: ${{ matrix.ruby }}
           rubygems: ${{ matrix.rubygems }}

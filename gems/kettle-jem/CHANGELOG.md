@@ -53,9 +53,9 @@ Please file a bug if you notice a violation of semantic versioning.
   - yard-fence (>= 0.9.12 -> >= 0.9.13)
   - yard-timekeeper (>= 0.2.11 -> >= 0.2.13)
 
-- [kc] kettle-jem/template: updated 25 project files since the last release:
+- [kc] kettle-jem/template: updated 26 project files since the last release:
   - code and tests (2)
-  - dependencies (12)
+  - dependencies (13)
   - documentation (1)
   - other (2)
   - workflows (8)
