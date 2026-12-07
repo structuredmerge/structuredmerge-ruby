@@ -595,6 +595,10 @@ jobs:
         shell: bash
         env:
           BUNDLE_GEMFILE: ${{ github.workspace }}/kernel/packages/ruby/Gemfile
+          # Same isolated-bundle fix as the TSLP job: keep the rv ruby
+          # dir's pre-bundle gems from short-circuiting physical installs.
+          GEM_HOME: ${{ github.workspace }}/gems/ast-merge-git/vendor/appraisal-bundle/ruby/4.0.0
+          GEM_PATH: ${{ github.workspace }}/gems/ast-merge-git/vendor/appraisal-bundle/ruby/4.0.0
         run: |
           set -euo pipefail
           ulimit -c 0
@@ -763,6 +767,12 @@ jobs:
         shell: bash
         env:
           BUNDLE_GEMFILE: ${{ github.workspace }}/kernel/packages/ruby/Gemfile
+          # The bundle path doubles as GEM_HOME: the pre-bundle gem install
+          # pollutes the rv ruby dir with a version_gem that bundle install
+          # would otherwise skip physically installing here, leaving the
+          # isolated bundle exec unable to activate it (run 47870059345).
+          GEM_HOME: ${{ github.workspace }}/gems/tree_haver/vendor/appraisal-bundle/ruby/4.0.0
+          GEM_PATH: ${{ github.workspace }}/gems/tree_haver/vendor/appraisal-bundle/ruby/4.0.0
         run: |
           set -euo pipefail
           ulimit -c 0
@@ -770,13 +780,6 @@ jobs:
           export CARGO_TARGET_DIR="${GITHUB_WORKSPACE}/kernel/tmp/tslp-core-target"
           mkdir -p ../../tmp
           bundle install --jobs 4 --retry 8
-          # TEMP debug: physical specs in the bundle path and in GEM_HOME
-          echo "== bundle path =="
-          ls "$BUNDLE_PATH/ruby/4.0.0/gems" | grep -E 'version_gem|nomono' || true
-          echo "== GEM_HOME ($GEM_HOME) =="
-          ls "$GEM_HOME/gems" | grep -E 'version_gem|nomono' || true
-          echo "== gem env paths =="
-          gem env | sed -n '/GEM PATHS/,/^ *$/p'
           bundle exec rake compile
       - name: Run cold-start TSLP checks
         working-directory: gems/tree_haver
