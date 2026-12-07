@@ -157,6 +157,21 @@ jobs:
         uses: appraisal-rb/setup-ruby-flash@bc88c70194e0dc0f6901013a2152effa8fe9f817 # v2.16
         with:
           ruby-version: "4.0" # the Current workflow's convention
+          bundler: latest
+
+      # auto (the default) skips the bundle install unless bundler-cache or
+      # ore-install asks for it, so install it here, the Current workflow's
+      # way. Each run resolves fresh: no lockfile is committed, so each
+      # compared version's bundle is its own.
+      - name: Install the Duel bundle
+        run: |
+          for attempt in 1 2 3; do
+            if bundle install --jobs 4 --retry 8; then
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          exit 1
 
       # Against the branch it targets for a pull request, the queue's base
       # for a merge queue, what was there before for a push (or as
