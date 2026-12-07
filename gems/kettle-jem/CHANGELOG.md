@@ -38,7 +38,7 @@ Please file a bug if you notice a violation of semantic versioning.
   - gem_bench (>= 2.0.6 -> >= 2.0.8)
   - gitmoji-regex (>= 2.0.17 -> >= 2.0.19)
   - kettle-changelog (>= 1.0.26 -> >= 1.0.28)
-  - kettle-dev (>= 3.1.41 -> >= 3.1.44)
+  - kettle-dev (>= 3.1.41 -> >= 3.1.45)
   - kettle-drift (>= 1.0.22 -> >= 1.0.23)
   - kettle-family (>= 1.3.64 -> >= 1.3.73)
   - kettle-soup-cover (>= 3.0.19 -> >= 3.0.21)
