@@ -64,7 +64,7 @@ Please file a bug if you notice a violation of semantic versioning.
   (default requirements `"< 3", ">= 1.16.2"`, was `"~> 1.16", ">= 1.16.2"`), so bundles resolve the TSLP 2.0 alef-generated native binding; TSLP 2.0 requires Ruby >= 3.3, so older Rubies keep resolving 1.x.
 
 - [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
-  - appraisal-rb/setup-ruby-flash v2.15 (b04c0c9f2e443c909968abc828a0b53e77567cf9) -> v2.16 (bc88c70194e0dc0f6901013a2152effa8fe9f817)
+  - appraisal-rb/setup-ruby-flash v2.15 (b04c0c9f2e443c909968abc828a0b53e77567cf9) -> v2.17 (ebd0a808575303c9a095ada62f54eb34ebc373a8)
 
 - Document the changelog and release policy in `AGENTS.md.example` (user-facing changes require an `## [Unreleased]` entry in `CHANGELOG.md` via `kettle-changelog` in the same PR; purely internal changes need no entry; never propose or cut a release when `## [Unreleased]` is empty) ([structuredmerge-ruby#173](https://github.com/structuredmerge/structuredmerge-ruby/issues/173)).
 
