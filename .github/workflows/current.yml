@@ -595,10 +595,6 @@ jobs:
         shell: bash
         env:
           BUNDLE_GEMFILE: ${{ github.workspace }}/kernel/packages/ruby/Gemfile
-          # Same isolated-bundle fix as the TSLP job: keep the rv ruby
-          # dir's pre-bundle gems from short-circuiting physical installs.
-          GEM_HOME: ${{ github.workspace }}/gems/ast-merge-git/vendor/appraisal-bundle/ruby/4.0.0
-          GEM_PATH: ${{ github.workspace }}/gems/ast-merge-git/vendor/appraisal-bundle/ruby/4.0.0
         run: |
           set -euo pipefail
           ulimit -c 0
@@ -606,7 +602,7 @@ jobs:
           export CARGO_TARGET_DIR="${GITHUB_WORKSPACE}/kernel/tmp/benchmark-core-target"
           mkdir -p ../../tmp
           bundle install --jobs 4 --retry 8
-          gem install version_gem --no-document
+          gem install version_gem --no-document --install-dir "$BUNDLE_PATH/ruby/4.0.0"
           bundle exec rake compile
       - name: Run affected-capability benchmark
         working-directory: gems/ast-merge-git
@@ -768,12 +764,6 @@ jobs:
         shell: bash
         env:
           BUNDLE_GEMFILE: ${{ github.workspace }}/kernel/packages/ruby/Gemfile
-          # The bundle path doubles as GEM_HOME: the pre-bundle gem install
-          # pollutes the rv ruby dir with a version_gem that bundle install
-          # would otherwise skip physically installing here, leaving the
-          # isolated bundle exec unable to activate it (run 47870059345).
-          GEM_HOME: ${{ github.workspace }}/gems/tree_haver/vendor/appraisal-bundle/ruby/4.0.0
-          GEM_PATH: ${{ github.workspace }}/gems/tree_haver/vendor/appraisal-bundle/ruby/4.0.0
         run: |
           set -euo pipefail
           ulimit -c 0
@@ -781,10 +771,10 @@ jobs:
           export CARGO_TARGET_DIR="${GITHUB_WORKSPACE}/kernel/tmp/tslp-core-target"
           mkdir -p ../../tmp
           bundle install --jobs 4 --retry 8
-          # bundle install silently skips version_gem (some path on the
-          # runner already satisfies it), but the isolated bundle exec
-          # needs a physical copy in this bundle path.
-          gem install version_gem --no-document
+          # bundle install silently skips version_gem (a copy in the rv ruby
+          # dir satisfies the constraint), but the isolated bundle exec needs
+          # a physical copy in this bundle path (run 47878452310).
+          gem install version_gem --no-document --install-dir "$BUNDLE_PATH/ruby/4.0.0"
           bundle exec rake compile
       - name: Run cold-start TSLP checks
         working-directory: gems/tree_haver
