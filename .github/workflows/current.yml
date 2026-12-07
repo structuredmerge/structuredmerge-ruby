@@ -595,7 +595,6 @@ jobs:
         shell: bash
         env:
           BUNDLE_GEMFILE: ${{ github.workspace }}/kernel/packages/ruby/Gemfile
-          BUNDLE_DISABLE_SHARED_GEMS: "true"
         run: |
           set -euo pipefail
           ulimit -c 0
@@ -603,6 +602,15 @@ jobs:
           export CARGO_TARGET_DIR="${GITHUB_WORKSPACE}/kernel/tmp/benchmark-core-target"
           mkdir -p ../../tmp
           bundle install --jobs 4 --retry 8
+          ruby -e '
+            require "bundler"
+            specs = Bundler::LockfileParser.new(Bundler.read_file("Gemfile.lock")).specs
+            specs.each do |spec|
+              dir = File.join(ENV["BUNDLE_PATH"], "ruby/4.0.0/gems", "#{spec.name}-#{spec.version}")
+              unless Dir.exist?(dir)
+                system("gem", "install", spec.name, "--version", spec.version.to_s, "--no-document", "--install-dir", File.join(ENV["BUNDLE_PATH"], "ruby/4.0.0")) or abort("install failed for #{spec.name}")
+              end
+            end'
           bundle exec rake compile
       - name: Run affected-capability benchmark
         working-directory: gems/ast-merge-git
@@ -764,13 +772,6 @@ jobs:
         shell: bash
         env:
           BUNDLE_GEMFILE: ${{ github.workspace }}/kernel/packages/ruby/Gemfile
-          # The runner's rv ruby dir already satisfies several locked gems
-          # (version_gem plus the default gems debug, mutex_m, ostruct,
-          # benchmark, logger, rexml, racc), so bundle install skips their
-          # physical install and the isolated bundle exec can't activate or
-          # materialize them. disable_shared_gems makes this bundle
-          # self-contained (runs 47878452310, 47880383442).
-          BUNDLE_DISABLE_SHARED_GEMS: "true"
         run: |
           set -euo pipefail
           ulimit -c 0
@@ -778,6 +779,20 @@ jobs:
           export CARGO_TARGET_DIR="${GITHUB_WORKSPACE}/kernel/tmp/tslp-core-target"
           mkdir -p ../../tmp
           bundle install --jobs 4 --retry 8
+          # bundle install skips gems already present in the runner's rv
+          # ruby dir (version_gem, and default gems like debug/mutex_m/
+          # ostruct/benchmark/logger/rexml/racc), but the isolated bundle
+          # exec needs every locked spec physically in this bundle path
+          # (runs 47878452310, 47880383442, 47882423810).
+          ruby -e '
+            require "bundler"
+            specs = Bundler::LockfileParser.new(Bundler.read_file("Gemfile.lock")).specs
+            specs.each do |spec|
+              dir = File.join(ENV["BUNDLE_PATH"], "ruby/4.0.0/gems", "#{spec.name}-#{spec.version}")
+              unless Dir.exist?(dir)
+                system("gem", "install", spec.name, "--version", spec.version.to_s, "--no-document", "--install-dir", File.join(ENV["BUNDLE_PATH"], "ruby/4.0.0")) or abort("install failed for #{spec.name}")
+              end
+            end'
           bundle exec rake compile
       - name: Run cold-start TSLP checks
         working-directory: gems/tree_haver
