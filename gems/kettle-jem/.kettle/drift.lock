@@ -28,6 +28,15 @@
       ]
     }
   ],
+  "if SimpleCov::Configuration.method_defined?(:cover)\ncover \"lib/**/*.rb\", \"lib/**/*.rake\", \"exe/*.rb\"": [
+    {
+      "file": ".simplecov",
+      "lines": [
+        13,
+        18
+      ]
+    }
+  ],
   "scope = \"global\"\nvalue = \"true\"": [
     {
       "file": ".structuredmerge/git-drivers.toml",
