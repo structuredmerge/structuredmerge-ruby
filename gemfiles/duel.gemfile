@@ -1,0 +1,19 @@
+# frozen_string_literal: true
+
+# Duel's own bundle: the family's merge gems (from this checkout, so a
+# baseline and a candidate each measure their own code) plus Duel itself,
+# kept out of the development Gemfile. Duel installs each compared
+# version's bundle itself (c.gemfile in .duel.rb), so this file must load
+# at any ref it compares.
+eval_gemfile "../Gemfile"
+
+# Performance regression guards (see .duel.rb and duel/)
+# Duel requires Ruby 3.4 or later, so older Rubies install neither gem.
+if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.4")
+  gem "duel", "~> 0.3", ">= 0.3.2" # ruby >= 3.4
+
+  # For profiles of regressions (StackProf runs on CRuby only)
+  platform :mri do
+    gem "stackprof", "~> 0.2", ">= 0.2.28"
+  end
+end

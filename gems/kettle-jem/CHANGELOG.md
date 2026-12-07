@@ -23,6 +23,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - `bin/kettle-jem-workflow-pins` now also maintains static Ruby version pins in template sources: `ruby = "X.Y.Z"` in `mise.toml*.example` and `ruby-version: "X.Y.Z"` literals in workflow templates are bumped to the latest patch of their major.minor from the canonical ruby-versions index. Floats (`"4.0"`), aliases (`ruby`, `head`), engine versions, and matrix lists are left alone. Ships with offline skip (index unavailable = no-op), idempotency, and per-file change reporting in dry-run and `--write` output.
 - Durable per-project `templates.include` / `templates.exclude` config keys, layered over the profile's default entry inventory. The monorepo subgem profile sync and plan-time entry selection both compute `default(profile) + include - exclude`, so per-member deviations survive every templating run (hand-edits to `templates.entries` are still regenerated). `exclude` matches plain paths exactly and source/target entries on either field. Validation rejects non-list values. Regression coverage: repeated syncs, exclude by target, include layering, first-apply effectiveness, and idempotency ([structuredmerge-ruby#171](https://github.com/structuredmerge/structuredmerge-ruby/issues/171)).
 
+- kettle-jem-template-20261206-002 - New optional `templates.include` / `templates.exclude` config keys layer durable per-project deviations over the template profile's default entries; both are re-applied on every templating run. Typical use: monorepos that lint at the root can exclude member RuboCop configs (`exclude: [.rubocop, .rubocop.yml, .rubocop_rspec.yml]`) without the profile sync restoring them.
+
 ### Changed
 
 - Document the changelog and release policy in `AGENTS.md.example` (user-facing changes require an `## [Unreleased]` entry in `CHANGELOG.md` in the same PR; purely internal changes need no entry; never propose or cut a release when `## [Unreleased]` is empty) ([structuredmerge-ruby#173](https://github.com/structuredmerge/structuredmerge-ruby/issues/173)).
@@ -52,11 +54,12 @@ Please file a bug if you notice a violation of semantic versioning.
   - yard-fence (>= 0.9.12 -> >= 0.9.13)
   - yard-timekeeper (>= 0.2.11 -> >= 0.2.13)
 
-- [kc] kettle-jem/template: updated 16 project files since the last release:
+- [kc] kettle-jem/template: updated 25 project files since the last release:
   - code and tests (2)
   - dependencies (12)
   - documentation (1)
-  - other (1)
+  - other (2)
+  - workflows (8)
 
 - kettle-jem-template-20261206-001 - The modular templating Gemfile now admits `tree_sitter_language_pack` 2.x
   (default requirements `"< 3", ">= 1.16.2"`, was `"~> 1.16", ">= 1.16.2"`), so bundles resolve the TSLP 2.0 alef-generated native binding; TSLP 2.0 requires Ruby >= 3.3, so older Rubies keep resolving 1.x.
@@ -79,6 +82,10 @@ Please file a bug if you notice a violation of semantic versioning.
 - Superclass-sensitive gemspecs no longer require the anonymous_loader development gem from the Ruby < 3.1 version-loading branch. Bundler evaluates a gemspec before `bundle install` (e.g. `Appraisal.root.gemfile` -> `gemspec`), so that branch raised LoadError on every Ruby 2.4-3.0 lane. version.rb is now evaluated inside an anonymous module via `module_eval`, which isolates the namesake namespace the same way `Kernel.load(path, module)` does on Ruby 3.1+. GEMSPEC_TEMPLATE_POLICY_FINGERPRINT_VERSION bumped to 3 so existing gemspecs re-render.
 
 - GEMSPEC_TEMPLATE_POLICY_FINGERPRINT_VERSION now participates in a gemspec's template input fingerprint. The relative-path file-type classifier only ever returned :appraisals, so the gemspec policy version never reached the checksum fast-path payload and bumping it could not invalidate an existing gemspec lock record. The classifier now delegates to Ast::Template::FileTypes.detect (Appraisals / Appraisal.root.gemfile still classify as appraisals), so gemspecs re-render when their policy version changes.
+
+- kettle-jem-template-20261206-004 - Monorepo coverage wrappers find the generated coverage summary when posting pull request comments.
+
+- kettle-jem-template-20261206-005 - README metadata tables render correctly in Kramdown-based YARD documentation.
 
 ### Security
 
