@@ -606,6 +606,7 @@ jobs:
             require "bundler"
             specs = Bundler::LockfileParser.new(Bundler.read_file("Gemfile.lock")).specs
             specs.each do |spec|
+              next unless spec.source.is_a?(Bundler::Source::Rubygems)
               dir = File.join(ENV["BUNDLE_PATH"], "ruby/4.0.0/gems", "#{spec.name}-#{spec.version}")
               unless Dir.exist?(dir)
                 system("gem", "install", spec.name, "--version", spec.version.to_s, "--no-document", "--install-dir", File.join(ENV["BUNDLE_PATH"], "ruby/4.0.0")) or abort("install failed for #{spec.name}")
@@ -788,6 +789,7 @@ jobs:
             require "bundler"
             specs = Bundler::LockfileParser.new(Bundler.read_file("Gemfile.lock")).specs
             specs.each do |spec|
+              next unless spec.source.is_a?(Bundler::Source::Rubygems)
               dir = File.join(ENV["BUNDLE_PATH"], "ruby/4.0.0/gems", "#{spec.name}-#{spec.version}")
               unless Dir.exist?(dir)
                 system("gem", "install", spec.name, "--version", spec.version.to_s, "--no-document", "--install-dir", File.join(ENV["BUNDLE_PATH"], "ruby/4.0.0")) or abort("install failed for #{spec.name}")
