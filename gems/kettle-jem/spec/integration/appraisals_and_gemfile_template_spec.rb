@@ -2785,7 +2785,7 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
       end
       content = report.fetch(:final_content)
 
-      expect(content).to include("local_gems = %w[yard-fence yard-timekeeper]")
+      expect(content).to include("local_gems = %w[yard-fence yard-galtzo yard-timekeeper]")
       expect(content).to include("declared_gems = instance_variable_get(:@dependencies).to_a.map(&:name)")
       expect(content).to include("local_gems_to_eval = local_gems - %w[] - declared_gems")
       expect(content).to include("gems: local_gems_to_eval")

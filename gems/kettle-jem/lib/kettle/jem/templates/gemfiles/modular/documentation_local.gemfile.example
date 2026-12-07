@@ -5,7 +5,7 @@
 
 {KJ|LOCAL_GEMFILE_NOMONO_BOOTSTRAP}
 
-local_gems = %w[yard-fence yard-timekeeper yard-yaml]
+local_gems = %w[yard-fence yard-galtzo yard-timekeeper yard-yaml]
 declared_gems = instance_variable_get(:@dependencies).to_a.map(&:name)
 local_gems_to_eval = local_gems - %w[{KJ|PACKAGE_NAME}] - declared_gems
 
