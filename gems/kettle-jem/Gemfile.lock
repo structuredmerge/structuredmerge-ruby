@@ -17,14 +17,6 @@ GIT
       rubocop (>= 1.72.1, < 2.0)
 
 PATH
-  remote: ../../../structuredmerge/packages/ruby
-  specs:
-    structuredmerge-core (0.5.0)
-      rb_sys (>= 0.9.130, < 0.10)
-      sorbet-runtime (~> 0.6)
-      version_gem (~> 1.1, >= 1.1.17)
-
-PATH
   remote: ../ast-crispr-markdown-markly
   specs:
     ast-crispr-markdown-markly (8.0.1)
@@ -768,6 +760,10 @@ GEM
     stringio (3.2.0)
     strings-ansi (0.2.0)
     strscan (3.1.8)
+    structuredmerge-core (0.4.0)
+      rb_sys (>= 0.9.130, < 0.10)
+      sorbet-runtime (~> 0.6)
+      version_gem (~> 1.1, >= 1.1.17)
     terminal-table (4.1.0)
       unicode-display_width (>= 1.1.1, < 4)
     thor (1.5.0)
@@ -917,7 +913,6 @@ DEPENDENCIES
   standard (~> 1.57, >= 1.57.0)
   stone_checksums (~> 1.0, >= 1.0.13)
   stringio (>= 3.2.0)
-  structuredmerge-core!
   toml-merge (~> 8.0)!
   tree_haver (~> 8.0)!
   turbo_tests2 (~> 4.0, >= 4.0.4)
@@ -1005,18 +1000,18 @@ CHECKSUMS
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   json (2.21.2) sha256=1f1d3b7cf2b3ba1a69beca0bb6db13d5438b80bff3cd54cdaaa620b9b07c1c6a
   json-merge (8.0.1)
-  kettle-changelog (1.0.28)
-  kettle-deps-floor (0.1.8)
-  kettle-dev (3.1.45)
-  kettle-drift (1.0.23)
-  kettle-family (1.3.73)
+  kettle-changelog (1.0.28) sha256=d3eb20e2d64e5f0e3686cdfee2275623ef54d57a4ef50d53de0f38790fc1daeb
+  kettle-deps-floor (0.1.8) sha256=69583745399bbbb6be4676842f9eea682e33da79f2ab5775aa42b73711efe308
+  kettle-dev (3.1.45) sha256=9633b133d64be6a98b0ed715ebb108a7bfe13b1e2e749902d75cc15286e4d655
+  kettle-drift (1.0.23) sha256=22c4a05cfa3b01ce305d7f0bd3df99340df44a083872f813ab9eda485022f253
+  kettle-family (1.3.73) sha256=f2f2c7c31dd898a11d45e459695c9569b911dd886e82fcbf7b5e5a3761378da3
   kettle-gha-pins (0.3.25) sha256=1f4651c2c4554273902d92aa23b87b1f5c3f4ef05093b76188a50ae2e90234ae
   kettle-jem (8.0.1)
   kettle-ndjson (0.1.29) sha256=48203226c3f97d0ecb34c72bb46b968bd69866f43a4cf8845e3a76d24248724e
-  kettle-rb (0.1.26)
-  kettle-soup-cover (3.0.21)
-  kettle-sponsors (2.0.4)
-  kettle-test (2.0.34)
+  kettle-rb (0.1.26) sha256=e1b7696be644be878ac83dd8ceb6d9465b3eefec6803fbb07ff56ddf48d28df6
+  kettle-soup-cover (3.0.21) sha256=85705efbef40eda2042bebde5aa5f220dd65265b76b3e62ddd0bfd6990c62bad
+  kettle-sponsors (2.0.4) sha256=1cc59e71b9a06262f56ab416e2a2188eb9e470f6476af1711ff4d91f40f25e19
+  kettle-test (2.0.34) sha256=be234cb5832ea8ad1b3ad86481cd5851ae0e2a9e400e9faae20fd873c1e0735e
   kettle-wash (0.1.19) sha256=d6ff6a1263e43456dbacfe93b05825ac593d5f79527b0b1fdbd27bf2f348e736
   kramdown (2.6.1) sha256=fbef3479b69c875aacb118dde77a40d6cc3a91e2c1d505a4c3f3f9e92d142641
   kramdown-merge (8.0.1)
@@ -1121,7 +1116,7 @@ CHECKSUMS
   stringio (3.2.0) sha256=c37cb2e58b4ffbd33fe5cd948c05934af997b36e0b6ca6fdf43afa234cf222e1
   strings-ansi (0.2.0) sha256=90262d760ea4a94cc2ae8d58205277a343409c288cbe7c29416b1826bd511c88
   strscan (3.1.8) sha256=aae2db611a225559f21ffbb71765c9a4e60fd262534a9ea84f4f11c7f32f679e
-  structuredmerge-core (0.5.0)
+  structuredmerge-core (0.4.0) sha256=22db2b3ac4f220f4b79fb1ca01ffc3ce9ee88bcaf8bb9da349b0f45db633d918
   terminal-table (4.1.0) sha256=420b206116f1c8c68719814100ed760c57c61e12ae250f973a904b55f45c3266
   thor (1.5.0) sha256=e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73
   timecop (0.9.11) sha256=41284dc6e5041f2184f781ace766f942108c842f8d8c1386a26e6343decc7542
