@@ -154,7 +154,7 @@ jobs:
       # has `run = "ruby bin/..."` task lines, which produced the garbage
       # version "4.0.10rubybin/test_installed_core_family.rb" (run 47749966134).
       - name: Setup Ruby & the Duel bundle
-        uses: appraisal-rb/setup-ruby-flash@bc88c70194e0dc0f6901013a2152effa8fe9f817 # v2.16
+        uses: appraisal-rb/setup-ruby-flash@ebd0a808575303c9a095ada62f54eb34ebc373a8 # v2.17
         with:
           ruby-version: "4.0" # the Current workflow's convention
           bundler: latest
