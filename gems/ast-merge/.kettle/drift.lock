@@ -1,4 +1,13 @@
 {
+  "if SimpleCov::Configuration.instance_methods.include?(:cover)\ncover \"lib/**/*.rb\", \"lib/**/*.rake\", \"exe/*.rb\"": [
+    {
+      "file": ".simplecov",
+      "lines": [
+        13,
+        18
+      ]
+    }
+  ],
   "test_source: \"# Test\\n\\nParagraph\",\ncategory: :markdown": [
     {
       "file": "spec/spec_helper.rb",
