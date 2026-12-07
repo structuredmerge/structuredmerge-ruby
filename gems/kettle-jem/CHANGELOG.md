@@ -27,7 +27,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- Document the changelog and release policy in `AGENTS.md.example` (user-facing changes require an `## [Unreleased]` entry in `CHANGELOG.md` in the same PR; purely internal changes need no entry; never propose or cut a release when `## [Unreleased]` is empty) ([structuredmerge-ruby#173](https://github.com/structuredmerge/structuredmerge-ruby/issues/173)).
 - Admit `tree_sitter_language_pack` 2.x in `gemfiles/modular/templating.gemfile.example`: the default requirements move from `"~> 1.16", ">= 1.16.2"` to `"< 3", ">= 1.16.2"`, so templating-mode bundles resolve the alef-generated TSLP 2.0 native binding while keeping 1.x available (TSLP 2.0 requires Ruby >= 3.3; older Rubies keep resolving 1.x).
 - Gate the `autoload` library-loading convention in `AGENTS.md.example` on `required_ruby_version >= 3.2` (and single-threaded CLIs), advising eager `require_relative` (`require` on `< 1.9.2`) for multi-threaded `< 3.2` or TruffleRuby library gems while keeping `kettle-jem`'s generated `version.rb` loading intact.
 - Document the `autoload` convention (and the `kettle-jem`-managed `require_relative "<gem>/version"` exception) in `AGENTS.md.example`.
@@ -66,6 +65,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
   - appraisal-rb/setup-ruby-flash v2.15 (b04c0c9f2e443c909968abc828a0b53e77567cf9) -> v2.16 (bc88c70194e0dc0f6901013a2152effa8fe9f817)
+
+- Document the changelog and release policy in `AGENTS.md.example` (user-facing changes require an `## [Unreleased]` entry in `CHANGELOG.md` via `kettle-changelog` in the same PR; purely internal changes need no entry; never propose or cut a release when `## [Unreleased]` is empty) ([structuredmerge-ruby#173](https://github.com/structuredmerge/structuredmerge-ruby/issues/173)).
 
 ### Deprecated
 
