@@ -74,6 +74,10 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Indent the interpolated nomono bootstrap continuation lines in the direct-sibling `Gemfile` block builder, so rendered Gemfiles keep the bootstrap aligned with the enclosing `if` block instead of producing `Layout/IndentationConsistency` / `Layout/CommentIndentation` findings (regression introduced when the block started emitting flush-left lines).
+
+- Template lint fixes rendered into every project: align the TSLP requirement branch in `gemfiles/modular/templating.gemfile.example` with the project layout style, drop the trailing comma from `local_gem_requirements` in `gemfiles/modular/style_local.gemfile.example`, and use `SimpleCov::Configuration.method_defined?(:cover)` in `.simplecov.example` (`Style/ModuleMemberExistenceCheck`).
+
 - Monorepo workflow wrappers keep coverage-summary comment paths at the workspace root, where the summary action writes them.
 
 - Separate README metadata table markers with blank lines so Kramdown renders the table in YARD documentation.

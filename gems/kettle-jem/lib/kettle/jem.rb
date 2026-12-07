@@ -16951,6 +16951,12 @@ module Kettle
       root_literal = ruby_array_literal(direct_sibling_nomono_root_parts(workspace_slug, repository))
       word_array = names.map { |name| "  #{name}" }.join("\n")
       nomono_bootstrap = nomono_bundler_bootstrap("Gemfile.lock")
+      # The bootstrap is interpolated at column 10 inside the if block below,
+      # so only its first line inherits that indentation; indent the remaining
+      # lines to match, or the rendered Gemfile fails Layout cops
+      # (IndentationConsistency/CommentIndentation) — d724bab19 regression.
+      bootstrap_lines = nomono_bootstrap.lines
+      nomono_bootstrap = bootstrap_lines.first.to_s + bootstrap_lines.drop(1).map { |line| line.strip.empty? ? line : "  #{line}" }.join
 
       blocks << <<~RUBY.rstrip
         # Direct sibling dependencies (env-switched via #{dev_env})
