@@ -770,8 +770,13 @@ jobs:
           export CARGO_TARGET_DIR="${GITHUB_WORKSPACE}/kernel/tmp/tslp-core-target"
           mkdir -p ../../tmp
           bundle install --jobs 4 --retry 8
-          # TEMP debug: what version_gem/nomono specs does bundle exec see?
-          bundle exec ruby -e 'puts "Gem.path=#{Gem.path}"; puts "version_gem: #{Gem::Specification.find_all_by_name("version_gem").map { |s| "#{s.version} @ #{s.full_gem_path}" }}"; puts "nomono: #{Gem::Specification.find_all_by_name("nomono").map { |s| "#{s.version} @ #{s.full_gem_path}" }}"'
+          # TEMP debug: physical specs in the bundle path and in GEM_HOME
+          echo "== bundle path =="
+          ls "$BUNDLE_PATH/ruby/4.0.0/gems" | grep -E 'version_gem|nomono' || true
+          echo "== GEM_HOME ($GEM_HOME) =="
+          ls "$GEM_HOME/gems" | grep -E 'version_gem|nomono' || true
+          echo "== gem env paths =="
+          gem env | sed -n '/GEM PATHS/,/^ *$/p'
           bundle exec rake compile
       - name: Run cold-start TSLP checks
         working-directory: gems/tree_haver
