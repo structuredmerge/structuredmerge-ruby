@@ -43,14 +43,6 @@ module Prism
         def cover?(line)
           (start_line..end_line).cover?(line)
         end
-
-        def leading_comments
-          []
-        end
-
-        def trailing_comments
-          []
-        end
       end
 
       # Inherit Location from base class (used when no offset info available)

@@ -2,17 +2,12 @@
 
 module Prism
   module Merge
-    # Simplified file analysis using Prism's native comment attachment.
-    # This version leverages parse_result.attach_comments! to automatically
-    # attach comments to nodes, eliminating the need for manual comment tracking
-    # and the CommentNode class.
+    # File analysis using Prism's parse-time comment attachment (`attach_comments: true`).
     #
-    # Key improvements over V1:
-    # - Uses Prism's native node.location.leading_comments and trailing_comments
-    # - No manual comment tracking or CommentNode class
-    # - Simpler freeze block extraction via comment scanning
-    # - Better performance (one attach_comments! call vs multiple iterations)
-    # - Enhanced freeze block validation (detects partial nodes and non-class/module contexts)
+    # Prism 2 attaches comments during parsing and exposes them via `Node#comments`
+    # and `StatementsNode#comments`. FileAnalysis indexes top-level leading and
+    # trailing comments once per parse, exposing `leading_comments_for` and
+    # `trailing_comments_for` without mutating AST locations.
     class FileAnalysis
       include Ast::Merge::FileAnalyzable
 
@@ -219,22 +214,22 @@ module Prism
         # **options captured for forward compatibility
         # Route through the Prism backend that Prism::Merge registers with TreeHaver
         # during bootstrap rather than calling Prism.parse directly.
-        # Store the full tree_haver result so downstream code can use @tree.comments
-        # (normalized, deduplicated, with attachment hints) rather than accessing raw
-        # Prism::Comment objects via @parse_result.comments or node.location.leading_comments.
+        # Enable Prism 2's parse-time comment attachment (`attach_comments: true`)
+        # so Node#comments and top-level StatementsNode#comments are populated.
         @tree = DebugLogger.time("FileAnalysis#parse") do
           TreeHaver.with_backend(Prism::Merge::BACKEND_REFERENCE.id) do
-            TreeHaver.parser_for(:ruby, backend_type: :prism).parse(source)
+            parser = TreeHaver.parser_for(:ruby, backend_type: :prism)
+            parser.language = TreeHaver::Backends::Prism::Language.ruby(attach_comments: true)
+            parser.parse(source)
           end
         end
         @parse_result = @tree.parse_result
         @gemspec_block_var = detect_gemspec_block_var
+        @leading_comments_by_node = {}.compare_by_identity
+        @trailing_comments_by_node = {}.compare_by_identity
 
-        # Use Prism's native comment attachment
-        # On JRuby, the Comments class may not be loaded yet, so we need to require it
-        attach_comments_safely!
-
-        # Extract and validate structure
+        # Extract and validate structure (also indexes comment ownership before
+        # BlockDirective promotion).
         @statements = extract_and_integrate_all_nodes
 
         DebugLogger.debug("FileAnalysis initialized", {
@@ -442,8 +437,43 @@ module Prism
         end
       end
 
+      # Return leading comments owned by +node+ in this analysis.
+      #
+      # @param node [Prism::Node, Ast::Merge::NodeTyping::FrozenWrapper, NocovNode, FreezeNode, nil]
+      # @return [Array<Prism::Comment>]
+      def leading_comments_for(node)
+        return [] if node.nil?
+        return node.leading_comments if node.is_a?(Prism::Merge::NocovNode)
+        return [] if node.is_a?(Prism::Merge::FreezeNode) || node.is_a?(Ast::Merge::AstNode)
+
+        actual_node = node.respond_to?(:unwrap) ? node.unwrap : node
+        @leading_comments_by_node[actual_node] || []
+      end
+
+      # Return trailing/inline comments owned by +node+ in this analysis.
+      #
+      # @param node [Prism::Node, Ast::Merge::NodeTyping::FrozenWrapper, NocovNode, FreezeNode, nil]
+      # @return [Array<Prism::Comment>]
+      def trailing_comments_for(node)
+        return [] if node.nil?
+        return [] if node.is_a?(Prism::Merge::FreezeNode) || node.is_a?(Prism::Merge::NocovNode) || node.is_a?(Ast::Merge::AstNode)
+
+        actual_node = node.respond_to?(:unwrap) ? node.unwrap : node
+        @trailing_comments_by_node[actual_node] || []
+      end
+
+      # Return true if +node+ is one of the top-level raw AST nodes indexed by this analysis.
+      #
+      # @param node [Object]
+      # @return [Boolean]
+      def owns_node?(node)
+        return false if node.nil?
+
+        actual_node = node.respond_to?(:unwrap) ? node.unwrap : node
+        @leading_comments_by_node.key?(actual_node)
+      end
+
       # Get nodes with their associated comments and metadata
-      # Comments are now accessed via Prism's native node.location API
       # @return [Array<Hash>] Array of node info hashes
       def nodes_with_comments
         @nodes_with_comments ||= extract_nodes_with_comments
@@ -492,15 +522,10 @@ module Prism
         # BlockDirectiveDetector has already promoted balanced freeze/unfreeze pairs
         # to FreezeNode synthetic nodes. Any remaining freeze marker in leading
         # comments is unbalanced (node-level freeze marker), so use simple any? check.
-        # Exclude markers at lines already claimed by promoted BlockDirective nodes
-        # (those were hoisted onto this node by Prism's attach_comments!).
-        if actual_node.respond_to?(:location) && actual_node.location.respond_to?(:leading_comments)
-          return actual_node.location.leading_comments.any? do |c|
-            c.slice.match?(freeze_pattern) && !claimed_lines.include?(c.location.start_line)
-          end
+        # Exclude markers at lines already claimed by promoted BlockDirective nodes.
+        leading_comments_for(actual_node).any? do |c|
+          c.slice.match?(freeze_pattern) && !claimed_lines.include?(c.location.start_line)
         end
-
-        false
       end
 
       # Check if a line falls within a frozen Prism-owned statement.
@@ -539,30 +564,6 @@ module Prism
         # them here.
         statements.select { |node| node.is_a?(Ast::Merge::Freezable) }
           .map { |node| node.respond_to?(:unwrap) ? node.unwrap : node }
-      end
-
-      class << self
-        # Safely attach comments to nodes, handling JRuby compatibility issues.
-        # On JRuby, the Prism::ParseResult::Comments class may not be autoloaded,
-        # so we need to explicitly require it.
-        #
-        # This is a class method so it can be used anywhere in prism-merge code
-        # that needs to attach comments to a parse result.
-        #
-        # @param parse_result [Prism::ParseResult] The parse result to attach comments to
-        # @return [void]
-        def attach_comments_safely!(parse_result)
-          parse_result.attach_comments!
-        # simplecov:disable defensive - JRuby compatibility for Comments class autoloading
-        rescue NameError => e
-          raise unless e.message.include?("Comments")
-
-          # On JRuby, the Comments class needs to be explicitly required
-          require "prism/parse_result/comments"
-          parse_result.attach_comments!
-
-          # simplecov:enable
-        end
       end
 
       private
@@ -732,9 +733,14 @@ module Prism
       end
 
       def native_comments_for(owner, kind)
-        return [] unless owner.respond_to?(:location) && owner.location.respond_to?(kind)
-
-        Array(owner.location.public_send(kind))
+        case kind
+        when :leading_comments
+          leading_comments_for(owner)
+        when :trailing_comments
+          trailing_comments_for(owner)
+        else
+          []
+        end
       end
 
       # Build a comment entry hash from a tree_haver comment (normalized, deduplicated).
@@ -845,9 +851,40 @@ module Prism
         statements.any? && statements.all? { |stmt| stmt.is_a?(Ast::Merge::AstNode) }
       end
 
-      # Instance method wrapper for class method
-      def attach_comments_safely!
-        self.class.attach_comments_safely!(@parse_result)
+      # Index leading and trailing comments for top-level raw AST statements using
+      # Prism 2's parse-time attachments (`Node#comments` and `StatementsNode#comments`).
+      def index_node_comments!(raw_nodes)
+        raw_nodes.each do |stmt|
+          @leading_comments_by_node[stmt] = []
+          @trailing_comments_by_node[stmt] = stmt.comments.select do |comment|
+            comment.location.start_offset >= stmt.location.end_offset
+          end
+        end
+
+        top_statements = @parse_result.value.statements
+        top_level_comments = (@parse_result.value.comments + Array(top_statements&.comments))
+          .sort_by { |comment| comment.location.start_offset }
+
+        idx = 0
+        top_level_comments.each do |comment|
+          comment_start = comment.location.start_offset
+          idx += 1 while idx < raw_nodes.length && raw_nodes[idx].location.end_offset <= comment_start
+
+          prev_node = idx.positive? ? raw_nodes[idx - 1] : nil
+          next_node = raw_nodes[idx]
+
+          if prev_node && comment.location.start_line == prev_node.location.end_line
+            @trailing_comments_by_node[prev_node] << comment
+          elsif next_node
+            @leading_comments_by_node[next_node] << comment
+          elsif prev_node
+            @trailing_comments_by_node[prev_node] << comment
+          end
+        end
+
+        @trailing_comments_by_node.each_value do |comments|
+          comments.sort_by! { |comment| comment.location.start_offset } if comments.length > 1
+        end
       end
 
       # Extract all top-level AST nodes from the parsed source.
@@ -882,11 +919,13 @@ module Prism
 
         return Comment::Parser.parse(@lines) if raw_nodes.empty? && @lines.any?
 
+        index_node_comments!(raw_nodes)
+
         # Detect block directive spans (freeze and nocov) from raw source lines.
         # Directives are promoted to FreezeNode / NocovNode synthetic nodes.
-        # This runs AFTER Prism's attach_comments! to avoid being misled by Prism's
-        # leading-comment attachment, which can hoist standalone freeze/unfreeze
-        # instruction blocks onto the first code node.
+        # This runs after indexing comment ownership so NocovNode can inspect
+        # pre-directive comments on its first inner node, while claimed_lines
+        # prevents standalone directive blocks from being treated as frozen nodes.
         freeze_tok = (@freeze_token.nil? || @freeze_token.empty?) ? nil : @freeze_token
         detector = BlockDirectiveDetector.new(
           @lines,
@@ -956,8 +995,8 @@ module Prism
             {
               node: actual_node,
               index: idx,
-              leading_comments: (stmt.location.respond_to?(:leading_comments) ? stmt.location.leading_comments : []),
-              inline_comments: (stmt.location.respond_to?(:trailing_comments) ? stmt.location.trailing_comments : []),
+              leading_comments: leading_comments_for(stmt),
+              inline_comments: trailing_comments_for(stmt),
               signature: generate_signature(actual_node),
               line_range: stmt.location.start_line..stmt.location.end_line
             }

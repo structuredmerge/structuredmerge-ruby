@@ -59,8 +59,8 @@ module Prism
         node_preference = merger.send(:preference_for_node, template_node, dest_node)
         last_emitted_dest_line = nil
 
-        template_comments = actual_template.location.respond_to?(:leading_comments) ? actual_template.location.leading_comments : []
-        dest_comments = actual_dest.location.respond_to?(:leading_comments) ? actual_dest.location.leading_comments : []
+        template_comments = merger.template_analysis.leading_comments_for(actual_template)
+        dest_comments = merger.dest_analysis.leading_comments_for(actual_dest)
         dest_prefix_comment_lines = merger.instance_variable_get(:@dest_prefix_comment_lines)
         # CLASSIFICATION ONLY: filters header comments already claimed as prefix
         # lines so they are not re-emitted inside a recursive body merge. This is

@@ -15,4 +15,13 @@ RSpec.describe TreeHaver::Backends::Prism::Parser do
 
     expect { described_class.new }.to raise_error(TreeHaver::NotAvailable, "prism not available")
   end
+
+  it "detects Prism 2 ErrorRecoveryNode children as errors" do
+    parser = described_class.new
+    parser.language = :ruby
+    tree = parser.parse("def broken(\n")
+
+    expect(tree.has_errors?).to be(true)
+    expect(tree.root_node.has_error?).to be(true)
+  end
 end

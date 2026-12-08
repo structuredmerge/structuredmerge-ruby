@@ -366,11 +366,15 @@ module Prism
 
         freeze_pattern = /#{Regexp.escape(@freeze_token)}:freeze/i
 
-        if actual_node.respond_to?(:location) && actual_node.location.respond_to?(:leading_comments)
-          return actual_node.location.leading_comments.any? { |comment| comment.slice.match?(freeze_pattern) }
+        leading_comments = if @dest_analysis&.owns_node?(actual_node)
+          @dest_analysis.leading_comments_for(actual_node)
+        elsif @template_analysis&.owns_node?(actual_node)
+          @template_analysis.leading_comments_for(actual_node)
+        else
+          []
         end
 
-        false
+        leading_comments.any? { |comment| comment.slice.match?(freeze_pattern) }
       end
 
       # Check if a node contains freeze blocks within its body/content.
