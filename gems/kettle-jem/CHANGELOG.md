@@ -91,6 +91,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Flip `normalize_simplecov_cover_predicates` to canonicalize legacy `SimpleCov::Configuration.instance_methods.include?(:cover)` probes to `SimpleCov::Configuration.method_defined?(:cover)` (matching `.simplecov.example`), and deduplicate identical repeated `SimpleCov::Configuration.method_defined?(:cover)` branches inside `SimpleCov.configure` so `.simplecov` merges are idempotent and already-duplicated files self-heal ([structuredmerge-ruby#179](https://github.com/structuredmerge/structuredmerge-ruby/issues/179)).
+
 - Indent the interpolated nomono bootstrap continuation lines in the direct-sibling `Gemfile` block builder, so rendered Gemfiles keep the bootstrap aligned with the enclosing `if` block instead of producing `Layout/IndentationConsistency` / `Layout/CommentIndentation` findings (regression introduced when the block started emitting flush-left lines).
 
 - Template lint fixes rendered into every project: align the TSLP requirement branch in `gemfiles/modular/templating.gemfile.example` with the project layout style, drop the trailing comma from `local_gem_requirements` in `gemfiles/modular/style_local.gemfile.example`, and use `SimpleCov::Configuration.method_defined?(:cover)` in `.simplecov.example` (`Style/ModuleMemberExistenceCheck`).

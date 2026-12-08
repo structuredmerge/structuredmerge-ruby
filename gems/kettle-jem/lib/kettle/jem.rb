@@ -8794,6 +8794,7 @@ module Kettle
     def normalize_simplecov_template_source(content)
       output = normalize_simplecov_cover_predicates(content)
       output = migrate_simplecov_start_configuration(output)
+      output = deduplicate_simplecov_cover_branches(output)
       nodes = simplecov_obsolete_call_nodes(output)
       output = nodes.sort_by { |node| -node.location.start_line }.reduce(output) do |memo, node|
         replace_source_range_lines(memo, node.location.start_line, expand_line_range_through_following_blanks(memo, node.location.end_line), "")
@@ -8802,8 +8803,9 @@ module Kettle
     end
 
     # SimpleCov's compatibility probe changed spelling between template
-    # generations. Normalize the legacy AST shape before merging so the same
-    # generated branch is matched instead of appended a second time.
+    # generations. Normalize the legacy `instance_methods.include?(:cover)`
+    # shape to `method_defined?(:cover)` before merging so the same generated
+    # branch is matched instead of appended a second time.
     def normalize_simplecov_cover_predicates(content)
       result = prism_parse_success(content)
       return content unless result
@@ -8814,20 +8816,82 @@ module Kettle
         next unless node.is_a?(::Prism::IfNode)
 
         predicate = node.predicate
-        next unless predicate.is_a?(::Prism::CallNode)
-        next unless predicate.name == :method_defined?
-        next unless predicate.receiver&.slice.to_s == "SimpleCov::Configuration"
-        next unless predicate.arguments&.arguments&.first&.slice.to_s == ":cover"
+        next unless legacy_simplecov_cover_predicate_node?(predicate)
 
         {
           start_offset: predicate.location.start_offset,
           end_offset: predicate.location.end_offset,
-          replacement: "SimpleCov::Configuration.instance_methods.include?(:cover)"
+          replacement: "SimpleCov::Configuration.method_defined?(:cover)"
         }
       end
       return content if replacements.empty?
 
       replace_source_offsets(content, replacements)
+    end
+
+    def legacy_simplecov_cover_predicate_node?(predicate)
+      return false unless predicate.is_a?(::Prism::CallNode)
+      return false unless predicate.name == :include?
+
+      receiver = predicate.receiver
+      return false unless receiver.is_a?(::Prism::CallNode)
+      return false unless receiver.name == :instance_methods
+      return false unless receiver.arguments.nil?
+      return false unless receiver.receiver&.slice.to_s == "SimpleCov::Configuration"
+
+      arguments = predicate.arguments&.arguments
+      return false unless arguments&.length == 1
+
+      [":cover", "\"cover\""].include?(arguments.first.slice.to_s)
+    end
+
+    def canonical_simplecov_cover_predicate_node?(predicate)
+      return false unless predicate.is_a?(::Prism::CallNode)
+      return false unless predicate.name == :method_defined?
+      return false unless predicate.receiver&.slice.to_s == "SimpleCov::Configuration"
+
+      arguments = predicate.arguments&.arguments
+      return false unless arguments&.length == 1
+
+      [":cover", "\"cover\""].include?(arguments.first.slice.to_s)
+    end
+
+    # Older runs with mismatched predicate normalization appended repeated
+    # copies of the generated `if SimpleCov::Configuration.method_defined?(:cover)`
+    # branch inside `SimpleCov.configure`. Keep the first copy and drop
+    # identical later duplicates so affected `.simplecov` files self-heal.
+    def deduplicate_simplecov_cover_branches(content)
+      result = prism_parse_success(content)
+      return content unless result
+
+      duplicates = []
+      result.value.breadth_first_search_all do |node|
+        next unless node.is_a?(::Prism::CallNode)
+        next unless %i[configure start].include?(node.name)
+        next unless node.receiver&.slice.to_s == "SimpleCov"
+        next unless node.block.is_a?(::Prism::BlockNode)
+
+        body = node.block.body
+        next unless body.is_a?(::Prism::StatementsNode)
+
+        seen = {}
+        body.body.each do |stmt|
+          next unless stmt.is_a?(::Prism::IfNode)
+          next unless canonical_simplecov_cover_predicate_node?(stmt.predicate)
+
+          key = stmt.slice.gsub(/\s+/, " ").strip
+          if seen.key?(key)
+            duplicates << stmt
+          else
+            seen[key] = true
+          end
+        end
+      end
+      return content if duplicates.empty?
+
+      duplicates.sort_by { |node| -node.location.start_line }.reduce(content) do |memo, node|
+        replace_source_range_lines(memo, node.location.start_line, node.location.end_line, "")
+      end
     end
 
     # SimpleCov.start was historically used as both configuration and startup.

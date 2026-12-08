@@ -108,7 +108,7 @@ RSpec.describe Kettle::Jem, "coverage bootstrap template behavior" do
   it "canonicalizes legacy SimpleCov coverage capability probes before merging" do
     content = <<~RUBY
       SimpleCov.configure do
-        if SimpleCov::Configuration.method_defined?(:cover)
+        if SimpleCov::Configuration.instance_methods.include?(:cover)
           cover "lib/**/*.rb"
         else
           track_files "lib/**/*.rb"
@@ -118,8 +118,77 @@ RSpec.describe Kettle::Jem, "coverage bootstrap template behavior" do
 
     output = described_class.send(:normalize_simplecov_template_source, content)
 
-    expect(output).to include("SimpleCov::Configuration.instance_methods.include?(:cover)")
-    expect(output).not_to include("SimpleCov::Configuration.method_defined?(:cover)")
+    expect(output).to include("SimpleCov::Configuration.method_defined?(:cover)")
+    expect(output).not_to include("SimpleCov::Configuration.instance_methods.include?(:cover)")
+  end
+
+  it "deduplicates repeated SimpleCov coverage capability branches while keeping custom configuration" do
+    content = <<~RUBY
+      SimpleCov.configure do
+        if SimpleCov::Configuration.instance_methods.include?(:cover)
+          cover "lib/**/*.rb", "lib/**/*.rake", "exe/*.rb"
+        else
+          track_files "{lib/**/*.rb,lib/**/*.rake,exe/*.rb}"
+        end
+        if SimpleCov::Configuration.method_defined?(:cover)
+          cover "lib/**/*.rb", "lib/**/*.rake", "exe/*.rb"
+        else
+          track_files "{lib/**/*.rb,lib/**/*.rake,exe/*.rb}"
+        end
+        add_filter "spec/"
+      end
+    RUBY
+
+    output = described_class.send(:normalize_simplecov_template_source, content)
+
+    expect(output.scan("SimpleCov::Configuration.method_defined?(:cover)").size).to eq(1)
+    expect(output).not_to include("SimpleCov::Configuration.instance_methods.include?(:cover)")
+    expect(output).to include('add_filter "spec/"')
+  end
+
+  it "merges .simplecov idempotently across repeated installs without duplicating SimpleCov.configure branches" do
+    template = File.read(File.join(described_class::PACKAGED_TEMPLATE_ROOT, ".simplecov.example"))
+      .gsub("{KJ|FREEZE_TOKEN}", "kettle-jem")
+      .gsub("{KJ|GEM_NAME}", "example")
+    legacy_destination = template.sub(
+      "SimpleCov::Configuration.method_defined?(:cover)",
+      "SimpleCov::Configuration.instance_methods.include?(:cover)"
+    )
+    recipe = {
+      target_path: ".simplecov",
+      template_preference: {
+        preference: "template",
+        add_template_only_nodes: true,
+        freeze_token: "kettle-jem"
+      }
+    }
+
+    first_pass = described_class.send(
+      :merge_config_template_source,
+      recipe,
+      template,
+      legacy_destination,
+      facts: {}
+    )
+    second_pass = described_class.send(
+      :merge_config_template_source,
+      recipe,
+      template,
+      first_pass,
+      facts: {}
+    )
+    third_pass = described_class.send(
+      :merge_config_template_source,
+      recipe,
+      template,
+      second_pass,
+      facts: {}
+    )
+
+    expect(first_pass.scan("SimpleCov::Configuration.method_defined?(:cover)").size).to eq(1)
+    expect(first_pass).not_to include("SimpleCov::Configuration.instance_methods.include?(:cover)")
+    expect(second_pass).to eq(first_pass)
+    expect(third_pass).to eq(first_pass)
   end
 
   it "keeps a configured .simplecov keep_destination during config sync" do
