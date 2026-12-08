@@ -150,6 +150,8 @@ jobs:
           # The bundle for this Ruby too, which the baseline's workers load.
           # (Gems installed for one Ruby version don't load on another.)
           bundler-cache: true
+          manual-compatibility-bundle: true
+          gem-install-retries: 7
 
       - name: Link the baseline's Ruby where Duel finds it
         if: steps.baseline.outputs.ruby != ''
@@ -164,6 +166,8 @@ jobs:
         uses: appraisal-rb/setup-ruby-flash@ebd0a808575303c9a095ada62f54eb34ebc373a8 # v2.17
         with:
           bundler-cache: true
+          manual-compatibility-bundle: true
+          gem-install-retries: 7
 
       # Against the branch it targets for a pull request, the queue's base
       # for a merge queue, what was there before for a push (or as
