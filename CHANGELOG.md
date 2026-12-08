@@ -22,22 +22,33 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- prism-merge: cut over from `prism ~> 1.6` to `prism ~> 2.1`, parsing with `attach_comments: true`, indexing top-level leading and trailing comment ownership from `Node#comments` / `StatementsNode#comments` in `FileAnalysis`, and migrating `UnlessNode` / `RescueNode` traversal off the removed `consequent` accessor
-- [kc] kettle-jem/template: updated 4 project files since the last release:
-  - code and tests (1)
-  - dependencies (1)
-  - workflows (2)
-
 ### Deprecated
 
 ### Removed
 
 ### Fixed
 
+### Security
+
+## [8.0.1] - 2026-12-08
+
+- TAG: [v8.0.1][8.0.1t]
+- COVERAGE: 62.14% -- 37722/60709 lines in 566 files
+- BRANCH COVERAGE: 49.57% -- 13497/27228 branches in 566 files
+- 72.96% documented
+
+### Changed
+
+- prism-merge: cut over from `prism ~> 1.6` to `prism ~> 2.1`, parsing with `attach_comments: true`, indexing top-level leading and trailing comment ownership from `Node#comments` / `StatementsNode#comments` in `FileAnalysis`, and migrating `UnlessNode` / `RescueNode` traversal off the removed `consequent` accessor
+- [kc] kettle-jem/template: updated 4 project files since the last release:
+  - code and tests (1)
+  - dependencies (1)
+  - workflows (2)
+
+### Fixed
+
 - prism-merge: ignore empty-key Prism 2 magic comments so `# :nocov:` remains classified as a `coverage_directive`
 - tree_haver: check descendants recursively in `TreeHaver::Backends::Prism::Node#has_error?` so Prism 2 `ErrorRecoveryNode` nodes are detected at any depth
-
-### Security
 
 ## [8.0.0] - 2026-12-04
 
@@ -1094,7 +1105,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released the initial StructuredMerge Ruby gem set at version 7.0.0.
 - Published the parser-backed merge gems and kettle-jem templating tool from this monorepo.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.0...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.1...HEAD
+[8.0.1]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.0...v8.0.1
+[8.0.1t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.1
 [8.0.0]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.22...v8.0.0
 [8.0.0t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.0
 [7.1.22]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.21...v7.1.22
