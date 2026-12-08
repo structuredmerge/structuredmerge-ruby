@@ -91,6 +91,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Preserve existing `direct_sibling_gems` entries from the destination `Gemfile` when sibling checkouts are absent on disk, and append newly discovered siblings additively (along with their `requirements:` entries) instead of deleting the direct-sibling block on machines without local sibling checkouts; directories that exist on disk with a different gemspec name are still pruned ([structuredmerge-ruby#180](https://github.com/structuredmerge/structuredmerge-ruby/issues/180)).
+
 - Flip `normalize_simplecov_cover_predicates` to canonicalize legacy `SimpleCov::Configuration.instance_methods.include?(:cover)` probes to `SimpleCov::Configuration.method_defined?(:cover)` (matching `.simplecov.example`), and deduplicate identical repeated `SimpleCov::Configuration.method_defined?(:cover)` branches inside `SimpleCov.configure` so `.simplecov` merges are idempotent and already-duplicated files self-heal ([structuredmerge-ruby#179](https://github.com/structuredmerge/structuredmerge-ruby/issues/179)).
 
 - Indent the interpolated nomono bootstrap continuation lines in the direct-sibling `Gemfile` block builder, so rendered Gemfiles keep the bootstrap aligned with the enclosing `if` block instead of producing `Layout/IndentationConsistency` / `Layout/CommentIndentation` findings (regression introduced when the block started emitting flush-left lines).

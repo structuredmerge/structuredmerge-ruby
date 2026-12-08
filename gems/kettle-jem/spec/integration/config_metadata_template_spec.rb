@@ -3825,4 +3825,176 @@ RSpec.describe Kettle::Jem, "configuration and metadata templating" do
       expect(gemfile).to include(%(eval_gemfile "gemfiles/modular/ur_brain.gemfile"))
     end
   end
+
+  it "preserves an existing main Gemfile direct-sibling block when sibling checkouts are absent on disk" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-main-gemfile-direct-sibling-absent", tmp_root) do |workspace|
+      root = File.join(workspace, "oauth")
+      FileUtils.mkdir_p(root)
+      write_tree(root, {
+        "oauth.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "oauth"
+            spec.version = "1.1.0"
+            spec.summary = "OAuth Core"
+            spec.homepage = "https://github.com/ruby-oauth/oauth"
+            spec.metadata["source_code_uri"] = "https://github.com/ruby-oauth/oauth"
+            spec.add_dependency "oauth-tty", "~> 1.0"
+            spec.add_dependency "snaky_hash", "~> 2.0"
+            spec.add_dependency "version_gem", "~> 1.1"
+          end
+        RUBY
+        "Gemfile" => <<~RUBY,
+          source "https://gem.coop"
+
+          gemspec
+
+          gem "nomono", require: false
+
+          # Direct sibling dependencies (env-switched via RUBY_OAUTH_DEV)
+          direct_sibling_gems = %w[
+            anonymous_loader
+            auth-sanitizer
+            oauth-tty
+            snaky_hash
+            version_gem
+          ]
+          direct_sibling_dev = ENV.fetch("RUBY_OAUTH_DEV", "")
+          direct_sibling_local =
+            !direct_sibling_dev.empty? && !%w[false 0 no off].include?(direct_sibling_dev.downcase)
+          direct_sibling_templating = ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero?
+
+          if direct_sibling_gems.any? &&
+              (direct_sibling_local ||
+                ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero?)
+            require "nomono/bundler"
+            eval_nomono_gems(
+              gems: direct_sibling_gems,
+              requirements: {"oauth-tty" => ["~> 1.0"], "snaky_hash" => ["~> 2.0"], "version_gem" => ["~> 1.1"]},
+              prefix: "RUBY_OAUTH",
+              path_env: "RUBY_OAUTH_DEV",
+              root: ["src", "my", "ruby-oauth"],
+              relative_paths: true
+            )
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML
+          project_emoji: "💎"
+          templates:
+            root: packaged
+            apply: true
+            entries:
+              - Gemfile
+        YAML
+      })
+
+      described_class.apply_project(
+        root,
+        env: {},
+        run_options: {accept: true, force: true, skip_commit: true}
+      )
+      first_gemfile = File.read(File.join(root, "Gemfile"))
+
+      expect(first_gemfile.scan("# Direct sibling dependencies").length).to eq(1)
+      expect(first_gemfile).to include("direct_sibling_gems = %w[")
+      %w[anonymous_loader auth-sanitizer oauth-tty snaky_hash version_gem].each do |gem_name|
+        expect(first_gemfile).to include("  #{gem_name}")
+      end
+      expect(first_gemfile).to include('requirements: {"oauth-tty" => ["~> 1.0"], "snaky_hash" => ["~> 2.0"], "version_gem" => ["~> 1.1"]}')
+      expect(first_gemfile).to include("eval_nomono_gems(")
+
+      described_class.apply_project(
+        root,
+        env: {},
+        run_options: {accept: true, force: true, skip_commit: true}
+      )
+      expect(File.read(File.join(root, "Gemfile"))).to eq(first_gemfile)
+    end
+  end
+
+  it "appends newly discovered siblings to an existing main Gemfile direct-sibling block while keeping absent entries" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-main-gemfile-direct-sibling-additive", tmp_root) do |workspace|
+      root = File.join(workspace, "oauth")
+      sibling_c = File.join(workspace, "oauth-extras")
+      FileUtils.mkdir_p([root, sibling_c])
+      write_tree(sibling_c, {
+        "oauth-extras.gemspec" => <<~RUBY
+          Gem::Specification.new do |spec|
+            spec.name = "oauth-extras"
+            spec.version = "0.2.0"
+            spec.summary = "OAuth Extras"
+          end
+        RUBY
+      })
+      write_tree(root, {
+        "oauth.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "oauth"
+            spec.version = "1.1.0"
+            spec.summary = "OAuth Core"
+            spec.homepage = "https://github.com/ruby-oauth/oauth"
+            spec.metadata["source_code_uri"] = "https://github.com/ruby-oauth/oauth"
+            spec.add_dependency "oauth-tty", "~> 1.0"
+            spec.add_dependency "snaky_hash", "~> 2.0"
+            spec.add_dependency "oauth-extras", "~> 0.2"
+          end
+        RUBY
+        "Gemfile" => <<~RUBY,
+          source "https://gem.coop"
+
+          gemspec
+
+          gem "nomono", require: false
+
+          # Direct sibling dependencies (env-switched via RUBY_OAUTH_DEV)
+          direct_sibling_gems = %w[
+            oauth-tty
+            snaky_hash
+          ]
+          direct_sibling_dev = ENV.fetch("RUBY_OAUTH_DEV", "")
+          direct_sibling_local =
+            !direct_sibling_dev.empty? && !%w[false 0 no off].include?(direct_sibling_dev.downcase)
+          direct_sibling_templating = ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero?
+
+          if direct_sibling_gems.any? &&
+              (direct_sibling_local ||
+                ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero?)
+            require "nomono/bundler"
+            eval_nomono_gems(
+              gems: direct_sibling_gems,
+              requirements: {"oauth-tty" => ["~> 1.0"], "snaky_hash" => ["~> 2.0"]},
+              prefix: "RUBY_OAUTH",
+              path_env: "RUBY_OAUTH_DEV",
+              root: ["src", "my", "ruby-oauth"],
+              relative_paths: true
+            )
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML
+          project_emoji: "💎"
+          templates:
+            root: packaged
+            apply: true
+            entries:
+              - Gemfile
+        YAML
+      })
+
+      described_class.apply_project(
+        root,
+        env: {},
+        run_options: {accept: true, force: true, skip_commit: true}
+      )
+      gemfile = File.read(File.join(root, "Gemfile"))
+
+      expect(gemfile.scan("# Direct sibling dependencies").length).to eq(1)
+      expect(gemfile).to include("direct_sibling_gems = %w[\n  oauth-tty\n  snaky_hash\n  oauth-extras\n]")
+      expect(gemfile).to include(
+        'requirements: {"oauth-tty" => ["~> 1.0"], "snaky_hash" => ["~> 2.0"], "oauth-extras" => ["~> 0.2"]}'
+      )
+    end
+  end
 end
