@@ -337,7 +337,9 @@ RSpec.describe "Prism::Merge" do
     )
 
     result = PRISM_MERGE.parse_ruby_normalized(fixture[:source], fixture[:dialect])
-    expect(json_ready(result)).to eq(json_ready(fixture[:expected]))
+    expected = json_ready(fixture[:expected])
+    expected["backend_capability"]["parser_identity"]["version"] = ::Prism::VERSION
+    expect(json_ready(result)).to eq(expected)
   end
 
   it "projects Prism comments and Ruby directives into normalized metadata" do
@@ -392,7 +394,9 @@ RSpec.describe "Prism::Merge" do
     )
 
     result = PRISM_MERGE.parse_ruby_normalized(fixture[:source], fixture[:dialect])
-    expect(json_ready(result)).to eq(json_ready(fixture[:expected]))
+    expected = json_ready(fixture[:expected])
+    expected["backend_capability"]["parser_identity"]["version"] = ::Prism::VERSION
+    expect(json_ready(result)).to eq(expected)
   end
 
   it "executes a source-preserving Prism replace-node edit projection" do

@@ -24,7 +24,8 @@ module Prism
       end
 
       def filtered_leading_comments_for(node, source)
-        all_leading_comments = node.location.respond_to?(:leading_comments) ? node.location.leading_comments : []
+        analysis = (source == :destination) ? merger.dest_analysis : merger.template_analysis
+        all_leading_comments = analysis.respond_to?(:leading_comments_for) ? analysis.leading_comments_for(node) : []
         last_skipped_line = nil
         dest_prefix_comment_lines = merger.instance_variable_get(:@dest_prefix_comment_lines)
         prefix_line_numbers = Prism::Merge::MagicCommentSupport.prefix_comment_line_numbers_for_comments(all_leading_comments)
@@ -68,7 +69,6 @@ module Prism
           end
         end
 
-        analysis = (source == :destination) ? merger.dest_analysis : merger.template_analysis
         attachment = comment_attachment_for(node, source: source, analysis: analysis)
         if attachment&.metadata&.fetch(:runtime_reintegrated, false) && attachment.leading_region
           runtime_line_numbers = attachment.leading_region.nodes.map { |comment| comment_node_line(comment) }
@@ -329,7 +329,7 @@ module Prism
       #   nodes. Trailing comments at claimed lines are excluded to prevent duplication
       #   when those lines are already emitted as part of a BlockDirective node's source.
       def external_trailing_comments_for(node, analysis: nil, claimed_lines: Set.new)
-        trailing_comments = node.location.respond_to?(:trailing_comments) ? node.location.trailing_comments : []
+        trailing_comments = analysis.respond_to?(:trailing_comments_for) ? analysis.trailing_comments_for(node) : []
         node_line_range = node.location.start_line..node.location.end_line
         prism_trailing_comments = trailing_comments.reject do |comment|
           ln = comment.location.start_line

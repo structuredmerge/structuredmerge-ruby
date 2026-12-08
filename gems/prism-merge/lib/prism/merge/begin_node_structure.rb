@@ -47,11 +47,7 @@ module Prism
         current = node.rescue_clause
         while current.is_a?(Prism::RescueNode)
           nodes << current
-          current = if current.respond_to?(:subsequent)
-            current.subsequent
-          else
-            current.consequent
-          end
+          current = current.subsequent
         end
         nodes
       end

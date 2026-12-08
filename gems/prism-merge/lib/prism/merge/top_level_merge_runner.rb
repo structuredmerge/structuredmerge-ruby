@@ -871,7 +871,11 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
         case NodeTypeNormalizer.canonical_type(node.type.to_s, :prism)
         when :if, :unless
           children.concat(extract_body(node.statements))
-          subsequent = node.respond_to?(:subsequent) ? node.subsequent : node.consequent
+          subsequent = if node.respond_to?(:subsequent)
+            node.subsequent
+          elsif node.respond_to?(:else_clause)
+            node.else_clause
+          end
           children.concat(extract_body(subsequent.statements)) if subsequent.respond_to?(:statements)
           children.concat(nested_statement_children(subsequent)) if subsequent && %w[if_node
             else_node].include?(subsequent.type.to_s)

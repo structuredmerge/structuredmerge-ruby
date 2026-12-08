@@ -488,10 +488,10 @@ module TreeHaver
           # Check if this is an error node type
           return true if type.include?("missing") || type.include?("error")
 
-          # Check children recursively (Prism error nodes are usually children)
+          # Check children recursively (Prism error nodes are usually nested)
           return false unless inner_node.respond_to?(:child_nodes)
 
-          inner_node.child_nodes.compact.any? { |n| n.class.name.to_s.include?("Missing") }
+          children.any?(&:has_error?)
         end
 
         # Check if this node is a "missing" node (error recovery)

@@ -1262,6 +1262,12 @@ module Prism
           directive_kind: "freeze",
           semantic_roles: %w[comment directive freeze]
         }
+      elsif coverage_directive_comment?(comment_text)
+        {
+          kind: "coverage_directive",
+          directive_kind: "coverage",
+          semantic_roles: %w[comment directive coverage]
+        }
       elsif magic_comment
         {
           kind: "magic_comment",
@@ -1269,12 +1275,6 @@ module Prism
           semantic_roles: %w[comment directive magic_comment],
           magic_key: magic_comment.key,
           magic_value: magic_comment.value
-        }
-      elsif coverage_directive_comment?(comment_text)
-        {
-          kind: "coverage_directive",
-          directive_kind: "coverage",
-          semantic_roles: %w[comment directive coverage]
         }
       else
         {
@@ -1291,6 +1291,8 @@ module Prism
 
     def magic_comment_for(comment, magic_comments)
       magic_comments.find do |magic_comment|
+        next false if magic_comment.key.to_s.empty?
+
         comment.location.start_offset <= magic_comment.key_loc.start_offset &&
           magic_comment.key_loc.start_offset < comment.location.end_offset
       end

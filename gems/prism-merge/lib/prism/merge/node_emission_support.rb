@@ -34,7 +34,7 @@ module Prism
         return 0 if analysis.statements.empty?
 
         first_node = analysis.statements.first
-        leading_comments = first_node.location.respond_to?(:leading_comments) ? first_node.location.leading_comments : []
+        leading_comments = analysis.respond_to?(:leading_comments_for) ? analysis.leading_comments_for(first_node) : []
         first_content_line = leading_comments.any? ? leading_comments.first.location.start_line : first_node.location.start_line
         last_emitted = 0
         prefix_line_numbers = Prism::Merge::MagicCommentSupport.prefix_comment_line_numbers_for_comments(leading_comments)
@@ -171,7 +171,7 @@ module Prism
       def emit_dest_gap_lines(result:, analysis:, last_output_line:, next_node:)
         return last_output_line if last_output_line.zero?
 
-        leading_comments = next_node.location.respond_to?(:leading_comments) ? next_node.location.leading_comments : []
+        leading_comments = analysis.respond_to?(:leading_comments_for) ? analysis.leading_comments_for(next_node) : []
         pending_leading_comments = leading_comments.select do |comment|
           comment.location.start_line > last_output_line
         end

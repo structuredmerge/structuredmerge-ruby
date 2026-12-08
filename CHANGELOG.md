@@ -22,6 +22,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- prism-merge: cut over from `prism ~> 1.6` to `prism ~> 2.1`, parsing with `attach_comments: true`, indexing top-level leading and trailing comment ownership from `Node#comments` / `StatementsNode#comments` in `FileAnalysis`, and migrating `UnlessNode` / `RescueNode` traversal off the removed `consequent` accessor
 - [kc] kettle-jem/template: updated 4 project files since the last release:
   - code and tests (1)
   - dependencies (1)
@@ -32,6 +33,9 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Removed
 
 ### Fixed
+
+- prism-merge: ignore empty-key Prism 2 magic comments so `# :nocov:` remains classified as a `coverage_directive`
+- tree_haver: check descendants recursively in `TreeHaver::Backends::Prism::Node#has_error?` so Prism 2 `ErrorRecoveryNode` nodes are detected at any depth
 
 ### Security
 
