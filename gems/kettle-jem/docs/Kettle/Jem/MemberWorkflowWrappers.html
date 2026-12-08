@@ -417,7 +417,7 @@ identical refs name the same release.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#rewrite!-class_method" title="rewrite! (class method)">.<strong>rewrite!</strong>(node, member_dir)  &#x21d2; Object </a>
+      <a href="#rewrite!-class_method" title="rewrite! (class method)">.<strong>rewrite!</strong>(node, member_dir, coverage_summary = false)  &#x21d2; Object </a>
     
 
     
@@ -786,16 +786,16 @@ identical refs name the same release.</p>
       <pre class="lines">
 
 
-202
-203
-204
-205
-206
-207
-208</pre>
+208
+209
+210
+211
+212
+213
+214</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/member_workflow_wrappers.rb', line 202</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/member_workflow_wrappers.rb', line 208</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_prefix_hash_files_argument'>prefix_hash_files_argument</span><span class='lparen'>(</span><span class='id identifier rubyid_argument'>argument</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_literal'>literal</span> <span class='op'>=</span> <span class='id identifier rubyid_argument'>argument</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span>
@@ -824,15 +824,15 @@ identical refs name the same release.</p>
       <pre class="lines">
 
 
-219
-220
-221
-222
-223
-224</pre>
+225
+226
+227
+228
+229
+230</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/member_workflow_wrappers.rb', line 219</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/member_workflow_wrappers.rb', line 225</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_prefix_path_segment'>prefix_path_segment</span><span class='lparen'>(</span><span class='id identifier rubyid_segment'>segment</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_path'>path</span> <span class='op'>=</span> <span class='id identifier rubyid_segment'>segment</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span>
@@ -871,15 +871,15 @@ paths already under the member directory are kept.</p>
       <pre class="lines">
 
 
-212
-213
-214
-215
-216
-217</pre>
+218
+219
+220
+221
+222
+223</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/member_workflow_wrappers.rb', line 212</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/member_workflow_wrappers.rb', line 218</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_prefix_paths'>prefix_paths</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_lines'>lines</span> <span class='op'>=</span> <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_lines'>lines</span><span class='lparen'>(</span><span class='label'>chomp:</span> <span class='kw'>true</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_line'>line</span><span class='op'>|</span>
@@ -1032,7 +1032,7 @@ typed core cannot be installed on.</p>
       <div class="method_details ">
   <h3 class="signature " id="rewrite!-class_method">
   
-    .<strong>rewrite!</strong>(node, member_dir)  &#x21d2; <tt>Object</tt> 
+    .<strong>rewrite!</strong>(node, member_dir, coverage_summary = false)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -1071,12 +1071,18 @@ typed core cannot be installed on.</p>
 172
 173
 174
-175</pre>
+175
+176
+177
+178
+179
+180
+181</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/kettle/jem/member_workflow_wrappers.rb', line 158</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_rewrite!'>rewrite!</span><span class='lparen'>(</span><span class='id identifier rubyid_node'>node</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='rparen'>)</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_rewrite!'>rewrite!</span><span class='lparen'>(</span><span class='id identifier rubyid_node'>node</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='comma'>,</span> <span class='id identifier rubyid_coverage_summary'>coverage_summary</span> <span class='op'>=</span> <span class='kw'>false</span><span class='rparen'>)</span>
   <span class='kw'>case</span> <span class='id identifier rubyid_node'>node</span>
   <span class='kw'>when</span> <span class='const'>Hash</span>
     <span class='kw'>if</span> <span class='const'><span class='object_link'><a href="#SETUP_RUBY_ACTIONS-constant" title="Kettle::Jem::MemberWorkflowWrappers::SETUP_RUBY_ACTIONS (constant)">SETUP_RUBY_ACTIONS</a></span></span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_action_name'>action_name</span><span class='lparen'>(</span><span class='id identifier rubyid_node'>node</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>uses</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -1084,13 +1090,19 @@ typed core cannot be installed on.</p>
     <span class='kw'>end</span>
     <span class='kw'>if</span> <span class='const'><span class='object_link'><a href="#PATH_PARAM_ACTIONS-constant" title="Kettle::Jem::MemberWorkflowWrappers::PATH_PARAM_ACTIONS (constant)">PATH_PARAM_ACTIONS</a></span></span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_action_name'>action_name</span><span class='lparen'>(</span><span class='id identifier rubyid_node'>node</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>uses</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_node'>node</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>with</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Hash</span><span class='rparen'>)</span>
       <span class='const'><span class='object_link'><a href="#PATH_PARAM_KEYS-constant" title="Kettle::Jem::MemberWorkflowWrappers::PATH_PARAM_KEYS (constant)">PATH_PARAM_KEYS</a></span></span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_param'>param</span><span class='op'>|</span>
+        <span class='comment'># CodeCoverageSummary writes this file in the workspace root, even
+</span>        <span class='comment'># when the job&#39;s shell commands run from the member directory.
+</span>        <span class='kw'>next</span> <span class='kw'>if</span> <span class='id identifier rubyid_coverage_summary'>coverage_summary</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_action_name'>action_name</span><span class='lparen'>(</span><span class='id identifier rubyid_node'>node</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>uses</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>marocchino/sticky-pull-request-comment</span><span class='tstring_end'>&quot;</span></span> <span class='op'>&amp;&amp;</span>
+          <span class='id identifier rubyid_param'>param</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>path</span><span class='tstring_end'>&quot;</span></span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_node'>node</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>with</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='lbracket'>[</span><span class='id identifier rubyid_param'>param</span><span class='rbracket'>]</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>code-coverage-results.md</span><span class='tstring_end'>&quot;</span></span>
+
         <span class='id identifier rubyid_node'>node</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>with</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='lbracket'>[</span><span class='id identifier rubyid_param'>param</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_prefix_paths'>prefix_paths</span><span class='lparen'>(</span><span class='id identifier rubyid_node'>node</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>with</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='lbracket'>[</span><span class='id identifier rubyid_param'>param</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_node'>node</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>with</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='lbracket'>[</span><span class='id identifier rubyid_param'>param</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>String</span><span class='rparen'>)</span>
       <span class='kw'>end</span>
     <span class='kw'>end</span>
     <span class='id identifier rubyid_node'>node</span><span class='period'>.</span><span class='id identifier rubyid_each_key'>each_key</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_key'>key</span><span class='op'>|</span> <span class='id identifier rubyid_node'>node</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_rewrite_string'>rewrite_string</span><span class='lparen'>(</span><span class='id identifier rubyid_node'>node</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_node'>node</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>String</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
-    <span class='id identifier rubyid_node'>node</span><span class='period'>.</span><span class='id identifier rubyid_each_value'>each_value</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_value'>value</span><span class='op'>|</span> <span class='id identifier rubyid_rewrite!'>rewrite!</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+    <span class='id identifier rubyid_node'>node</span><span class='period'>.</span><span class='id identifier rubyid_each_value'>each_value</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_value'>value</span><span class='op'>|</span> <span class='id identifier rubyid_rewrite!'>rewrite!</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='comma'>,</span> <span class='id identifier rubyid_coverage_summary'>coverage_summary</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
   <span class='kw'>when</span> <span class='const'>Array</span>
-    <span class='id identifier rubyid_node'>node</span><span class='period'>.</span><span class='id identifier rubyid_each_with_index'>each_with_index</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_index'>index</span><span class='op'>|</span> <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>String</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='id identifier rubyid_node'>node</span><span class='lbracket'>[</span><span class='id identifier rubyid_index'>index</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_rewrite_string'>rewrite_string</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='rparen'>)</span> <span class='op'>:</span> <span class='id identifier rubyid_rewrite!'>rewrite!</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+    <span class='id identifier rubyid_has_summary'>has_summary</span> <span class='op'>=</span> <span class='id identifier rubyid_node'>node</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_value'>value</span><span class='op'>|</span> <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Hash</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_action_name'>action_name</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>uses</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>irongut/CodeCoverageSummary</span><span class='tstring_end'>&quot;</span></span> <span class='rbrace'>}</span>
+    <span class='id identifier rubyid_node'>node</span><span class='period'>.</span><span class='id identifier rubyid_each_with_index'>each_with_index</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_index'>index</span><span class='op'>|</span> <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>String</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='id identifier rubyid_node'>node</span><span class='lbracket'>[</span><span class='id identifier rubyid_index'>index</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_rewrite_string'>rewrite_string</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='rparen'>)</span> <span class='op'>:</span> <span class='id identifier rubyid_rewrite!'>rewrite!</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='comma'>,</span> <span class='id identifier rubyid_coverage_summary'>coverage_summary</span> <span class='op'>||</span> <span class='id identifier rubyid_has_summary'>has_summary</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_node'>node</span>
 <span class='kw'>end</span></pre>
@@ -1126,12 +1138,6 @@ argument gains the member directory.</p>
       <pre class="lines">
 
 
-186
-187
-188
-189
-190
-191
 192
 193
 194
@@ -1140,10 +1146,16 @@ argument gains the member directory.</p>
 197
 198
 199
-200</pre>
+200
+201
+202
+203
+204
+205
+206</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/member_workflow_wrappers.rb', line 186</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/member_workflow_wrappers.rb', line 192</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_rewrite_hash_files'>rewrite_hash_files</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_marker'>marker</span> <span class='op'>=</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>hashFiles(</span><span class='tstring_end'>&quot;</span></span>
@@ -1191,12 +1203,12 @@ becomes the member directory, and hashFiles() literals that are not recursive gl
       <pre class="lines">
 
 
-179
-180
-181</pre>
+185
+186
+187</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/member_workflow_wrappers.rb', line 179</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/member_workflow_wrappers.rb', line 185</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_rewrite_string'>rewrite_string</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_rewrite_hash_files'>rewrite_hash_files</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_gsub'>gsub</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>${{ github.workspace }}/</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>${{ github.workspace }}/</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_member_dir'>member_dir</span><span class='embexpr_end'>}</span><span class='tstring_content'>/</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='comma'>,</span> <span class='id identifier rubyid_member_dir'>member_dir</span><span class='rparen'>)</span>

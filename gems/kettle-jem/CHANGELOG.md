@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [8.0.1] - 2026-12-08
+
+- TAG: [v8.0.1][8.0.1t]
+- COVERAGE: 93.90% -- 12518/13331 lines in 18 files
+- BRANCH COVERAGE: 77.89% -- 5477/7032 branches in 18 files
+- 22.89% documented
+
+### Added
+
 - `bin/kettle-jem-workflow-pins` now also maintains static Ruby version pins in template sources: `ruby = "X.Y.Z"` in `mise.toml*.example` and `ruby-version: "X.Y.Z"` literals in workflow templates are bumped to the latest patch of their major.minor from the canonical ruby-versions index. Floats (`"4.0"`), aliases (`ruby`, `head`), engine versions, and matrix lists are left alone. Ships with offline skip (index unavailable = no-op), idempotency, and per-file change reporting in dry-run and `--write` output.
 - Durable per-project `templates.include` / `templates.exclude` config keys, layered over the profile's default entry inventory. The monorepo subgem profile sync and plan-time entry selection both compute `default(profile) + include - exclude`, so per-member deviations survive every templating run (hand-edits to `templates.entries` are still regenerated). `exclude` matches plain paths exactly and source/target entries on either field. Validation rejects non-list values. Regression coverage: repeated syncs, exclude by target, include layering, first-apply effectiveness, and idempotency ([structuredmerge-ruby#171](https://github.com/structuredmerge/structuredmerge-ruby/issues/171)).
 
@@ -68,10 +87,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Document the changelog and release policy in `AGENTS.md.example` (user-facing changes require an `## [Unreleased]` entry in `CHANGELOG.md` via `kettle-changelog` in the same PR; purely internal changes need no entry; never propose or cut a release when `## [Unreleased]` is empty) ([structuredmerge-ruby#173](https://github.com/structuredmerge/structuredmerge-ruby/issues/173)).
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - Indent the interpolated nomono bootstrap continuation lines in the direct-sibling `Gemfile` block builder, so rendered Gemfiles keep the bootstrap aligned with the enclosing `if` block instead of producing `Layout/IndentationConsistency` / `Layout/CommentIndentation` findings (regression introduced when the block started emitting flush-left lines).
@@ -99,8 +114,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - kettle-jem-template-20261207-004 - Generated `gemfiles/modular/style_local.gemfile` no longer ends its `local_gem_requirements` hash with a trailing comma (`Style/TrailingCommaInHashLiteral`).
 
 - kettle-jem-template-20261207-005 - Generated `.simplecov` uses `SimpleCov::Configuration.method_defined?(:cover)`, satisfying RuboCop's `Style/ModuleMemberExistenceCheck`.
-
-### Security
 
 ## [8.0.0] - 2026-12-04
 
@@ -2930,7 +2943,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released kettle-jem as part of the initial StructuredMerge Ruby 7.0.0 gem set.
 - Included packaged templates and parser-backed merge support for Ruby gem templating.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.0...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.1...HEAD
+[8.0.1]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.0...v8.0.1
+[8.0.1t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.1
 [8.0.0]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.45...v8.0.0
 [8.0.0t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.0
 [7.1.45]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.44...v7.1.45
