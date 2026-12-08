@@ -108,41 +108,109 @@ module Kettle
           return report.merge(changelog: {status: "skipped", reason: reason})
         end
 
-        changed_files = template_changed_files(report.fetch(:changed_files, []))
+        key = TEMPLATE_CHANGELOG_KEYS.fetch(label, TEMPLATE_CHANGELOG_KEY)
+        legacy_keys = (key == TEMPLATE_CHANGELOG_KEY) ? LEGACY_TEMPLATE_CHANGELOG_KEYS : []
+        legacy_prefixes = legacy_keys.map { |legacy_key| "[kc] #{legacy_key}:" }
+        changed_files = existing_project_paths(project_root, template_changed_files(report.fetch(:changed_files, [])))
         if changed_files.empty?
-          return report.merge(changelog: {status: "skipped", reason: "no_template_changes", changed_files: []})
+          return prune_stale_maintenance_changelog(
+            project_root: project_root,
+            report: report,
+            key: key,
+            legacy_keys: legacy_keys,
+            legacy_prefixes: legacy_prefixes
+          )
         end
 
         unless File.file?(File.join(project_root, "CHANGELOG.md"))
           return report.merge(changelog: {status: "skipped", reason: "missing_changelog"})
         end
 
-        key = TEMPLATE_CHANGELOG_KEYS.fetch(label, TEMPLATE_CHANGELOG_KEY)
-        legacy_keys = (key == TEMPLATE_CHANGELOG_KEY) ? LEGACY_TEMPLATE_CHANGELOG_KEYS : []
-        legacy_prefixes = legacy_keys.map { |legacy_key| "[kc] #{legacy_key}:" }
         tracked_paths = nil
         entry = lambda do |matches|
-          existing_paths = if matches.empty?
-            []
-          else
-            raw_paths = ([key] + legacy_keys).flat_map do |tracked_key|
-              TemplateLock.maintenance_changelog_paths(project_root: project_root, key: tracked_key).to_a
-            end
-            template_changed_files(project_relative_paths(project_root, raw_paths))
-          end
+          existing_paths = matches.empty? ? [] : stored_existing_paths(project_root: project_root, keys: [key] + legacy_keys)
           tracked_paths = (existing_paths + changed_files).uniq.sort
           template_run_entry(tracked_paths)
         end
+        apply_maintenance_changelog_update(
+          project_root: project_root,
+          report: report,
+          key: key,
+          legacy_keys: legacy_keys,
+          legacy_prefixes: legacy_prefixes,
+          changed_files: changed_files,
+          entry: entry,
+          tracked_paths_reader: -> { tracked_paths || changed_files }
+        )
+      end
+
+      def existing_project_paths(project_root, paths)
+        Array(paths).select { |path| File.exist?(File.join(project_root.to_s, path.to_s)) }
+      end
+
+      def stored_existing_paths(project_root:, keys:)
+        raw_paths = Array(keys).flat_map do |tracked_key|
+          TemplateLock.maintenance_changelog_paths(project_root: project_root, key: tracked_key).to_a
+        end
+        existing_project_paths(project_root, template_changed_files(project_relative_paths(project_root, raw_paths)))
+      end
+
+      def prune_stale_maintenance_changelog(project_root:, report:, key:, legacy_keys:, legacy_prefixes:)
+        skipped = report.merge(changelog: {status: "skipped", reason: "no_template_changes", changed_files: []})
+        return skipped unless File.directory?(project_root.to_s)
+
+        stored_by_key = ([key] + legacy_keys).each_with_object({}) do |tracked_key, stored|
+          paths = TemplateLock.maintenance_changelog_paths(project_root: project_root, key: tracked_key)
+          stored[tracked_key] = paths if paths
+        end
+        return skipped if stored_by_key.empty?
+
+        pruned_paths = existing_project_paths(
+          project_root,
+          template_changed_files(project_relative_paths(project_root, stored_by_key.values.flatten))
+        )
+        has_legacy = legacy_keys.any? { |legacy_key| stored_by_key.key?(legacy_key) }
+        return skipped if !has_legacy && stored_by_key[key] == pruned_paths
+
+        if pruned_paths.any? && unreleased_keyed_entry_present?(project_root: project_root, key: key, legacy_prefixes: legacy_prefixes)
+          return apply_maintenance_changelog_update(
+            project_root: project_root,
+            report: report,
+            key: key,
+            legacy_keys: legacy_keys,
+            legacy_prefixes: legacy_prefixes,
+            changed_files: [],
+            entry: ->(_matches) { template_run_entry(pruned_paths) },
+            tracked_paths_reader: -> { pruned_paths }
+          )
+        end
+
+        state_changed = TemplateLock.update_maintenance_changelog_paths(
+          project_root: project_root,
+          key: key,
+          paths: pruned_paths,
+          remove_keys: legacy_keys
+        )
+        updated_changed_files = Array(report.fetch(:changed_files, [])).uniq.sort
+        updated_changed_files << KETTLE_LOCK_PATH if state_changed && !updated_changed_files.include?(KETTLE_LOCK_PATH)
+        report.merge(
+          changelog: {status: "skipped", reason: "no_template_changes", changed_files: [], tracked_paths: pruned_paths},
+          changed_files: updated_changed_files
+        )
+      end
+
+      def apply_maintenance_changelog_update(project_root:, report:, key:, legacy_keys:, legacy_prefixes:, changed_files:, entry:, tracked_paths_reader:)
         upsert_options = {project_root: project_root, section: "Changed", key: key, entry: entry}
         unless legacy_prefixes.empty?
           upsert_options[:legacy_prefixes] = legacy_prefixes
           upsert_options[:merge_legacy] = true
         end
         result = upsert_unreleased_entry(**upsert_options)
+        tracked_paths = tracked_paths_reader.call
         state_changed = TemplateLock.update_maintenance_changelog_paths(
           project_root: project_root,
           key: key,
-          paths: tracked_paths || changed_files,
+          paths: tracked_paths,
           remove_keys: legacy_keys
         )
         changelog = result.merge(changed_files: changed_files, tracked_paths: tracked_paths, entry: result.fetch(:entry))
@@ -151,8 +219,31 @@ module Kettle
         else
           Array(report.fetch(:changed_files, [])).uniq.sort
         end
-        changed_files_with_changelog << KETTLE_LOCK_PATH if state_changed
+        changed_files_with_changelog << KETTLE_LOCK_PATH if state_changed && !changed_files_with_changelog.include?(KETTLE_LOCK_PATH)
         report.merge(changelog: changelog, changed_files: changed_files_with_changelog)
+      end
+
+      def unreleased_keyed_entry_present?(project_root:, key:, legacy_prefixes: [])
+        changelog_path = File.join(project_root.to_s, "CHANGELOG.md")
+        return false unless File.file?(changelog_path)
+
+        in_unreleased = false
+        key_pattern = /\A[-*]\s+\[kc\]\s+#{Regexp.escape(key.to_s)}(?:\s|:)/
+        File.foreach(changelog_path) do |line|
+          stripped = line.strip
+          if stripped == "## [Unreleased]"
+            in_unreleased = true
+            next
+          end
+          break if in_unreleased && stripped.start_with?("## ")
+          next unless in_unreleased
+
+          return true if stripped.match?(key_pattern)
+
+          item_text = stripped.sub(/\A[-*]\s+/, "")
+          return true if Array(legacy_prefixes).any? { |prefix| item_text.start_with?(prefix.to_s) }
+        end
+        false
       end
 
       # Older runs recorded repository-relative paths for monorepo members
