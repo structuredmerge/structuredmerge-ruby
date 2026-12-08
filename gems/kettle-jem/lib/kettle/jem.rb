@@ -16826,7 +16826,8 @@ module Kettle
         gemspec_metadata,
         package_name: package_name,
         local_modular_eval_paths: local_modular_eval_paths,
-        repository: repository
+        repository: repository,
+        include_existing_gemfile: true
       )
       compact_hash(
         freeze_token: config.dig("defaults", "freeze_token").to_s.empty? ? "kettle-jem" : config.dig("defaults", "freeze_token").to_s,
@@ -16861,7 +16862,7 @@ module Kettle
       )
     end
 
-    def direct_sibling_runtime_gems(project_root, gemspec_metadata, package_name:, local_modular_eval_paths: {}, repository: {})
+    def direct_sibling_runtime_gems(project_root, gemspec_metadata, package_name:, local_modular_eval_paths: {}, repository: {}, include_existing_gemfile: false)
       return [] unless project_root && gemspec_metadata.is_a?(Hash)
 
       sibling_root = File.expand_path("..", project_root.to_s)
@@ -16897,7 +16898,41 @@ module Kettle
         end
       end
 
-      discovered.reject { |name| excluded.include?(name) }
+      existing = if include_existing_gemfile
+        existing_main_gemfile_direct_sibling_gems(project_root).reject do |name|
+          sibling_path = File.join(sibling_root, name)
+          # Preserve siblings whose checkout is simply absent on this machine;
+          # only drop an entry if a sibling directory actually exists on disk
+          # and provably defines a different gem name.
+          File.directory?(sibling_path) && !direct_sibling_directory_defines_gem?(sibling_path, name)
+        end
+      else
+        []
+      end
+
+      (existing + discovered).uniq.reject { |name| excluded.include?(name) }
+    end
+
+    def existing_main_gemfile_direct_sibling_gems(project_root)
+      return [] unless project_root
+
+      gemfile_path = File.join(project_root.to_s, "Gemfile")
+      return [] unless File.file?(gemfile_path)
+
+      content = File.read(gemfile_path)
+      return [] if main_gemfile_direct_sibling_records(content).empty?
+
+      body = prism_parse_success(content)&.value&.statements&.body || []
+      assignment = body.reverse.find do |node|
+        node.is_a?(::Prism::LocalVariableWriteNode) && node.name == :direct_sibling_gems
+      end
+      return [] unless assignment&.value.is_a?(::Prism::ArrayNode)
+
+      assignment.value.elements.filter_map do |element|
+        element.unescaped.to_s if element.is_a?(::Prism::StringNode)
+      end.reject(&:empty?).uniq
+    rescue Errno::ENOENT
+      []
     end
 
     def sibling_gemspec_metadata(sibling_path, gem_name)
