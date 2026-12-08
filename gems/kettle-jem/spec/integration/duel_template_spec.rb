@@ -122,7 +122,7 @@ RSpec.describe Kettle::Jem, "Duel performance regression guards" do
       expect(workflow_yaml.dig("jobs", "duel", "outputs")).to include("passed" => "${{ steps.compare.outputs.passed }}")
       expect(workflow_yaml.dig("jobs", "passed", "permissions")).to eq("contents" => "write")
       expect(workflow).to include("DUEL_LABELS:", "DUEL_ACCEPTED:", "merge_group:")
-      %w[actions/checkout ruby/setup-ruby actions/upload-artifact].each { |action| expect_pinned_action(workflow, action) }
+      %w[actions/checkout appraisal-rb/setup-ruby-flash actions/upload-artifact].each { |action| expect_pinned_action(workflow, action) }
       expect_pinned_action(comment_workflow, "actions/download-artifact")
 
       expect(files.fetch(:"gemfiles/modular/duel.gemfile")).to include(%(if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.4")))
