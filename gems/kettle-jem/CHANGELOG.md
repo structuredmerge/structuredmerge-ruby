@@ -22,6 +22,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- kettle-jem: the Perf and Perf comment workflow templates now use `appraisal-rb/setup-ruby-flash` (pinned v2.17) instead of `ruby/setup-ruby`, like every other generated workflow.
+
 ### Deprecated
 
 ### Removed
