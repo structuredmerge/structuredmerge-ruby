@@ -8306,6 +8306,7 @@ module Kettle
       end
       output = remove_gemfile_builtin_git_source_overrides(output)
       if recipe.fetch(:target_path).to_s == "Appraisal.root.gemfile"
+        output = normalize_appraisal_root_direct_sibling_block(output, facts)
         output = normalize_appraisal_root_templating_gate(output, facts)
       end
       if recipe.fetch(:target_path).to_s == "Gemfile"
@@ -8500,6 +8501,33 @@ module Kettle
         output = replace_source_range_lines(output, record.fetch(:start_line), record.fetch(:end_line), guarded)
       end
       output
+    end
+
+    def normalize_appraisal_root_direct_sibling_block(content, facts)
+      return content unless facts.is_a?(Hash)
+
+      expected = facts.dig(:project_runtime, :appraisal_root_direct_sibling_block).to_s.strip
+      records = main_gemfile_direct_sibling_records(content)
+      stripped = records.sort_by { |record| -record.fetch(:start_line) }.reduce(content.to_s) do |output, record|
+        replace_source_range_lines(
+          output,
+          record.fetch(:start_line),
+          expand_line_range_through_following_blanks(output, record.fetch(:end_line)),
+          ""
+        )
+      end
+      return stripped if expected.empty?
+
+      gemspec_call = ruby_call_records(stripped, :gemspec).find { |call| call.receiver.nil? }
+      return stripped unless gemspec_call
+
+      insert_line = ruby_node_source_end_line(gemspec_call)
+      lines = stripped.lines
+      before = lines[0...insert_line].join.rstrip
+      after = lines[insert_line..].join.lstrip
+      parts = [before, expected]
+      parts << after unless after.empty?
+      ensure_trailing_newline(parts.join("\n\n"))
     end
 
     def normalize_appraisal_root_templating_gate(content, facts)
@@ -11306,7 +11334,9 @@ module Kettle
       pruned = remove_duplicate_runtime_heads_from_head_appraisal(pruned)
       pruned = migrate_legacy_byebug_appraisal_dependencies(pruned)
       pruned = remove_gemfile_dependency_lines(pruned, [package_name])
-      remove_gemfile_percent_w_entries(pruned, [package_name])
+      result = remove_gemfile_percent_w_entries(pruned, [package_name])
+      result = normalize_appraisal_root_direct_sibling_block(result, facts) if target_path.to_s == "Appraisal.root.gemfile"
+      result
     end
 
     # Migrate the historically misnamed formatter path before pruning managed
@@ -16860,6 +16890,14 @@ module Kettle
           repository: repository,
           requirements: gemspec_local_gem_requirements(gemspec_metadata),
           local_modular_eval_paths: local_modular_eval_paths.values.flatten
+        ),
+        appraisal_root_direct_sibling_block: appraisal_root_direct_sibling_block(
+          direct_sibling_gems,
+          package_name: package_name,
+          source_url: source_url,
+          project_root: project_root,
+          repository: repository,
+          requirements: gemspec_local_gem_requirements(gemspec_metadata)
         )
       )
     end
@@ -17031,6 +17069,19 @@ module Kettle
       end
     end
 
+    def appraisal_root_direct_sibling_block(gems, package_name:, source_url:, project_root:, repository: {}, requirements: {})
+      direct_sibling_nomono_block(
+        gems,
+        package_name: package_name,
+        source_url: source_url,
+        project_root: project_root,
+        repository: repository,
+        requirements: requirements,
+        lockfile: "Appraisal.root.gemfile.lock",
+        guard_generator_only: true
+      )
+    end
+
     def main_gemfile_direct_sibling_block(gems, package_name:, source_url:, project_root:, repository: {}, requirements: {}, local_modular_eval_paths: [])
       names = Array(gems).map(&:to_s).reject(&:empty?).uniq
       eval_paths = Array(local_modular_eval_paths).map(&:to_s).reject(&:empty?).uniq.sort
@@ -17045,21 +17096,40 @@ module Kettle
       end
       return blocks.join("\n\n") if names.empty?
 
+      blocks << direct_sibling_nomono_block(
+        names,
+        package_name: package_name,
+        source_url: source_url,
+        project_root: project_root,
+        repository: repository,
+        requirements: requirements,
+        lockfile: "Gemfile.lock",
+        guard_generator_only: false
+      )
+      blocks.join("\n\n")
+    end
+
+    def direct_sibling_nomono_block(gems, source_url:, project_root:, package_name: nil, repository: {}, requirements: {}, lockfile: "Gemfile.lock", guard_generator_only: false)
+      names = Array(gems).map(&:to_s).reject(&:empty?).uniq
+      return "" if names.empty?
+
       workspace_slug = direct_sibling_workspace_slug(source_url, project_root)
       prefix = workspace_slug.to_s.upcase.tr("-", "_")
       prefix = "LOCAL" if prefix.empty?
       dev_env = "#{prefix}_DEV"
       root_literal = ruby_array_literal(direct_sibling_nomono_root_parts(workspace_slug, repository))
       word_array = names.map { |name| "  #{name}" }.join("\n")
-      nomono_bootstrap = nomono_bundler_bootstrap("Gemfile.lock")
+      nomono_bootstrap = nomono_bundler_bootstrap(lockfile)
       # The bootstrap is interpolated at column 10 inside the if block below,
       # so only its first line inherits that indentation; indent the remaining
       # lines to match, or the rendered Gemfile fails Layout cops
       # (IndentationConsistency/CommentIndentation) — d724bab19 regression.
       bootstrap_lines = nomono_bootstrap.lines
       nomono_bootstrap = bootstrap_lines.first.to_s + bootstrap_lines.drop(1).map { |line| line.strip.empty? ? line : "  #{line}" }.join
+      guard_prefix = guard_generator_only ? "!respond_to?(:generator_only) &&\n    " : ""
+      nomono_decl = (guard_generator_only && package_name.to_s != "nomono") ? "  #{nomono_gemfile_declaration}\n" : ""
 
-      blocks << <<~RUBY.rstrip
+      <<~RUBY.rstrip
         # Direct sibling dependencies (env-switched via #{dev_env})
         direct_sibling_gems = %w[
         #{word_array}
@@ -17069,10 +17139,10 @@ module Kettle
           !direct_sibling_dev.empty? && !%w[false 0 no off].include?(direct_sibling_dev.downcase)
         direct_sibling_templating = ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero?
 
-        if direct_sibling_gems.any? &&
+        if #{guard_prefix}direct_sibling_gems.any? &&
             (direct_sibling_local ||
               ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero?)
-          direct_sibling_dev_was_set = ENV.key?("#{dev_env}")
+        #{nomono_decl}  direct_sibling_dev_was_set = ENV.key?("#{dev_env}")
           direct_sibling_dev_original = ENV.fetch("#{dev_env}", nil)
           #{nomono_bootstrap}
           begin
@@ -17097,7 +17167,6 @@ module Kettle
           end
         end
       RUBY
-      blocks.join("\n\n")
     end
 
     def direct_sibling_workspace_slug(source_url, project_root)
