@@ -33,6 +33,7 @@ Please file a bug if you notice a violation of semantic versioning.
   - yard-galtzo (>= 0.1.0 -> >= 0.1.1)
 
 - [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
+  - appraisal-rb/setup-ruby-flash v2.17 (ebd0a808575303c9a095ada62f54eb34ebc373a8) -> v2.18 (1c8e0eda57156689b08781674fdca1d913f3c03f)
   - github/codeql-action/analyze v4.39.5 (915412ff23e8b7659517e607487dbeae018f2934) -> v4.39.6 (819595899d1cfe1cc8699600736abce75d59edb3)
   - github/codeql-action/autobuild v4.39.5 (915412ff23e8b7659517e607487dbeae018f2934) -> v4.39.6 (819595899d1cfe1cc8699600736abce75d59edb3)
   - github/codeql-action/init v4.39.5 (915412ff23e8b7659517e607487dbeae018f2934) -> v4.39.6 (819595899d1cfe1cc8699600736abce75d59edb3)
