@@ -30,6 +30,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Restore all Ruby-series modular gemfile buckets referenced by `gemfiles/modular/x_std_libs.gemfile` and `gemfiles/modular/rspec.gemfile` across all 34 gems, eliminating dangling static `eval_gemfile` references ([structuredmerge-ruby#185](https://github.com/structuredmerge/structuredmerge-ruby/issues/185)).
 - psych-merge: accept both binary `String` (`structuredmerge-core` >= 0.5.0) and byte `Array` (`0.4.x`) from `SourceInput#bytes` in `Psych::Merge::CoreParserHost`.
 
 ### Security
