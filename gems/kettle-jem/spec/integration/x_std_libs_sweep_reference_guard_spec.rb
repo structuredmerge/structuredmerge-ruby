@@ -289,4 +289,50 @@ RSpec.describe Kettle::Jem, "x_std_libs sweep reference-closure guard" do
       expect(File).not_to exist(File.join(root, "gemfiles/modular/x_std_libs/r3.1/libs.gemfile"))
     end
   end
+
+  it "materializes referenced targets for other static modular loaders (rspec.gemfile and runtime_heads.gemfile) on a Ruby 4.0 floor", :tslp_backed do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-modular-loaders-materialize-all", tmp_root) do |root|
+      write_tree(root, {
+        "example.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "example"
+            spec.summary = "Example gem"
+            spec.required_ruby_version = ">= 4.0"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML
+          ruby:
+            test_minimum: "4.0"
+          rubygems:
+            min_ruby: "4.0"
+          templates:
+            root: packaged
+            apply: true
+            entries:
+              - gemfiles/modular/rspec.gemfile
+              - gemfiles/modular/runtime_heads.gemfile
+        YAML
+      })
+
+      described_class.apply_project(root, env: {}, run_options: {accept: true, skip_drift_check: true})
+
+      %w[
+        gemfiles/modular/rspec_junit_formatter/r2/v0.6.gemfile
+        gemfiles/modular/rspec_junit_formatter/r3.2/v0.6.gemfile
+        gemfiles/modular/rspec_junit_formatter/r3/v0.8.gemfile
+        gemfiles/modular/rspec_junit_formatter/r4/v0.8.gemfile
+        gemfiles/modular/x_std_libs/vHEAD.gemfile
+        gemfiles/modular/erb/vHEAD.gemfile
+        gemfiles/modular/mutex_m/vHEAD.gemfile
+        gemfiles/modular/stringio/vHEAD.gemfile
+        gemfiles/modular/benchmark/vHEAD.gemfile
+        gemfiles/modular/cgi/vHEAD.gemfile
+        gemfiles/modular/webrick/vHEAD.gemfile
+      ].each do |path|
+        expect(File).to exist(File.join(root, path)), "expected #{path} to be materialized"
+      end
+    end
+  end
 end

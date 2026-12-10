@@ -66,7 +66,7 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
     expect(described_class.send(:skip_packaged_gemfile_template?, "gemfiles/modular/rspec_junit_formatter/r4/v0.8.gemfile", config)).to be(false)
   end
 
-  it "generates the Ruby 4 formatter for a fresh project and after a floor transition" do
+  it "materializes every formatter bucket referenced by rspec.gemfile and prunes unreferenced older buckets" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
     [false, true].each do |existing|
@@ -92,10 +92,36 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
         end
         write_tree(root, files)
         described_class.apply_project(root, env: {}, run_options: {accept: true})
-        expect(File).to exist(File.join(root, "gemfiles/modular/rspec_junit_formatter/r4/v0.8.gemfile"))
         expect(File.read(File.join(root, "gemfiles/modular/rspec.gemfile"))).to include("rspec_junit_formatter/r4/v0.8.gemfile")
-        expect(File).not_to exist(File.join(root, "gemfiles/modular/rspec_junit_formatter/r2/v0.6.gemfile"))
+        %w[r2/v0.6 r3.2/v0.6 r3/v0.8 r4/v0.8].each do |variant|
+          path = File.join(root, "gemfiles/modular/rspec_junit_formatter/#{variant}.gemfile")
+          expect(File).to exist(path)
+          expect(File.read(path)).to include("rspec_junit_formatter")
+        end
       end
+    end
+
+    Dir.mktmpdir("formatter-floor-unreferenced", tmp_root) do |root|
+      config = <<~YAML
+        rubygems:
+          min_ruby: "4.0.0"
+        ruby:
+          test_minimum: "4.0.0"
+        templates:
+          root: packaged
+          apply: true
+          entries:
+            - gemfiles/modular/rspec_junit_formatter/r2/v0.6.gemfile
+            - gemfiles/modular/rspec_junit_formatter/r4/v0.8.gemfile
+      YAML
+      write_tree(root, {
+        ".kettle-jem.yml" => config,
+        "example.gemspec" => "Gem::Specification.new { |s| s.name = 'example'; s.version = '1.0' }\n",
+        "gemfiles/modular/rspec_junit_formatter/r2/v0.6.gemfile" => "# old fork\n"
+      })
+      described_class.apply_project(root, env: {}, run_options: {accept: true})
+      expect(File).to exist(File.join(root, "gemfiles/modular/rspec_junit_formatter/r4/v0.8.gemfile"))
+      expect(File).not_to exist(File.join(root, "gemfiles/modular/rspec_junit_formatter/r2/v0.6.gemfile"))
     end
   end
 

@@ -112,7 +112,7 @@ Validate entries after editing with:
 
 ## Fixed
 
-- kettle-jem-template-20261209-001 [if profile!=monorepo-root & profile!=shim] - Materialized every Ruby-series bucket and transitive stdlib gemfile referenced by `gemfiles/modular/x_std_libs.gemfile`, preventing Dependabot `dependency_file_not_found` errors on static `eval_gemfile` scans.
+- kettle-jem-template-20261209-001 [if profile!=monorepo-root & profile!=shim] - Materialized every Ruby-series bucket and transitive modular gemfile referenced by static modular loaders (`gemfiles/modular/x_std_libs.gemfile`, `gemfiles/modular/rspec.gemfile`, `gemfiles/modular/runtime_heads.gemfile`, etc.), preventing Dependabot `dependency_file_not_found` errors on static `eval_gemfile` scans.
 
 - kettle-jem-template-20261207-002 - Direct-sibling dependency blocks in generated `Gemfile`s indent the nomono bootstrap consistently with the enclosing `if` block; previously only its first line inherited indentation and the rest rendered flush-left, producing `Layout/IndentationConsistency` and `Layout/CommentIndentation` findings.
 

@@ -348,7 +348,6 @@ module Kettle
         "spec/spec_helper.rb"
       ] + PACKAGED_MODULAR_GEMFILE_TEMPLATE_ENTRIES
     ).freeze
-    X_STD_LIBS_LOADER_PATH = "gemfiles/modular/x_std_libs.gemfile"
     SIMPLECOV_BOOTSTRAP_TEMPLATE_PATHS = %w[
       .simplecov
       spec/spec_helper.rb
@@ -20414,7 +20413,7 @@ module Kettle
           apply_templates: apply_templates
         )
       end
-      preferences + x_std_libs_loader_referenced_template_preferences(
+      preferences + modular_gemfile_loader_referenced_template_preferences(
         project_root,
         root,
         templates,
@@ -20427,11 +20426,12 @@ module Kettle
     end
 
     # Dependabot resolves every eval_gemfile branch statically (including branches
-    # below the destination's minimum Ruby). Whenever x_std_libs.gemfile is present
-    # or selected for templating, materialize every packaged bucket template and
-    # transitive ../../<lib>/<bucket>/... gemfile it references so no loader branch
-    # can dangle on disk.
-    def x_std_libs_loader_referenced_template_preferences(
+    # below the destination's minimum Ruby). Whenever any modular gemfile loader
+    # (such as x_std_libs.gemfile, rspec.gemfile, or runtime_heads.gemfile) is
+    # present or selected for templating, materialize every packaged modular
+    # gemfile template reachable through its eval_gemfile / require_relative
+    # closure so no loader branch can dangle on disk.
+    def modular_gemfile_loader_referenced_template_preferences(
       project_root,
       root,
       templates,
@@ -20443,18 +20443,27 @@ module Kettle
     )
       return [] unless root.fetch(:kind) == "packaged"
 
-      loader_preference = preferences.find { |pref| pref.fetch(:target_path).to_s == X_STD_LIBS_LOADER_PATH }
-      disk_loader = File.join(project_root.to_s, X_STD_LIBS_LOADER_PATH)
-      return [] unless loader_preference || File.file?(disk_loader)
+      template_root_path = root.fetch(:path)
+      preference_by_path = preferences.each_with_object({}) do |pref, map|
+        map[pref.fetch(:target_path).to_s] = pref
+      end
+      seed_loaders = modular_gemfile_loader_seed_paths(
+        project_root,
+        template_root_path,
+        preference_by_path,
+        config
+      )
+      return [] if seed_loaders.empty?
 
       exclude_paths = template_entry_adjustment_list(templates["exclude"]).map do |entry|
         template_entry_adjustment_path(entry)
       end.to_set
-      configured_paths = preferences.map { |pref| pref.fetch(:target_path).to_s }.to_set
-      referenced_paths = x_std_libs_loader_referenced_paths(
+      configured_paths = preference_by_path.keys.to_set
+      referenced_paths = modular_gemfile_loader_referenced_paths(
         project_root,
-        root.fetch(:path),
-        loader_preference: loader_preference,
+        template_root_path,
+        seed_loaders: seed_loaders,
+        preference_by_path: preference_by_path,
         opencollective_disabled: opencollective_disabled
       )
       referenced_paths.filter_map do |target_path|
@@ -20473,20 +20482,43 @@ module Kettle
       end
     end
 
-    def x_std_libs_loader_referenced_paths(project_root, template_root_path, loader_preference:, opencollective_disabled: false)
+    def modular_gemfile_loader_seed_paths(project_root, template_root_path, preference_by_path, config)
       root_dir = File.expand_path(project_root.to_s)
-      queue = [X_STD_LIBS_LOADER_PATH]
+      seeds = preference_by_path.keys.select do |path|
+        path.start_with?("gemfiles/modular/") && path.end_with?(".gemfile")
+      end
+      Dir.glob(File.join(root_dir, "gemfiles/modular/**/*.gemfile")).each do |disk_path|
+        relative = disk_path.delete_prefix("#{root_dir}/")
+        next if preference_by_path.key?(relative)
+        next if skip_packaged_gemfile_template?(relative, config, template_root_path: template_root_path)
+
+        seeds << relative
+      end
+      seeds.uniq.sort
+    end
+
+    def modular_gemfile_loader_referenced_paths(
+      project_root,
+      template_root_path,
+      seed_loaders:,
+      preference_by_path:,
+      opencollective_disabled: false
+    )
+      root_dir = File.expand_path(project_root.to_s)
+      seed_set = seed_loaders.to_set
+      queue = seed_loaders.dup
       scanned = Set.new
       referenced = []
       until queue.empty?
         relative = queue.shift
         next unless scanned.add?(relative)
 
-        contents = x_std_libs_reference_scan_contents(
+        contents = modular_gemfile_reference_scan_contents(
           root_dir,
           template_root_path,
           relative,
-          loader_preference: (relative == X_STD_LIBS_LOADER_PATH) ? loader_preference : nil,
+          loader_preference: preference_by_path[relative],
+          is_seed: seed_set.include?(relative),
           opencollective_disabled: opencollective_disabled
         )
         base_dir = File.dirname(File.join(root_dir, relative))
@@ -20497,7 +20529,7 @@ module Kettle
             target_relative = absolute_target.delete_prefix("#{root_dir}/")
             next unless target_relative.start_with?("gemfiles/modular/")
             next unless preferred_template_source(template_root_path, target_relative, opencollective_disabled: opencollective_disabled)
-            next if target_relative == X_STD_LIBS_LOADER_PATH || referenced.include?(target_relative)
+            next if seed_set.include?(target_relative) || referenced.include?(target_relative)
 
             referenced << target_relative
             queue << target_relative
@@ -20507,15 +20539,22 @@ module Kettle
       referenced.sort
     end
 
-    def x_std_libs_reference_scan_contents(root_dir, template_root_path, relative, loader_preference: nil, opencollective_disabled: false)
+    def modular_gemfile_reference_scan_contents(
+      root_dir,
+      template_root_path,
+      relative,
+      loader_preference: nil,
+      is_seed: false,
+      opencollective_disabled: false
+    )
       contents = []
       disk_path = File.join(root_dir, relative)
       strategy = loader_preference && loader_preference[:strategy].to_s
-      if relative == X_STD_LIBS_LOADER_PATH && loader_preference && strategy != "keep_destination"
+      if is_seed && loader_preference && strategy != "keep_destination"
         source_path = File.join(template_root_path.to_s, loader_preference.fetch(:source_relative_path))
         contents << File.read(source_path) if File.file?(source_path)
         contents << File.read(disk_path) if strategy == "merge" && File.file?(disk_path)
-      elsif relative != X_STD_LIBS_LOADER_PATH
+      elsif !is_seed
         selected_source = preferred_template_source(template_root_path, relative, opencollective_disabled: opencollective_disabled)
         if selected_source
           source_path = File.join(template_root_path.to_s, selected_source)
