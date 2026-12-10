@@ -348,6 +348,7 @@ module Kettle
         "spec/spec_helper.rb"
       ] + PACKAGED_MODULAR_GEMFILE_TEMPLATE_ENTRIES
     ).freeze
+    X_STD_LIBS_LOADER_PATH = "gemfiles/modular/x_std_libs.gemfile"
     SIMPLECOV_BOOTSTRAP_TEMPLATE_PATHS = %w[
       .simplecov
       spec/spec_helper.rb
@@ -3362,6 +3363,8 @@ module Kettle
         template_preferences
       )
       template_facts[:source_preferences] = template_preferences unless template_preferences.empty?
+      materialized_targets = template_preferences.map { |pref| pref.fetch(:target_path).to_s }.to_set
+      inactive_templates = inactive_templates.reject { |cleanup| materialized_targets.include?(cleanup.fetch(:target_path).to_s) }
       template_facts[:inactive_packaged_template_cleanups] = inactive_templates unless inactive_templates.empty?
       shim_cleanups = shim_profile_cleanups(project_root, facts, template_preferences, template_selection: template_selection)
       template_facts[:shim_profile_cleanups] = shim_cleanups unless shim_cleanups.empty?
@@ -20400,7 +20403,7 @@ module Kettle
       return [] if entries.empty?
 
       apply_templates = templates["apply"] == true
-      entries.filter_map do |entry|
+      preferences = entries.filter_map do |entry|
         template_source_preference(
           project_root,
           root,
@@ -20411,6 +20414,118 @@ module Kettle
           apply_templates: apply_templates
         )
       end
+      preferences + x_std_libs_loader_referenced_template_preferences(
+        project_root,
+        root,
+        templates,
+        preferences,
+        config,
+        opencollective_disabled: opencollective_disabled,
+        include_patterns: include_patterns,
+        apply_templates: apply_templates
+      )
+    end
+
+    # Dependabot resolves every eval_gemfile branch statically (including branches
+    # below the destination's minimum Ruby). Whenever x_std_libs.gemfile is present
+    # or selected for templating, materialize every packaged bucket template and
+    # transitive ../../<lib>/<bucket>/... gemfile it references so no loader branch
+    # can dangle on disk.
+    def x_std_libs_loader_referenced_template_preferences(
+      project_root,
+      root,
+      templates,
+      preferences,
+      config,
+      opencollective_disabled: false,
+      include_patterns: nil,
+      apply_templates: false
+    )
+      return [] unless root.fetch(:kind) == "packaged"
+
+      loader_preference = preferences.find { |pref| pref.fetch(:target_path).to_s == X_STD_LIBS_LOADER_PATH }
+      disk_loader = File.join(project_root.to_s, X_STD_LIBS_LOADER_PATH)
+      return [] unless loader_preference || File.file?(disk_loader)
+
+      exclude_paths = template_entry_adjustment_list(templates["exclude"]).map do |entry|
+        template_entry_adjustment_path(entry)
+      end.to_set
+      configured_paths = preferences.map { |pref| pref.fetch(:target_path).to_s }.to_set
+      referenced_paths = x_std_libs_loader_referenced_paths(
+        project_root,
+        root.fetch(:path),
+        loader_preference: loader_preference,
+        opencollective_disabled: opencollective_disabled
+      )
+      referenced_paths.filter_map do |target_path|
+        next if configured_paths.include?(target_path) || exclude_paths.include?(target_path)
+
+        template_source_preference(
+          project_root,
+          root,
+          target_path,
+          config,
+          opencollective_disabled: opencollective_disabled,
+          include_patterns: include_patterns,
+          apply_templates: apply_templates,
+          skip_gemfile_floor_check: true
+        )
+      end
+    end
+
+    def x_std_libs_loader_referenced_paths(project_root, template_root_path, loader_preference:, opencollective_disabled: false)
+      root_dir = File.expand_path(project_root.to_s)
+      queue = [X_STD_LIBS_LOADER_PATH]
+      scanned = Set.new
+      referenced = []
+      until queue.empty?
+        relative = queue.shift
+        next unless scanned.add?(relative)
+
+        contents = x_std_libs_reference_scan_contents(
+          root_dir,
+          template_root_path,
+          relative,
+          loader_preference: (relative == X_STD_LIBS_LOADER_PATH) ? loader_preference : nil,
+          opencollective_disabled: opencollective_disabled
+        )
+        base_dir = File.dirname(File.join(root_dir, relative))
+        contents.each do |content|
+          gemfile_reference_targets(content, base_dir).each do |absolute_target|
+            next unless absolute_target.start_with?("#{root_dir}/")
+
+            target_relative = absolute_target.delete_prefix("#{root_dir}/")
+            next unless target_relative.start_with?("gemfiles/modular/")
+            next unless preferred_template_source(template_root_path, target_relative, opencollective_disabled: opencollective_disabled)
+            next if target_relative == X_STD_LIBS_LOADER_PATH || referenced.include?(target_relative)
+
+            referenced << target_relative
+            queue << target_relative
+          end
+        end
+      end
+      referenced.sort
+    end
+
+    def x_std_libs_reference_scan_contents(root_dir, template_root_path, relative, loader_preference: nil, opencollective_disabled: false)
+      contents = []
+      disk_path = File.join(root_dir, relative)
+      strategy = loader_preference && loader_preference[:strategy].to_s
+      if relative == X_STD_LIBS_LOADER_PATH && loader_preference && strategy != "keep_destination"
+        source_path = File.join(template_root_path.to_s, loader_preference.fetch(:source_relative_path))
+        contents << File.read(source_path) if File.file?(source_path)
+        contents << File.read(disk_path) if strategy == "merge" && File.file?(disk_path)
+      elsif relative != X_STD_LIBS_LOADER_PATH
+        selected_source = preferred_template_source(template_root_path, relative, opencollective_disabled: opencollective_disabled)
+        if selected_source
+          source_path = File.join(template_root_path.to_s, selected_source)
+          contents << File.read(source_path) if File.file?(source_path)
+        end
+        contents << File.read(disk_path) if File.file?(disk_path)
+      elsif File.file?(disk_path)
+        contents << File.read(disk_path)
+      end
+      contents
     end
 
     def existing_simplecov_bootstrap_template_preferences(project_root, config, preferences)
@@ -20806,7 +20921,7 @@ module Kettle
       recipe
     end
 
-    def template_source_preference(project_root, template_root, entry, config, opencollective_disabled: false, include_patterns: nil, apply_templates: false)
+    def template_source_preference(project_root, template_root, entry, config, opencollective_disabled: false, include_patterns: nil, apply_templates: false, skip_gemfile_floor_check: false)
       source_path, target_path = template_entry_paths(entry)
       if template_root.fetch(:kind) == "packaged" && VERSION_GEM_TEMPLATE_SOURCES.include?(source_path) && target_path == source_path
         existing_gemspec = Dir.glob(File.join(project_root, "*.gemspec")).min
@@ -20816,7 +20931,7 @@ module Kettle
       return if skip_packaged_workflow_template?(target_path, config, include_patterns: include_patterns)
       return if skip_duel_template?(target_path, config)
       return if skip_disabled_integration_template?(target_path, config)
-      return if skip_packaged_gemfile_template?(target_path, config, template_root_path: template_root.fetch(:path))
+      return if !skip_gemfile_floor_check && skip_packaged_gemfile_template?(target_path, config, template_root_path: template_root.fetch(:path))
       return if skip_packaged_license_template?(target_path, config)
       return if skip_packaged_version_gem_entrypoint_template?(project_root, source_path, target_path, config)
       return if template_root.fetch(:kind) == "packaged" && opencollective_disabled && opencollective_disabled_file?(target_path)

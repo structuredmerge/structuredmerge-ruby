@@ -147,4 +147,146 @@ RSpec.describe Kettle::Jem, "x_std_libs sweep reference-closure guard" do
       )
     end
   end
+
+  it "materializes every x_std_libs bucket and transitive stdlib gemfile referenced by the loader even on a Ruby 4.0 floor" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-x-stdlib-materialize-all", tmp_root) do |root|
+      write_tree(root, {
+        "example.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "example"
+            spec.summary = "Example gem"
+            spec.required_ruby_version = ">= 4.0"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML,
+          ruby:
+            test_minimum: "4.0"
+          rubygems:
+            min_ruby: "4.0"
+          templates:
+            root: packaged
+            apply: true
+            entries:
+              - gemfiles/modular/x_std_libs.gemfile
+        YAML
+        "Gemfile" => %(eval_gemfile "gemfiles/modular/x_std_libs.gemfile"\n)
+      })
+
+      described_class.apply_project(root, env: {}, run_options: {accept: true, skip_drift_check: true})
+
+      loader_path = File.join(root, "gemfiles/modular/x_std_libs.gemfile")
+      expect(File).to exist(loader_path)
+
+      # Walk every eval_gemfile target statically (just like Dependabot does) and
+      # assert the full transitive closure exists on disk.
+      queue = [loader_path]
+      seen = Set.new
+      discovered = []
+      until queue.empty?
+        current = queue.shift
+        next unless seen.add?(current)
+
+        described_class.send(:gemfile_reference_targets, File.read(current), File.dirname(current)).each do |target|
+          expect(File).to exist(target), "missing eval_gemfile target #{target.delete_prefix("#{root}/")} referenced by #{current.delete_prefix("#{root}/")}"
+          discovered << target.delete_prefix("#{root}/")
+          queue << target
+        end
+      end
+
+      expect(discovered).to include(
+        "gemfiles/modular/x_std_libs/r2.3/libs.gemfile",
+        "gemfiles/modular/x_std_libs/r2.4/libs.gemfile",
+        "gemfiles/modular/x_std_libs/r2.6/libs.gemfile",
+        "gemfiles/modular/x_std_libs/r2/libs.gemfile",
+        "gemfiles/modular/x_std_libs/r3.1/libs.gemfile",
+        "gemfiles/modular/x_std_libs/r3/libs.gemfile",
+        "gemfiles/modular/x_std_libs/r4/libs.gemfile",
+        "gemfiles/modular/erb/r2.3/default.gemfile",
+        "gemfiles/modular/erb/r3.1/v4.0.gemfile",
+        "gemfiles/modular/mutex_m/r2.4/v0.1.gemfile",
+        "gemfiles/modular/stringio/r2.4/v0.0.2.gemfile"
+      )
+    end
+  end
+
+  it "restores previously deleted x_std_libs bucket directories on re-template" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-x-stdlib-restore-missing", tmp_root) do |root|
+      packaged_loader = File.read(File.join(described_class::PACKAGED_TEMPLATE_ROOT, "gemfiles/modular/x_std_libs.gemfile.example"))
+      write_tree(root, {
+        "example.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "example"
+            spec.summary = "Example gem"
+            spec.required_ruby_version = ">= 3.2"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML,
+          ruby:
+            test_minimum: "3.2"
+          rubygems:
+            min_ruby: "3.2"
+          templates:
+            root: packaged
+            apply: true
+            entries:
+              - gemfiles/modular/x_std_libs.gemfile
+              - gemfiles/modular/x_std_libs/r4/libs.gemfile
+        YAML
+        "Gemfile" => %(eval_gemfile "gemfiles/modular/x_std_libs.gemfile"\n),
+        "gemfiles/modular/x_std_libs.gemfile" => packaged_loader,
+        "gemfiles/modular/x_std_libs/r4/libs.gemfile" => %(eval_gemfile "../../erb/r4/v5.0.gemfile"\n)
+      })
+
+      described_class.apply_project(root, env: {}, run_options: {accept: true, skip_drift_check: true})
+
+      %w[r2.3 r2.4 r2.6 r2 r3.1 r3 r4].each do |bucket|
+        expect(File).to exist(File.join(root, "gemfiles/modular/x_std_libs/#{bucket}/libs.gemfile"))
+      end
+      expect(File).to exist(File.join(root, "gemfiles/modular/erb/r3.1/v4.0.gemfile"))
+      expect(File).to exist(File.join(root, "gemfiles/modular/stringio/r2.4/v0.0.2.gemfile"))
+    end
+  end
+
+  it "does not materialize unreferenced buckets when a keep_destination loader only references r4" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-x-stdlib-keep-destination", tmp_root) do |root|
+      write_tree(root, {
+        "example.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "example"
+            spec.summary = "Example gem"
+            spec.required_ruby_version = ">= 4.0"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML,
+          ruby:
+            test_minimum: "4.0"
+          rubygems:
+            min_ruby: "4.0"
+          templates:
+            root: packaged
+            apply: true
+            entries:
+              - gemfiles/modular/x_std_libs.gemfile
+              - gemfiles/modular/x_std_libs/r4/libs.gemfile
+          files:
+            gemfiles/modular/x_std_libs.gemfile:
+              strategy: keep_destination
+        YAML
+        "gemfiles/modular/x_std_libs.gemfile" => %(eval_gemfile "x_std_libs/r4/libs.gemfile"\n)
+      })
+
+      described_class.apply_project(root, env: {}, run_options: {accept: true, skip_drift_check: true})
+
+      expect(File).to exist(File.join(root, "gemfiles/modular/x_std_libs/r4/libs.gemfile"))
+      expect(File).to exist(File.join(root, "gemfiles/modular/erb/r4/v5.0.gemfile"))
+      expect(File).not_to exist(File.join(root, "gemfiles/modular/x_std_libs/r2.3/libs.gemfile"))
+      expect(File).not_to exist(File.join(root, "gemfiles/modular/x_std_libs/r3.1/libs.gemfile"))
+    end
+  end
 end
