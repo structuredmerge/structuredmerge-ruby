@@ -72,6 +72,37 @@ alternate Ruby engines.
 Pushes to the default branch continue to run the configured engine workflows.
 <!-- KJ:CONTRIBUTING_ALT_ENGINES:END -->
 
+<!-- KJ:CONTRIBUTING_ALT_PLATFORMS:START -->
+## OS platform CI branches
+
+<!-- KJ:CONTRIBUTING_ALT_PLATFORMS_BOTH:START -->
+Pull requests run Linux workflows by default. macOS and Windows workflows are
+available by branch naming convention so ordinary PRs do not spend CI time on
+second-tier OS platforms.
+
+- Use a branch named `platforms/*`, `macos/*`, or `windows/*` to run the macOS
+  and Windows workflows for a pull request.
+<!-- KJ:CONTRIBUTING_ALT_PLATFORMS_BOTH:END -->
+<!-- KJ:CONTRIBUTING_ALT_PLATFORMS_MACOS_ONLY:START -->
+Pull requests run Linux workflows by default. macOS workflows are available by
+branch naming convention so ordinary PRs do not spend CI time on second-tier OS
+platforms.
+
+- Use a branch named `macos/*` or `platforms/*` to run macOS workflows for a
+  pull request.
+<!-- KJ:CONTRIBUTING_ALT_PLATFORMS_MACOS_ONLY:END -->
+<!-- KJ:CONTRIBUTING_ALT_PLATFORMS_WINDOWS_ONLY:START -->
+Pull requests run Linux workflows by default. Windows workflows are available by
+branch naming convention so ordinary PRs do not spend CI time on second-tier OS
+platforms.
+
+- Use a branch named `windows/*` or `platforms/*` to run Windows workflows for a
+  pull request.
+<!-- KJ:CONTRIBUTING_ALT_PLATFORMS_WINDOWS_ONLY:END -->
+
+Pushes to the default branch continue to run the configured platform workflows.
+<!-- KJ:CONTRIBUTING_ALT_PLATFORMS:END -->
+
 ## Executables vs Rake tasks
 
 Executables shipped by dependencies, such as kettle-dev, and stone_checksums, are available

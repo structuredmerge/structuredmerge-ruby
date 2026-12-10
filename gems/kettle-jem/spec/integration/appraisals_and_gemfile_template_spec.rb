@@ -1444,6 +1444,10 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
     expect(truffleruby_workflow).to include("rspec-status-truffleruby-25.0-${{matrix.ruby}}-${{matrix.appraisal}}-")
     expect(truffleruby_workflow).to include("startsWith(github.head_ref, 'truffleruby/')")
     expect(truffleruby_workflow).to include("startsWith(github.head_ref, 'feature/release')")
+    expect(platforms_workflow).to include("startsWith(github.head_ref, 'platforms/')")
+    expect(platforms_workflow).to include("startsWith(github.head_ref, 'macos/')")
+    expect(platforms_workflow).to include("startsWith(github.head_ref, 'windows/')")
+    expect(platforms_workflow).to include("startsWith(github.head_ref, 'feature/release')")
     expect(framework_workflow).to include(
       "rspec-status-framework-ci-${{matrix.ruby}}-${{matrix.framework_version}}-${{matrix.gemfile}}-"
     )
