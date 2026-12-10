@@ -24,6 +24,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Lock family root `Gemfile.lock` to `structuredmerge-core` `0.5.0`.
 - Raise `structuredmerge-core` requirement to `~> 0.5` across `tree_haver` and `typed_core` gemfiles, and update remaining lockfiles to `0.5.0`.
+- Update `tree_sitter_language_pack` lockfiles to `2.1.1`.
 
 ### Deprecated
 
