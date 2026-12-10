@@ -280,7 +280,8 @@ RSpec.describe TreeHaver::Backends::RustTslp do
     expect(StructuredmergeCore).to have_received(:parse_sources).twice do |requests, limits|
       request = requests.fetch(0)
       expect(request.selection.backend_id).to eq("tree_haver.rust_tslp.json")
-      expect(request.source.bytes.pack("C*")).to eq(source)
+      raw_bytes = request.source.bytes
+      expect(raw_bytes.is_a?(String) ? raw_bytes : raw_bytes.pack("C*")).to eq(source)
       expect(request.source.descriptor.sha256).to eq(Digest::SHA256.hexdigest(source))
       expect(request.options.native_extensions).to be(true)
       expect(limits.max_batch_items).to eq(1)
