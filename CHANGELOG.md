@@ -22,20 +22,31 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- Lock family root `Gemfile.lock` to `structuredmerge-core` `0.5.0`.
-- Raise `structuredmerge-core` requirement to `~> 0.5` across `tree_haver` and `typed_core` gemfiles, and update remaining lockfiles to `0.5.0`.
-- Update `tree_sitter_language_pack` lockfiles to `2.1.1`.
-
 ### Deprecated
 
 ### Removed
 
 ### Fixed
 
+### Security
+
+## [8.0.2] - 2026-12-10
+
+- TAG: [v8.0.2][8.0.2t]
+- COVERAGE: 62.26% -- 37919/60907 lines in 566 files
+- BRANCH COVERAGE: 49.71% -- 13607/27371 branches in 566 files
+- 72.96% documented
+
+### Changed
+
+- Lock family root `Gemfile.lock` to `structuredmerge-core` `0.5.0`.
+- Raise `structuredmerge-core` requirement to `~> 0.5` across `tree_haver` and `typed_core` gemfiles, and update remaining lockfiles to `0.5.0`.
+- Update `tree_sitter_language_pack` lockfiles to `2.1.1`.
+
+### Fixed
+
 - Restore all Ruby-series modular gemfile buckets referenced by `gemfiles/modular/x_std_libs.gemfile` and `gemfiles/modular/rspec.gemfile` across all 34 gems, eliminating dangling static `eval_gemfile` references ([structuredmerge-ruby#185](https://github.com/structuredmerge/structuredmerge-ruby/issues/185)).
 - psych-merge: accept both binary `String` (`structuredmerge-core` >= 0.5.0) and byte `Array` (`0.4.x`) from `SourceInput#bytes` in `Psych::Merge::CoreParserHost`.
-
-### Security
 
 ## [8.0.1] - 2026-12-08
 
@@ -1112,7 +1123,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released the initial StructuredMerge Ruby gem set at version 7.0.0.
 - Published the parser-backed merge gems and kettle-jem templating tool from this monorepo.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.1...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.2...HEAD
+[8.0.2]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.1...v8.0.2
+[8.0.2t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.2
 [8.0.1]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.0...v8.0.1
 [8.0.1t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.1
 [8.0.0]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.22...v8.0.0
