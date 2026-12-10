@@ -31,6 +31,13 @@ Please file a bug if you notice a violation of semantic versioning.
   - yard (>= 0.9.46 -> >= 0.9.47)
   - yard-galtzo (>= 0.1.0 -> >= 0.1.1)
 
+- [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
+  - github/codeql-action/analyze v4.39.5 (915412ff23e8b7659517e607487dbeae018f2934) -> v4.39.6 (819595899d1cfe1cc8699600736abce75d59edb3)
+  - github/codeql-action/autobuild v4.39.5 (915412ff23e8b7659517e607487dbeae018f2934) -> v4.39.6 (819595899d1cfe1cc8699600736abce75d59edb3)
+  - github/codeql-action/init v4.39.5 (915412ff23e8b7659517e607487dbeae018f2934) -> v4.39.6 (819595899d1cfe1cc8699600736abce75d59edb3)
+  - marocchino/sticky-pull-request-comment v3.0.5 (5770ad5eb8f42dd2c4f34da00c94c5381e49af88) -> v4.0.0 (ce9fea08e4be7d9049893dc16adce10d344b6b2c)
+  - ruby/setup-ruby v1.348.0 (7eaac3fe3108dfb746bef3a3c1a21344d57923c7) -> v1.349.0 (d04e0ade5751d863a3a446549819cebffb0a6973)
+
 ### Deprecated
 
 ### Removed
