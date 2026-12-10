@@ -117,6 +117,8 @@ RSpec.describe Kettle::Jem, "Duel performance regression guards" do
       expect(checkout.fetch("with")).to include("fetch-depth" => 0, "persist-credentials" => false)
       baseline_ruby = workflow_yaml.dig("jobs", "duel", "steps").find { |step| step["id"] == "baseline-ruby" }
       expect(baseline_ruby.fetch("with")).to include("bundler-cache" => true)
+      candidate_ruby = workflow_yaml.dig("jobs", "duel", "steps").find { |step| step["name"] == "Setup Ruby & RubyGems" }
+      expect(candidate_ruby.fetch("with")).to include("ruby-version" => "${{ steps.baseline.outputs.head_ruby || 'default' }}")
       compare = workflow_yaml.dig("jobs", "duel", "steps").find { |step| step["name"] == "Compare" }
       expect(compare.fetch("id")).to eq("compare")
       expect(workflow_yaml.dig("jobs", "duel", "outputs")).to include("passed" => "${{ steps.compare.outputs.passed }}")

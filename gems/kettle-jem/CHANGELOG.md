@@ -30,6 +30,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Pass HEAD's exact `[tools]` Ruby version from `Find the baseline's Ruby` (`steps.baseline.outputs.head_ruby`) to `setup-ruby-flash` in the Perf (Duel) workflow so floating minor versions or `mise.toml` task lines cannot mismatch Duel's `c.ruby = :version_file` check.
 - Materialize every Ruby-series bucket and transitive `gemfiles/modular/...` gemfile referenced by any static modular loader (`x_std_libs.gemfile`, `rspec.gemfile`, `runtime_heads.gemfile`, etc.) on write (and restore previously deleted buckets on re-template), preventing Dependabot `dependency_file_not_found` errors during static `eval_gemfile` scans ([structuredmerge-ruby#185](https://github.com/structuredmerge/structuredmerge-ruby/issues/185)).
 - Prune paths that no longer exist on disk from `maintenance_changelog` tracked paths in `.structuredmerge/kettle-jem.lock` and from the `[kc] kettle-jem/template:` Unreleased changelog summary count, including healing stale lockfile and changelog entries on converged reruns without emitting a `0 project files` entry ([structuredmerge-ruby#181](https://github.com/structuredmerge/structuredmerge-ruby/issues/181)).
 
