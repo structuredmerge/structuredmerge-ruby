@@ -2049,6 +2049,102 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
     expect(template).to include('if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.3")')
   end
 
+  it "wires direct sibling nomono overrides into Appraisal.root.gemfile without leaking into Appraisal2" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("appraisal-root-direct-siblings", tmp_root) do |workspace|
+      sibling = File.join(workspace, "gemserver-purl")
+      member = File.join(workspace, "gemserver-gem_coop")
+      write_tree(sibling, {
+        "gemserver-purl.gemspec" => <<~RUBY
+          Gem::Specification.new do |spec|
+            spec.name = "gemserver-purl"
+            spec.version = "0.1.0"
+            spec.summary = "Sibling gem"
+          end
+        RUBY
+      })
+      write_tree(member, {
+        "gemserver-gem_coop.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "gemserver-gem_coop"
+            spec.version = "0.1.0"
+            spec.summary = "Dependent gem"
+            spec.homepage = "https://github.com/rubythems/gemserver-gem_coop"
+            spec.metadata["source_code_uri"] = "https://github.com/rubythems/gemserver-gem_coop"
+            spec.add_dependency "gemserver-purl", "= 0.1.0"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML
+          templates:
+            root: packaged
+            apply: true
+            entries:
+              - Appraisal.root.gemfile
+        YAML
+      })
+
+      described_class.apply_project(member, env: {}, run_options: {accept: true, skip_drift_check: true})
+      first = File.read(File.join(member, "Appraisal.root.gemfile"))
+
+      expect(first).to include("# Direct sibling dependencies (env-switched via RUBYTHEMS_DEV)")
+      expect(first).to include("gemserver-purl")
+      expect(first).to include("!respond_to?(:generator_only) &&")
+      expect(first).to include('path_env: "RUBYTHEMS_DEV"')
+      expect(first).to include('File.expand_path("Appraisal.root.gemfile.lock", __dir__)')
+      expect(first).to include('gem "nomono"')
+      expect(first.index("gemspec")).to be < first.index("direct_sibling_gems = %w[")
+      expect(first.index("eval_nomono_gems(")).to be < first.index("if Gem::Version.new(RUBY_VERSION)")
+
+      # Idempotent on rerun (no duplicated direct-sibling blocks)
+      described_class.apply_project(member, env: {}, run_options: {accept: true, skip_drift_check: true})
+      second = File.read(File.join(member, "Appraisal.root.gemfile"))
+      expect(second).to eq(first)
+      expect(second.scan("direct_sibling_gems = %w[").length).to eq(1)
+
+      # Appraisal::Gemfile responds to :generator_only and does NOT define eval_nomono_gems;
+      # evaluating under that receiver with RUBYTHEMS_DEV set must skip nomono and leak no path gems.
+      stub_env("RUBYTHEMS_DEV" => workspace)
+      receiver = Object.new
+      recorded_gems = []
+      receiver.define_singleton_method(:source) { |_url| nil }
+      receiver.define_singleton_method(:gemspec) { nil }
+      receiver.define_singleton_method(:generator_only) { |&blk| blk.call }
+      receiver.define_singleton_method(:eval_gemfile) { |_path| nil }
+      receiver.define_singleton_method(:gem) { |*args| recorded_gems << args }
+      expect { receiver.instance_eval(second, "Appraisal.root.gemfile") }.not_to raise_error
+      expect(recorded_gems).to be_empty
+    end
+  end
+
+  it "omits and removes direct sibling blocks in Appraisal.root.gemfile when no sibling dependencies exist" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("appraisal-root-no-siblings", tmp_root) do |root|
+      write_tree(root, {
+        "solo.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "solo"
+            spec.version = "0.1.0"
+            spec.summary = "Standalone gem"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML
+          templates:
+            root: packaged
+            apply: true
+            entries:
+              - Appraisal.root.gemfile
+        YAML
+      })
+
+      described_class.apply_project(root, env: {}, run_options: {accept: true, skip_drift_check: true})
+      content = File.read(File.join(root, "Appraisal.root.gemfile"))
+      expect(content).not_to include("direct_sibling_gems")
+      expect(content).not_to include("eval_nomono_gems")
+    end
+  end
+
   it "converges an existing injected kettle-jem dependency to the running version" do
     # Non-path mode: the running version, not the static released floor. Pin
     # the env so a job-level STRUCTUREDMERGE_DEV cannot flip the assertion.

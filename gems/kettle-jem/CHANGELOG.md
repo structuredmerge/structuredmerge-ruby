@@ -30,6 +30,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Generate env-switched direct-sibling `eval_nomono_gems` wiring into `Appraisal.root.gemfile` (guarded by `!respond_to?(:generator_only)` so Appraisal2 skips it and leaks no local paths into generated `gemfiles/*.gemfile`), allowing `bupb_appraisal_root` and `update-bundler` to resolve unreleased sibling gems when `<FAMILY>_DEV` is set ([structuredmerge-ruby#187](https://github.com/structuredmerge/structuredmerge-ruby/issues/187)).
 - Materialize every Ruby-series bucket and transitive `gemfiles/modular/...` gemfile referenced by any static modular loader (`x_std_libs.gemfile`, `rspec.gemfile`, `runtime_heads.gemfile`, etc.) on write (and restore previously deleted buckets on re-template), preventing Dependabot `dependency_file_not_found` errors during static `eval_gemfile` scans ([structuredmerge-ruby#185](https://github.com/structuredmerge/structuredmerge-ruby/issues/185)).
 - Prune paths that no longer exist on disk from `maintenance_changelog` tracked paths in `.structuredmerge/kettle-jem.lock` and from the `[kc] kettle-jem/template:` Unreleased changelog summary count, including healing stale lockfile and changelog entries on converged reruns without emitting a `0 project files` entry ([structuredmerge-ruby#181](https://github.com/structuredmerge/structuredmerge-ruby/issues/181)).
 
