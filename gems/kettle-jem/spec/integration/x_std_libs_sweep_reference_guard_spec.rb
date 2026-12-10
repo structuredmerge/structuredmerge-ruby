@@ -148,7 +148,7 @@ RSpec.describe Kettle::Jem, "x_std_libs sweep reference-closure guard" do
     end
   end
 
-  it "materializes every x_std_libs bucket and transitive stdlib gemfile referenced by the loader even on a Ruby 4.0 floor" do
+  it "materializes every x_std_libs bucket and transitive stdlib gemfile referenced by the loader even on a Ruby 4.0 floor", :tslp_backed do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
     Dir.mktmpdir("kettle-jem-x-stdlib-materialize-all", tmp_root) do |root|
@@ -211,7 +211,7 @@ RSpec.describe Kettle::Jem, "x_std_libs sweep reference-closure guard" do
     end
   end
 
-  it "restores previously deleted x_std_libs bucket directories on re-template" do
+  it "restores previously deleted x_std_libs bucket directories on re-template", :tslp_backed do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
     Dir.mktmpdir("kettle-jem-x-stdlib-restore-missing", tmp_root) do |root|
@@ -251,7 +251,7 @@ RSpec.describe Kettle::Jem, "x_std_libs sweep reference-closure guard" do
     end
   end
 
-  it "does not materialize unreferenced buckets when a keep_destination loader only references r4" do
+  it "does not materialize unreferenced buckets when a keep_destination loader only references r4", :tslp_backed do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
     Dir.mktmpdir("kettle-jem-x-stdlib-keep-destination", tmp_root) do |root|
