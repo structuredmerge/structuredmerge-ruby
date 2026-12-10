@@ -7761,6 +7761,15 @@ module Kettle
         processed = apply_markdown_conditional_block(processed, "CONTRIBUTING_ALT_ENGINES_JRUBY_ONLY", keep: jruby && !truffleruby)
         processed = apply_markdown_conditional_block(processed, "CONTRIBUTING_ALT_ENGINES_TRUFFLERUBY_ONLY", keep: !jruby && truffleruby)
       end
+      alt_platforms = platforms_workflow_platforms(facts)
+      macos = alt_platforms.include?("macos")
+      windows = alt_platforms.include?("windows")
+      processed = apply_markdown_conditional_block(processed, "CONTRIBUTING_ALT_PLATFORMS", keep: macos || windows)
+      if macos || windows
+        processed = apply_markdown_conditional_block(processed, "CONTRIBUTING_ALT_PLATFORMS_BOTH", keep: macos && windows)
+        processed = apply_markdown_conditional_block(processed, "CONTRIBUTING_ALT_PLATFORMS_MACOS_ONLY", keep: macos && !windows)
+        processed = apply_markdown_conditional_block(processed, "CONTRIBUTING_ALT_PLATFORMS_WINDOWS_ONLY", keep: !macos && windows)
+      end
       processed
     end
 

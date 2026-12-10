@@ -1495,6 +1495,26 @@ RSpec.describe Kettle::Jem, "README and changelog templating" do
       mri_only = described_class.send(:postprocess_contributing_markdown_content, contributing, {rubygems: {engines: %w[ruby]}})
       expect(mri_only).not_to include("## Ruby engine CI branches", "jruby/*", "truffleruby/*", "KJ:CONTRIBUTING_ALT_ENGINES")
     end
+
+    it "tailors CONTRIBUTING.md OS platform CI branches to the enabled second-tier platforms" do
+      templates = File.expand_path("../../lib/kettle/jem/templates", __dir__)
+      contributing = File.read(File.join(templates, "CONTRIBUTING.md.example"))
+
+      both = described_class.send(:postprocess_contributing_markdown_content, contributing, {ci: {platforms: %w[linux macos windows]}})
+      expect(both).to include("## OS platform CI branches", "`platforms/*`, `macos/*`, or `windows/*`", "macOS\n  and Windows workflows")
+      expect(both).not_to include("KJ:CONTRIBUTING_ALT_PLATFORMS")
+
+      macos_only = described_class.send(:postprocess_contributing_markdown_content, contributing, {ci: {platforms: %w[linux macos]}})
+      expect(macos_only).to include("## OS platform CI branches", "`macos/*` or `platforms/*`")
+      expect(macos_only).not_to include("Windows", "windows/*", "KJ:CONTRIBUTING_ALT_PLATFORMS")
+
+      windows_only = described_class.send(:postprocess_contributing_markdown_content, contributing, {ci: {platforms: %w[linux windows]}})
+      expect(windows_only).to include("## OS platform CI branches", "`windows/*` or `platforms/*`")
+      expect(windows_only).not_to include("macOS", "macos/*", "KJ:CONTRIBUTING_ALT_PLATFORMS")
+
+      linux_only = described_class.send(:postprocess_contributing_markdown_content, contributing, {ci: {platforms: %w[linux]}})
+      expect(linux_only).not_to include("## OS platform CI branches", "macos/*", "windows/*", "platforms/*", "KJ:CONTRIBUTING_ALT_PLATFORMS")
+    end
   end
 
   it "updates the README KLOC badge from the current changelog release coverage" do

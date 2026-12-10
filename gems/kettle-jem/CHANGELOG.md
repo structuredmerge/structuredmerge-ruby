@@ -22,6 +22,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Gate `.github/workflows/platforms.yml` pull requests on branch naming (`platforms/*`, `macos/*`, `windows/*`, `feature/release*`) or `Release ` PR titles — matching JRuby and TruffleRuby workflows — and document the OS platform CI branch conventions in `CONTRIBUTING.md`.
 - kettle-jem: the Perf and Perf comment workflow templates now use `appraisal-rb/setup-ruby-flash` (pinned v2.17) instead of `ruby/setup-ruby`, like every other generated workflow.
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:

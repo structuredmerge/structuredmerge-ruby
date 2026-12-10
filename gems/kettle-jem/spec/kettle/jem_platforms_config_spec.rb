@@ -372,6 +372,13 @@ RSpec.describe Kettle::Jem do
       expect(steps.first(2).map { |step| step["name"] }).to eq(["Remove eMudhra roots from the macOS CA bundle", "Checkout"])
       expect(steps.first["if"]).to eq("runner.os == 'macOS'")
       expect(steps.last(2).map { |step| step["uses"] }).to all(start_with("Jitujoshi71/soft-fail@"))
+      expect(platforms_workflow.dig("jobs", "test", "if")).to include(
+        "startsWith(github.head_ref, 'platforms/')",
+        "startsWith(github.head_ref, 'macos/')",
+        "startsWith(github.head_ref, 'windows/')",
+        "startsWith(github.head_ref, 'feature/release')",
+        "startsWith(github.event.pull_request.title, 'Release ')"
+      )
     end
   end
 end
