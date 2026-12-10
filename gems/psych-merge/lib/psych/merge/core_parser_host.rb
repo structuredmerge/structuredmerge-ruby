@@ -47,8 +47,12 @@ module Psych
 
       def compatible? = SUPPORTED_PSYCH.satisfied_by?(Gem::Version.new(Psych::VERSION))
 
+      def decode_source_utf8(raw_bytes)
+        (raw_bytes.is_a?(String) ? raw_bytes.dup : raw_bytes.pack("C*")).force_encoding(Encoding::UTF_8)
+      end
+
       def parse(item)
-        text = item.source.bytes.pack("C*").force_encoding(Encoding::UTF_8)
+        text = decode_source_utf8(item.source.bytes)
         code = if !compatible?
           "psych.unsupported_version"
         elsif item.language != "yaml" || !item.dialect.nil?

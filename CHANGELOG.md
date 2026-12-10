@@ -22,11 +22,15 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Lock family root `Gemfile.lock` to `structuredmerge-core` `0.5.0`.
+
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+
+- psych-merge: accept both binary `String` (`structuredmerge-core` >= 0.5.0) and byte `Array` (`0.4.x`) from `SourceInput#bytes` in `Psych::Merge::CoreParserHost`.
 
 ### Security
 
