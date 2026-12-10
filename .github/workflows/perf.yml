@@ -124,11 +124,13 @@ jobs:
               fi
             done
           }
+          head_ruby=$(ruby_of HEAD)
           ruby=
           if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
             ruby=$(ruby_of "$base")
-            [ "$ruby" = "$(ruby_of HEAD)" ] && ruby=
+            [ "$ruby" = "$head_ruby" ] && ruby=
           fi
+          echo "head_ruby=$head_ruby" >> "$GITHUB_OUTPUT"
           echo "ruby=$ruby" >> "$GITHUB_OUTPUT"
 
       - name: Setup the baseline's Ruby
@@ -147,16 +149,15 @@ jobs:
           mkdir -p ~/.rubies
           ln -sfn "$PREFIX" ~/.rubies/ruby-"$("$PREFIX/bin/ruby" -e 'print RUBY_VERSION')"
 
-      # The candidate's Ruby. The duel bundle resolves per run: there is no
-      # committed lockfile, so each version's bundle is its own.
-      # ruby-version is "4.0", not default: default parses mise.toml and
-      # naively concatenates every ruby mention, and this repo's mise.toml
-      # has `run = "ruby bin/..."` task lines, which produced the garbage
-      # version "4.0.10rubybin/test_installed_core_family.rb" (run 47749966134).
+      # The candidate's Ruby, extracted from HEAD's version file by ruby_of
+      # above (which scopes mise.toml parsing to [tools] so task `run = "ruby ..."`
+      # lines do not corrupt setup-ruby-flash's default parser, and pins the exact
+      # patch version so a floating "4.0" cache cannot hand Duel 4.0.7 when
+      # mise.toml asks for 4.0.10).
       - name: Setup Ruby & the Duel bundle
         uses: appraisal-rb/setup-ruby-flash@ebd0a808575303c9a095ada62f54eb34ebc373a8 # v2.17
         with:
-          ruby-version: "4.0" # the Current workflow's convention
+          ruby-version: ${{ steps.baseline.outputs.head_ruby || '4.0' }}
           bundler: latest
 
       # auto (the default) skips the bundle install unless bundler-cache or
