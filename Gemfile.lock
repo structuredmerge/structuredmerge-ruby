@@ -407,12 +407,13 @@ GEM
     geom2d (0.5.0)
     gitmoji-regex (2.0.19)
       version_gem (~> 1.1, >= 1.1.17)
-    hexapdf (1.11.2)
+    hexapdf (1.12.0)
       cmdparse (~> 3.0, >= 3.0.3)
       geom2d (~> 0.4, >= 0.4.1)
       openssl (>= 2.2.1)
+      stringio (>= 3.0.8)
       strscan (>= 3.1.2)
-    io-console (0.9.5)
+    io-console (0.9.6)
     irb (1.19.0)
       pp (>= 0.6.0)
       prism (>= 1.3.0)
@@ -429,7 +430,7 @@ GEM
       kettle-ndjson (~> 0.1, >= 0.1.27)
       prism (>= 1.3)
       version_gem (~> 1.1, >= 1.1.17)
-    kettle-dev (3.1.45)
+    kettle-dev (3.1.46)
       emoji_regex (>= 15.0)
       kettle-gha-pins (~> 0.3, >= 0.3.25)
       kettle-ndjson (~> 0.1, >= 0.1.29)
@@ -440,7 +441,7 @@ GEM
       version_gem (~> 1.1, >= 1.1.17)
     kettle-drift (1.0.24)
       version_gem (~> 1.1, >= 1.1.17)
-    kettle-family (1.3.76)
+    kettle-family (1.3.77)
       ast-crispr (>= 7.1.11, < 9)
       ast-crispr-ruby-prism (>= 7.1.10, < 9)
       ast-crispr-toml (>= 7.1.11, < 9)
@@ -448,7 +449,7 @@ GEM
       command_kit-completion (~> 0.1)
       kettle-changelog (~> 1.0, >= 1.0.28)
       kettle-deps-floor (~> 0.1, >= 0.1.8)
-      kettle-dev (~> 3.1, >= 3.1.45)
+      kettle-dev (~> 3.1, >= 3.1.46)
       kettle-gha-pins (~> 0.3, >= 0.3.25)
       kettle-jem (>= 7.1.28, < 9)
       kettle-ndjson (~> 0.1, >= 0.1.29)
@@ -724,7 +725,7 @@ GEM
     terminal-table (4.1.0)
       unicode-display_width (>= 1.1.1, < 4)
     thor (1.5.0)
-    timecop (0.9.11)
+    timecop (0.9.12)
     timecop-rspec (1.0.4)
       delegate (~> 0.1)
       rspec (~> 3.0)
@@ -932,17 +933,17 @@ CHECKSUMS
   geom2d (0.5.0) sha256=8e96336f4fcddfe5d7858b225744f6198b271b87d5ad5063fe07d6c01efbfb98
   gitmoji-regex (2.0.19) sha256=c4b01f86e675cfc1a3e469c4cf42cf0d4f1d721c792f24ea4079639550eb07fe
   go-merge (8.0.2)
-  hexapdf (1.11.2) sha256=c69ea394cc1c4b291ee17cbf2707956ad975948db4f9cf7b9d9d3bfca87b5f1c
+  hexapdf (1.12.0) sha256=3078b62cc7e7e247ab277d0371a14323715ed3c5061ca9f35793c4498650ec49
   html-merge (8.0.2)
-  io-console (0.9.5) sha256=83dd9bbf4c4680416629245b39cd4212eb5f4d9a4ea91804870c1f6b846414d5
+  io-console (0.9.6) sha256=1df4aee1622ab6666cd0a5ae5ad9ccc77bddd32d6c3a325fa452011ef1e4b9c1
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   json (2.21.2) sha256=1f1d3b7cf2b3ba1a69beca0bb6db13d5438b80bff3cd54cdaaa620b9b07c1c6a
   json-merge (8.0.2)
   kettle-changelog (1.0.28) sha256=d3eb20e2d64e5f0e3686cdfee2275623ef54d57a4ef50d53de0f38790fc1daeb
   kettle-deps-floor (0.1.8) sha256=69583745399bbbb6be4676842f9eea682e33da79f2ab5775aa42b73711efe308
-  kettle-dev (3.1.45) sha256=9633b133d64be6a98b0ed715ebb108a7bfe13b1e2e749902d75cc15286e4d655
+  kettle-dev (3.1.46) sha256=af62bcb7fca89ea4d7ff0a8d3f5694ad74b46e648302d7f034cf858cc1b203d3
   kettle-drift (1.0.24) sha256=da6a15640c620053e5bdfd3399685f687d9bba8f73081635c32bde8ea2d8ecf1
-  kettle-family (1.3.76) sha256=8689ee6d86be737c3bbad28ac382e214f187e709e38dc9d89e16aec02dc70437
+  kettle-family (1.3.77) sha256=777d80f77678f32c200031efaee04228ccec9e9937aea48f227ab2e1fdad0d6b
   kettle-gha-pins (0.3.25) sha256=1f4651c2c4554273902d92aa23b87b1f5c3f4ef05093b76188a50ae2e90234ae
   kettle-jem (8.0.2)
   kettle-ndjson (0.1.29) sha256=48203226c3f97d0ecb34c72bb46b968bd69866f43a4cf8845e3a76d24248724e
@@ -1049,7 +1050,7 @@ CHECKSUMS
   structuredmerge-core (0.5.0) sha256=1728d65b0202cb89f545c2b58ce12f6e48aaa8d6c4738d1ad9af4333d83ed9ef
   terminal-table (4.1.0) sha256=420b206116f1c8c68719814100ed760c57c61e12ae250f973a904b55f45c3266
   thor (1.5.0) sha256=e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73
-  timecop (0.9.11) sha256=41284dc6e5041f2184f781ace766f942108c842f8d8c1386a26e6343decc7542
+  timecop (0.9.12) sha256=f6848df2b1c54a3a4172db519f00c5cccd8e7ca91670f7940217b67f998b6ce7
   timecop-rspec (1.0.4) sha256=1735a6f5802f34894c2a93163b8913f2d857fdd40ee6ffd90fcd9b42e2fe4826
   token-resolver (2.0.23) sha256=8fa7991e6f53b826e737913d781def6bf1a4e437e4406b5d139a3d2a7c4e8e78
   toml (0.3.0) sha256=0a91d0f76a9036e84e44f95693b12f58d358c1df3ac8e3b5271f2056ecc6e4b9
