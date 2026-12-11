@@ -51,7 +51,7 @@ jobs:
           test "$(git -C ../fixtures rev-parse HEAD)" = "${fixtures_revision}"
           git -C ../fixtures merge-base --is-ancestor "${fixtures_revision}" "refs/remotes/origin/${fixtures_branch}"
       - name: Setup Ruby
-        uses: appraisal-rb/setup-ruby-flash@bc88c70194e0dc0f6901013a2152effa8fe9f817 # v2.16
+        uses: appraisal-rb/setup-ruby-flash@1c8e0eda57156689b08781674fdca1d913f3c03f # v2.18
         with:
           ruby-version: ruby
           bundler: latest
