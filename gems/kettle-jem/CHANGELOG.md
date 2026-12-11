@@ -27,8 +27,9 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
   - debug (>= 1.11.1 -> >= 1.11.2)
+  - kettle-dev (>= 3.1.45 -> >= 3.1.46)
   - kettle-drift (>= 1.0.23 -> >= 1.0.24)
-  - kettle-family (>= 1.3.73 -> >= 1.3.76)
+  - kettle-family (>= 1.3.73 -> >= 1.3.77)
   - yard (>= 0.9.46 -> >= 0.9.47)
   - yard-galtzo (>= 0.1.0 -> >= 0.1.1)
 
