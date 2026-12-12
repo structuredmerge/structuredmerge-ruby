@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Preserve native language-pack load errors in TreeHaver diagnostics after an earlier failed require.
+
 ### Security
 
 ## [8.0.2] - 2026-12-12

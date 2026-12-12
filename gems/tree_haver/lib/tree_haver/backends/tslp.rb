@@ -70,7 +70,7 @@ module TreeHaver
         # has_language function report false here (unknowable is not
         # publishable at this call site; the smoke probe stays permissive).
         def language_published?(language_name)
-          require "tree_sitter_language_pack" unless defined?(::TreeSitterLanguagePack)
+          require "tree_sitter_language_pack"
           if tslp_2x?
             tslp_manifest_languages.include?(language_name.to_s)
           else
@@ -116,9 +116,11 @@ module TreeHaver
         def prefetch(languages)
           names = languages.map(&:to_s).uniq
           begin
-            require "tree_sitter_language_pack" unless defined?(::TreeSitterLanguagePack)
+            require "tree_sitter_language_pack"
           rescue LoadError => e
-            return prefetch_skip_report("tree_sitter_language_pack is not installed", e.message, names)
+            missing_pack = e.path == "tree_sitter_language_pack" || e.message == "cannot load such file -- tree_sitter_language_pack"
+            reason = missing_pack ? "tree_sitter_language_pack is not installed" : e.message
+            return prefetch_skip_report(reason, e.message, names)
           end
 
           if tslp_2x?
@@ -225,7 +227,7 @@ module TreeHaver
         end
 
         def probe_availability
-          require "tree_sitter_language_pack" unless defined?(::TreeSitterLanguagePack)
+          require "tree_sitter_language_pack"
           loaded = parser_api_available?
           if !loaded && @unavailable_reason.to_s.empty?
             @unavailable_reason = "tree_sitter_language_pack parser API is not exposed"

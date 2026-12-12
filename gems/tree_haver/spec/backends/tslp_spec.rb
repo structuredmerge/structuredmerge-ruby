@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
 require_relative "../spec_helper"
+require "open3"
+require "tmpdir"
 
 # rubocop:disable Metrics/BlockLength
 RSpec.describe TreeHaver::Backends::Tslp do
   before do
     described_class.reset!
+    allow(described_class).to receive(:require).with("tree_sitter_language_pack").and_return(false)
   end
 
   after do
@@ -96,6 +99,34 @@ RSpec.describe TreeHaver::Backends::Tslp do
     expect(described_class.unavailable_reason).to eq("tree_sitter_language_pack parser API is not exposed")
   end
 
+  it "reports the native load error even when a failed require already defined the module" do
+    stub_const("TreeSitterLanguagePack", Module.new)
+    allow(described_class).to receive(:require).with("tree_sitter_language_pack").and_raise(LoadError, "GLIBC_2.38 not found")
+
+    expect(described_class.available?).to be(false)
+    expect(described_class.unavailable_reason).to eq("GLIBC_2.38 not found")
+  end
+
+  it "preserves the error after a real failed require leaves the module defined" do
+    Dir.mktmpdir("tree-haver-tslp-load") do |dir|
+      File.write(File.join(dir, "tree_sitter_language_pack.rb"), "module TreeSitterLanguagePack; end\nraise LoadError, 'GLIBC_2.38 not found'\n")
+      script = <<~RUBY
+        begin
+          require "tree_sitter_language_pack"
+        rescue LoadError
+        end
+        require "tree_haver"
+        backend = TreeHaver::Backends::Tslp
+        abort "unexpected availability" if backend.available?
+        puts backend.unavailable_reason
+      RUBY
+      stdout, stderr, status = Open3.capture3(RbConfig.ruby, "-I", dir, "-I", File.expand_path("../../lib", __dir__), "-e", script)
+
+      expect(status.success?).to be(true), stderr
+      expect(stdout).to include("GLIBC_2.38 not found")
+    end
+  end
+
   it "retries availability after a transient grammar download failure instead of latching" do
     stub_const("TreeSitterLanguagePack", Module.new)
     parser_class = Class.new do
@@ -159,6 +190,17 @@ RSpec.describe TreeHaver::Backends::Tslp do
   end
 
   describe ".prefetch" do
+    it "reports a native load failure rather than treating the partially loaded pack as available" do
+      stub_const("TreeSitterLanguagePack", Module.new)
+      allow(described_class).to receive(:require).with("tree_sitter_language_pack").and_raise(LoadError, "GLIBC_2.38 not found")
+
+      report = described_class.prefetch(%w[json])
+
+      expect(report[:attempted]).to be(false)
+      expect(report[:reason]).to eq("GLIBC_2.38 not found")
+      expect(described_class.unavailable_reason).to eq("GLIBC_2.38 not found")
+    end
+
     it "downloads and loads grammars through the language-pack hot-load API" do
       stub_const("TreeSitterLanguagePack", Module.new)
       allow(TreeSitterLanguagePack).to receive(:prefetch)
