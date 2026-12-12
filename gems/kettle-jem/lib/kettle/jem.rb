@@ -19787,7 +19787,9 @@ module Kettle
     end
 
     def license_detail_ref(base, license_source_url: nil)
-      file = "#{base}.md"
+      # License names may contain spaces (e.g. "Apache Software License 2.0");
+      # encode them so the Markdown link target stays a valid URI.
+      file = "#{base}.md".gsub(" ", "%20")
       license_source_url.to_s.empty? ? file : "#{license_source_url}/#{file}"
     end
 

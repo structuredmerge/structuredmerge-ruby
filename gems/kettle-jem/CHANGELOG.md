@@ -28,6 +28,9 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- The gemspec template packages `sig/{KJ|ENTRYPOINT_REQUIRE}.rbs` instead of `sig/{KJ|GEM_NAME_PATH}.rbs`, matching where the signature is written.
+- License links percent-encode spaces in license file names, so licenses such as "Apache Software License 2.0" no longer produce invalid link URIs in generated `LICENSE.md`/`README.md` (which crashed `rake yard`).
+
 ### Security
 
 ## [8.0.2] - 2026-12-12

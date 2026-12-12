@@ -77,7 +77,7 @@ Gem::Specification.new do |spec|
     CHANGELOG.md
     LICENSE.md
     README.md
-    sig/{KJ|GEM_NAME_PATH}.rbs
+    sig/{KJ|ENTRYPOINT_REQUIRE}.rbs
   ].select { |path| File.exist?(File.join(gemspec_root, path)) }
 
   # Specify which files are part of the released package.
