@@ -22,6 +22,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Config loading (`kettle_jem_config`, `kettle_jem_config_path`, `kettle_jem_config_relative_path`) delegates to `Ast::Template::ToolConfig`; error messages and classes are unchanged. Requires ast-template >= 8.0.3.
+
 - [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
   - sarisia/actions-status-discord v1.16.2 (b80126106271d3a17647371ded5879bdd5b73a7f) -> v1.17.0 (485f8b89deae0f74947707ce06b866d96b11cbe9)
 
