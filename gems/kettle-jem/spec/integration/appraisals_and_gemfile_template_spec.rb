@@ -2133,6 +2133,9 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
       plain.define_singleton_method(:gem) { |*args| plain_gems << args }
       expect { plain.instance_eval(second, "Appraisal.root.gemfile") }.not_to raise_error
       expect(plain_gems.map(&:first)).to include("nomono")
+      # Old-Ruby compatibility lanes (which bundle the appraisal root on every
+      # supported Ruby) skip the declaration: nomono itself requires Ruby >= 3.2.
+      expect(second).to include('Gem::Version.new(RUBY_VERSION) < Gem::Version.new("3.2")')
     end
   end
 
