@@ -22,6 +22,9 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
+  - sarisia/actions-status-discord v1.16.1 (74e2ad0c4e57ca8b9ba6aee75d5a7841497bbb87) -> v1.16.2 (b80126106271d3a17647371ded5879bdd5b73a7f)
+
 ### Deprecated
 
 ### Removed

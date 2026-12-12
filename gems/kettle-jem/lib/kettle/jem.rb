@@ -23092,7 +23092,7 @@ module Kettle
         "github/codeql-action/analyze" => "github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6",
         "pozil/auto-assign-issue" => "pozil/auto-assign-issue@d6e511896e5f1d2408e74db74416647d8ff80c8c # v4.1.0",
         "apache/skywalking-eyes/dependency" => "apache/skywalking-eyes/dependency@a196742f472feaffafea537ce5a2a4c3c53a8de4 # v0.9.0",
-        "sarisia/actions-status-discord" => "sarisia/actions-status-discord@74e2ad0c4e57ca8b9ba6aee75d5a7841497bbb87 # v1.16.1",
+        "sarisia/actions-status-discord" => "sarisia/actions-status-discord@b80126106271d3a17647371ded5879bdd5b73a7f # v1.16.2",
         "Jitujoshi71/soft-fail" => "Jitujoshi71/soft-fail@f7da29a0a0e5919c14e47b11370849a797a327e6 # v1.1.0"
       }
     end
