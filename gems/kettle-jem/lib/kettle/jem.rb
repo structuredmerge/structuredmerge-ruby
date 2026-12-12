@@ -15193,22 +15193,27 @@ module Kettle
     end
 
     def kettle_jem_config(project_root)
-      Ast::Template::ToolConfig.load(project_root, **kettle_jem_tool_config_options) do |config|
-        validate_kettle_jem_config!(config)
-      end
+      path = kettle_jem_config_path(project_root)
+      return {} unless File.exist?(path)
+
+      config = YAML.safe_load_file(path, permitted_classes: [Date], aliases: false) || {}
+      validate_kettle_jem_config!(config)
+      config
+    rescue Psych::SyntaxError => error
+      raise Error, "Invalid #{kettle_jem_config_relative_path(project_root)}: #{error.message}"
     end
 
     def kettle_jem_config_path(project_root)
-      Ast::Template::ToolConfig.path(project_root, **kettle_jem_tool_config_options)
-    end
+      canonical = File.join(project_root, KETTLE_CONFIG_PATH)
+      legacy = File.join(project_root, LEGACY_KETTLE_CONFIG_PATH)
+      if File.exist?(canonical) && File.exist?(legacy)
+        raise Error, "Invalid kettle-jem config: both #{KETTLE_CONFIG_PATH} and legacy #{LEGACY_KETTLE_CONFIG_PATH} exist in #{project_root}. " \
+          "The legacy file is silently ignored when both are present, so this combination is not supported. " \
+          "Merge any unique settings from #{LEGACY_KETTLE_CONFIG_PATH} into #{KETTLE_CONFIG_PATH}, then delete #{LEGACY_KETTLE_CONFIG_PATH}."
+      end
+      return canonical if File.exist?(canonical)
 
-    def kettle_jem_tool_config_options
-      {
-        canonical: KETTLE_CONFIG_PATH,
-        legacy: [LEGACY_KETTLE_CONFIG_PATH],
-        tool: "kettle-jem",
-        error_class: Error
-      }
+      legacy
     end
 
     # Legacy-only projects are migrated to the canonical config path with MOVE
@@ -15338,7 +15343,8 @@ module Kettle
     end
 
     def kettle_jem_config_relative_path(project_root)
-      Ast::Template::ToolConfig.relative_path(project_root, **kettle_jem_tool_config_options)
+      path = kettle_jem_config_path(project_root)
+      File.expand_path(path).delete_prefix("#{File.expand_path(project_root.to_s)}/")
     end
 
     def validate_kettle_jem_config!(config)

@@ -103,7 +103,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency("ast-crispr-markdown-markly", "~> 8.0")             # ruby >= 4.0.0
   spec.add_dependency("ast-crispr-ruby-prism", "~> 8.0")                  # ruby >= 4.0.0
   spec.add_dependency("ast-merge", "~> 8.0")                              # ruby >= 4.0.0
-  spec.add_dependency("ast-template", "~> 8.0", ">= 8.0.3")               # ruby >= 4.0.0, token application contract (slice-1041), ToolConfig
+  spec.add_dependency("ast-template", "~> 8.0")                           # ruby >= 4.0.0, token application contract (slice-1041)
   spec.add_dependency("bash-merge", "~> 8.0")                             # ruby >= 4.0.0
   spec.add_dependency("citrus-toml-merge", "~> 8.0")                      # ruby >= 4.0.0
   spec.add_dependency("dotenv-merge", "~> 8.0")                           # ruby >= 4.0.0
