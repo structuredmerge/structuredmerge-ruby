@@ -22,6 +22,23 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [8.0.2] - 2026-12-12
+
+- TAG: [v8.0.2][8.0.2t]
+- COVERAGE: 93.98% -- 12713/13527 lines in 18 files
+- BRANCH COVERAGE: 77.88% -- 5586/7173 branches in 18 files
+- 22.95% documented
+
+### Changed
+
 - Gate `.github/workflows/platforms.yml` pull requests on branch naming (`platforms/*`, `macos/*`, `windows/*`, `feature/release*`) or `Release ` PR titles — matching JRuby and TruffleRuby workflows — and document the OS platform CI branch conventions in `CONTRIBUTING.md`.
 - kettle-jem: the Perf and Perf comment workflow templates now use `appraisal-rb/setup-ruby-flash` (pinned v2.17) instead of `ruby/setup-ruby`, like every other generated workflow.
 
@@ -42,18 +59,12 @@ Please file a bug if you notice a violation of semantic versioning.
   - marocchino/sticky-pull-request-comment v3.0.5 (5770ad5eb8f42dd2c4f34da00c94c5381e49af88) -> v4.0.0 (ce9fea08e4be7d9049893dc16adce10d344b6b2c)
   - ruby/setup-ruby v1.348.0 (7eaac3fe3108dfb746bef3a3c1a21344d57923c7) -> v1.349.0 (d04e0ade5751d863a3a446549819cebffb0a6973)
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - Generate env-switched direct-sibling `eval_nomono_gems` wiring into `Appraisal.root.gemfile` (guarded by `!respond_to?(:generator_only)` so Appraisal2 skips it and leaks no local paths into generated `gemfiles/*.gemfile`), allowing `bupb_appraisal_root` and `update-bundler` to resolve unreleased sibling gems when `<FAMILY>_DEV` is set ([structuredmerge-ruby#187](https://github.com/structuredmerge/structuredmerge-ruby/issues/187)).
 - Pass HEAD's exact `[tools]` Ruby version from `Find the baseline's Ruby` (`steps.baseline.outputs.head_ruby`) to `setup-ruby-flash` in the Perf (Duel) workflow so floating minor versions or `mise.toml` task lines cannot mismatch Duel's `c.ruby = :version_file` check.
 - Materialize every Ruby-series bucket and transitive `gemfiles/modular/...` gemfile referenced by any static modular loader (`x_std_libs.gemfile`, `rspec.gemfile`, `runtime_heads.gemfile`, etc.) on write (and restore previously deleted buckets on re-template), preventing Dependabot `dependency_file_not_found` errors during static `eval_gemfile` scans ([structuredmerge-ruby#185](https://github.com/structuredmerge/structuredmerge-ruby/issues/185)).
 - Prune paths that no longer exist on disk from `maintenance_changelog` tracked paths in `.structuredmerge/kettle-jem.lock` and from the `[kc] kettle-jem/template:` Unreleased changelog summary count, including healing stale lockfile and changelog entries on converged reruns without emitting a `0 project files` entry ([structuredmerge-ruby#181](https://github.com/structuredmerge/structuredmerge-ruby/issues/181)).
-
-### Security
 
 ## [8.0.1] - 2026-12-08
 
@@ -2972,7 +2983,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released kettle-jem as part of the initial StructuredMerge Ruby 7.0.0 gem set.
 - Included packaged templates and parser-backed merge support for Ruby gem templating.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.1...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.2...HEAD
+[8.0.2]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.1...v8.0.2
+[8.0.2t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.2
 [8.0.1]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.0...v8.0.1
 [8.0.1t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.1
 [8.0.0]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v7.1.45...v8.0.0

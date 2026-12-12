@@ -198,7 +198,53 @@
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#apply_maintenance_changelog_update-class_method" title="apply_maintenance_changelog_update (class method)">.<strong>apply_maintenance_changelog_update</strong>(project_root:, report:, key:, legacy_keys:, legacy_prefixes:, changed_files:, entry:, tracked_paths_reader:)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'>
+</div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#bootstrap_only_report%3F-class_method" title="bootstrap_only_report? (class method)">.<strong>bootstrap_only_report?</strong>(report)  &#x21d2; Boolean </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'>
+</div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#existing_project_paths-class_method" title="existing_project_paths (class method)">.<strong>existing_project_paths</strong>(project_root, paths)  &#x21d2; Object </a>
     
 
     
@@ -267,7 +313,53 @@
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#prune_stale_maintenance_changelog-class_method" title="prune_stale_maintenance_changelog (class method)">.<strong>prune_stale_maintenance_changelog</strong>(project_root:, report:, key:, legacy_keys:, legacy_prefixes:)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'>
+</div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#record_template_run-class_method" title="record_template_run (class method)">.<strong>record_template_run</strong>(project_root:, report:, run_options: {}, label: &quot;Apply kettle-jem templates&quot;)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'>
+</div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#stored_existing_paths-class_method" title="stored_existing_paths (class method)">.<strong>stored_existing_paths</strong>(project_root:, keys:)  &#x21d2; Object </a>
     
 
     
@@ -360,6 +452,29 @@
   <span class="summary_signature">
     
       <a href="#template_run_entry-class_method" title="template_run_entry (class method)">.<strong>template_run_entry</strong>(changed_files)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'>
+</div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#unreleased_keyed_entry_present%3F-class_method" title="unreleased_keyed_entry_present? (class method)">.<strong>unreleased_keyed_entry_present?</strong>(project_root:, key:, legacy_prefixes: [])  &#x21d2; Boolean </a>
     
 
     
@@ -524,6 +639,76 @@
 </div>
     
       <div class="method_details ">
+  <h3 class="signature " id="apply_maintenance_changelog_update-class_method">
+  
+    .<strong>apply_maintenance_changelog_update</strong>(project_root:, report:, key:, legacy_keys:, legacy_prefixes:, changed_files:, entry:, tracked_paths_reader:)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+202
+203
+204
+205
+206
+207
+208
+209
+210
+211
+212
+213
+214
+215
+216
+217
+218
+219
+220
+221
+222
+223
+224</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 202</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_apply_maintenance_changelog_update'>apply_maintenance_changelog_update</span><span class='lparen'>(</span><span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>report:</span><span class='comma'>,</span> <span class='label'>key:</span><span class='comma'>,</span> <span class='label'>legacy_keys:</span><span class='comma'>,</span> <span class='label'>legacy_prefixes:</span><span class='comma'>,</span> <span class='label'>changed_files:</span><span class='comma'>,</span> <span class='label'>entry:</span><span class='comma'>,</span> <span class='label'>tracked_paths_reader:</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_upsert_options'>upsert_options</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='label'>section:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Changed</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>key:</span> <span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='label'>entry:</span> <span class='id identifier rubyid_entry'>entry</span><span class='rbrace'>}</span>
+  <span class='kw'>unless</span> <span class='id identifier rubyid_legacy_prefixes'>legacy_prefixes</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+    <span class='id identifier rubyid_upsert_options'>upsert_options</span><span class='lbracket'>[</span><span class='symbol'>:legacy_prefixes</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_legacy_prefixes'>legacy_prefixes</span>
+    <span class='id identifier rubyid_upsert_options'>upsert_options</span><span class='lbracket'>[</span><span class='symbol'>:merge_legacy</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='kw'>true</span>
+  <span class='kw'>end</span>
+  <span class='id identifier rubyid_result'>result</span> <span class='op'>=</span> <span class='id identifier rubyid_upsert_unreleased_entry'>upsert_unreleased_entry</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_upsert_options'>upsert_options</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_tracked_paths'>tracked_paths</span> <span class='op'>=</span> <span class='id identifier rubyid_tracked_paths_reader'>tracked_paths_reader</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span>
+  <span class='id identifier rubyid_state_changed'>state_changed</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="TemplateLock.html" title="Kettle::Jem::TemplateLock (module)">TemplateLock</a></span></span><span class='period'>.</span><span class='id identifier rubyid_update_maintenance_changelog_paths'><span class='object_link'><a href="TemplateLock.html#update_maintenance_changelog_paths-class_method" title="Kettle::Jem::TemplateLock.update_maintenance_changelog_paths (method)">update_maintenance_changelog_paths</a></span></span><span class='lparen'>(</span>
+    <span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span>
+    <span class='label'>key:</span> <span class='id identifier rubyid_key'>key</span><span class='comma'>,</span>
+    <span class='label'>paths:</span> <span class='id identifier rubyid_tracked_paths'>tracked_paths</span><span class='comma'>,</span>
+    <span class='label'>remove_keys:</span> <span class='id identifier rubyid_legacy_keys'>legacy_keys</span>
+  <span class='rparen'>)</span>
+  <span class='id identifier rubyid_changelog'>changelog</span> <span class='op'>=</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='label'>changed_files:</span> <span class='id identifier rubyid_changed_files'>changed_files</span><span class='comma'>,</span> <span class='label'>tracked_paths:</span> <span class='id identifier rubyid_tracked_paths'>tracked_paths</span><span class='comma'>,</span> <span class='label'>entry:</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:entry</span><span class='rparen'>)</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_changed_files_with_changelog'>changed_files_with_changelog</span> <span class='op'>=</span> <span class='kw'>if</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:status</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>updated</span><span class='tstring_end'>&quot;</span></span>
+    <span class='lparen'>(</span><span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:changed_files</span><span class='comma'>,</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='rparen'>)</span> <span class='op'>+</span> <span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>CHANGELOG.md</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_sort'>sort</span>
+  <span class='kw'>else</span>
+    <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:changed_files</span><span class='comma'>,</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_sort'>sort</span>
+  <span class='kw'>end</span>
+  <span class='id identifier rubyid_changed_files_with_changelog'>changed_files_with_changelog</span> <span class='op'>&lt;&lt;</span> <span class='const'><span class='object_link'><a href="../Jem.html#KETTLE_LOCK_PATH-constant" title="Kettle::Jem::KETTLE_LOCK_PATH (constant)">KETTLE_LOCK_PATH</a></span></span> <span class='kw'>if</span> <span class='id identifier rubyid_state_changed'>state_changed</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_changed_files_with_changelog'>changed_files_with_changelog</span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../Jem.html#KETTLE_LOCK_PATH-constant" title="Kettle::Jem::KETTLE_LOCK_PATH (constant)">KETTLE_LOCK_PATH</a></span></span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='label'>changelog:</span> <span class='id identifier rubyid_changelog'>changelog</span><span class='comma'>,</span> <span class='label'>changed_files:</span> <span class='id identifier rubyid_changed_files_with_changelog'>changed_files_with_changelog</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
   <h3 class="signature " id="bootstrap_only_report?-class_method">
   
     .<strong>bootstrap_only_report?</strong>(report)  &#x21d2; <tt>Boolean</tt> 
@@ -561,15 +746,45 @@
       <pre class="lines">
 
 
-199
-200
-201</pre>
+290
+291
+292</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 199</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 290</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_bootstrap_only_report?'>bootstrap_only_report?</span><span class='lparen'>(</span><span class='id identifier rubyid_report'>report</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:setup_status</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_start_with?'>start_with?</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bootstrap_</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="existing_project_paths-class_method">
+  
+    .<strong>existing_project_paths</strong>(project_root, paths)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+147
+148
+149</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 147</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_existing_project_paths'>existing_project_paths</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='id identifier rubyid_paths'>paths</span><span class='rparen'>)</span>
+  <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_paths'>paths</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_select'>select</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_path'>path</span><span class='op'>|</span> <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_exist?'>exist?</span><span class='lparen'>(</span><span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='id identifier rubyid_path'>path</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -656,16 +871,16 @@ so they dedupe and the internal-path filter applies.</p>
       <pre class="lines">
 
 
-161
-162
-163
-164
-165
-166
-167</pre>
+252
+253
+254
+255
+256
+257
+258</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 161</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 252</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_project_relative_paths'>project_relative_paths</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='id identifier rubyid_paths'>paths</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_stdout'>stdout</span><span class='comma'>,</span> <span class='id identifier rubyid__stderr'>_stderr</span><span class='comma'>,</span> <span class='id identifier rubyid_status'>status</span> <span class='op'>=</span> <span class='const'>Open3</span><span class='period'>.</span><span class='id identifier rubyid_capture3'>capture3</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>git</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>-C</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>rev-parse</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>--show-prefix</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -673,6 +888,116 @@ so they dedupe and the internal-path filter applies.</p>
   <span class='kw'>return</span> <span class='id identifier rubyid_paths'>paths</span> <span class='kw'>if</span> <span class='id identifier rubyid_prefix'>prefix</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
 
   <span class='id identifier rubyid_paths'>paths</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_path'>path</span><span class='op'>|</span> <span class='id identifier rubyid_path'>path</span><span class='period'>.</span><span class='id identifier rubyid_delete_prefix'>delete_prefix</span><span class='lparen'>(</span><span class='id identifier rubyid_prefix'>prefix</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="prune_stale_maintenance_changelog-class_method">
+  
+    .<strong>prune_stale_maintenance_changelog</strong>(project_root:, report:, key:, legacy_keys:, legacy_prefixes:)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+158
+159
+160
+161
+162
+163
+164
+165
+166
+167
+168
+169
+170
+171
+172
+173
+174
+175
+176
+177
+178
+179
+180
+181
+182
+183
+184
+185
+186
+187
+188
+189
+190
+191
+192
+193
+194
+195
+196
+197
+198
+199
+200</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 158</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_prune_stale_maintenance_changelog'>prune_stale_maintenance_changelog</span><span class='lparen'>(</span><span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>report:</span><span class='comma'>,</span> <span class='label'>key:</span><span class='comma'>,</span> <span class='label'>legacy_keys:</span><span class='comma'>,</span> <span class='label'>legacy_prefixes:</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_skipped'>skipped</span> <span class='op'>=</span> <span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='label'>changelog:</span> <span class='lbrace'>{</span><span class='label'>status:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>skipped</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>reason:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>no_template_changes</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>changed_files:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rbrace'>}</span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='id identifier rubyid_skipped'>skipped</span> <span class='kw'>unless</span> <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_directory?'>directory?</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
+
+  <span class='id identifier rubyid_stored_by_key'>stored_by_key</span> <span class='op'>=</span> <span class='lparen'>(</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>+</span> <span class='id identifier rubyid_legacy_keys'>legacy_keys</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_each_with_object'>each_with_object</span><span class='lparen'>(</span><span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_tracked_key'>tracked_key</span><span class='comma'>,</span> <span class='id identifier rubyid_stored'>stored</span><span class='op'>|</span>
+    <span class='id identifier rubyid_paths'>paths</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="TemplateLock.html" title="Kettle::Jem::TemplateLock (module)">TemplateLock</a></span></span><span class='period'>.</span><span class='id identifier rubyid_maintenance_changelog_paths'><span class='object_link'><a href="TemplateLock.html#maintenance_changelog_paths-class_method" title="Kettle::Jem::TemplateLock.maintenance_changelog_paths (method)">maintenance_changelog_paths</a></span></span><span class='lparen'>(</span><span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='label'>key:</span> <span class='id identifier rubyid_tracked_key'>tracked_key</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_stored'>stored</span><span class='lbracket'>[</span><span class='id identifier rubyid_tracked_key'>tracked_key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_paths'>paths</span> <span class='kw'>if</span> <span class='id identifier rubyid_paths'>paths</span>
+  <span class='kw'>end</span>
+  <span class='kw'>return</span> <span class='id identifier rubyid_skipped'>skipped</span> <span class='kw'>if</span> <span class='id identifier rubyid_stored_by_key'>stored_by_key</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+
+  <span class='id identifier rubyid_pruned_paths'>pruned_paths</span> <span class='op'>=</span> <span class='id identifier rubyid_existing_project_paths'>existing_project_paths</span><span class='lparen'>(</span>
+    <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span>
+    <span class='id identifier rubyid_template_changed_files'>template_changed_files</span><span class='lparen'>(</span><span class='id identifier rubyid_project_relative_paths'>project_relative_paths</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='id identifier rubyid_stored_by_key'>stored_by_key</span><span class='period'>.</span><span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_flatten'>flatten</span><span class='rparen'>)</span><span class='rparen'>)</span>
+  <span class='rparen'>)</span>
+  <span class='id identifier rubyid_has_legacy'>has_legacy</span> <span class='op'>=</span> <span class='id identifier rubyid_legacy_keys'>legacy_keys</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_legacy_key'>legacy_key</span><span class='op'>|</span> <span class='id identifier rubyid_stored_by_key'>stored_by_key</span><span class='period'>.</span><span class='id identifier rubyid_key?'>key?</span><span class='lparen'>(</span><span class='id identifier rubyid_legacy_key'>legacy_key</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+  <span class='kw'>return</span> <span class='id identifier rubyid_skipped'>skipped</span> <span class='kw'>if</span> <span class='op'>!</span><span class='id identifier rubyid_has_legacy'>has_legacy</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_stored_by_key'>stored_by_key</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>==</span> <span class='id identifier rubyid_pruned_paths'>pruned_paths</span>
+
+  <span class='kw'>if</span> <span class='id identifier rubyid_pruned_paths'>pruned_paths</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_unreleased_keyed_entry_present?'>unreleased_keyed_entry_present?</span><span class='lparen'>(</span><span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='label'>key:</span> <span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='label'>legacy_prefixes:</span> <span class='id identifier rubyid_legacy_prefixes'>legacy_prefixes</span><span class='rparen'>)</span>
+    <span class='kw'>return</span> <span class='id identifier rubyid_apply_maintenance_changelog_update'>apply_maintenance_changelog_update</span><span class='lparen'>(</span>
+      <span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span>
+      <span class='label'>report:</span> <span class='id identifier rubyid_report'>report</span><span class='comma'>,</span>
+      <span class='label'>key:</span> <span class='id identifier rubyid_key'>key</span><span class='comma'>,</span>
+      <span class='label'>legacy_keys:</span> <span class='id identifier rubyid_legacy_keys'>legacy_keys</span><span class='comma'>,</span>
+      <span class='label'>legacy_prefixes:</span> <span class='id identifier rubyid_legacy_prefixes'>legacy_prefixes</span><span class='comma'>,</span>
+      <span class='label'>changed_files:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='comma'>,</span>
+      <span class='label'>entry:</span> <span class='tlambda'>-&gt;</span><span class='lparen'>(</span><span class='id identifier rubyid__matches'>_matches</span><span class='rparen'>)</span> <span class='tlambeg'>{</span> <span class='id identifier rubyid_template_run_entry'>template_run_entry</span><span class='lparen'>(</span><span class='id identifier rubyid_pruned_paths'>pruned_paths</span><span class='rparen'>)</span> <span class='rbrace'>}</span><span class='comma'>,</span>
+      <span class='label'>tracked_paths_reader:</span> <span class='tlambda'>-&gt;</span> <span class='tlambeg'>{</span> <span class='id identifier rubyid_pruned_paths'>pruned_paths</span> <span class='rbrace'>}</span>
+    <span class='rparen'>)</span>
+  <span class='kw'>end</span>
+
+  <span class='id identifier rubyid_state_changed'>state_changed</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="TemplateLock.html" title="Kettle::Jem::TemplateLock (module)">TemplateLock</a></span></span><span class='period'>.</span><span class='id identifier rubyid_update_maintenance_changelog_paths'><span class='object_link'><a href="TemplateLock.html#update_maintenance_changelog_paths-class_method" title="Kettle::Jem::TemplateLock.update_maintenance_changelog_paths (method)">update_maintenance_changelog_paths</a></span></span><span class='lparen'>(</span>
+    <span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span>
+    <span class='label'>key:</span> <span class='id identifier rubyid_key'>key</span><span class='comma'>,</span>
+    <span class='label'>paths:</span> <span class='id identifier rubyid_pruned_paths'>pruned_paths</span><span class='comma'>,</span>
+    <span class='label'>remove_keys:</span> <span class='id identifier rubyid_legacy_keys'>legacy_keys</span>
+  <span class='rparen'>)</span>
+  <span class='id identifier rubyid_updated_changed_files'>updated_changed_files</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:changed_files</span><span class='comma'>,</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_sort'>sort</span>
+  <span class='id identifier rubyid_updated_changed_files'>updated_changed_files</span> <span class='op'>&lt;&lt;</span> <span class='const'><span class='object_link'><a href="../Jem.html#KETTLE_LOCK_PATH-constant" title="Kettle::Jem::KETTLE_LOCK_PATH (constant)">KETTLE_LOCK_PATH</a></span></span> <span class='kw'>if</span> <span class='id identifier rubyid_state_changed'>state_changed</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_updated_changed_files'>updated_changed_files</span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../Jem.html#KETTLE_LOCK_PATH-constant" title="Kettle::Jem::KETTLE_LOCK_PATH (constant)">KETTLE_LOCK_PATH</a></span></span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span>
+    <span class='label'>changelog:</span> <span class='lbrace'>{</span><span class='label'>status:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>skipped</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>reason:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>no_template_changes</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>changed_files:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='label'>tracked_paths:</span> <span class='id identifier rubyid_pruned_paths'>pruned_paths</span><span class='rbrace'>}</span><span class='comma'>,</span>
+    <span class='label'>changed_files:</span> <span class='id identifier rubyid_updated_changed_files'>updated_changed_files</span>
+  <span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -735,18 +1060,7 @@ so they dedupe and the internal-path filter applies.</p>
 142
 143
 144
-145
-146
-147
-148
-149
-150
-151
-152
-153
-154
-155
-156</pre>
+145</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 104</span>
@@ -758,51 +1072,76 @@ so they dedupe and the internal-path filter applies.</p>
     <span class='kw'>return</span> <span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='label'>changelog:</span> <span class='lbrace'>{</span><span class='label'>status:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>skipped</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>reason:</span> <span class='id identifier rubyid_reason'>reason</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
 
-  <span class='id identifier rubyid_changed_files'>changed_files</span> <span class='op'>=</span> <span class='id identifier rubyid_template_changed_files'>template_changed_files</span><span class='lparen'>(</span><span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:changed_files</span><span class='comma'>,</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="#TEMPLATE_CHANGELOG_KEYS-constant" title="Kettle::Jem::MaintenanceChangelog::TEMPLATE_CHANGELOG_KEYS (constant)">TEMPLATE_CHANGELOG_KEYS</a></span></span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_label'>label</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="#TEMPLATE_CHANGELOG_KEY-constant" title="Kettle::Jem::MaintenanceChangelog::TEMPLATE_CHANGELOG_KEY (constant)">TEMPLATE_CHANGELOG_KEY</a></span></span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_legacy_keys'>legacy_keys</span> <span class='op'>=</span> <span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span> <span class='op'>==</span> <span class='const'><span class='object_link'><a href="#TEMPLATE_CHANGELOG_KEY-constant" title="Kettle::Jem::MaintenanceChangelog::TEMPLATE_CHANGELOG_KEY (constant)">TEMPLATE_CHANGELOG_KEY</a></span></span><span class='rparen'>)</span> <span class='op'>?</span> <span class='const'><span class='object_link'><a href="#LEGACY_TEMPLATE_CHANGELOG_KEYS-constant" title="Kettle::Jem::MaintenanceChangelog::LEGACY_TEMPLATE_CHANGELOG_KEYS (constant)">LEGACY_TEMPLATE_CHANGELOG_KEYS</a></span></span> <span class='op'>:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
+  <span class='id identifier rubyid_legacy_prefixes'>legacy_prefixes</span> <span class='op'>=</span> <span class='id identifier rubyid_legacy_keys'>legacy_keys</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_legacy_key'>legacy_key</span><span class='op'>|</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>[kc] </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_legacy_key'>legacy_key</span><span class='embexpr_end'>}</span><span class='tstring_content'>:</span><span class='tstring_end'>&quot;</span></span> <span class='rbrace'>}</span>
+  <span class='id identifier rubyid_changed_files'>changed_files</span> <span class='op'>=</span> <span class='id identifier rubyid_existing_project_paths'>existing_project_paths</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='id identifier rubyid_template_changed_files'>template_changed_files</span><span class='lparen'>(</span><span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:changed_files</span><span class='comma'>,</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='rparen'>)</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_changed_files'>changed_files</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
-    <span class='kw'>return</span> <span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='label'>changelog:</span> <span class='lbrace'>{</span><span class='label'>status:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>skipped</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>reason:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>no_template_changes</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>changed_files:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rbrace'>}</span><span class='rparen'>)</span>
+    <span class='kw'>return</span> <span class='id identifier rubyid_prune_stale_maintenance_changelog'>prune_stale_maintenance_changelog</span><span class='lparen'>(</span>
+      <span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span>
+      <span class='label'>report:</span> <span class='id identifier rubyid_report'>report</span><span class='comma'>,</span>
+      <span class='label'>key:</span> <span class='id identifier rubyid_key'>key</span><span class='comma'>,</span>
+      <span class='label'>legacy_keys:</span> <span class='id identifier rubyid_legacy_keys'>legacy_keys</span><span class='comma'>,</span>
+      <span class='label'>legacy_prefixes:</span> <span class='id identifier rubyid_legacy_prefixes'>legacy_prefixes</span>
+    <span class='rparen'>)</span>
   <span class='kw'>end</span>
 
   <span class='kw'>unless</span> <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_file?'>file?</span><span class='lparen'>(</span><span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>CHANGELOG.md</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
     <span class='kw'>return</span> <span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='label'>changelog:</span> <span class='lbrace'>{</span><span class='label'>status:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>skipped</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>reason:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>missing_changelog</span><span class='tstring_end'>&quot;</span></span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
 
-  <span class='id identifier rubyid_key'>key</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="#TEMPLATE_CHANGELOG_KEYS-constant" title="Kettle::Jem::MaintenanceChangelog::TEMPLATE_CHANGELOG_KEYS (constant)">TEMPLATE_CHANGELOG_KEYS</a></span></span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_label'>label</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="#TEMPLATE_CHANGELOG_KEY-constant" title="Kettle::Jem::MaintenanceChangelog::TEMPLATE_CHANGELOG_KEY (constant)">TEMPLATE_CHANGELOG_KEY</a></span></span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_legacy_keys'>legacy_keys</span> <span class='op'>=</span> <span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span> <span class='op'>==</span> <span class='const'><span class='object_link'><a href="#TEMPLATE_CHANGELOG_KEY-constant" title="Kettle::Jem::MaintenanceChangelog::TEMPLATE_CHANGELOG_KEY (constant)">TEMPLATE_CHANGELOG_KEY</a></span></span><span class='rparen'>)</span> <span class='op'>?</span> <span class='const'><span class='object_link'><a href="#LEGACY_TEMPLATE_CHANGELOG_KEYS-constant" title="Kettle::Jem::MaintenanceChangelog::LEGACY_TEMPLATE_CHANGELOG_KEYS (constant)">LEGACY_TEMPLATE_CHANGELOG_KEYS</a></span></span> <span class='op'>:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
-  <span class='id identifier rubyid_legacy_prefixes'>legacy_prefixes</span> <span class='op'>=</span> <span class='id identifier rubyid_legacy_keys'>legacy_keys</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_legacy_key'>legacy_key</span><span class='op'>|</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>[kc] </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_legacy_key'>legacy_key</span><span class='embexpr_end'>}</span><span class='tstring_content'>:</span><span class='tstring_end'>&quot;</span></span> <span class='rbrace'>}</span>
   <span class='id identifier rubyid_tracked_paths'>tracked_paths</span> <span class='op'>=</span> <span class='kw'>nil</span>
   <span class='id identifier rubyid_entry'>entry</span> <span class='op'>=</span> <span class='id identifier rubyid_lambda'>lambda</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_matches'>matches</span><span class='op'>|</span>
-    <span class='id identifier rubyid_existing_paths'>existing_paths</span> <span class='op'>=</span> <span class='kw'>if</span> <span class='id identifier rubyid_matches'>matches</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
-      <span class='lbracket'>[</span><span class='rbracket'>]</span>
-    <span class='kw'>else</span>
-      <span class='id identifier rubyid_raw_paths'>raw_paths</span> <span class='op'>=</span> <span class='lparen'>(</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>+</span> <span class='id identifier rubyid_legacy_keys'>legacy_keys</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_flat_map'>flat_map</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_tracked_key'>tracked_key</span><span class='op'>|</span>
-        <span class='const'><span class='object_link'><a href="TemplateLock.html" title="Kettle::Jem::TemplateLock (module)">TemplateLock</a></span></span><span class='period'>.</span><span class='id identifier rubyid_maintenance_changelog_paths'><span class='object_link'><a href="TemplateLock.html#maintenance_changelog_paths-class_method" title="Kettle::Jem::TemplateLock.maintenance_changelog_paths (method)">maintenance_changelog_paths</a></span></span><span class='lparen'>(</span><span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='label'>key:</span> <span class='id identifier rubyid_tracked_key'>tracked_key</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_to_a'>to_a</span>
-      <span class='kw'>end</span>
-      <span class='id identifier rubyid_template_changed_files'>template_changed_files</span><span class='lparen'>(</span><span class='id identifier rubyid_project_relative_paths'>project_relative_paths</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='id identifier rubyid_raw_paths'>raw_paths</span><span class='rparen'>)</span><span class='rparen'>)</span>
-    <span class='kw'>end</span>
+    <span class='id identifier rubyid_existing_paths'>existing_paths</span> <span class='op'>=</span> <span class='id identifier rubyid_matches'>matches</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>?</span> <span class='lbracket'>[</span><span class='rbracket'>]</span> <span class='op'>:</span> <span class='id identifier rubyid_stored_existing_paths'>stored_existing_paths</span><span class='lparen'>(</span><span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='label'>keys:</span> <span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>+</span> <span class='id identifier rubyid_legacy_keys'>legacy_keys</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_tracked_paths'>tracked_paths</span> <span class='op'>=</span> <span class='lparen'>(</span><span class='id identifier rubyid_existing_paths'>existing_paths</span> <span class='op'>+</span> <span class='id identifier rubyid_changed_files'>changed_files</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_sort'>sort</span>
     <span class='id identifier rubyid_template_run_entry'>template_run_entry</span><span class='lparen'>(</span><span class='id identifier rubyid_tracked_paths'>tracked_paths</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
-  <span class='id identifier rubyid_upsert_options'>upsert_options</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='label'>section:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Changed</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>key:</span> <span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='label'>entry:</span> <span class='id identifier rubyid_entry'>entry</span><span class='rbrace'>}</span>
-  <span class='kw'>unless</span> <span class='id identifier rubyid_legacy_prefixes'>legacy_prefixes</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
-    <span class='id identifier rubyid_upsert_options'>upsert_options</span><span class='lbracket'>[</span><span class='symbol'>:legacy_prefixes</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_legacy_prefixes'>legacy_prefixes</span>
-    <span class='id identifier rubyid_upsert_options'>upsert_options</span><span class='lbracket'>[</span><span class='symbol'>:merge_legacy</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='kw'>true</span>
-  <span class='kw'>end</span>
-  <span class='id identifier rubyid_result'>result</span> <span class='op'>=</span> <span class='id identifier rubyid_upsert_unreleased_entry'>upsert_unreleased_entry</span><span class='lparen'>(</span><span class='op'>**</span><span class='id identifier rubyid_upsert_options'>upsert_options</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_state_changed'>state_changed</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="TemplateLock.html" title="Kettle::Jem::TemplateLock (module)">TemplateLock</a></span></span><span class='period'>.</span><span class='id identifier rubyid_update_maintenance_changelog_paths'><span class='object_link'><a href="TemplateLock.html#update_maintenance_changelog_paths-class_method" title="Kettle::Jem::TemplateLock.update_maintenance_changelog_paths (method)">update_maintenance_changelog_paths</a></span></span><span class='lparen'>(</span>
+  <span class='id identifier rubyid_apply_maintenance_changelog_update'>apply_maintenance_changelog_update</span><span class='lparen'>(</span>
     <span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span>
+    <span class='label'>report:</span> <span class='id identifier rubyid_report'>report</span><span class='comma'>,</span>
     <span class='label'>key:</span> <span class='id identifier rubyid_key'>key</span><span class='comma'>,</span>
-    <span class='label'>paths:</span> <span class='id identifier rubyid_tracked_paths'>tracked_paths</span> <span class='op'>||</span> <span class='id identifier rubyid_changed_files'>changed_files</span><span class='comma'>,</span>
-    <span class='label'>remove_keys:</span> <span class='id identifier rubyid_legacy_keys'>legacy_keys</span>
+    <span class='label'>legacy_keys:</span> <span class='id identifier rubyid_legacy_keys'>legacy_keys</span><span class='comma'>,</span>
+    <span class='label'>legacy_prefixes:</span> <span class='id identifier rubyid_legacy_prefixes'>legacy_prefixes</span><span class='comma'>,</span>
+    <span class='label'>changed_files:</span> <span class='id identifier rubyid_changed_files'>changed_files</span><span class='comma'>,</span>
+    <span class='label'>entry:</span> <span class='id identifier rubyid_entry'>entry</span><span class='comma'>,</span>
+    <span class='label'>tracked_paths_reader:</span> <span class='tlambda'>-&gt;</span> <span class='tlambeg'>{</span> <span class='id identifier rubyid_tracked_paths'>tracked_paths</span> <span class='op'>||</span> <span class='id identifier rubyid_changed_files'>changed_files</span> <span class='rbrace'>}</span>
   <span class='rparen'>)</span>
-  <span class='id identifier rubyid_changelog'>changelog</span> <span class='op'>=</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='label'>changed_files:</span> <span class='id identifier rubyid_changed_files'>changed_files</span><span class='comma'>,</span> <span class='label'>tracked_paths:</span> <span class='id identifier rubyid_tracked_paths'>tracked_paths</span><span class='comma'>,</span> <span class='label'>entry:</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:entry</span><span class='rparen'>)</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_changed_files_with_changelog'>changed_files_with_changelog</span> <span class='op'>=</span> <span class='kw'>if</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:status</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>updated</span><span class='tstring_end'>&quot;</span></span>
-    <span class='lparen'>(</span><span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:changed_files</span><span class='comma'>,</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='rparen'>)</span> <span class='op'>+</span> <span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>CHANGELOG.md</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_sort'>sort</span>
-  <span class='kw'>else</span>
-    <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:changed_files</span><span class='comma'>,</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_sort'>sort</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="stored_existing_paths-class_method">
+  
+    .<strong>stored_existing_paths</strong>(project_root:, keys:)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+151
+152
+153
+154
+155
+156</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 151</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_stored_existing_paths'>stored_existing_paths</span><span class='lparen'>(</span><span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>keys:</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_raw_paths'>raw_paths</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_keys'>keys</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_flat_map'>flat_map</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_tracked_key'>tracked_key</span><span class='op'>|</span>
+    <span class='const'><span class='object_link'><a href="TemplateLock.html" title="Kettle::Jem::TemplateLock (module)">TemplateLock</a></span></span><span class='period'>.</span><span class='id identifier rubyid_maintenance_changelog_paths'><span class='object_link'><a href="TemplateLock.html#maintenance_changelog_paths-class_method" title="Kettle::Jem::TemplateLock.maintenance_changelog_paths (method)">maintenance_changelog_paths</a></span></span><span class='lparen'>(</span><span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='label'>key:</span> <span class='id identifier rubyid_tracked_key'>tracked_key</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_to_a'>to_a</span>
   <span class='kw'>end</span>
-  <span class='id identifier rubyid_changed_files_with_changelog'>changed_files_with_changelog</span> <span class='op'>&lt;&lt;</span> <span class='const'><span class='object_link'><a href="../Jem.html#KETTLE_LOCK_PATH-constant" title="Kettle::Jem::KETTLE_LOCK_PATH (constant)">KETTLE_LOCK_PATH</a></span></span> <span class='kw'>if</span> <span class='id identifier rubyid_state_changed'>state_changed</span>
-  <span class='id identifier rubyid_report'>report</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='label'>changelog:</span> <span class='id identifier rubyid_changelog'>changelog</span><span class='comma'>,</span> <span class='label'>changed_files:</span> <span class='id identifier rubyid_changed_files_with_changelog'>changed_files_with_changelog</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_existing_project_paths'>existing_project_paths</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='id identifier rubyid_template_changed_files'>template_changed_files</span><span class='lparen'>(</span><span class='id identifier rubyid_project_relative_paths'>project_relative_paths</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='id identifier rubyid_raw_paths'>raw_paths</span><span class='rparen'>)</span><span class='rparen'>)</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -824,15 +1163,15 @@ so they dedupe and the internal-path filter applies.</p>
       <pre class="lines">
 
 
-187
-188
-189
-190
-191
-192</pre>
+278
+279
+280
+281
+282
+283</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 187</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 278</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_template_change_category'>template_change_category</span><span class='lparen'>(</span><span class='id identifier rubyid_path'>path</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="#TEMPLATE_CHANGE_CATEGORIES-constant" title="Kettle::Jem::MaintenanceChangelog::TEMPLATE_CHANGE_CATEGORIES (constant)">TEMPLATE_CHANGE_CATEGORIES</a></span></span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_category'>category</span><span class='comma'>,</span> <span class='id identifier rubyid_matcher'>matcher</span><span class='op'>|</span>
@@ -860,14 +1199,14 @@ so they dedupe and the internal-path filter applies.</p>
       <pre class="lines">
 
 
-169
-170
-171
-172
-173</pre>
+260
+261
+262
+263
+264</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 169</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 260</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_template_changed_files'>template_changed_files</span><span class='lparen'>(</span><span class='id identifier rubyid_changed_files'>changed_files</span><span class='rparen'>)</span>
   <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_changed_files'>changed_files</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_sort'>sort</span><span class='period'>.</span><span class='id identifier rubyid_reject'>reject</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_path'>path</span><span class='op'>|</span>
@@ -917,13 +1256,13 @@ so they dedupe and the internal-path filter applies.</p>
       <pre class="lines">
 
 
-194
-195
-196
-197</pre>
+285
+286
+287
+288</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 194</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 285</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_template_changelog_disabled?'>template_changelog_disabled?</span><span class='lparen'>(</span><span class='id identifier rubyid_run_options'>run_options</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_options'>options</span> <span class='op'>=</span> <span class='id identifier rubyid_run_options'>run_options</span><span class='period'>.</span><span class='id identifier rubyid_to_h'>to_h</span>
@@ -949,20 +1288,20 @@ so they dedupe and the internal-path filter applies.</p>
       <pre class="lines">
 
 
-175
-176
-177
-178
-179
-180
-181
-182
-183
-184
-185</pre>
+266
+267
+268
+269
+270
+271
+272
+273
+274
+275
+276</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 175</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 266</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_template_run_entry'>template_run_entry</span><span class='lparen'>(</span><span class='id identifier rubyid_changed_files'>changed_files</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_counts'>counts</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
@@ -974,6 +1313,97 @@ so they dedupe and the internal-path filter applies.</p>
     <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>  - </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_category'>category</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_tr'>tr</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>_</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'> </span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='embexpr_end'>}</span><span class='tstring_content'> (</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_count'>count</span><span class='embexpr_end'>}</span><span class='tstring_content'>)</span><span class='tstring_end'>&quot;</span></span>
   <span class='kw'>end</span>
   <span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>updated </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_total'>total</span><span class='embexpr_end'>}</span><span class='tstring_content'> project file</span><span class='embexpr_beg'>#{</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>s</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_total'>total</span> <span class='op'>==</span> <span class='int'>1</span><span class='embexpr_end'>}</span><span class='tstring_content'> since the last release:</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_details'>details</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>\n</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="unreleased_keyed_entry_present?-class_method">
+  
+    .<strong>unreleased_keyed_entry_present?</strong>(project_root:, key:, legacy_prefixes: [])  &#x21d2; <tt>Boolean</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    
+
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Boolean</tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+226
+227
+228
+229
+230
+231
+232
+233
+234
+235
+236
+237
+238
+239
+240
+241
+242
+243
+244
+245
+246
+247</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 226</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_unreleased_keyed_entry_present?'>unreleased_keyed_entry_present?</span><span class='lparen'>(</span><span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>key:</span><span class='comma'>,</span> <span class='label'>legacy_prefixes:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_changelog_path'>changelog_path</span> <span class='op'>=</span> <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>CHANGELOG.md</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_file?'>file?</span><span class='lparen'>(</span><span class='id identifier rubyid_changelog_path'>changelog_path</span><span class='rparen'>)</span>
+
+  <span class='id identifier rubyid_in_unreleased'>in_unreleased</span> <span class='op'>=</span> <span class='kw'>false</span>
+  <span class='id identifier rubyid_key_pattern'>key_pattern</span> <span class='op'>=</span> <span class='tstring'><span class='regexp_beg'>/</span><span class='tstring_content'>\A[-*]\s+\[kc\]\s+</span><span class='embexpr_beg'>#{</span><span class='const'>Regexp</span><span class='period'>.</span><span class='id identifier rubyid_escape'>escape</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span><span class='embexpr_end'>}</span><span class='tstring_content'>(?:\s|:)</span><span class='regexp_end'>/</span></span>
+  <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_foreach'>foreach</span><span class='lparen'>(</span><span class='id identifier rubyid_changelog_path'>changelog_path</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_line'>line</span><span class='op'>|</span>
+    <span class='id identifier rubyid_stripped'>stripped</span> <span class='op'>=</span> <span class='id identifier rubyid_line'>line</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span>
+    <span class='kw'>if</span> <span class='id identifier rubyid_stripped'>stripped</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>## [Unreleased]</span><span class='tstring_end'>&quot;</span></span>
+      <span class='id identifier rubyid_in_unreleased'>in_unreleased</span> <span class='op'>=</span> <span class='kw'>true</span>
+      <span class='kw'>next</span>
+    <span class='kw'>end</span>
+    <span class='kw'>break</span> <span class='kw'>if</span> <span class='id identifier rubyid_in_unreleased'>in_unreleased</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_stripped'>stripped</span><span class='period'>.</span><span class='id identifier rubyid_start_with?'>start_with?</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>## </span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
+    <span class='kw'>next</span> <span class='kw'>unless</span> <span class='id identifier rubyid_in_unreleased'>in_unreleased</span>
+
+    <span class='kw'>return</span> <span class='kw'>true</span> <span class='kw'>if</span> <span class='id identifier rubyid_stripped'>stripped</span><span class='period'>.</span><span class='id identifier rubyid_match?'>match?</span><span class='lparen'>(</span><span class='id identifier rubyid_key_pattern'>key_pattern</span><span class='rparen'>)</span>
+
+    <span class='id identifier rubyid_item_text'>item_text</span> <span class='op'>=</span> <span class='id identifier rubyid_stripped'>stripped</span><span class='period'>.</span><span class='id identifier rubyid_sub'>sub</span><span class='lparen'>(</span><span class='tstring'><span class='regexp_beg'>/</span><span class='tstring_content'>\A[-*]\s+</span><span class='regexp_end'>/</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
+    <span class='kw'>return</span> <span class='kw'>true</span> <span class='kw'>if</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_legacy_prefixes'>legacy_prefixes</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_prefix'>prefix</span><span class='op'>|</span> <span class='id identifier rubyid_item_text'>item_text</span><span class='period'>.</span><span class='id identifier rubyid_start_with?'>start_with?</span><span class='lparen'>(</span><span class='id identifier rubyid_prefix'>prefix</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+  <span class='kw'>end</span>
+  <span class='kw'>false</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1059,26 +1489,26 @@ so they dedupe and the internal-path filter applies.</p>
       <pre class="lines">
 
 
-203
-204
-205
-206
-207
-208
-209
-210
-211
-212
-213
-214
-215
-216
-217
-218
-219</pre>
+294
+295
+296
+297
+298
+299
+300
+301
+302
+303
+304
+305
+306
+307
+308
+309
+310</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 203</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/maintenance_changelog.rb', line 294</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_with_project_changelog_path'>with_project_changelog_path</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="#CHANGELOG_PATH_MUTEX-constant" title="Kettle::Jem::MaintenanceChangelog::CHANGELOG_PATH_MUTEX (constant)">CHANGELOG_PATH_MUTEX</a></span></span><span class='period'>.</span><span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
