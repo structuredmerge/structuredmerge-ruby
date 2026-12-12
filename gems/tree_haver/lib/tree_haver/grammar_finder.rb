@@ -426,12 +426,12 @@ module TreeHaver
           end
           available
         else
-          require "tree_sitter_language_pack" unless defined?(::TreeSitterLanguagePack)
           TreeHaver::Backends::Tslp.available? &&
             TreeHaver::Backends::Tslp.language_published?(@language_name) &&
             TreeHaver::Backends::Tslp.parser_available_for?(@language_name)
         end
-      rescue LoadError
+      rescue LoadError => e
+        @tree_sitter_language_pack_rejection_reason = e.message
         false
       rescue => e
         @tree_sitter_language_pack_rejection_reason = e.message

@@ -3,6 +3,10 @@
 require_relative "spec_helper"
 
 RSpec.describe TreeHaver::GrammarFinder do
+  before do
+    allow(TreeHaver::Backends::Tslp).to receive(:require).with("tree_sitter_language_pack").and_return(false)
+  end
+
   describe "#available?" do
     it "uses the TSLP parser backend without requiring a cached shared library" do
       stub_const("TreeSitterLanguagePack", Module.new)
