@@ -27,6 +27,12 @@ Please file a bug if you notice a violation of semantic versioning.
 - [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
   - sarisia/actions-status-discord v1.16.2 (b80126106271d3a17647371ded5879bdd5b73a7f) -> v1.17.0 (485f8b89deae0f74947707ce06b866d96b11cbe9)
 
+- [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
+  - kettle-drift (>= 1.0.24 -> >= 1.0.25)
+  - kettle-soup-cover (>= 3.0.21 -> >= 3.0.22)
+  - kettle-sponsors (>= 2.0.4 -> >= 2.0.5)
+  - nomono (>= 1.1.24 -> >= 1.1.25)
+
 ### Deprecated
 
 ### Removed
