@@ -61,6 +61,9 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- The gemspec template packages `sig/{KJ|ENTRYPOINT_REQUIRE}.rbs` instead of `sig/{KJ|GEM_NAME_PATH}.rbs`, matching where the signature is written.
+- License links percent-encode spaces in license file names, so licenses such as "Apache Software License 2.0" no longer produce invalid link URIs in generated `LICENSE.md`/`README.md` (which crashed `rake yard`).
+
 - Generate env-switched direct-sibling `eval_nomono_gems` wiring into `Appraisal.root.gemfile` (guarded by `!respond_to?(:generator_only)` so Appraisal2 skips it and leaks no local paths into generated `gemfiles/*.gemfile`), allowing `bupb_appraisal_root` and `update-bundler` to resolve unreleased sibling gems when `<FAMILY>_DEV` is set ([structuredmerge-ruby#187](https://github.com/structuredmerge/structuredmerge-ruby/issues/187)).
 - Pass HEAD's exact `[tools]` Ruby version from `Find the baseline's Ruby` (`steps.baseline.outputs.head_ruby`) to `setup-ruby-flash` in the Perf (Duel) workflow so floating minor versions or `mise.toml` task lines cannot mismatch Duel's `c.ruby = :version_file` check.
 - Materialize every Ruby-series bucket and transitive `gemfiles/modular/...` gemfile referenced by any static modular loader (`x_std_libs.gemfile`, `rspec.gemfile`, `runtime_heads.gemfile`, etc.) on write (and restore previously deleted buckets on re-template), preventing Dependabot `dependency_file_not_found` errors during static `eval_gemfile` scans ([structuredmerge-ruby#185](https://github.com/structuredmerge/structuredmerge-ruby/issues/185)).
