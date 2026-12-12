@@ -801,6 +801,24 @@ RSpec.describe Kettle::Jem, "install and local orchestration behavior" do
     end
   end
 
+  it "relocks changed appraisal wiring or a stale lock without registry nomono" do
+    Dir.mktmpdir do |root|
+      gemfile = File.join(root, "Appraisal.root.gemfile")
+      File.write(gemfile, "direct_sibling_gems = %w[sibling]\ngem 'nomono'\n")
+      lockfile = "#{gemfile}.lock"
+      File.write(lockfile, "PATH\n  specs:\n    nomono (1.1.24)\n")
+      task = Kettle::Jem::Tasks::InstallTask
+
+      expect(task.appraisal_root_lock_step(root, {}, env: {}, run_options: {})).to include(
+        command: %w[bundle lock],
+        env: hash_including("BUNDLE_GEMFILE" => gemfile, "BUNDLE_LOCKFILE" => lockfile, "K_JEM_TEMPLATING" => "true")
+      )
+      File.write(lockfile, "GEM\n  specs:\n    nomono (1.1.24)\n")
+      expect(task.appraisal_root_lock_step(root, {}, env: {}, run_options: {})).to be_nil
+      expect(task.appraisal_root_lock_step(root, {changed_files: ["Appraisal.root.gemfile"]}, env: {}, run_options: {})).to include(status: "ready")
+    end
+  end
+
   it "preserves tracked project-owned Bundler binstubs during pruning" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)

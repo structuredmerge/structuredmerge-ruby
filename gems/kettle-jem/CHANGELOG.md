@@ -31,6 +31,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Refresh the appraisal-root lockfile after templating adds or changes direct sibling wiring, and repair stale locks missing the registry copy of nomono.
+
 ### Security
 
 ## [8.0.3] - 2026-12-12
