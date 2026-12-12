@@ -22,19 +22,30 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
-  - sarisia/actions-status-discord v1.16.1 (74e2ad0c4e57ca8b9ba6aee75d5a7841497bbb87) -> v1.16.2 (b80126106271d3a17647371ded5879bdd5b73a7f)
-
 ### Deprecated
 
 ### Removed
 
 ### Fixed
 
+### Security
+
+## [8.0.3] - 2026-12-12
+
+- TAG: [v8.0.3][8.0.3t]
+- COVERAGE: 93.98% -- 12713/13527 lines in 18 files
+- BRANCH COVERAGE: 77.88% -- 5586/7173 branches in 18 files
+- 22.95% documented
+
+### Changed
+
+- [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
+  - sarisia/actions-status-discord v1.16.1 (74e2ad0c4e57ca8b9ba6aee75d5a7841497bbb87) -> v1.16.2 (b80126106271d3a17647371ded5879bdd5b73a7f)
+
+### Fixed
+
 - The gemspec template packages `sig/{KJ|ENTRYPOINT_REQUIRE}.rbs` instead of `sig/{KJ|GEM_NAME_PATH}.rbs`, matching where the signature is written.
 - License links percent-encode spaces in license file names, so licenses such as "Apache Software License 2.0" no longer produce invalid link URIs in generated `LICENSE.md`/`README.md` (which crashed `rake yard`).
-
-### Security
 
 ## [8.0.2] - 2026-12-12
 
@@ -2989,7 +3000,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released kettle-jem as part of the initial StructuredMerge Ruby 7.0.0 gem set.
 - Included packaged templates and parser-backed merge support for Ruby gem templating.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.2...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.3...HEAD
+[8.0.3]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.2...v8.0.3
+[8.0.3t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.3
 [8.0.2]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.1...v8.0.2
 [8.0.2t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.2
 [8.0.1]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.0...v8.0.1
