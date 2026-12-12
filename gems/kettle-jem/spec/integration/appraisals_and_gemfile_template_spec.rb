@@ -2118,6 +2118,21 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
       receiver.define_singleton_method(:gem) { |*args| recorded_gems << args }
       expect { receiver.instance_eval(second, "Appraisal.root.gemfile") }.not_to raise_error
       expect(recorded_gems).to be_empty
+
+      # Under a plain Bundler receiver (no generator_only) with the env gate
+      # OFF, the nomono declaration still evaluates — Bundler rewrites the
+      # lockfile on any bundle run whose env disables the gate, and the
+      # declaration must survive so release bootstrap isolation always finds
+      # nomono locked from the registry (structuredmerge-ruby#198).
+      hide_env("RUBYTHEMS_DEV", "K_JEM_TEMPLATING")
+      plain = Object.new
+      plain_gems = []
+      plain.define_singleton_method(:source) { |_url| nil }
+      plain.define_singleton_method(:gemspec) { nil }
+      plain.define_singleton_method(:eval_gemfile) { |_path| nil }
+      plain.define_singleton_method(:gem) { |*args| plain_gems << args }
+      expect { plain.instance_eval(second, "Appraisal.root.gemfile") }.not_to raise_error
+      expect(plain_gems.map(&:first)).to include("nomono")
     end
   end
 

@@ -17136,7 +17136,19 @@ module Kettle
       bootstrap_lines = nomono_bootstrap.lines
       nomono_bootstrap = bootstrap_lines.first.to_s + bootstrap_lines.drop(1).map { |line| line.strip.empty? ? line : "  #{line}" }.join
       guard_prefix = guard_generator_only ? "!respond_to?(:generator_only) &&\n    " : ""
-      nomono_decl = (guard_generator_only && package_name.to_s != "nomono") ? "  #{nomono_gemfile_declaration}\n" : ""
+      # The declaration lives OUTSIDE the env gate: Bundler rewrites the
+      # lockfile on any `bundle` run whose env disables the gate, and a gated
+      # declaration would drop nomono from the lock — the release bootstrap
+      # isolation (Kettle::Dev::LockfileReset) then cannot find it
+      # (structuredmerge-ruby#198). Appraisal2's generator receiver still skips
+      # it via the generator_only guard, so no nomono leaks into generated
+      # per-appraisal gemfiles.
+      nomono_decl = (guard_generator_only && package_name.to_s != "nomono") ? <<~RUBY : ""
+        unless respond_to?(:generator_only)
+          #{nomono_gemfile_declaration}
+        end
+
+      RUBY
 
       <<~RUBY.rstrip
         # Direct sibling dependencies (env-switched via #{dev_env})
@@ -17148,10 +17160,10 @@ module Kettle
           !direct_sibling_dev.empty? && !%w[false 0 no off].include?(direct_sibling_dev.downcase)
         direct_sibling_templating = ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero?
 
-        if #{guard_prefix}direct_sibling_gems.any? &&
+        #{nomono_decl}if #{guard_prefix}direct_sibling_gems.any? &&
             (direct_sibling_local ||
               ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero?)
-        #{nomono_decl}  direct_sibling_dev_was_set = ENV.key?("#{dev_env}")
+          direct_sibling_dev_was_set = ENV.key?("#{dev_env}")
           direct_sibling_dev_original = ENV.fetch("#{dev_env}", nil)
           #{nomono_bootstrap}
           begin
