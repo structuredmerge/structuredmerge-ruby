@@ -140,11 +140,8 @@ repository:
   ci_prelude:
     job: ./.github/workflows/typed-core.yml
     step: ./.github/actions/member-ci
-    # Workflows that already pass without the typed core or fixtures do not pay for the core job.
-    except:
-      - heads
-      - style
-      - templating
+    # Every kettle-jem workflow bundles the gemspec, which can require unreleased
+    # lockstep siblings, so all of them need the prelude env (STRUCTUREDMERGE_DEV).
     env:
       K_JEM_TEMPLATING: "true"
       STRUCTUREDMERGE_DEV: "${{ github.workspace }}/gems"

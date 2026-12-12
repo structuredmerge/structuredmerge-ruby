@@ -12,12 +12,16 @@ name: Style [kettle-jem]
     paths:
     - gems/kettle-jem/**
     - ".github/workflows/kettle-jem--style.yml"
+    - ".github/workflows/typed-core.yml"
+    - ".github/actions/member-ci/**"
   pull_request:
     branches:
     - "*"
     paths:
     - gems/kettle-jem/**
     - ".github/workflows/kettle-jem--style.yml"
+    - ".github/workflows/typed-core.yml"
+    - ".github/actions/member-ci/**"
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,6 +39,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       BUNDLE_GEMFILE: "${{ github.workspace }}/gems/kettle-jem/Appraisal.root.gemfile"
+      K_JEM_TEMPLATING: 'true'
+      STRUCTUREDMERGE_DEV: "${{ github.workspace }}/gems"
+      STRUCTUREDMERGE_CI_GEM_DIR: "${{ github.workspace }}/gems/kettle-jem"
     strategy:
       fail-fast: false
       matrix:
@@ -55,8 +62,10 @@ jobs:
         ruby-version: "${{ matrix.ruby }}"
         rubygems: "${{ matrix.rubygems }}"
         bundler: "${{ matrix.bundler }}"
-        bundler-cache: true
+        bundler-cache: false
         working-directory: gems/kettle-jem
+    - name: Monorepo member prelude
+      uses: "./.github/actions/member-ci"
     - name: "[Attempt 1] Appraisal for ${{ matrix.ruby }}@${{ matrix.appraisal }}"
       id: bundleAppraisalAttempt1
       run: bundle exec appraisal ${{ matrix.appraisal }} install
@@ -72,3 +81,7 @@ jobs:
       run: 'bundle exec appraisal ${{ matrix.appraisal }} bundle exec ruby -rrbs -rpathname
         -e ''loader = RBS::EnvironmentLoader.new; loader.add(path: Pathname("sig"));
         RBS::Environment.from_loader(loader).resolve_type_names'''
+    needs:
+    - ci-prelude
+  ci-prelude:
+    uses: "./.github/workflows/typed-core.yml"
