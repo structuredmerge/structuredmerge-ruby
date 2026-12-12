@@ -68,6 +68,8 @@ module Kettle
           install_steps << run_distinct_bundle_install_step(project_root, env: env, setup_env: setup_env, run_options: effective_run_options, command_runner: command_runner)
           install_steps.concat(run_bundle_setup_commands(project_root, env: setup_env, run_options: effective_run_options, command_runner: command_runner))
           install_steps << appraisal_generate_step(project_root, env: setup_env, run_options: effective_run_options)
+          appraisal_lock = appraisal_root_lock_step(project_root, report, env: setup_env, run_options: effective_run_options)
+          install_steps << appraisal_lock if appraisal_lock
           install_steps << rubocop_gradual_autocorrect_step(project_root, env: setup_env, run_options: effective_run_options)
           install_steps << normalize_lockfile_platforms_step(project_root, env: setup_env, run_options: effective_run_options)
           install_steps << normalize_lockfile_step(project_root, env: setup_env, run_options: effective_run_options, repository: report.dig(:facts, :repository) || {})
@@ -241,6 +243,7 @@ module Kettle
               rubocop_lts_local_branch
               bundle_install_requested_env
               appraisal_generate
+              appraisal_root_lock
               bin_setup_executable
               bin_setup
               bundle_binstubs
@@ -773,6 +776,36 @@ module Kettle
           return true unless status.success?
 
           stdout.lines.map(&:strip).include?(gem_name.to_s)
+        end
+
+        def appraisal_root_lock_step(project_root, report, env:, run_options:)
+          return if Kettle::Jem::DecisionPolicy.value_to_boolean(run_options[:skip_lock_normalization])
+          gemfile = File.expand_path("Appraisal.root.gemfile", project_root)
+          return unless File.file?(gemfile)
+          content = File.read(gemfile)
+          return unless content.include?("direct_sibling_gems =") && content.match?(/^\s*gem ["']nomono["']/)
+
+          lockfile = "#{gemfile}.lock"
+          if File.file?(lockfile) && !Array(report[:changed_files]).include?("Appraisal.root.gemfile")
+            sections = File.read(lockfile).split(/(?=^\S)/)
+            return if sections.any? { |section| section.start_with?("GEM\n") && section.match?(/^    nomono \(/) }
+          end
+
+          command_env = env.to_h.dup
+          strip_inherited_bundler_activation!(command_env)
+          command_env.merge!(
+            "BUNDLE_GEMFILE" => gemfile,
+            "BUNDLE_LOCKFILE" => lockfile,
+            "BUNDLE_FROZEN" => "false",
+            "K_JEM_TEMPLATING" => "true"
+          )
+          {
+            name: "appraisal_root_lock",
+            command: %w[bundle lock],
+            status: "ready",
+            env: command_env,
+            reason: "relock_changed_appraisal_root_with_sibling_wiring"
+          }
         end
 
         def normalize_lockfile_step(project_root, env:, run_options: {}, repository: {})
@@ -1328,7 +1361,7 @@ module Kettle
               execute_ready_command_step(step, project_root: project_root, env: env, quiet: quiet, command_runner: command_runner)
             when "bundle_install_requested_env"
               execute_ready_command_step(step, project_root: project_root, env: env, quiet: quiet, command_runner: command_runner)
-            when "appraisal_generate"
+            when "appraisal_generate", "appraisal_root_lock"
               execute_ready_command_step(step, project_root: project_root, env: env, quiet: quiet, command_runner: command_runner)
             when "rubocop_gradual_autocorrect"
               execute_ready_command_step(step, project_root: project_root, env: env, quiet: quiet, command_runner: command_runner)
