@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- ast-template: New Ast::Template::ToolConfig — shared loading for per-tool YAML config files (canonical + legacy paths, both-present conflict error, safe YAML permitting Date, root-must-be-a-mapping check, tool-specific validation via block); extracted from kettle-jem for reuse by other templating tools (kettle-fwd)
+
 ### Changed
 
 ### Deprecated

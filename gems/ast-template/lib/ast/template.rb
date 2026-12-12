@@ -30,6 +30,7 @@ module Ast
     autoload :RustHostProvider, "ast/template/rust_host_provider"
     autoload :Strategies, "ast/template/strategies"
     autoload :TokenApplication, "ast/template/token_application"
+    autoload :ToolConfig, "ast/template/tool_config"
 
     class << self
       def rust_host_provider
