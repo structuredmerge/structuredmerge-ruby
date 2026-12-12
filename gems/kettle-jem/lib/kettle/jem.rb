@@ -17142,9 +17142,11 @@ module Kettle
       # isolation (Kettle::Dev::LockfileReset) then cannot find it
       # (structuredmerge-ruby#198). Appraisal2's generator receiver still skips
       # it via the generator_only guard, so no nomono leaks into generated
-      # per-appraisal gemfiles.
+      # per-appraisal gemfiles. Old-Ruby CI lanes (compatibility bundles run
+      # the appraisal root on every supported Ruby) skip it via the Ruby floor
+      # gate, since nomono itself requires Ruby >= 3.2.
       nomono_decl = (guard_generator_only && package_name.to_s != "nomono") ? <<~RUBY : ""
-        unless respond_to?(:generator_only)
+        unless respond_to?(:generator_only) || Gem::Version.new(RUBY_VERSION) < Gem::Version.new("3.2")
           #{nomono_gemfile_declaration}
         end
 
