@@ -69,6 +69,7 @@ Validate entries after editing with:
   `rubocop-lts`.
 
 ## Changed
+- kettle-jem-template-20261212-003 - Update the generated Discord notifier workflow to pin sarisia/actions-status-discord v1.17.0.
 
 - kettle-jem-template-20260716-002 - Gemspecs now ship fewer repository-only
   files, reducing package noise for downstream packagers.
