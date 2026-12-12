@@ -41,6 +41,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Refresh the appraisal-root lockfile after templating adds or changes direct sibling wiring, and repair stale locks missing the registry copy of nomono.
 - Appraisal.root.gemfile: declare gem "nomono" outside the env-gated direct-sibling block (guarded by !respond_to?(:generator_only), and skipped below Ruby 3.2 — nomono's floor — so old-Ruby compatibility lanes still bundle), so Bundler lockfile rewrites keep nomono registry-locked in every env — previously the first plain-env bundle run dropped it and kettle-release bootstrap isolation failed with "Cannot isolate Gemfile bootstrap" (#198)
+- kettle-jem's own `Appraisal.root.gemfile` loads `templating.gemfile` under plain Bundler when `STRUCTUREDMERGE_DEV` or `K_JEM_TEMPLATING` is set, so monorepo `bup` resolves unreleased siblings ([structuredmerge-ruby#205](https://github.com/structuredmerge/structuredmerge-ruby/issues/205))
 
 ### Security
 

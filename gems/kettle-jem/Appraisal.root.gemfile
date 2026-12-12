@@ -15,6 +15,17 @@ source "https://gem.coop"
 
 gemspec
 
+if respond_to?(:generator_only)
+  generator_only do
+    if ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero?
+      eval_gemfile "gemfiles/modular/templating.gemfile"
+    end
+  end
+elsif ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero? ||
+    !ENV.fetch("STRUCTUREDMERGE_DEV", "").strip.empty?
+  eval_gemfile "gemfiles/modular/templating.gemfile"
+end
+
 if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.2")
   if respond_to?(:generator_only)
     generator_only do
