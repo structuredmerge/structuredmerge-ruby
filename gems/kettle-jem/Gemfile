@@ -18,7 +18,7 @@ git_source(:gitlab) { |repo_name| "https://gitlab.com/#{repo_name}" }
 # Include dependencies from kettle-jem.gemspec
 gemspec
 
-gem "kettle-family", "~> 1.3", ">= 1.3.73"
+gem "kettle-family", "~> 1.3", ">= 1.3.79"
 
 # Local workspace dependency wiring for *_local.gemfile overrides
 gem "nomono", "~> 1.1", ">= 1.1.25", require: false # ruby >= 3.2.0
@@ -119,7 +119,7 @@ if direct_sibling_gems.any? &&
 
     eval_nomono_gems(
       gems: direct_sibling_gems,
-      requirements: {"ast-crispr-markdown-markly" => ["~> 8.0"], "ast-crispr-ruby-prism" => ["~> 8.0"], "ast-merge" => ["~> 8.0"], "ast-template" => ["~> 8.0"], "bash-merge" => ["~> 8.0"], "citrus-toml-merge" => ["~> 8.0"], "dotenv-merge" => ["~> 8.0"], "json-merge" => ["~> 8.0"], "markdown-merge" => ["~> 8.0"], "markly-merge" => ["~> 8.0"], "prism-merge" => ["~> 8.0"], "psych-merge" => ["~> 8.0"], "rbs-merge" => ["~> 8.0"], "ruby-merge" => ["~> 8.0"], "toml-merge" => ["~> 8.0"], "tree_haver" => ["~> 8.0"], "yaml-merge" => ["~> 8.0"]},
+      requirements: {"ast-crispr-markdown-markly" => ["~> 8.0"], "ast-crispr-ruby-prism" => ["~> 8.0"], "ast-merge" => ["~> 8.0"], "ast-template" => ["~> 8.0", ">= 8.0.3"], "bash-merge" => ["~> 8.0"], "citrus-toml-merge" => ["~> 8.0"], "dotenv-merge" => ["~> 8.0"], "json-merge" => ["~> 8.0"], "markdown-merge" => ["~> 8.0"], "markly-merge" => ["~> 8.0"], "prism-merge" => ["~> 8.0"], "psych-merge" => ["~> 8.0"], "rbs-merge" => ["~> 8.0"], "ruby-merge" => ["~> 8.0"], "toml-merge" => ["~> 8.0"], "tree_haver" => ["~> 8.0"], "yaml-merge" => ["~> 8.0"]},
       prefix: "STRUCTUREDMERGE",
       path_env: "STRUCTUREDMERGE_DEV",
       root: ["src", "my", "structuredmerge", "ruby", "gems"],
