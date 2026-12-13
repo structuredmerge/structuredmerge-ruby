@@ -13751,10 +13751,17 @@ module Kettle
       )
     end
 
+    # Ignore rules a destination may not keep. The main Gemfile.lock is always
+    # committed; legacy ignores of it are dropped on every template run.
+    GITIGNORE_FORBIDDEN_RULES = %w[Gemfile.lock /Gemfile.lock **/Gemfile.lock].freeze
+
     def merge_gitignore_template_source(template_content, destination_content)
       # Git ignore files have no parser-backed AST. Treat each non-comment line
       # as a rule node, retain destination order and comments, and append only
       # template rules that the destination does not already declare.
+      destination_content = destination_content.lines.reject do |line|
+        GITIGNORE_FORBIDDEN_RULES.include?(line.strip)
+      end.join
       destination_rules = destination_content.lines.map(&:strip).reject { |line| line.empty? || line.start_with?("#") }.to_set
       additions = []
       pending_comments = []
@@ -13770,6 +13777,7 @@ module Kettle
           next
         end
         next if destination_rules.include?(stripped)
+        next if GITIGNORE_FORBIDDEN_RULES.include?(stripped)
 
         additions.concat(pending_comments)
         additions << line
