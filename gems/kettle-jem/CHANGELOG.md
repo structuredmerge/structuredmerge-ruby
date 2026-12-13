@@ -28,9 +28,12 @@ Please file a bug if you notice a violation of semantic versioning.
   - sarisia/actions-status-discord v1.16.2 (b80126106271d3a17647371ded5879bdd5b73a7f) -> v1.17.0 (485f8b89deae0f74947707ce06b866d96b11cbe9)
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
+  - kettle-changelog (>= 1.0.28 -> >= 1.0.29)
+  - kettle-dev (>= 3.1.47 -> >= 3.1.48)
   - kettle-drift (>= 1.0.24 -> >= 1.0.25)
   - kettle-soup-cover (>= 3.0.21 -> >= 3.0.22)
   - kettle-sponsors (>= 2.0.4 -> >= 2.0.5)
+  - kettle-test (>= 2.0.34 -> >= 2.0.35)
   - nomono (>= 1.1.24 -> >= 1.1.25)
 
 ### Deprecated
