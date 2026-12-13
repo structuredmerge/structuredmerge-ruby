@@ -97,12 +97,15 @@ module Kettle
         [prelude["job"], prelude["step"] && "#{prelude["step"]}/**"].compact.map { |path| path.to_s.delete_prefix("./") }
       end
 
-      # `except:` lists workflows (basenames without extension) that must not get the prelude, such as engines the
-      # typed core cannot be installed on.
+      # `except:` lists workflows (basenames without extension) that must not get the prelude job or step, such as
+      # engines the typed core cannot be installed on. They still get the prelude `env`, because bundling the member
+      # can need it (for example STRUCTUREDMERGE_DEV, to resolve unreleased lockstep siblings by path).
       def prelude_for(prelude, basename)
         return nil unless prelude.is_a?(Hash)
+        return prelude unless Array(prelude["except"]).map(&:to_s).include?(File.basename(basename, ".*"))
 
-        Array(prelude["except"]).map(&:to_s).include?(File.basename(basename, ".*")) ? nil : prelude
+        env = prelude.fetch("env", {})
+        env.empty? ? nil : {"env" => env}
       end
 
       # A member's own workflows assume a standalone checkout. `repository.ci_prelude` adapts them to the monorepo:
@@ -128,8 +131,10 @@ module Kettle
           next unless index
 
           job["env"] = (job["env"] || {}).merge(prelude.fetch("env", {}))
-          job["steps"][index]["with"] = (job["steps"][index]["with"] || {}).merge("bundler-cache" => false)
-          job["steps"].insert(index + 1, {"name" => "Monorepo member prelude", "uses" => step_ref}) if step_ref
+          if step_ref
+            job["steps"][index]["with"] = (job["steps"][index]["with"] || {}).merge("bundler-cache" => false)
+            job["steps"].insert(index + 1, {"name" => "Monorepo member prelude", "uses" => step_ref})
+          end
           job["needs"] = (Array(job["needs"]) + [PRELUDE_JOB]).uniq if job_ref
           used = true
         end

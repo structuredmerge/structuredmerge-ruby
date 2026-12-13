@@ -94,9 +94,18 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
       expect(doc.fetch("env", {})).not_to have_key("STRUCTUREDMERGE_DEV")
     end
 
-    it "skips the prelude for workflows listed in except" do
-      expect(described_class.prelude_for(prelude.merge("except" => ["jruby"]), "jruby.yml")).to be_nil
-      expect(described_class.prelude_for(prelude.merge("except" => ["jruby"]), "heads.yml")).not_to be_nil
+    it "skips the prelude job and step, but keeps the env, for workflows listed in except" do
+      excepted = prelude.merge("except" => ["heads"])
+      expect(described_class.prelude_for(excepted, "heads.yml")).to eq("env" => prelude.fetch("env"))
+      expect(described_class.prelude_for(excepted, "current.yml")).to eq(excepted)
+      expect(described_class.prelude_for(excepted.merge("env" => {}), "heads.yml")).to be_nil
+
+      env_only = YAML.safe_load(described_class.wrap(source, member: "kettle-jem", member_dir: "gems/kettle-jem", wrapper: "kettle-jem--heads.yml", prelude: described_class.prelude_for(excepted, "heads.yml")))
+      expect(env_only.dig("jobs", "test", "env")).to include("STRUCTUREDMERGE_DEV" => "${{ github.workspace }}/gems")
+      expect(env_only.dig("jobs", "test", "steps", 1, "with", "bundler-cache")).to be(true)
+      expect(env_only.dig("jobs", "test", "steps").map { |step| step["name"] }).not_to include("Monorepo member prelude")
+      expect(env_only.dig("jobs", "test")).not_to have_key("needs")
+      expect(env_only.fetch("jobs")).not_to have_key("ci-prelude")
     end
 
     it "skips JRuby and TruffleRuby jobs, which cannot install the native typed core" do
