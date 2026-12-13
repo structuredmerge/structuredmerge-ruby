@@ -20,8 +20,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
-- ast-template: New Ast::Template::ToolConfig — shared loading for per-tool YAML config files (canonical + legacy paths, both-present conflict error, safe YAML permitting Date, root-must-be-a-mapping check, tool-specific validation via block); extracted from kettle-jem for reuse by other templating tools (kettle-fwd)
-
 ### Changed
 
 ### Deprecated
@@ -30,9 +28,22 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- Preserve native language-pack load errors in TreeHaver diagnostics after an earlier failed require.
-
 ### Security
+
+## [8.0.3] - 2026-12-12
+
+- TAG: [v8.0.3][8.0.3t]
+- COVERAGE: 62.30% -- 37971/60947 lines in 567 files
+- BRANCH COVERAGE: 49.79% -- 13634/27383 branches in 567 files
+- 72.96% documented
+
+### Added
+
+- ast-template: New Ast::Template::ToolConfig — shared loading for per-tool YAML config files (canonical + legacy paths, both-present conflict error, safe YAML permitting Date, root-must-be-a-mapping check, tool-specific validation via block); extracted from kettle-jem for reuse by other templating tools (kettle-fwd)
+
+### Fixed
+
+- Preserve native language-pack load errors in TreeHaver diagnostics after an earlier failed require.
 
 ## [8.0.2] - 2026-12-12
 
@@ -1127,7 +1138,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released the initial StructuredMerge Ruby gem set at version 7.0.0.
 - Published the parser-backed merge gems and kettle-jem templating tool from this monorepo.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.2...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.3...HEAD
+[8.0.3]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.2...v8.0.3
+[8.0.3t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.3
 [8.0.2]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.1...v8.0.2
 [8.0.2t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.2
 [8.0.1]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.0...v8.0.1
