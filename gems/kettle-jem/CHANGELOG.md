@@ -35,6 +35,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Direct-sibling discovery finds a sibling gem by gemspec name when its directory name differs (e.g. `ruby-openid` in `ruby-openid2/`) and emits `subdirs:` for nomono, instead of silently skipping it. Unreadable sibling entries are skipped.
+
 - kettle-jem-template-20261209-001 - Materialized every Ruby-series bucket and transitive modular gemfile referenced by static modular loaders (`gemfiles/modular/x_std_libs.gemfile`, `gemfiles/modular/rspec.gemfile`, `gemfiles/modular/runtime_heads.gemfile`, etc.), preventing Dependabot `dependency_file_not_found` errors on static `eval_gemfile` scans.
 
 - kettle-jem-template-20261210-002 - Generated env-switched direct-sibling `eval_nomono_gems` wiring into `Appraisal.root.gemfile` (guarded by `!respond_to?(:generator_only)` so Appraisal2 skips it), allowing Bundler updates on `Appraisal.root.gemfile` to resolve unreleased sibling gems when `<FAMILY>_DEV` is set.

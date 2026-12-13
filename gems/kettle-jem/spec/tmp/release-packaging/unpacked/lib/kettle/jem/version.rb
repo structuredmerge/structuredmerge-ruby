@@ -1,0 +1,13 @@
+# frozen_string_literal: true
+
+module Kettle
+  module Jem
+    # Version namespace for this gem.
+    module Version
+      # Current gem version.
+      VERSION = "8.0.4"
+    end
+    # Current gem version exposed at the traditional constant location.
+    VERSION = Version::VERSION # Traditional Constant Location
+  end
+end

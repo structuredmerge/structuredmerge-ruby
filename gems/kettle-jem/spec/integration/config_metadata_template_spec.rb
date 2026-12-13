@@ -3499,6 +3499,54 @@ RSpec.describe Kettle::Jem, "configuration and metadata templating" do
     end
   end
 
+  it "path-wires a direct sibling gem that lives in a differently named directory via nomono subdirs" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-main-gemfile-direct-sibling-subdir", tmp_root) do |workspace|
+      root = File.join(workspace, "omniauth-openid")
+      sibling = File.join(workspace, "ruby-openid2")
+      FileUtils.mkdir_p([root, sibling])
+      write_tree(sibling, {
+        "ruby-openid.gemspec" => <<~RUBY
+          Gem::Specification.new do |spec|
+            spec.name = "ruby-openid"
+            spec.version = "3.2.0"
+            spec.summary = "Ruby OpenID"
+          end
+        RUBY
+      })
+      write_tree(root, {
+        "omniauth-openid.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "omniauth-openid"
+            spec.version = "2.0.2"
+            spec.summary = "OpenID strategy"
+            spec.homepage = "https://github.com/ruby-openid/omniauth-openid"
+            spec.metadata["source_code_uri"] = "https://github.com/ruby-openid/omniauth-openid"
+            spec.add_dependency "ruby-openid", ">= 2.1.8", "< 4"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML
+          project_emoji: "💎"
+          templates:
+            root: packaged
+            apply: true
+            entries:
+              - Gemfile
+        YAML
+      })
+
+      described_class.apply_project(root, env: {}, run_options: {accept: true, force: true, skip_commit: true})
+      direct_block = File.read(File.join(root, "Gemfile"))
+        .split("# Direct sibling dependencies", 2).last.to_s
+        .split("# Templating", 2).first.to_s
+
+      expect(direct_block).to include("(env-switched via RUBY_OPENID_DEV)")
+      expect(direct_block).to match(/direct_sibling_gems = %w\[\s+ruby-openid\s+\]/)
+      expect(direct_block).to include('subdirs: {"ruby-openid" => "ruby-openid2"},')
+    end
+  end
+
   it "does not path-wire direct sibling dependencies when the sibling directory has a different gemspec name" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
