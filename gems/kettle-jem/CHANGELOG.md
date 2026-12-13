@@ -22,6 +22,23 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [8.0.4] - 2026-12-12
+
+- TAG: [v8.0.4][8.0.4t]
+- COVERAGE: 94.13% -- 12740/13535 lines in 18 files
+- BRANCH COVERAGE: 78.14% -- 5610/7179 branches in 18 files
+- 22.96% documented
+
+### Changed
+
 - Config loading (`kettle_jem_config`, `kettle_jem_config_path`, `kettle_jem_config_relative_path`) delegates to `Ast::Template::ToolConfig`; error messages and classes are unchanged. Requires ast-template >= 8.0.3.
 
 - [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
@@ -36,10 +53,6 @@ Please file a bug if you notice a violation of semantic versioning.
   - kettle-test (>= 2.0.34 -> >= 2.0.35)
   - nomono (>= 1.1.24 -> >= 1.1.25)
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - `repository.ci_prelude.except` workflows skip only the typed-core job; they keep the prelude `env` and run the member step with `fixtures: false` and `typed-core: false` (which still installs nomono and the bundle), so they can bundle unreleased lockstep siblings via `STRUCTUREDMERGE_DEV`.
@@ -48,8 +61,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - Refresh the appraisal-root lockfile after templating adds or changes direct sibling wiring, and repair stale locks missing the registry copy of nomono.
 - Appraisal.root.gemfile: declare gem "nomono" outside the env-gated direct-sibling block (guarded by !respond_to?(:generator_only), and skipped below Ruby 3.2 — nomono's floor — so old-Ruby compatibility lanes still bundle), so Bundler lockfile rewrites keep nomono registry-locked in every env — previously the first plain-env bundle run dropped it and kettle-release bootstrap isolation failed with "Cannot isolate Gemfile bootstrap" (#198)
 - kettle-jem's own `Appraisal.root.gemfile` loads `templating.gemfile` under plain Bundler when `STRUCTUREDMERGE_DEV` or `K_JEM_TEMPLATING` is set, so monorepo `bup` resolves unreleased siblings ([structuredmerge-ruby#205](https://github.com/structuredmerge/structuredmerge-ruby/issues/205))
-
-### Security
 
 ## [8.0.3] - 2026-12-12
 
@@ -3021,7 +3032,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released kettle-jem as part of the initial StructuredMerge Ruby 7.0.0 gem set.
 - Included packaged templates and parser-backed merge support for Ruby gem templating.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.3...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.4...HEAD
+[8.0.4]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.3...v8.0.4
+[8.0.4t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.4
 [8.0.3]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.2...kettle-jem-v8.0.3
 [8.0.3t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/kettle-jem-v8.0.3
 [8.0.2]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.1...v8.0.2
