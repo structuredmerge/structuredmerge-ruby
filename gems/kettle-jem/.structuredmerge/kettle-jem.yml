@@ -141,6 +141,7 @@ repository:
     job: ./.github/workflows/typed-core.yml
     step: ./.github/actions/member-ci
     # Workflows that already pass without the typed core or fixtures do not pay for the core job.
+    # They still get the env below (needed to resolve unreleased lockstep siblings).
     except:
       - heads
       - style

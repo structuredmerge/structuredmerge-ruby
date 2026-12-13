@@ -39,8 +39,12 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `repository.ci_prelude.except` workflows skip only the typed-core job; they keep the prelude `env` and run the member step with `fixtures: false` and `typed-core: false` (which still installs nomono and the bundle), so they can bundle unreleased lockstep siblings via `STRUCTUREDMERGE_DEV`.
+- `repository.ci_prelude.except` workflows still get the prelude `env` (only the core job and member step are skipped), so they can bundle unreleased lockstep siblings via `STRUCTUREDMERGE_DEV`.
+- `Appraisal.root.gemfile` templating gate now has both branches: the `generator_only` branch and a plain-Bundler `elsif` that loads `templating.gemfile` when `K_JEM_TEMPLATING` or `STRUCTUREDMERGE_DEV` is set. Hand-maintained gate variants are replaced with the canonical gate ([structuredmerge-ruby#206](https://github.com/structuredmerge/structuredmerge-ruby/issues/206)).
 - Refresh the appraisal-root lockfile after templating adds or changes direct sibling wiring, and repair stale locks missing the registry copy of nomono.
 - Appraisal.root.gemfile: declare gem "nomono" outside the env-gated direct-sibling block (guarded by !respond_to?(:generator_only), and skipped below Ruby 3.2 — nomono's floor — so old-Ruby compatibility lanes still bundle), so Bundler lockfile rewrites keep nomono registry-locked in every env — previously the first plain-env bundle run dropped it and kettle-release bootstrap isolation failed with "Cannot isolate Gemfile bootstrap" (#198)
+- kettle-jem's own `Appraisal.root.gemfile` loads `templating.gemfile` under plain Bundler when `STRUCTUREDMERGE_DEV` or `K_JEM_TEMPLATING` is set, so monorepo `bup` resolves unreleased siblings ([structuredmerge-ruby#205](https://github.com/structuredmerge/structuredmerge-ruby/issues/205))
 
 ### Security
 

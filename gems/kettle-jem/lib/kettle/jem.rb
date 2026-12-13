@@ -8539,124 +8539,113 @@ module Kettle
       ensure_trailing_newline(parts.join("\n\n"))
     end
 
+    # Both branches are required: generator_only covers Appraisal generation
+    # under the appraisal2 DSL, while the elsif covers plain Bundler resolution
+    # (bundle check/install/update with BUNDLE_GEMFILE=Appraisal.root.gemfile),
+    # which must also see unreleased local siblings when the family dev env is
+    # engaged.
+    APPRAISAL_ROOT_TEMPLATING_GATE = <<~RUBY
+      if respond_to?(:generator_only)
+        generator_only do
+          if ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero?
+            eval_gemfile "gemfiles/modular/templating.gemfile"
+          end
+        end
+      elsif ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero? ||
+          !ENV.fetch("STRUCTUREDMERGE_DEV", "").strip.empty?
+        eval_gemfile "gemfiles/modular/templating.gemfile"
+      end
+
+    RUBY
+    APPRAISAL_ROOT_STYLE_COMMENT = "# The style toolchain includes dependencies that require Ruby 3.3 or newer."
+
     def normalize_appraisal_root_templating_gate(content, facts)
       has_structuredmerge_dependency = package_runtime_dependency_names(facts).any? do |name|
         STRUCTUREDMERGE_GEMS.include?(name.to_s)
       end
-      result = prism_parse_success(content)
-      return content unless result
+      return content unless prism_parse_success(content)
 
-      nodes = []
-      result.value.breadth_first_search_all { |node| nodes << node }
-      template_eval = nodes.find do |node|
-        node.is_a?(::Prism::CallNode) &&
-          node.name == :eval_gemfile &&
-          ruby_string_argument(node) == "gemfiles/modular/templating.gemfile"
+      unless has_structuredmerge_dependency
+        return remove_appraisal_root_templating_gates(content)
       end
-      template_gate = nodes.find do |node|
-        node.is_a?(::Prism::IfNode) &&
-          node.location.slice.to_s.include?("K_JEM_TEMPLATING") &&
-          template_eval &&
-          template_eval.location.start_offset > node.location.start_offset &&
-          template_eval.location.end_offset < node.location.end_offset
-      end
-      generator_only = nodes.find do |node|
-        node.is_a?(::Prism::CallNode) && node.name == :generator_only && node.block
-      end
-      style_comment = "# The style toolchain includes dependencies that require Ruby 3.3 or newer."
-      style_gate_anchor = nodes.find do |node|
-        gemfile_conditional_node?(node) && node.location.slice.to_s.include?("Gem::Version")
-      end
-      style_comment_attached = if style_gate_anchor
-        content.lines[style_gate_anchor.location.start_line - 2].to_s.strip == style_comment
+
+      canonical = content.include?(APPRAISAL_ROOT_TEMPLATING_GATE) &&
+        ruby_call_records(content, :eval_gemfile).count { |call| ruby_string_argument(call) == "gemfiles/modular/templating.gemfile" } == 2
+      return reattach_appraisal_root_style_comment(content) if canonical
+
+      content = remove_appraisal_root_templating_gates(content)
+      anchor = appraisal_root_style_gate_anchor(content)
+      return content unless anchor
+
+      lines = content.lines
+      anchor_line_index = anchor.location.start_line - 1
+      preceding_line = lines[anchor_line_index - 1]
+      if anchor_line_index.positive? && preceding_line&.strip == APPRAISAL_ROOT_STYLE_COMMENT
+        comment_start = lines.take(anchor_line_index - 1).sum(&:bytesize)
+        replace_source_offsets(content, [{
+          start_offset: comment_start,
+          end_offset: anchor.location.start_offset,
+          replacement: "#{APPRAISAL_ROOT_TEMPLATING_GATE}#{preceding_line}"
+        }])
       else
-        false
+        replace_source_offsets(content, [{
+          start_offset: anchor.location.start_offset,
+          end_offset: anchor.location.start_offset,
+          replacement: APPRAISAL_ROOT_TEMPLATING_GATE
+        }])
       end
+    end
 
-      if has_structuredmerge_dependency
-        template_gate_is_nested = template_gate && generator_only &&
-          template_gate.location.start_offset > generator_only.block.location.start_offset &&
-          template_gate.location.end_offset < generator_only.block.location.end_offset
-        if template_gate_is_nested
-          return content if style_comment_attached
-
-          comment_line_index = content.lines.index { |line| line.strip == style_comment }
-          return content unless comment_line_index
-
-          content = replace_source_range_lines(content, comment_line_index + 1, comment_line_index + 1, "")
-          result = prism_parse_success(content)
-          nodes = []
-          result&.value&.breadth_first_search_all { |node| nodes << node }
-          anchor = nodes.find do |node|
-            gemfile_conditional_node?(node) && node.location.slice.to_s.include?("Gem::Version")
-          end
-          return content unless anchor
-
-          return insert_lines_before(content, anchor.location.start_line, "#{style_comment}\n")
-        end
-
-        if template_gate
-          content = replace_source_range_lines(
-            content,
-            template_gate.location.start_line,
-            expand_line_range_through_following_blanks(content, ruby_node_source_end_line(template_gate)),
-            ""
-          )
-        elsif template_eval
-          content = replace_source_range_lines(
-            content,
-            template_eval.location.start_line,
-            ruby_node_source_end_line(template_eval),
-            ""
-          )
-        end
-
+    # Removes every top-level statement that loads the modular templating
+    # gemfile (bare evals, generator_only-only gates, and hand-maintained
+    # STRUCTUREDMERGE_DEV gates) so the canonical gate can replace them.
+    def remove_appraisal_root_templating_gates(content)
+      loop do
         result = prism_parse_success(content)
         return content unless result
 
-        nodes = []
-        result.value.breadth_first_search_all { |node| nodes << node }
-        gate = <<~RUBY
-          if respond_to?(:generator_only)
-            generator_only do
-              if ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero?
-                eval_gemfile "gemfiles/modular/templating.gemfile"
-              end
-            end
+        target = result.value.statements.body.find do |statement|
+          nodes = []
+          statement.breadth_first_search_all { |node| nodes << node }
+          nodes.any? do |node|
+            node.is_a?(::Prism::CallNode) &&
+              node.name == :eval_gemfile &&
+              ruby_string_argument(node) == "gemfiles/modular/templating.gemfile"
           end
-        RUBY
-        anchor = nodes.find do |node|
-          gemfile_conditional_node?(node) && node.location.slice.to_s.include?("Gem::Version")
         end
-        return content unless anchor
+        return content unless target
 
-        lines = content.lines
-        anchor_line_index = anchor.location.start_line - 1
-        preceding_line = lines[anchor_line_index - 1]
-        if preceding_line&.strip == style_comment
-          comment_start = lines.take(anchor_line_index - 1).sum(&:bytesize)
-          replace_source_offsets(content, [{
-            start_offset: comment_start,
-            end_offset: anchor.location.start_offset,
-            replacement: "#{gate}#{preceding_line}"
-          }])
-        else
-          replace_source_offsets(content, [{
-            start_offset: anchor.location.start_offset,
-            end_offset: anchor.location.start_offset,
-            replacement: gate
-          }])
-        end
-      else
-        return content unless template_gate
-
-        replace_source_range_lines(
+        content = replace_source_range_lines(
           content,
-          template_gate.location.start_line,
-          expand_line_range_through_following_blanks(content, ruby_node_source_end_line(template_gate)),
+          target.location.start_line,
+          expand_line_range_through_following_blanks(content, ruby_node_source_end_line(target)),
           ""
         )
       end
+    end
+
+    def appraisal_root_style_gate_anchor(content)
+      result = prism_parse_success(content)
+      return unless result
+
+      result.value.statements.body.find do |node|
+        gemfile_conditional_node?(node) && node.location.slice.to_s.include?("Gem::Version")
+      end
+    end
+
+    def reattach_appraisal_root_style_comment(content)
+      anchor = appraisal_root_style_gate_anchor(content)
+      return content unless anchor
+      return content if content.lines[anchor.location.start_line - 2].to_s.strip == APPRAISAL_ROOT_STYLE_COMMENT
+
+      comment_line_index = content.lines.index { |line| line.strip == APPRAISAL_ROOT_STYLE_COMMENT }
+      return content unless comment_line_index
+
+      content = replace_source_range_lines(content, comment_line_index + 1, comment_line_index + 1, "")
+      anchor = appraisal_root_style_gate_anchor(content)
+      return content unless anchor
+
+      insert_lines_before(content, anchor.location.start_line, "#{APPRAISAL_ROOT_STYLE_COMMENT}\n")
     end
 
     def ensure_main_gemfile_nomono_bootstrap(content, template_content)

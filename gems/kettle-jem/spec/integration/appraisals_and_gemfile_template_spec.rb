@@ -1995,8 +1995,85 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
     expect(updated.index('eval_gemfile "gemfiles/modular/templating.gemfile"')).to be < updated.index("if Gem::Version.new(RUBY_VERSION)")
     expect(updated.index('eval_gemfile "gemfiles/modular/templating.gemfile"')).to be < updated.index("# The style toolchain includes dependencies that require Ruby 3.3 or newer.")
     expect(updated.index("# The style toolchain includes dependencies that require Ruby 3.3 or newer.")).to be < updated.index("if Gem::Version.new(RUBY_VERSION)")
-    expect(updated.scan('eval_gemfile "gemfiles/modular/templating.gemfile"').length).to eq(1)
+    expect(updated.scan('eval_gemfile "gemfiles/modular/templating.gemfile"').length).to eq(2)
+    expect(updated).to include(%(!ENV.fetch("STRUCTUREDMERGE_DEV", "").strip.empty?))
     expect(described_class.send(:normalize_appraisal_root_templating_gate, updated, facts)).to eq(updated)
+  end
+
+  describe "Appraisal root templating gate with kettle-jem's own facts" do
+    let(:facts) do
+      gemspec = Gem::Specification.load(File.expand_path("../../kettle-jem.gemspec", __dir__))
+      {package: {name: gemspec.name, runtime_dependencies: gemspec.runtime_dependencies}}
+    end
+    let(:root_gemfile) do
+      <<~RUBY
+        source "https://gem.coop"
+
+        gemspec
+
+        if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.2")
+          if respond_to?(:generator_only)
+            generator_only do
+              eval_gemfile "gemfiles/modular/style.gemfile"
+            end
+          else
+            eval_gemfile "gemfiles/modular/style.gemfile"
+          end
+        end
+      RUBY
+    end
+
+    # Evaluates the gemfile under plain Bundler semantics (no generator_only)
+    # and returns the paths passed to eval_gemfile.
+    def plain_bundler_evals(gemfile, env)
+      dsl = Class.new do
+        attr_reader :evals
+
+        def initialize = @evals = []
+        def source(*) = nil
+        def gemspec(*) = nil
+        def eval_gemfile(path) = @evals << path
+      end.new
+      stub_env(env) { dsl.instance_eval(gemfile) }
+      dsl.evals
+    end
+
+    def stub_env(env)
+      allow(ENV).to receive(:fetch).and_call_original
+      env.each { |key, value| allow(ENV).to receive(:fetch).with(key, anything).and_return(value) }
+      yield
+    end
+
+    it "loads templating.gemfile under plain Bundler when STRUCTUREDMERGE_DEV is set" do
+      updated = described_class.send(:normalize_appraisal_root_templating_gate, root_gemfile, facts)
+
+      expect(plain_bundler_evals(updated, "K_JEM_TEMPLATING" => "false", "STRUCTUREDMERGE_DEV" => "/abs/gems"))
+        .to include("gemfiles/modular/templating.gemfile")
+      expect(plain_bundler_evals(updated, "K_JEM_TEMPLATING" => "false", "STRUCTUREDMERGE_DEV" => ""))
+        .not_to include("gemfiles/modular/templating.gemfile")
+      expect(described_class.send(:normalize_appraisal_root_templating_gate, updated, facts)).to eq(updated)
+    end
+
+    it "replaces a hand-maintained STRUCTUREDMERGE_DEV gate with the canonical gate" do
+      legacy = root_gemfile.sub("gemspec\n", <<~RUBY)
+        gemspec
+
+        if respond_to?(:generator_only)
+          generator_only do
+            eval_gemfile "gemfiles/modular/templating.gemfile" if ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero?
+          end
+        end
+        if !respond_to?(:generator_only) && (ENV.fetch("K_JEM_TEMPLATING", "false").casecmp("true").zero? ||
+             !ENV.fetch("STRUCTUREDMERGE_DEV", "").strip.empty?)
+          eval_gemfile "gemfiles/modular/templating.gemfile"
+        end
+      RUBY
+
+      updated = described_class.send(:normalize_appraisal_root_templating_gate, legacy, facts)
+
+      expect(updated).to include(described_class::APPRAISAL_ROOT_TEMPLATING_GATE)
+      expect(updated.scan('eval_gemfile "gemfiles/modular/templating.gemfile"').length).to eq(2)
+    end
   end
 
   it "loads local core dependencies while generating Appraisal Gemfiles" do
