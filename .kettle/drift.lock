@@ -27,8 +27,8 @@
         413,
         494,
         551,
-        691,
-        733
+        702,
+        744
       ]
     }
   ],
@@ -37,7 +37,7 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         555,
-        735
+        746
       ]
     }
   ],
@@ -56,8 +56,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        592,
-        759
+        593,
+        771
       ]
     }
   ],
@@ -90,7 +90,7 @@
       ]
     }
   ],
-  "- name: Setup Ruby\nuses: appraisal-rb/setup-ruby-flash@bc88c70194e0dc0f6901013a2152effa8fe9f817 # v2.16": [
+  "- name: Setup Ruby\nuses: appraisal-rb/setup-ruby-flash@1c8e0eda57156689b08781674fdca1d913f3c03f # v2.18": [
     {
       "file": ".github/workflows/current.yml",
       "lines": [
@@ -99,16 +99,16 @@
         427,
         508,
         575,
-        742
+        753
       ]
     }
   ],
-  "- name: Setup Ruby\nuses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0": [
+  "- name: Setup Ruby\nuses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0": [
     {
       "file": ".github/workflows/current.yml",
       "lines": [
         223,
-        693
+        704
       ]
     }
   ],
@@ -135,8 +135,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        728,
-        745
+        739,
+        756
       ]
     }
   ],
@@ -167,7 +167,7 @@
       "lines": [
         186,
         394,
-        775
+        802
       ]
     }
   ],
@@ -184,9 +184,9 @@
         518,
         547,
         579,
-        609,
-        729,
-        746
+        620,
+        740,
+        757
       ]
     }
   ],
@@ -196,7 +196,7 @@
       "lines": [
         187,
         395,
-        776
+        803
       ]
     }
   ],
@@ -215,10 +215,10 @@
       "lines": [
         548,
         580,
-        610,
-        730,
-        747,
-        777
+        621,
+        741,
+        758,
+        804
       ]
     }
   ],
@@ -263,8 +263,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        589,
-        756
+        590,
+        768
       ]
     }
   ],
@@ -273,7 +273,7 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         49,
-        615
+        626
       ]
     }
   ],
@@ -288,22 +288,12 @@
       ]
     }
   ],
-  "bundle install --jobs 4 --retry 8\nbundle exec rake compile": [
-    {
-      "file": ".github/workflows/current.yml",
-      "lines": [
-        236,
-        603,
-        770
-      ]
-    }
-  ],
   "bundler-cache: false\nmain-bundle-install: false": [
     {
       "file": ".github/workflows/current.yml",
       "lines": [
         585,
-        752
+        763
       ]
     }
   ],
@@ -326,7 +316,7 @@
         431,
         512,
         584,
-        751
+        762
       ]
     }
   ],
@@ -336,6 +326,15 @@
       "lines": [
         26,
         31
+      ]
+    }
+  ],
+  "dir = File.join(ENV[\"BUNDLE_PATH\"], \"ruby/4.0.0/gems\", \"#{spec.name}-#{spec.version}\")\nunless Dir.exist?(dir)": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        610,
+        793
       ]
     }
   ],
@@ -484,8 +483,17 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         543,
-        688,
-        725
+        699,
+        736
+      ]
+    }
+  ],
+  "main-bundle-install: false\ncache-version: v2": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        586,
+        764
       ]
     }
   ],
@@ -493,8 +501,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        602,
-        769
+        603,
+        781
       ]
     }
   ],
@@ -512,8 +520,17 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         542,
-        687,
-        724
+        698,
+        735
+      ]
+    }
+  ],
+  "next unless spec.source.is_a?(Bundler::Source::Rubygems)\ndir = File.join(ENV[\"BUNDLE_PATH\"], \"ruby/4.0.0/gems\", \"#{spec.name}-#{spec.version}\")": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        609,
+        792
       ]
     }
   ],
@@ -521,8 +538,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        591,
-        758
+        592,
+        770
       ]
     }
   ],
@@ -542,7 +559,7 @@
       "lines": [
         214,
         560,
-        740
+        751
       ]
     }
   ],
@@ -554,8 +571,8 @@
         364,
         434,
         514,
-        590,
-        757
+        591,
+        769
       ]
     }
   ],
@@ -574,7 +591,7 @@
       "lines": [
         213,
         559,
-        739
+        750
       ]
     }
   ],
@@ -584,7 +601,25 @@
       "lines": [
         212,
         558,
-        738
+        749
+      ]
+    }
+  ],
+  "require \"bundler\"\nspecs = Bundler::LockfileParser.new(Bundler.read_file(\"Gemfile.lock\")).specs": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        606,
+        789
+      ]
+    }
+  ],
+  "ruby -e '\nrequire \"bundler\"": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        605,
+        788
       ]
     }
   ],
@@ -604,7 +639,7 @@
       "lines": [
         511,
         583,
-        750
+        761
       ]
     }
   ],
@@ -645,8 +680,26 @@
         232,
         245,
         291,
-        598,
-        765
+        599,
+        777
+      ]
+    }
+  ],
+  "specs = Bundler::LockfileParser.new(Bundler.read_file(\"Gemfile.lock\")).specs\nspecs.each do |spec|": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        607,
+        790
+      ]
+    }
+  ],
+  "specs.each do |spec|\nnext unless spec.source.is_a?(Bundler::Source::Rubygems)": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        608,
+        791
       ]
     }
   ],
@@ -675,8 +728,17 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        599,
-        766
+        600,
+        778
+      ]
+    }
+  ],
+  "unless Dir.exist?(dir)\nsystem(\"gem\", \"install\", spec.name, \"--version\", spec.version.to_s, \"--no-document\", \"--install-dir\", File.join(ENV[\"BUNDLE_PATH\"], \"ruby/4.0.0\")) or abort(\"install failed for #{spec.name}\")": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        611,
+        794
       ]
     }
   ],
@@ -716,8 +778,8 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         229,
-        593,
-        760
+        594,
+        772
       ]
     }
   ]

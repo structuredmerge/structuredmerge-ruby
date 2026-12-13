@@ -56,6 +56,11 @@ description = "Add a structured entry to the family changelog"
 raw = true
 run = "bundle exec kettle-family add-changelog --execute"
 
+[sync-root]
+description = "Sync canonical family-root tooling from the org .github checkout; pass --check after -- to audit drift"
+raw = true
+run = "bundle exec kettle-family sync-root"
+
 [install]
 description = "Run family install"
 raw = true
