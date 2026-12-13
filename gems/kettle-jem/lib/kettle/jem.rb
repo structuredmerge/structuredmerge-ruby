@@ -16914,11 +16914,11 @@ module Kettle
         name = pending.shift.to_s
         next if name.empty? || discovered.include?(name)
 
-        sibling_path = File.join(sibling_root, name)
-        next unless direct_sibling_directory_defines_gem?(sibling_path, name)
+        sibling_dir = direct_sibling_gem_directory(sibling_root, name)
+        next unless sibling_dir
 
         discovered << name
-        sibling_metadata = sibling_gemspec_metadata(sibling_path, name)
+        sibling_metadata = sibling_gemspec_metadata(File.join(sibling_root, sibling_dir), name)
         pending.concat(gemspec_runtime_dependency_names(sibling_metadata))
       end
 
@@ -17028,6 +17028,36 @@ module Kettle
       expanded_path[prefix.length..].to_s
     end
 
+    # Directory (basename, relative to sibling_root) holding the gemspec for
+    # gem_name. Prefers a directory named after the gem; otherwise scans the
+    # sibling directories, since a gem may live in a directory with another
+    # name (for example the ruby-openid gem in a ruby-openid2 checkout).
+    def direct_sibling_gem_directory(sibling_root, gem_name)
+      return gem_name.to_s if direct_sibling_directory_defines_gem?(File.join(sibling_root, gem_name.to_s), gem_name)
+      return unless File.directory?(sibling_root)
+
+      Dir.children(sibling_root).sort.find do |child|
+        direct_sibling_directory_defines_gem?(File.join(sibling_root, child), gem_name)
+      rescue SystemCallError
+        # Unreadable entries (e.g. macOS TemporaryItems) are not siblings.
+        false
+      end
+    rescue SystemCallError
+      nil
+    end
+
+    # Gem name => directory for direct siblings whose directory name differs
+    # from the gem name; passed to nomono as `subdirs:`.
+    def direct_sibling_subdirs(names, project_root)
+      return {} unless project_root
+
+      sibling_root = File.expand_path("..", project_root.to_s)
+      Array(names).each_with_object({}) do |name, subdirs|
+        dir = direct_sibling_gem_directory(sibling_root, name)
+        subdirs[name.to_s] = dir if dir && dir != name.to_s
+      end.sort.to_h
+    end
+
     def direct_sibling_directory_defines_gem?(sibling_path, gem_name)
       return false unless File.directory?(sibling_path)
 
@@ -17118,6 +17148,8 @@ module Kettle
       prefix = "LOCAL" if prefix.empty?
       dev_env = "#{prefix}_DEV"
       root_literal = ruby_array_literal(direct_sibling_nomono_root_parts(workspace_slug, repository))
+      subdirs = repository_monorepo_subproject?(repository) ? {} : direct_sibling_subdirs(names, project_root)
+      subdirs_line = subdirs.empty? ? "" : "\n      subdirs: #{subdirs.inspect},"
       word_array = names.map { |name| "  #{name}" }.join("\n")
       nomono_bootstrap = nomono_bundler_bootstrap(lockfile)
       # The bootstrap is interpolated at column 10 inside the if block below,
@@ -17167,7 +17199,7 @@ module Kettle
               requirements: #{requirements.slice(*names).inspect},
               prefix: "#{prefix}",
               path_env: "#{dev_env}",
-              root: #{root_literal},
+              root: #{root_literal},#{subdirs_line}
               relative_paths: true
             )
           ensure
