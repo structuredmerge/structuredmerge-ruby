@@ -2,6 +2,17 @@
 
 kettle_dev_dev = ENV.fetch("KETTLE_DEV_DEV", "false")
 
+# Local-path runs resolve sibling/unreleased sources; keep them in their own
+# lockfile so the tracked release Gemfile.lock never flips between modes
+# (kettle-dev/kettle-family#145).
+local_path_mode = [
+  kettle_dev_dev,
+  ENV.fetch("GALTZO_FLOSS_DEV", "false"),
+  ENV.fetch("STRUCTUREDMERGE_CORE_DEV", "false"),
+  ENV.fetch("RUBOCOP_LTS_LOCAL", "false")
+].any? { |value| !value.casecmp("false").zero? }
+lockfile "Gemfile.local.lock" if local_path_mode
+
 source "https://rubygems.org"
 
 # Use released TSLP with the Ruby ABI platform-gem fix.
