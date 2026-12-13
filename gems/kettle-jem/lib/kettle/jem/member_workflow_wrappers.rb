@@ -97,15 +97,20 @@ module Kettle
         [prelude["job"], prelude["step"] && "#{prelude["step"]}/**"].compact.map { |path| path.to_s.delete_prefix("./") }
       end
 
-      # `except:` lists workflows (basenames without extension) that must not get the prelude job or step, such as
-      # engines the typed core cannot be installed on. They still get the prelude `env`, because bundling the member
-      # can need it (for example STRUCTUREDMERGE_DEV, to resolve unreleased lockstep siblings by path).
+      # `except:` lists workflows (basenames without extension) that must not get the typed core, such as ruby-head
+      # or engines the native artifact cannot be installed on. They skip the core job, and run the member step with
+      # the typed core and fixtures turned off, keeping the prelude `env`: bundling the member can still need local
+      # wiring (for example STRUCTUREDMERGE_DEV, to resolve unreleased lockstep siblings by path).
+      EXCEPT_STEP_INPUTS = {"fixtures" => "false", "typed-core" => "false"}.freeze
+
       def prelude_for(prelude, basename)
         return nil unless prelude.is_a?(Hash)
         return prelude unless Array(prelude["except"]).map(&:to_s).include?(File.basename(basename, ".*"))
 
-        env = prelude.fetch("env", {})
-        env.empty? ? nil : {"env" => env}
+        reduced = prelude.slice("env", "step").reject { |_key, value| value.nil? || value.empty? }
+        return nil if reduced.empty?
+
+        reduced["step"] ? reduced.merge("step_with" => EXCEPT_STEP_INPUTS) : reduced
       end
 
       # A member's own workflows assume a standalone checkout. `repository.ci_prelude` adapts them to the monorepo:
@@ -133,7 +138,9 @@ module Kettle
           job["env"] = (job["env"] || {}).merge(prelude.fetch("env", {}))
           if step_ref
             job["steps"][index]["with"] = (job["steps"][index]["with"] || {}).merge("bundler-cache" => false)
-            job["steps"].insert(index + 1, {"name" => "Monorepo member prelude", "uses" => step_ref})
+            prelude_step = {"name" => "Monorepo member prelude", "uses" => step_ref}
+            prelude_step["with"] = prelude["step_with"].dup if prelude["step_with"]
+            job["steps"].insert(index + 1, prelude_step)
           end
           job["needs"] = (Array(job["needs"]) + [PRELUDE_JOB]).uniq if job_ref
           used = true

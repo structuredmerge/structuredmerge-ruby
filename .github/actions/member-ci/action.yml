@@ -3,10 +3,20 @@ description: >-
   Prepares a monorepo member's own workflow to run in the monorepo: clones the pinned fixtures repository
   next to the checkout, installs the verified typed core artifact, then installs the member's bundle.
   Run after the job's Ruby setup step. Requires STRUCTUREDMERGE_CI_GEM_DIR to be set to the member directory.
+inputs:
+  fixtures:
+    description: Clone the pinned fixtures repository ("false" for workflows that do not read fixtures).
+    default: "true"
+  typed-core:
+    description: >-
+      Install the verified typed core artifact ("false" for workflows listed in ci_prelude.except, such as
+      ruby-head, where the native artifact's Ruby ABI does not match).
+    default: "true"
 runs:
   using: composite
   steps:
     - name: Clone sibling fixtures repo
+      if: inputs.fixtures == 'true'
       shell: bash
       run: |
         set -euo pipefail
@@ -18,6 +28,7 @@ runs:
         git -C ../fixtures checkout --detach "${fixtures_revision}"
         test "$(git -C ../fixtures rev-parse HEAD)" = "${fixtures_revision}"
     - name: Install verified typed core artifact
+      if: inputs.typed-core == 'true'
       uses: ./.github/actions/typed-core
       with:
         # Member workflows use the member's own bundle, not the root's ci_core.gemfile wrapper.

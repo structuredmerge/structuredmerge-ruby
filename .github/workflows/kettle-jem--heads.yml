@@ -12,12 +12,14 @@ name: Heads [kettle-jem]
     paths:
     - gems/kettle-jem/**
     - ".github/workflows/kettle-jem--heads.yml"
+    - ".github/actions/member-ci/**"
   pull_request:
     branches:
     - "*"
     paths:
     - gems/kettle-jem/**
     - ".github/workflows/kettle-jem--heads.yml"
+    - ".github/actions/member-ci/**"
   workflow_dispatch:
 permissions:
   contents: read
@@ -64,8 +66,13 @@ jobs:
         ruby-version: "${{ matrix.ruby }}"
         rubygems: "${{ matrix.rubygems }}"
         bundler: "${{ matrix.bundler }}"
-        bundler-cache: true
+        bundler-cache: false
         working-directory: gems/kettle-jem
+    - name: Monorepo member prelude
+      uses: "./.github/actions/member-ci"
+      with:
+        fixtures: 'false'
+        typed-core: 'false'
     - name: "[Attempt 1] Appraisal for ${{ matrix.ruby }}@${{ matrix.appraisal }}"
       id: bundleAppraisalAttempt1
       if: "${{ !env.ACT }}"
