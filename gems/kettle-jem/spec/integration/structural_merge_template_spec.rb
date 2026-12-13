@@ -2715,6 +2715,27 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
     end
   end
 
+  it "drops legacy gitignore rules that ignore the main Gemfile.lock" do
+    destination = <<~GITIGNORE
+      *.gem
+      Gemfile.lock
+      /Gemfile.lock
+      **/Gemfile.lock
+      /gemfiles/*.gemfile.lock
+      Appraisal.*.gemfile.lock
+    GITIGNORE
+    template = <<~GITIGNORE
+      # Build artifacts
+      /pkg/
+    GITIGNORE
+
+    merged = described_class.send(:merge_gitignore_template_source, template, destination)
+
+    expect(merged.lines.map(&:strip)).not_to include("Gemfile.lock", "/Gemfile.lock", "**/Gemfile.lock")
+    expect(merged).to include("/gemfiles/*.gemfile.lock\n", "Appraisal.*.gemfile.lock\n", "*.gem\n", "/pkg/\n")
+    expect(described_class.send(:merge_gitignore_template_source, template, merged)).to eq(merged)
+  end
+
   it "uses Bundler's built-in HTTPS source for GitHub shorthand dependencies in the packaged Gemfile" do
     packaged_gemfile = File.read(File.join(described_class::PACKAGED_TEMPLATE_ROOT, "Gemfile.example"))
 

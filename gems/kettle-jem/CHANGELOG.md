@@ -49,6 +49,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - kettle-jem-template-20261212-006 - Generated `Appraisal.root.gemfile` loads `gemfiles/modular/templating.gemfile` under plain Bundler (`bundle check`/`install`/`update`) when `K_JEM_TEMPLATING=true` or `STRUCTUREDMERGE_DEV` is set, not only inside `generator_only`, so unreleased StructuredMerge siblings resolve outside Appraisal generation.
 
+- `.gitignore` merge drops legacy rules that ignore the main `Gemfile.lock` (`Gemfile.lock`, `/Gemfile.lock`, `**/Gemfile.lock`) instead of keeping them, so templating enforces a committed lockfile.
+
 ### Security
 
 ## [8.0.4] - 2026-12-12
