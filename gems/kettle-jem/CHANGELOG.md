@@ -22,6 +22,23 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [8.0.5] - 2026-12-14
+
+- TAG: [kettle-jem-v8.0.5][8.0.5t]
+- COVERAGE: 94.13% -- 12758/13554 lines in 18 files
+- BRANCH COVERAGE: 78.16% -- 5622/7193 branches in 18 files
+- 23.07% documented
+
+### Changed
+
 - [kc] kettle-jem/template: updated 12 project files since the last release:
   - code and tests (1)
   - dependencies (10)
@@ -37,10 +54,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
   - sarisia/actions-status-discord v1.17.0 (485f8b89deae0f74947707ce06b866d96b11cbe9) -> v1.17.1 (6503b7955d5dbd166d3800b17ebdb5e0cb965443)
-
-### Deprecated
-
-### Removed
 
 ### Fixed
 
@@ -61,8 +74,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - kettle-jem-template-20261212-006 - Generated `Appraisal.root.gemfile` loads `gemfiles/modular/templating.gemfile` under plain Bundler (`bundle check`/`install`/`update`) when `K_JEM_TEMPLATING=true` or `STRUCTUREDMERGE_DEV` is set, not only inside `generator_only`, so unreleased StructuredMerge siblings resolve outside Appraisal generation.
 
 - `.gitignore` merge drops legacy rules that ignore the main `Gemfile.lock` (`Gemfile.lock`, `/Gemfile.lock`, `**/Gemfile.lock`) instead of keeping them, so templating enforces a committed lockfile.
-
-### Security
 
 ## [8.0.4] - 2026-12-12
 
@@ -3066,7 +3077,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released kettle-jem as part of the initial StructuredMerge Ruby 7.0.0 gem set.
 - Included packaged templates and parser-backed merge support for Ruby gem templating.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.4...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.5...HEAD
+[8.0.5]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.4...kettle-jem-v8.0.5
+[8.0.5t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/kettle-jem-v8.0.5
 [8.0.4]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.3...v8.0.4
 [8.0.4t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.4
 [8.0.3]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.2...kettle-jem-v8.0.3
