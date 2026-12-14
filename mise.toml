@@ -7,10 +7,11 @@ FORGE_ORG = "structuredmerge"
 KJ_HOMEPAGE_URI = "https://structuredmerge.org"
 KJ_REPOSITORY_TOPOLOGY = "monorepo-subproject"
 KETTLE_JEM_TEMPLATE_PROFILE = "monorepo-subgem"
-# No Open Collective for StructuredMerge (members set the same); keeps the
-# monorepo-root pass from falling back to the galtzo-floss collective.
-FUNDING_ORG = "false"
-OPENCOLLECTIVE_HANDLE = "false"
+# StructuredMerge is funded through the kettle-dev Open Collective. Set
+# explicitly so the monorepo-root pass never falls back to another collective.
+FUNDING_ORG = "kettle-dev"
+OPENCOLLECTIVE_HANDLE = "kettle-dev"
+KJ_FUNDING_CLOUDROOM_REFERRAL = "https://go.cloudroom.dev/u9f53f181a"
 # structuredmerge-core is on no registry; members resolve tree_haver from
 # local source (monorepo isolation), and local tree_haver deps core ~> 0.2.
 # Release/bup tasks neutralize this to false alongside STRUCTUREDMERGE_DEV.
