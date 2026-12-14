@@ -22,11 +22,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- [kc] kettle-jem/template: updated 4 project files since the last release:
-  - code and tests (1)
-  - dependencies (1)
-  - other (2)
-
 ### Deprecated
 
 ### Removed
@@ -34,6 +29,20 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 ### Security
+
+## [8.0.4] - 2026-12-14
+
+- TAG: [v8.0.4][8.0.4t]
+- COVERAGE: 62.31% -- 37989/60966 lines in 567 files
+- BRANCH COVERAGE: 49.81% -- 13646/27397 branches in 567 files
+- 72.96% documented
+
+### Changed
+
+- [kc] kettle-jem/template: updated 4 project files since the last release:
+  - code and tests (1)
+  - dependencies (1)
+  - other (2)
 
 ## [8.0.3] - 2026-12-12
 
@@ -1143,7 +1152,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released the initial StructuredMerge Ruby gem set at version 7.0.0.
 - Published the parser-backed merge gems and kettle-jem templating tool from this monorepo.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.3...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.4...HEAD
+[8.0.4]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.3...v8.0.4
+[8.0.4t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.4
 [8.0.3]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.2...v8.0.3
 [8.0.3t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.3
 [8.0.2]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.1...v8.0.2
