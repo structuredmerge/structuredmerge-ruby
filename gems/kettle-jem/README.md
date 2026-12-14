@@ -74,6 +74,20 @@ tokens:
     email: "you@example.com"
 ```
 
+### Configuration Precedence
+
+Each templated value resolves from the top of this stack down:
+
+1. **Environment variable** (the `ENV override:` named on each key below).
+2. The member's `.structuredmerge/kettle-jem.yml`.
+3. The template default.
+
+To change a value for every member of a family, set the environment variable in
+the family's shared `mise.toml` and re-run templating. Values already written to
+a member's `kettle-jem.yml` are fallbacks: retemplating keeps them (the config
+merges with the destination preferred), so editing the template default does not
+update existing members. A member's own `mise.toml` env sits above the family's.
+
 ### Full Configuration Reference
 
 ```yaml
