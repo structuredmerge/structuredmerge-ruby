@@ -29,6 +29,12 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - kettle-jem-template-20261212-003 - Update the generated Discord notifier workflow to pin sarisia/actions-status-discord v1.17.0.
 
+- [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
+  - kettle-dev (>= 3.1.48 -> >= 3.1.49)
+  - kettle-family (>= 1.3.79 -> >= 1.3.80)
+  - kettle-sponsors (>= 2.0.5 -> >= 2.0.6)
+  - kettle-test (>= 2.0.35 -> >= 2.0.36)
+
 ### Deprecated
 
 ### Removed
