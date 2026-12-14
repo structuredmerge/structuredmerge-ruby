@@ -4,6 +4,32 @@ ruby = "4.0.10"
 [env]
 KJ_RUBYFORUM_FAMILY_TAG = "structuredmerge"
 FORGE_ORG = "structuredmerge"
+# Templating values: ENV is the top of kettle-jem's config stack
+# (ENV > member .structuredmerge/kettle-jem.yml > template defaults).
+# To change a templated value for every member, change it here and run
+# `mise run template`. Values stored in member kettle-jem.yml files are
+# fallbacks only; a member's own mise.toml env overrides this file.
+KJ_GH_USER = "pboling"
+KJ_GL_USER = "pboling"
+KJ_CB_USER = "pboling"
+KJ_SH_USER = "galtzo"
+KJ_FUNDING_PATREON = "galtzo"
+KJ_FUNDING_KOFI = "pboling"
+KJ_FUNDING_PAYPAL = "peterboling"
+KJ_FUNDING_BUYMEACOFFEE = "pboling"
+KJ_FUNDING_POLAR = "pboling"
+KJ_FUNDING_LIBERAPAY = "pboling"
+KJ_FUNDING_ISSUEHUNT = "pboling"
+KJ_SOCIAL_MASTODON = "galtzo"
+KJ_SOCIAL_BLUESKY = "galtzo.com"
+KJ_SOCIAL_LINKTREE = "galtzo"
+KJ_SOCIAL_DEVTO = "galtzo"
+KJ_AUTHOR_ORCID = "0009-0008-8519-441X"
+KJ_AUTHOR_EMAIL = "floss@galtzo.com"
+KJ_AUTHOR_DOMAIN = "galtzo.com"
+KJ_AUTHOR_NAME = "Peter H. Boling"
+KJ_AUTHOR_GIVEN_NAMES = "Peter H."
+KJ_AUTHOR_FAMILY_NAMES = "Boling"
 KJ_HOMEPAGE_URI = "https://structuredmerge.org"
 KJ_REPOSITORY_TOPOLOGY = "monorepo-subproject"
 KETTLE_JEM_TEMPLATE_PROFILE = "monorepo-subgem"
