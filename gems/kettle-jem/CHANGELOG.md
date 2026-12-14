@@ -35,6 +35,9 @@ Please file a bug if you notice a violation of semantic versioning.
   - kettle-sponsors (>= 2.0.5 -> >= 2.0.6)
   - kettle-test (>= 2.0.35 -> >= 2.0.36)
 
+- [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
+  - sarisia/actions-status-discord v1.17.0 (485f8b89deae0f74947707ce06b866d96b11cbe9) -> v1.17.1 (6503b7955d5dbd166d3800b17ebdb5e0cb965443)
+
 ### Deprecated
 
 ### Removed
