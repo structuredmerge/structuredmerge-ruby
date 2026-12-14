@@ -31,7 +31,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
   - kettle-dev (>= 3.1.48 -> >= 3.1.49)
-  - kettle-family (>= 1.3.79 -> >= 1.3.80)
+  - kettle-family (>= 1.3.79 -> >= 1.3.81)
   - kettle-sponsors (>= 2.0.5 -> >= 2.0.6)
   - kettle-test (>= 2.0.35 -> >= 2.0.36)
 
