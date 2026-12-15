@@ -159,13 +159,12 @@ engines:
 # Windows-only test step are emitted solely for destinations that opt in.
 #
 # Supported values: linux, macos, windows
-# Default (when key is absent): linux, macos
+# Default (when key is absent): linux (macos and windows are opt-in)
 # These are CI OS families, a distinct vocabulary from Gem::Platform strings
 # and Gemfile DSL platform symbols; never reuse them for
 # `bundle lock --add-platform`.
 platforms:
   - linux
-  - macos
 
 # Ruby version policy.
 ruby:
