@@ -24,11 +24,15 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fill empty `.github/FUNDING.yml` platform values from configured funding facts without overwriting existing values.
 ### Changed
 
+- Template apply now warns on stderr when a configured plugin cannot be loaded, instead of silently skipping its changes.
+
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+
+- `kettle-jem install`'s bundled handoff keeps `K_JEM_TEMPLATING=true` when templating was requested, so configured plugins (kettle-drift, kettle-sponsors) load from the templating bundle; previously, outside local-path (`*_DEV`) mode the handoff could not load them and silently dropped their output (e.g. the kettle-drift Rakefile tasks).
 
 ### Security
 

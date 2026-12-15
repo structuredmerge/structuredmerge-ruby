@@ -1009,6 +1009,31 @@ RSpec.describe Kettle::Jem, "install and local orchestration behavior" do
     )
   end
 
+  it "keeps templating on for the bundled handoff outside local-path mode so plugins can load" do
+    status = instance_double(Process::Status, success?: true)
+    allow(Open3).to receive(:capture3).and_return(["kettle-jem\n", "", status])
+
+    step = Kettle::Jem::Tasks::InstallTask.bundled_handoff_step(
+      project_root: "/example",
+      env: {"K_JEM_TEMPLATING" => "true"},
+      run_options: {}
+    )
+
+    expect(step.fetch(:status)).to eq("ready")
+    expect(step.fetch(:env)).to include("K_JEM_TEMPLATING" => "true")
+    expect(Kettle::Jem::Tasks::InstallTask.setup_command_env("/example", {"K_JEM_TEMPLATING" => "true"}))
+      .to include("K_JEM_TEMPLATING" => "false")
+  end
+
+  it "leaves templating off for the bundled handoff when it was not requested" do
+    status = instance_double(Process::Status, success?: true)
+    allow(Open3).to receive(:capture3).and_return(["kettle-jem\n", "", status])
+
+    step = Kettle::Jem::Tasks::InstallTask.bundled_handoff_step(project_root: "/example", env: {}, run_options: {})
+
+    expect(step.fetch(:env)).to include("K_JEM_TEMPLATING" => "false")
+  end
+
   it "runs setup commands when the caller passes Ruby ENV" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
