@@ -2269,6 +2269,9 @@ module Kettle
       TEMPLATE_STATE_KEY = "template_state"
       FILES_KEY = "files"
       MAINTENANCE_CHANGELOG_SUBKEY = "maintenance_changelog"
+      # Template defaults for the growing config lists last applied to this
+      # project; the base of the three-way list merge on the next run.
+      CONFIG_DEFAULTS_SUBKEY = "config_defaults"
 
       module_function
 
@@ -5077,6 +5080,7 @@ module Kettle
         "applied_at" => Time.now.utc.strftime("%Y-%m-%d"),
         TemplateChecksums::CHANGELOG_REPLAY_SUBKEY => changelog_replay,
         TemplateLock::MAINTENANCE_CHANGELOG_SUBKEY => maintenance_changelog,
+        TemplateLock::CONFIG_DEFAULTS_SUBKEY => kettle_config_template_list_defaults(project_root).then { |defaults| defaults.empty? ? nil : defaults },
         TemplateChecksums::CHECKSUMS_SUBKEY => TemplateChecksums.compute(
           template_root: template_root_path(project_root, config: kettle_jem_config(project_root))
         )
@@ -7208,6 +7212,7 @@ module Kettle
       end
       if strategy.empty? || strategy == "merge"
         merged = merge_config_template_source(recipe, resolved, original, facts: facts, env: env, project_root: project_root)
+        merged = merge_kettle_config_default_lists(merged, resolved, project_root: project_root) if recipe.fetch(:target_path) == KETTLE_CONFIG_PATH
         merged = preserve_mise_project_settings(recipe, merged, original, project_root: project_root, facts: facts) if template_file_type(recipe) == :toml
         return finalize_template_source_content(recipe, sync_kettle_config_env_overrides(merged, env, project_root: project_root)) if recipe.fetch(:target_path) == KETTLE_CONFIG_PATH
 
@@ -14265,6 +14270,119 @@ module Kettle
       return clean if clean.match?(/\A\d+(?:\.\d+)?\z/)
 
       JSON.generate(clean)
+    end
+
+    # Config lists whose template defaults grow over time. Retemplating merges
+    # them three ways instead of keeping the destination list wholesale:
+    # items the template added since the last run are appended, items the
+    # template retired are dropped, and items the project removed stay
+    # removed. Values name the identity key for lists of mappings.
+    KETTLE_CONFIG_DEFAULT_LISTS = {
+      %w[patterns] => "path",
+      %w[license_eye dependency_licenses] => "name"
+    }.freeze
+
+    def kettle_config_default_lists(content)
+      config = YAML.safe_load(content.to_s, permitted_classes: [], aliases: true)
+      return {} unless config.is_a?(Hash)
+
+      KETTLE_CONFIG_DEFAULT_LISTS.each_key.with_object({}) do |path, lists|
+        value = config.dig(*path)
+        lists[path.join(".")] = value if value.is_a?(Array)
+      end
+    rescue Psych::Exception
+      {}
+    end
+
+    def kettle_config_template_list_defaults(project_root)
+      config = kettle_jem_config(project_root)
+      templates = config["templates"].is_a?(Hash) ? config["templates"] : {}
+      relative = (templates["profile"].to_s == "shim") ? "shim/.structuredmerge/kettle-jem.yml.example" : ".structuredmerge/kettle-jem.yml.example"
+      path = File.join(template_root_path(project_root, config: config), relative)
+      File.file?(path) ? kettle_config_default_lists(File.read(path)) : {}
+    rescue SystemCallError
+      {}
+    end
+
+    def merge_kettle_config_default_lists(content, template_content, project_root:)
+      base_lists = TemplateLock.load(project_root: project_root).dig(TemplateLock::TEMPLATE_STATE_KEY, TemplateLock::CONFIG_DEFAULTS_SUBKEY)
+      base_lists = {} unless base_lists.is_a?(Hash)
+
+      KETTLE_CONFIG_DEFAULT_LISTS.reduce(content) do |merged, (path, identity_key)|
+        merge_kettle_config_default_list(merged, template_content, path, identity_key, base_lists[path.join(".")])
+      end
+    end
+
+    # Edits the destination list in place: template items new since the
+    # recorded base are copied verbatim from the template (with their leading
+    # comments), retired items are deleted, and every other line is kept.
+    def merge_kettle_config_default_list(content, template_content, path, identity_key, base)
+      current_node = yaml_block_sequence_at_path(content, path)
+      template_node = yaml_block_sequence_at_path(template_content, path)
+      return content unless current_node && template_node
+
+      current = YAML.safe_load(content.to_s, permitted_classes: [], aliases: true).dig(*path)
+      template = YAML.safe_load(template_content.to_s, permitted_classes: [], aliases: true).dig(*path)
+      return content unless current.size == current_node.children.size && template.size == template_node.children.size
+
+      identity = ->(item) { (identity_key && item.is_a?(Hash)) ? item[identity_key] : item }
+      current_ids = current.map(&identity)
+      template_ids = template.map(&identity)
+      base_ids = base.is_a?(Array) ? base.map(&identity) : []
+      retired = base_ids - template_ids
+      removals = current_ids.each_index.select { |index| retired.include?(current_ids[index]) }
+      additions = template_ids.each_index.reject { |index| current_ids.include?(template_ids[index]) || base_ids.include?(template_ids[index]) }
+      return content if removals.empty? && additions.empty?
+
+      lines = content.to_s.lines
+      template_lines = template_content.to_s.lines
+      dash_column = yaml_sequence_dash_column(lines, current_node)
+      template_dash_column = yaml_sequence_dash_column(template_lines, template_node)
+      inserted = additions.flat_map do |index|
+        reindent_lines(template_lines[yaml_sequence_item_range(template_lines, template_node, index)], template_dash_column, dash_column)
+      end
+      lines.insert(yaml_sequence_item_range(lines, current_node, current_node.children.size - 1).end + 1, *inserted)
+      removals.reverse_each { |index| lines.slice!(yaml_sequence_item_range(lines, current_node, index)) }
+      lines.join
+    rescue Psych::Exception, NoMethodError
+      content
+    end
+
+    def yaml_block_sequence_at_path(content, path)
+      node = path.reduce(Psych.parse(content.to_s)&.root) do |parent, segment|
+        next nil unless parent.is_a?(Psych::Nodes::Mapping)
+
+        parent.children.each_slice(2).find { |key, _value| key.is_a?(Psych::Nodes::Scalar) && key.value == segment }&.last
+      end
+      return unless node.is_a?(Psych::Nodes::Sequence) && node.style == Psych::Nodes::Sequence::BLOCK && node.children.any?
+
+      node
+    rescue Psych::Exception
+      nil
+    end
+
+    def yaml_sequence_dash_column(lines, sequence)
+      lines[sequence.children.first.start_line].index("-")
+    end
+
+    # Line range of one block-sequence item: its leading comment lines, its
+    # dash line, and every following line indented deeper than the dash.
+    def yaml_sequence_item_range(lines, sequence, index)
+      dash_column = yaml_sequence_dash_column(lines, sequence)
+      first = sequence.children[index].start_line
+      floor = index.zero? ? first : sequence.children[index - 1].start_line + 1
+      first -= 1 while first > floor && lines[first - 1].strip.start_with?("#") && lines[first - 1][/\A */].size >= dash_column
+      last = sequence.children[index].start_line
+      last += 1 while lines[last + 1] && !lines[last + 1].strip.empty? && lines[last + 1][/\A */].size > dash_column
+      first..last
+    end
+
+    def reindent_lines(lines, from, to)
+      lines.map do |line|
+        next line if line.strip.empty?
+
+        (to >= from) ? (" " * (to - from)) + line : line.sub(/\A {0,#{from - to}}/, "")
+      end
     end
 
     def replace_yaml_node_lines(content, key, replacement)
@@ -22095,7 +22213,33 @@ module Kettle
       # people to, so the platform is no longer emitted. Strip any lingering
       # tidelift key from previously templated destinations.
       output = remove_top_level_yaml_key_lines(output, "tidelift")
+      output = fill_empty_github_funding_values(output, facts)
       ensure_trailing_newline(output)
+    end
+
+    # FUNDING.yml is preserved on retemplate, so a key still holding the
+    # template placeholder (an empty value, usually with a "Replace with ..."
+    # comment) would never pick up a later-configured handle. Fill empty
+    # single-handle keys from the funding facts (ENV first, then config);
+    # keys that already have a value are left alone.
+    def fill_empty_github_funding_values(content, facts)
+      funding = facts.fetch(:funding, {})
+      platform_tokens = funding.fetch(:platform_tokens, {})
+      values = {
+        "open_collective" => funding[:open_collective_disabled] ? nil : funding[:open_collective_org],
+        "ko_fi" => platform_tokens[:kofi],
+        "liberapay" => platform_tokens[:liberapay],
+        "buy_me_a_coffee" => platform_tokens[:buymeacoffee]
+      }
+      values.reduce(content.to_s) do |output, (key, value)|
+        value = value.to_s.strip
+        next output if value.empty? || token_placeholder?(value)
+
+        output.sub(/^#{Regexp.escape(key)}:[ \t]*(?:"")?[ \t]*(#[^\n]*)?$/) do
+          comment = Regexp.last_match(1)
+          comment ? "#{key}: #{value} #{comment}" : "#{key}: #{value}"
+        end
+      end
     end
 
     # Build first-run FUNDING.yml content structurally from facts (Psych dump

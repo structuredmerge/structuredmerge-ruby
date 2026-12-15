@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Three-way merge of `.structuredmerge/kettle-jem.yml` default lists (`patterns` keyed by `path`, `license_eye.dependency_licenses` keyed by `name`) using a `config_defaults` base recorded in `kettle-jem.lock`; edits are surgical line insertions/removals that preserve comments and formatting.
+- Fill empty `.github/FUNDING.yml` platform values from configured funding facts without overwriting existing values.
 ### Changed
 
 ### Deprecated
