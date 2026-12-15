@@ -29,6 +29,12 @@ Please file a bug if you notice a violation of semantic versioning.
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
   - duel (>= 0.3.2 -> >= 0.4.0)
 
+- [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
+  - github/codeql-action/analyze v4.39.6 (819595899d1cfe1cc8699600736abce75d59edb3) -> v4.39.7 (536ab0cf61cdc964bbc218ac93b5274e7c297b2c)
+  - github/codeql-action/autobuild v4.39.6 (819595899d1cfe1cc8699600736abce75d59edb3) -> v4.39.7 (536ab0cf61cdc964bbc218ac93b5274e7c297b2c)
+  - github/codeql-action/init v4.39.6 (819595899d1cfe1cc8699600736abce75d59edb3) -> v4.39.7 (536ab0cf61cdc964bbc218ac93b5274e7c297b2c)
+  - marocchino/sticky-pull-request-comment v4.0.0 (ce9fea08e4be7d9049893dc16adce10d344b6b2c) -> v4.0.2 (c3e6139e1aa911ef0265c0fbefdcf036f68acdfe)
+
 ### Deprecated
 
 ### Removed
