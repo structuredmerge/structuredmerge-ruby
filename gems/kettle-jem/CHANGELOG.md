@@ -26,6 +26,9 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Template apply now warns on stderr when a configured plugin cannot be loaded, instead of silently skipping its changes.
 
+- [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
+  - duel (>= 0.3.2 -> >= 0.4.0)
+
 ### Deprecated
 
 ### Removed
