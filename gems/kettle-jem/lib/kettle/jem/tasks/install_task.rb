@@ -1922,12 +1922,25 @@ module Kettle
           {
             name: "bundled_handoff",
             command: bundled_handoff_command(run_options),
-            env: setup_command_env(project_root, env).merge(
-              COMMIT_PHASE_ENV_KEY => "#{commit_phase(env)}>bundled_handoff"
-            ),
+            env: bundled_handoff_env(project_root, env),
             status: "ready",
             reason: "ready_for_orchestration"
           }
+        end
+
+        # The handoff re-runs kettle-jem's template phases, so it needs the
+        # templating bundle (gemfiles/modular/templating.gemfile): kettle-jem
+        # plugins such as kettle-drift and kettle-sponsors only live there.
+        # setup_command_env keeps templating off for setup steps outside
+        # local-path mode (registry lockfiles); without restoring it here the
+        # handoff cannot load those plugins and drops their output (e.g.
+        # kettle-drift's Rakefile tasks).
+        def bundled_handoff_env(project_root, env)
+          handoff_env = setup_command_env(project_root, env).merge(
+            COMMIT_PHASE_ENV_KEY => "#{commit_phase(env)}>bundled_handoff"
+          )
+          handoff_env["K_JEM_TEMPLATING"] = "true" if (env || {}).fetch("K_JEM_TEMPLATING", "false").to_s.casecmp("true").zero?
+          handoff_env
         end
 
         LOCKFILE_PATH = "Gemfile.lock"

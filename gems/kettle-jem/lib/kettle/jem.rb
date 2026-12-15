@@ -15520,8 +15520,19 @@ module Kettle
       }
     end
 
+    # A configured plugin that cannot load contributes nothing to apply, so
+    # files it owns (e.g. kettle-drift's Rakefile tasks) silently revert to
+    # the bare template. Say so.
+    def warn_plugin_load_errors(plugin_registry, io: $stderr)
+      plugin_registry.load_errors.each do |error|
+        io.puts("[kettle-jem] WARNING: plugin #{error[:plugin_name]} is configured but could not be loaded; " \
+          "its changes are skipped (#{error[:message]}). Is K_JEM_TEMPLATING=true and the templating bundle installed?")
+      end
+    end
+
     def run_apply_phases(project_root, report, file_workers: 0, file_thread_workers: 0, file_stats: nil)
       plugin_registry = plugin_registry_for_project(project_root)
+      warn_plugin_load_errors(plugin_registry)
       changed_files = report.fetch(:changed_files)
       diagnostics = report.fetch(:diagnostics)
       context = PluginContext.new(
