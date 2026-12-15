@@ -41,12 +41,12 @@ RSpec.describe Kettle::Jem do
       expect(described_class.send(:os_platforms_config, {})).to be_nil
 
       expect(described_class.send(:enabled_os_platforms, {"platforms" => ["windows"]})).to eq(["windows"])
-      expect(described_class.send(:enabled_os_platforms, {"platforms" => []})).to eq(%w[linux macos])
-      expect(described_class.send(:enabled_os_platforms, {})).to eq(%w[linux macos])
+      expect(described_class.send(:enabled_os_platforms, {"platforms" => []})).to eq(%w[linux])
+      expect(described_class.send(:enabled_os_platforms, {})).to eq(%w[linux])
     end
 
-    it "defaults exclude windows, which is opt-in only" do
-      expect(described_class::DEFAULT_PLATFORMS).to eq(%w[linux macos])
+    it "defaults to linux, with macos and windows opt-in" do
+      expect(described_class::DEFAULT_PLATFORMS).to eq(%w[linux])
     end
   end
 
@@ -57,10 +57,10 @@ RSpec.describe Kettle::Jem do
 
         FileUtils.mkdir_p(File.join(root, ".github", "workflows"))
         File.write(File.join(root, ".github", "workflows", "ci.yml"), "runs-on: ubuntu-latest\n")
-        expect(described_class.send(:detected_os_platforms, root)).to eq(%w[linux macos])
+        expect(described_class.send(:detected_os_platforms, root)).to eq(%w[linux])
 
         File.write(File.join(root, ".github", "workflows", "current.yml"), "matrix:\n  include:\n    - os: windows-latest\n")
-        expect(described_class.send(:detected_os_platforms, root)).to eq(%w[linux macos windows])
+        expect(described_class.send(:detected_os_platforms, root)).to eq(%w[linux windows])
       end
     end
 
@@ -83,10 +83,10 @@ RSpec.describe Kettle::Jem do
         File.write(File.join(root, ".github", "workflows", "current.yml"), "os: windows-latest\n")
 
         expect(described_class.send(:ci_os_platforms_facts, {"platforms" => ["linux"]}, root)).to eq(["linux"])
-        expect(described_class.send(:ci_os_platforms_facts, {}, root)).to eq(%w[linux macos windows])
+        expect(described_class.send(:ci_os_platforms_facts, {}, root)).to eq(%w[linux windows])
 
         Dir.mktmpdir do |empty|
-          expect(described_class.send(:ci_os_platforms_facts, {}, empty)).to eq(%w[linux macos])
+          expect(described_class.send(:ci_os_platforms_facts, {}, empty)).to eq(%w[linux])
         end
       end
     end
@@ -102,7 +102,7 @@ RSpec.describe Kettle::Jem do
         migrated = described_class.send(:migrate_platforms_config, content, root)
         parsed = YAML.safe_load(migrated)
 
-        expect(parsed["platforms"]).to eq(%w[linux macos windows])
+        expect(parsed["platforms"]).to eq(%w[linux windows])
         expect(parsed["engines"]).to eq(%w[ruby jruby])
         expect(migrated.index("platforms:")).to be > migrated.index("engines:")
         expect(migrated.index("platforms:")).to be < migrated.index("ruby:")
@@ -114,7 +114,7 @@ RSpec.describe Kettle::Jem do
       Dir.mktmpdir do |root|
         migrated = described_class.send(:migrate_platforms_config, "engines:\n  - ruby\n", root)
 
-        expect(YAML.safe_load(migrated)["platforms"]).to eq(%w[linux macos])
+        expect(YAML.safe_load(migrated)["platforms"]).to eq(%w[linux])
       end
     end
 
@@ -130,7 +130,7 @@ RSpec.describe Kettle::Jem do
       Dir.mktmpdir do |root|
         migrated = described_class.send(:migrate_platforms_config, "ruby:\n  test_minimum: \"2.4\"\n", root)
 
-        expect(YAML.safe_load(migrated)["platforms"]).to eq(%w[linux macos])
+        expect(YAML.safe_load(migrated)["platforms"]).to eq(%w[linux])
         expect(migrated).to include("platforms:")
       end
     end
@@ -161,14 +161,13 @@ RSpec.describe Kettle::Jem do
       expect(platform_entries).not_to include("os: ubuntu-latest")
     end
 
-    it "falls back to the default platforms when facts are absent (linux in current.yml, macos in platforms.yml)" do
+    it "falls back to linux when facts are absent" do
       current_entries = described_class.send(:github_actions_current_os_matrix_entries, {ci: {}})
       platform_entries = described_class.send(:github_actions_platforms_os_matrix_entries, {ci: {}})
 
       expect(current_entries).to include("os: ubuntu-latest")
       expect(current_entries).not_to include("os: macos-latest", "os: windows-latest")
-      expect(platform_entries).to include("os: macos-latest")
-      expect(platform_entries).not_to include("os: ubuntu-latest", "os: windows-latest")
+      expect(platform_entries).to eq("")
     end
 
     it "keeps non-Linux platforms in current.yml when linux is not declared" do
@@ -189,8 +188,9 @@ RSpec.describe Kettle::Jem do
       expect(described_class.send(:skip_packaged_workflow_template?, ".github/workflows/platforms.yml", {"platforms" => ["linux"]})).to be(true)
     end
 
-    it "includes platforms.yml by default (linux + macos) and when windows is added" do
-      expect(described_class.send(:skip_packaged_workflow_template?, ".github/workflows/platforms.yml", {})).to be(false)
+    it "skips platforms.yml by default and includes it when macos is added" do
+      expect(described_class.send(:skip_packaged_workflow_template?, ".github/workflows/platforms.yml", {})).to be(true)
+      expect(described_class.send(:skip_packaged_workflow_template?, ".github/workflows/platforms.yml", {"platforms" => %w[linux macos]})).to be(false)
       expect(described_class.send(:skip_packaged_workflow_template?, ".github/workflows/platforms.yml", {"platforms" => %w[linux macos windows]})).to be(false)
     end
 
@@ -265,13 +265,13 @@ RSpec.describe Kettle::Jem do
       expect(platforms_step_for(%w[linux windows])).to eq("")
     end
 
-    it "emits a macOS-only inline step in platforms.yml when macos is declared, including by default" do
+    it "emits a macOS-only inline step in platforms.yml when macos is declared" do
       step = platforms_step_for(%w[linux macos])
 
       expect(step).to start_with("      - name: Remove eMudhra roots from the macOS CA bundle\n")
       expect(step).to include("        if: runner.os == 'macOS'\n")
       expect(step).to end_with("\n\n")
-      expect(described_class.send(:github_actions_platforms_macos_hardening_step, {ci: {}})).to eq(step)
+      expect(described_class.send(:github_actions_platforms_macos_hardening_step, {ci: {}})).to eq("")
     end
 
     it "inlines the packaged script verbatim and parses as a workflow step" do
@@ -330,7 +330,7 @@ RSpec.describe Kettle::Jem do
     it "falls back to configured defaults when facts are absent" do
       platforms = described_class.send(:readme_current_mri_platforms, {})
 
-      expect(platforms).to eq("Linux and macOS")
+      expect(platforms).to eq("Linux")
     end
   end
 

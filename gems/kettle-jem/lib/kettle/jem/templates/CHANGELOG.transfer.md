@@ -71,6 +71,8 @@ Validate entries after editing with:
   `rubocop-lts`.
 
 ## Changed
+
+- kettle-jem-template-20261215-001 - Default CI platforms to Linux for projects without a platform selection; macOS and Windows can be enabled in kettle-jem configuration.
 - kettle-jem-template-20261212-003 - Update the generated Discord notifier workflow to pin sarisia/actions-status-discord v1.17.0.
 
 - kettle-jem-template-20260716-002 - Gemspecs now ship fewer repository-only

@@ -138,10 +138,9 @@ module Kettle
     ].freeze
     DEFAULT_ENGINES = %w[ruby jruby truffleruby].freeze
     # CI OS families a destination supports when it declares no `platforms:` key.
-    # Windows is opt-in only: Windows CI is materially slower and most gems do
-    # not need it, so a destination that wants it must declare it. The values
+    # macOS and Windows are opt-in. The values
     # are Kettle::Rb::PlatformSupport OS families, not Gem::Platform strings.
-    DEFAULT_PLATFORMS = %w[linux macos].freeze
+    DEFAULT_PLATFORMS = %w[linux].freeze
     # Matches GitHub Windows runner labels (windows-latest, windows-2022,
     # windows-11-arm, ...) anywhere in a workflow file, which covers both a
     # direct `runs-on:` and the `matrix.os` indirection. Validated against the
@@ -158,7 +157,7 @@ module Kettle
       "# Windows-only test step are emitted solely for destinations that opt in.",
       "#",
       "# Supported values: linux, macos, windows",
-      "# Default (when key is absent): linux, macos",
+      "# Default (when key is absent): linux (macos and windows are opt-in)",
       "# These are CI OS families, a distinct vocabulary from Gem::Platform strings",
       "# and Gemfile DSL platform symbols; never reuse them for",
       "# `bundle lock --add-platform`."
@@ -5386,10 +5385,8 @@ module Kettle
     # CI OS families evidenced by the destination's existing workflows. The
     # heuristic exists so re-templating a repo that already runs Windows CI
     # does not silently drop that coverage when the `platforms:` key is
-    # injected or generated from. It only ever ADDS windows to the default:
-    # the key's absent-means-default semantics already cover linux and macos,
-    # and every packaged workflow is Linux-only except current.yml, which the
-    # template always ships with ubuntu and macos lanes. Returns [] when the
+    # injected or generated from. It adds windows to the default when detected.
+    # Returns [] when the
     # destination has no workflow directory, so callers fall back cleanly.
     def detected_os_platforms(project_root)
       workflows_dir = File.join(project_root.to_s, ".github", "workflows")

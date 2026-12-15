@@ -35,6 +35,8 @@ Please file a bug if you notice a violation of semantic versioning.
   - github/codeql-action/init v4.39.6 (819595899d1cfe1cc8699600736abce75d59edb3) -> v4.39.7 (536ab0cf61cdc964bbc218ac93b5274e7c297b2c)
   - marocchino/sticky-pull-request-comment v4.0.0 (ce9fea08e4be7d9049893dc16adce10d344b6b2c) -> v4.0.2 (c3e6139e1aa911ef0265c0fbefdcf036f68acdfe)
 
+- Default CI platform selection to Linux; macOS and Windows can be explicitly enabled.
+
 ### Deprecated
 
 ### Removed
