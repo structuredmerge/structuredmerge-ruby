@@ -572,6 +572,10 @@ module Ast
           family: :rewrite,
           description: "Replace selected content with explicit replacement text"
         },
+        replace_batch: {
+          family: :rewrite,
+          description: "Replace content selected by multiple structural selectors in one source pass"
+        },
         merge_replace: {
           family: :rewrite,
           description: "Replace selected content with the result of a merge-gem slice merge"
@@ -731,7 +735,10 @@ module Ast
       end
 
       def structural_owners(owner_scope: :shared_default)
-        adapter.structural_owners(self, owner_scope: owner_scope)
+        @structural_owners ||= {}
+        return @structural_owners[owner_scope] if @structural_owners.key?(owner_scope)
+
+        @structural_owners[owner_scope] = adapter.structural_owners(self, owner_scope: owner_scope)
       end
 
       def comment_regions_for(owner, region: :leading, owner_scope: :shared_default)
@@ -1040,16 +1047,48 @@ module Ast
       end
 
       def replace_line_ranges(source, matches, replacement)
+        replace_line_range_pairs(source, matches.map { |match| [match, replacement] })
+      end
+
+      def replace_line_range_pairs(source, match_replacements)
+        matches = match_replacements.map(&:first)
         assert_non_overlapping!(matches)
-        plans = matches.map do |match|
+        line_chunks = source.to_s.lines
+        plans = match_replacements.map do |match, replacement|
           Ast::Merge::StructuralEdit::SplicePlan.new(
             source: source,
+            line_chunks: line_chunks,
             replace_start_line: match.start_line,
             replace_end_line: match.end_line,
             replacement: replacement
           )
         end
         Ast::Merge::StructuralEdit::PlanSet.new(source: source, plans: plans).merged_content
+      end
+
+      def normalize_batch_replacements(entries)
+        Array(entries).map do |entry|
+          target, replacement =
+            if entry.is_a?(Hash)
+              [entry[:target] || entry["target"], entry.key?(:replacement) ? entry[:replacement] : entry["replacement"]]
+            elsif entry.respond_to?(:target) && entry.respond_to?(:replacement)
+              [entry.target, entry.replacement]
+            else
+              raise Error.new(
+                "Each CRISPR batch replacement must provide :target and :replacement",
+                details: {entry: entry.inspect}
+              )
+            end
+
+          unless target.is_a?(OwnerSelector)
+            raise Error.new(
+              "CRISPR batch replacement target must be an OwnerSelector",
+              details: {target: target.inspect}
+            )
+          end
+
+          [target, replacement.to_s]
+        end
       end
 
       def merge_replace_line_ranges(source, matches, replacement, merger_class:, merger_options:)
@@ -1219,7 +1258,14 @@ module Ast
       end
 
       def capture_text(content, matches)
-        matches.map { |match| match.slice_from(content).rstrip }.reject(&:empty?).join("\n\n")
+        return "" if matches.empty?
+
+        lines = content.to_s.lines
+        return "" if lines.empty?
+
+        matches.map { |match| lines[(match.start_line - 1)..(match.end_line - 1)].to_a.join.rstrip }
+          .reject(&:empty?)
+          .join("\n\n")
       end
 
       def append_destination_resolution(source:, used_if_missing:)
@@ -1371,6 +1417,63 @@ module Ast
         end
 
         self.updated_content = replace_line_ranges(content, matches, replacement.to_s)
+        self.changed = updated_content != content
+      rescue Error => e
+        crispr_fail!(e)
+      end
+    end
+
+    class ReplaceBatch < Actor
+      include OperationSupport
+      include OperationProfilable
+
+      declare_operation_profile(
+        operation_kind: :replace_batch,
+        source_requirement: :required,
+        destination_requirement: :none,
+        replacement_source: :explicit_text,
+        captures_source_text: true,
+        supports_if_missing: false
+      )
+
+      input :content, type: String
+      input :replacements, default: -> { [] }
+      input :source_label, type: String, default: "source"
+
+      output :updated_content
+      output :matches, default: -> { [] }
+      output :match_count, type: Integer, default: 0
+      output :changed, default: false
+      output :captured_text, allow_nil: true, default: nil
+      output :operation_profile
+
+      def call
+        self.operation_profile = self.class.operation_profile
+        entries = normalize_batch_replacements(replacements)
+        if entries.empty?
+          self.updated_content = content
+          self.changed = false
+          return
+        end
+
+        context = context_for_targets(content: content, source_label: source_label, targets: entries.map(&:first))
+        match_replacements = []
+        entries.each do |target, replacement_text|
+          normalize_matches(target, context).each do |match|
+            match_replacements << [match, replacement_text]
+          end
+        end
+
+        self.matches = match_replacements.map(&:first)
+        self.match_count = matches.size
+        self.captured_text = capture_text(content, matches)
+        if matches.empty?
+          self.updated_content = content
+          self.changed = false
+          return
+        end
+
+        self.updated_content = replace_line_range_pairs(content, match_replacements)
         self.changed = updated_content != content
       rescue Error => e
         crispr_fail!(e)

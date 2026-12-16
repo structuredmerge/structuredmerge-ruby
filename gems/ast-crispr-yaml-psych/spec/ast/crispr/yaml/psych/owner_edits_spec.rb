@@ -119,4 +119,38 @@ RSpec.describe "Ast::Crispr YAML owner edits" do
       expect(YAML.safe_load(result.updated_content)["plugins"]).to eq(%w[rubocop flay reek])
     end
   end
+
+  describe "ReplaceBatch on YAML sequence items" do
+    it "replaces multiple sequence items in one pass while preserving comments" do
+      yaml = <<~YAML
+        # Header comment
+        - name: alpha
+          downloads: 10
+        # Keep beta comment
+        - name: beta
+          downloads: 20
+        # Keep gamma comment
+        - name: gamma
+          downloads: 30
+      YAML
+
+      result = Ast::Crispr::ReplaceBatch.result(
+        content: yaml,
+        replacements: [
+          {target: selectors.sequence_item(path: [], index: 0), replacement: "- name: alpha\n  downloads: 11\n"},
+          {target: selectors.sequence_item(path: [], index: 2), replacement: "- name: gamma\n  downloads: 33\n"}
+        ]
+      )
+
+      expect(result).to be_success
+      expect(result.changed).to be(true)
+      expect(result.match_count).to eq(2)
+      expect(result.updated_content).to include("# Header comment", "# Keep beta comment", "# Keep gamma comment")
+      expect(YAML.safe_load(result.updated_content)).to eq([
+        {"name" => "alpha", "downloads" => 11},
+        {"name" => "beta", "downloads" => 20},
+        {"name" => "gamma", "downloads" => 33}
+      ])
+    end
+  end
 end

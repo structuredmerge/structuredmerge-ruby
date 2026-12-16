@@ -36,9 +36,15 @@ module Ast
         #
         # @return [String]
         def merged_content
-          ordered_splice_plans.reduce(source) do |current_source, splice_plan|
-            splice_plan.apply_to(current_source)
+          ordered = ordered_splice_plans
+          return source if ordered.empty?
+          return ordered.first.merged_content if ordered.length == 1
+
+          chunks = source.lines
+          ordered.each do |splice_plan|
+            apply_splice_plan_to_chunks!(chunks, splice_plan)
           end
+          chunks.join
         end
 
         def changed?
@@ -95,6 +101,87 @@ module Ast
             ]
           end
             .freeze
+        end
+
+        def apply_splice_plan_to_chunks!(chunks, plan)
+          start_idx = plan.replace_start_line - 1
+          end_idx = plan.replace_end_line - 1
+          removed_chunks = chunks[start_idx..end_idx] || []
+          replacement_chunks = plan.replacement.lines
+          tail_start = end_idx + 1
+          tail_present = tail_start < chunks.length
+
+          preserved = preserved_blank_chunks_for(plan, removed_chunks, replacement_chunks, chunks, tail_start, tail_present)
+          spliced = replacement_chunks + preserved
+
+          if tail_present
+            before_blanks = trailing_blank_count_in_chunks(chunks, start_idx)
+            replacement_blanks = trailing_blank_count_in_array(replacement_chunks)
+            trailing_run = if spliced.empty?
+              before_blanks
+            else
+              spliced_blanks = trailing_blank_count_in_array(spliced)
+              (spliced_blanks == spliced.length) ? (before_blanks + spliced_blanks) : spliced_blanks
+            end
+
+            if trailing_run.positive?
+              leading_run = leading_blank_count_in_chunks(chunks, tail_start)
+              allowed = [before_blanks, replacement_blanks, preserved.length, leading_run].max
+              excess = (trailing_run + leading_run) - allowed
+              if excess.positive?
+                pop_from_spliced = [excess, spliced.length].min
+                spliced.pop(pop_from_spliced) if pop_from_spliced.positive?
+                remaining = excess - pop_from_spliced
+                start_idx -= remaining if remaining.positive?
+              end
+            end
+          end
+
+          chunks[start_idx..end_idx] = spliced
+        end
+
+        def preserved_blank_chunks_for(plan, removed_chunks, replacement_chunks, chunks, tail_start, tail_present)
+          return [] unless plan.preserve_removed_trailing_blank_lines
+          return [] if plan.replacement.empty? || !tail_present
+          return [] if chunks[tail_start].start_with?("\n")
+
+          removed_blanks = trailing_blank_count_in_array(removed_chunks)
+          return [] if removed_blanks.zero?
+
+          kept_blanks = trailing_blank_count_in_array(replacement_chunks)
+          return [] if kept_blanks >= removed_blanks
+
+          removed_chunks[(removed_chunks.length - removed_blanks + kept_blanks)..]
+        end
+
+        def trailing_blank_count_in_array(arr)
+          count = 0
+          idx = arr.length - 1
+          while idx >= 0 && arr[idx].strip.empty?
+            count += 1
+            idx -= 1
+          end
+          count
+        end
+
+        def trailing_blank_count_in_chunks(chunks, exclusive_end)
+          count = 0
+          idx = exclusive_end - 1
+          while idx >= 0 && chunks[idx].strip.empty?
+            count += 1
+            idx -= 1
+          end
+          count
+        end
+
+        def leading_blank_count_in_chunks(chunks, start_idx)
+          count = 0
+          idx = start_idx
+          while idx < chunks.length && chunks[idx].strip.empty?
+            count += 1
+            idx += 1
+          end
+          count
         end
 
         def normalize_plan(plan)

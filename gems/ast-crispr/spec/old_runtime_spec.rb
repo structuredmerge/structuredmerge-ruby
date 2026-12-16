@@ -405,6 +405,26 @@ RSpec.describe Ast::Crispr do
       it_behaves_like "Ast::Crispr::OperationProfile contract"
     end
 
+    describe Ast::Crispr::ReplaceBatch do
+      let(:operation_profile) { described_class.operation_profile }
+      let(:expected_operation_kind) { :replace_batch }
+      let(:expected_operation_family) { :rewrite }
+      let(:expected_known_operation_kind) { true }
+      let(:expected_source_requirement) { :required }
+      let(:expected_destination_requirement) { :none }
+      let(:expected_replacement_source) { :explicit_text }
+      let(:expected_captures_source_text) { true }
+      let(:expected_supports_if_missing) { false }
+      let(:expected_selects_source) { true }
+      let(:expected_requires_source) { true }
+      let(:expected_supports_destination) { false }
+      let(:expected_requires_destination) { false }
+      let(:expected_explicit_replacement) { true }
+      let(:expected_may_reuse_captured_text) { false }
+
+      it_behaves_like "Ast::Crispr::OperationProfile contract"
+    end
+
     describe Ast::Crispr::Insert do
       let(:operation_profile) { described_class.operation_profile }
       let(:expected_operation_kind) { :insert }
@@ -504,6 +524,84 @@ RSpec.describe Ast::Crispr do
       # the source never had, so the output starts at the surviving block.
       expect(actor.updated_content).to eq("### MANAGED SNIPPET\nputs \"two\"\nputs \"still managed\"\n\n")
       expect(adapter.read_count).to eq(1)
+    end
+  end
+
+  describe described_class::ReplaceBatch do
+    let(:content) do
+      <<~TEXT
+        ### MANAGED SNIPPET
+        puts "one"
+
+        ### MANAGED SNIPPET
+        puts "two"
+        puts "still managed"
+
+        ### STABLE
+        puts "stable"
+      TEXT
+    end
+
+    it "replaces matches from multiple selectors using one document parse" do
+      selector_one = Ast::Crispr::Selectors.owner_filter(
+        id: "managed-one",
+        adapter: adapter,
+        limit: {exactly: 1}
+      ) { |_context, owner| owner.key == :managed_one }
+      selector_two = Ast::Crispr::Selectors.owner_filter(
+        id: "stable",
+        adapter: adapter,
+        limit: {exactly: 1}
+      ) { |_context, owner| owner.key == :stable }
+
+      actor = described_class.call(
+        content: content,
+        replacements: [
+          {target: selector_one, replacement: "puts \"one-updated\"\n"},
+          {target: selector_two, replacement: "puts \"stable-updated\"\n"}
+        ]
+      )
+
+      expect(actor.changed).to be(true)
+      expect(actor.match_count).to eq(2)
+      expect(actor.captured_text).to include('puts "one"', 'puts "stable"')
+      expect(actor.updated_content).to include('puts "one-updated"', 'puts "two"', 'puts "stable-updated"')
+      expect(actor.updated_content).not_to include('puts "one"', 'puts "stable"')
+      expect(adapter.read_count).to eq(1)
+    end
+
+    it "returns unchanged content when replacements is empty" do
+      actor = described_class.call(content: content, replacements: [])
+
+      expect(actor.changed).to be(false)
+      expect(actor.match_count).to eq(0)
+      expect(actor.updated_content).to eq(content)
+    end
+
+    it "fails closed when two batch targets overlap" do
+      selector = Ast::Crispr::Selectors.owner_filter(
+        id: "stable",
+        adapter: adapter,
+        limit: {exactly: 1}
+      ) { |_context, owner| owner.key == :stable }
+
+      actor = described_class.result(
+        content: content,
+        replacements: [
+          {target: selector, replacement: "puts \"a\"\n"},
+          {target: selector, replacement: "puts \"b\"\n"}
+        ]
+      )
+
+      expect(actor.failure?).to be(true)
+      expect(actor.error).to include("overlap")
+    end
+
+    it "fails closed on invalid replacement entries" do
+      actor = described_class.result(content: content, replacements: [{target: :not_a_selector, replacement: "x"}])
+
+      expect(actor.failure?).to be(true)
+      expect(actor.error).to include("OwnerSelector")
     end
   end
 

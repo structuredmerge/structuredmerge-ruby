@@ -58,5 +58,36 @@ RSpec.describe Ast::Merge::Comment::QuotedHashLineParser do
       expect(result.inline?).to be(true)
       expect(result.text).to eq("real comment")
     end
+
+    it "returns nil quickly for lines without hash characters" do
+      expect(parser.parse("  name: project-0")).to be_nil
+    end
+
+    it "handles escaped double quotes inside double-quoted strings" do
+      result = parser.parse('key: "a \\" # b" # real comment')
+
+      expect(result).not_to be_nil
+      expect(result.inline?).to be(true)
+      expect(result.text).to eq("real comment")
+      expect(result.raw).to eq("# real comment")
+    end
+
+    it "computes character columns accurately with multi-byte UTF-8 prefixes" do
+      result = parser.parse("title: ✨ sparkle # trailing")
+
+      expect(result).not_to be_nil
+      expect(result.inline?).to be(true)
+      expect(result.column).to eq(17)
+      expect(result.text).to eq("trailing")
+      expect(result.raw).to eq("# trailing")
+    end
+
+    it "falls back past unclosed quotes to find a trailing comment" do
+      result = parser.parse('key: "unclosed # trailing')
+
+      expect(result).not_to be_nil
+      expect(result.inline?).to be(true)
+      expect(result.text).to eq("trailing")
+    end
   end
 end

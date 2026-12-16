@@ -46,8 +46,9 @@ module Ast
         #   junction blank run is also capped at the longest single contributing
         #   run. See BlankLineSupport for both rules.
         def initialize(source:, replacement:, replace_start_line:, replace_end_line:, leading_boundary: nil,
-          trailing_boundary: nil, preserve_removed_trailing_blank_lines: true, metadata: {}, **options)
+          trailing_boundary: nil, preserve_removed_trailing_blank_lines: true, line_chunks: nil, metadata: {}, **options)
           @source = source.to_s
+          @line_chunks = line_chunks
           @replacement = replacement.to_s
           @replace_start_line = Integer(replace_start_line)
           @replace_end_line = Integer(replace_end_line)
