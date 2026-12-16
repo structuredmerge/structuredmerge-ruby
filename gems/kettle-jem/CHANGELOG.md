@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- README templating repairs duplicate `## 🦷 FLOSS Funding` sections: a heading glued to a closing HTML tag (such as `</details>`) was swallowed by the CommonMark HTML block, so 8.0.0 inserted a second section beside the legacy one; the stale section is now removed and the heading separated ([#223](https://github.com/structuredmerge/structuredmerge-ruby/issues/223))
+
 ### Security
 
 ## [8.0.6] - 2026-12-15
