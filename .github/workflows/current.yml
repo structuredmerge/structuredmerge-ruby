@@ -533,6 +533,7 @@ jobs:
       - name: Run family suite
         env:
           K_JEM_TEMPLATING: true
+          K_SOUP_COV_DO: false
           KETTLE_FAMILY_BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
           STRUCTUREDMERGE_DEV: ${{ github.workspace }}/gems
         run: timeout 20m bundle exec kettle-test
