@@ -125,10 +125,12 @@ module Kettle
     FORGE_DVCS_STATES = %w[live pending off].freeze
     OPENCOLLECTIVE_DISABLED_FILES = %w[.opencollective.yml .github/workflows/opencollective.yml].freeze
     OPT_IN_GITHUB_WORKFLOWS = %w[.github/workflows/discord-notifier.yml].freeze
-    # Templates that exist only for projects that set `workflows.duel: true`.
-    # While Duel is off, kettle-jem neither writes nor removes these paths, so a
-    # project's own files at them stay exactly as they are.
-    DUEL_TEMPLATE_PATHS = %w[.duel.rb .github/workflows/perf.yml .github/workflows/perf-comment.yml gemfiles/modular/duel.gemfile].freeze
+    # Templates that exist only for projects with Duel enabled (default for full
+    # profile; opt out with `workflows.duel: false`). While Duel is off,
+    # kettle-jem neither writes nor removes these paths, so a project's own
+    # files at them stay exactly as they are.
+    DUEL_STARTER_BENCHMARK_PATH = "duel/boot_duel.rb"
+    DUEL_TEMPLATE_PATHS = %w[.duel.rb duel/boot_duel.rb .github/workflows/perf.yml .github/workflows/perf-comment.yml gemfiles/modular/duel.gemfile].freeze
     DUEL_MAIN_GEMFILE_EVAL_PATH = "gemfiles/modular/duel.gemfile"
     DUEL_APPRAISAL_NAME = "perf"
     OBSOLETE_APPRAISAL_SPEC_EXEC_CMDS = [
@@ -281,7 +283,7 @@ module Kettle
       "workflow.duel" => :boolean,
       "version_gem.mode" => :enum
     }.freeze
-    COPY_ONLY_WHEN_MISSING_TEMPLATE_PATHS = %w[REEK bin/setup .duel.rb].freeze
+    COPY_ONLY_WHEN_MISSING_TEMPLATE_PATHS = %w[REEK bin/setup .duel.rb duel/boot_duel.rb].freeze
     MONOREPO_ROOT_TEMPLATE_PROFILE = "monorepo-root"
     MONOREPO_SUBGEM_PACKAGE_TEMPLATE_PROFILE = "monorepo-subgem-package"
     MONOREPO_SUBGEM_RELEASE_TEMPLATE_PROFILE = "monorepo-subgem-release"
@@ -21231,7 +21233,7 @@ module Kettle
       end
       return if source_path.to_s.empty? || target_path.to_s.empty?
       return if skip_packaged_workflow_template?(target_path, config, include_patterns: include_patterns)
-      return if skip_duel_template?(target_path, config)
+      return if skip_duel_template?(target_path, config, project_root: project_root)
       return if skip_disabled_integration_template?(target_path, config)
       return if !skip_gemfile_floor_check && skip_packaged_gemfile_template?(target_path, config, template_root_path: template_root.fetch(:path))
       return if skip_packaged_license_template?(target_path, config)
@@ -22119,13 +22121,14 @@ module Kettle
       DecisionPolicy.value_to_boolean(workflows["recording"]) == true
     end
 
-    # Whether the project opts in to Duel's performance regression guards
-    # with `workflows.duel: true`. Duel is off by default.
+    # Whether Duel's performance regression guards are enabled for the project.
+    # Duel is on by default for full-profile gems; set `workflows.duel: false`
+    # to opt out.
     def duel_configured?(config)
       workflows = config["workflows"]
-      workflows = {} unless workflows.is_a?(Hash)
+      return true unless workflows.is_a?(Hash) && workflows.key?("duel")
 
-      DecisionPolicy.value_to_boolean(workflows["duel"]) == true
+      DecisionPolicy.value_to_boolean(workflows["duel"]) != false
     end
 
     # Duel's templates belong to a gem's full template: the monorepo and shim
@@ -22135,9 +22138,22 @@ module Kettle
     end
 
     # While Duel is off, its templates are neither written nor cleaned up, so
-    # a project's own .duel.rb, perf.yml, or duel.gemfile is left as it is.
-    def skip_duel_template?(target_path, config)
-      DUEL_TEMPLATE_PATHS.include?(target_path.to_s) && config["resolved_duel"] != true
+    # a project's own .duel.rb, duel/boot_duel.rb, perf.yml, or duel.gemfile
+    # is left as it is. When Duel is on, duel/boot_duel.rb is only seeded if
+    # the project has no duel/**/*_duel.rb benchmarks yet.
+    def skip_duel_template?(target_path, config, project_root: nil)
+      return true if DUEL_TEMPLATE_PATHS.include?(target_path.to_s) && config["resolved_duel"] != true
+      return true if target_path.to_s == DUEL_STARTER_BENCHMARK_PATH &&
+        !File.exist?(File.join(project_root.to_s, DUEL_STARTER_BENCHMARK_PATH)) &&
+        project_has_duel_benchmarks?(project_root)
+
+      false
+    end
+
+    def project_has_duel_benchmarks?(project_root)
+      return false if project_root.to_s.empty?
+
+      Dir.glob(File.join(project_root.to_s, "duel", "**", "*_duel.rb")).any?
     end
 
     def project_recording_enabled?(project_root, config)

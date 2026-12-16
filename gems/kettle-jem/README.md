@@ -284,11 +284,11 @@ the source of truth, and templating keeps the root bundle synchronized with it.
 
 [Duel](https://github.com/sferik/duel-ruby) runs a gem's benchmarks on the
 baseline and on the change side by side, and fails if the change is slower.
-It is off by default. To opt in, set:
+It is **on by default** for `full`-profile gems. To opt out, set:
 
 ```yaml
 workflows:
-  duel: true
+  duel: false
 ```
 
 With Duel on, the full template generates:
@@ -303,15 +303,17 @@ With Duel on, the full template generates:
 | `.rubocop.yml` | `.duel.rb` in `AllCops/Include` (RuboCop skips dotfiles otherwise), merged with RuboCop's own patterns. |
 | `README.md` | The Duel badge, at the end of the badge row. |
 | `.duel.rb` | Duel's configuration, created only when it is missing. It runs each version on the Ruby that its own version file names, and watches the Perf workflow on top of what Duel watches already: `lib/`, `ext/`, the benchmarks, `.duel.rb`, and the version files. After that it is the project's own. |
+| `duel/boot_duel.rb` | Starter boot-time benchmark (`duel_process "boot: require <entrypoint>", :code => %(require "<entrypoint>")`), seeded only when the project has no `duel/**/*_duel.rb` files yet. After that it is the project's own. |
 
-The benchmarks in `duel/` are the project's to write: see
+Additional benchmarks in `duel/` are the project's to write: see
 [Write a benchmark](https://github.com/sferik/duel-ruby#write-a-benchmark).
 The template has already done what `duel init` would, so there is no need to
 run it.
 
-While Duel is off, kettle-jem neither writes nor removes `.duel.rb`,
-`.github/workflows/perf.yml`, or `gemfiles/modular/duel.gemfile`, so a
-project that has its own keeps them as they are.
+While Duel is off (`workflows.duel: false`), kettle-jem neither writes nor
+removes `.duel.rb`, `duel/boot_duel.rb`, `.github/workflows/perf.yml`, or
+`gemfiles/modular/duel.gemfile`, so a project that has its own keeps them as
+they are.
 
 ### Strategies
 
