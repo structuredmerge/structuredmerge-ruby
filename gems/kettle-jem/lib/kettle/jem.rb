@@ -7544,6 +7544,7 @@ module Kettle
       processed = with_readme_timing("postprocess.rubygems_download_badges") do
         normalize_readme_rubygems_download_badges(processed)
       end
+      processed = with_readme_timing("postprocess.duplicate_floss_funding") { repair_readme_floss_funding_sections(processed) }
       processed = with_readme_timing("postprocess.logo_link_prune") { prune_unused_readme_logo_link_definitions(processed) }
       processed = with_readme_timing("postprocess.kloc_badge") do
         apply_readme_kloc_badge(processed, facts, project_root, destination_content: destination_content)
@@ -7554,6 +7555,25 @@ module Kettle
         replace_existing_markdown_managed_block(processed, "kettle-jem:metadata", readme_metadata_block(facts))
       end
       with_readme_timing("postprocess.blank_lines") { normalize_readme_blank_line_runs(processed) }
+    end
+
+    # kettle-jem 8.0.0 could write the new FLOSS Funding section beside a
+    # legacy one instead of replacing it (#223). Keep only the last H2 branch,
+    # which is the template-owned one; the stale branch carries the dangling
+    # OPENCOLLECTIVE END marker and the duplicate backers reference.
+    def repair_readme_floss_funding_sections(content)
+      # A heading glued to a closing HTML tag (e.g. `</details>`) is swallowed
+      # by the CommonMark HTML block, hiding it from section matching.
+      content = content.to_s.gsub(%r{^(</[A-Za-z][A-Za-z0-9-]*>[ \t]*)\n(?=\#{1,6}[ \t])}, "\\1\n\n")
+      base = normalize_readme_heading("🦷 FLOSS Funding")
+      sections = markdown_sections(content).select { |section| section.fetch(:level) == 2 && section.fetch(:base) == base }
+      return content if sections.length < 2
+
+      lines = content.to_s.split("\n", -1)
+      sections[0...-1].reverse_each do |section|
+        lines[section.fetch(:start)..section.fetch(:end)] = []
+      end
+      lines.join("\n")
     end
 
     def normalize_readme_rubygems_download_badges(content)
