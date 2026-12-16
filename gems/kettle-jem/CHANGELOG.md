@@ -28,6 +28,14 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
   - duel (>= 0.3.2 -> >= 0.4.0)
+  - kettle-changelog (>= 1.0.29 -> >= 1.0.30)
+  - kettle-dev (>= 3.1.49 -> >= 3.1.50)
+  - kettle-drift (>= 1.0.25 -> >= 1.0.26)
+  - kettle-family (>= 1.3.81 -> >= 1.3.82)
+  - kettle-soup-cover (>= 3.0.22 -> >= 3.0.23)
+  - kettle-sponsors (>= 2.0.6 -> >= 2.0.7)
+  - kettle-test (>= 2.0.36 -> >= 2.0.37)
+  - nomono (>= 1.1.25 -> >= 1.1.26)
 
 - [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
   - github/codeql-action/analyze v4.39.6 (819595899d1cfe1cc8699600736abce75d59edb3) -> v4.39.7 (536ab0cf61cdc964bbc218ac93b5274e7c297b2c)
