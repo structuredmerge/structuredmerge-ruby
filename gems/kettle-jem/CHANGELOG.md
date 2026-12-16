@@ -22,6 +22,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Make Duel performance regression guards opt-out (`default: true`) for `full`-profile gems (opt out via `workflows.duel: false`) and seed a Ruby 1.8-compatible starter `duel/boot_duel.rb` (`duel_process "boot: require <entrypoint>", :code => %(require "<entrypoint>")`) when no `duel/**/*_duel.rb` benchmarks exist yet ([structuredmerge-ruby#225](https://github.com/structuredmerge/structuredmerge-ruby/issues/225)).
+
 ### Deprecated
 
 ### Removed

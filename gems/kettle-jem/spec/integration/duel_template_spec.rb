@@ -3,7 +3,7 @@
 RSpec.describe Kettle::Jem, "Duel performance regression guards" do
   include_context "with isolated kettle-jem environment"
 
-  let(:duel_paths) { %w[.duel.rb .github/workflows/perf.yml .github/workflows/perf-comment.yml gemfiles/modular/duel.gemfile] }
+  let(:duel_paths) { %w[.duel.rb duel/boot_duel.rb .github/workflows/perf.yml .github/workflows/perf-comment.yml gemfiles/modular/duel.gemfile] }
   let(:shared_paths) { %w[Appraisals Gemfile Rakefile .rubocop.yml README.md] }
 
   def duel_project(root, duel: nil, files: {})
@@ -38,9 +38,9 @@ RSpec.describe Kettle::Jem, "Duel performance regression guards" do
     Dir.mktmpdir("kettle-jem-duel-#{name}", tmp_root) { |root| yield root }
   end
 
-  it "generates nothing for Duel while workflows.duel is absent" do
-    with_project("absent") do |root|
-      duel_project(root)
+  it "generates nothing for Duel when workflows.duel is false" do
+    with_project("opt-out") do |root|
+      duel_project(root, duel: false)
 
       plan = described_class.plan_project(root, env: {})
       described_class.apply_project(root, env: {})
@@ -58,21 +58,22 @@ RSpec.describe Kettle::Jem, "Duel performance regression guards" do
     end
   end
 
-  it "renders the shared files identically whether workflows.duel is absent or false" do
-    outputs = %w[absent false].to_h do |setting|
+  it "renders the shared and Duel files identically whether workflows.duel is absent or true" do
+    outputs = %w[absent true].to_h do |setting|
       with_project("output-#{setting}") do |root|
-        duel_project(root, duel: (setting == "false") ? false : nil)
+        duel_project(root, duel: (setting == "true") ? true : nil)
         described_class.apply_project(root, env: {})
-        [setting, project_files(root, shared_paths)]
+        [setting, project_files(root, duel_paths + shared_paths)]
       end
     end
 
-    expect(outputs.fetch("false")).to eq(outputs.fetch("absent"))
+    expect(outputs.fetch("true")).to eq(outputs.fetch("absent"))
   end
 
   it "leaves a project's own Duel files alone while workflows.duel is false" do
     own = {
       ".duel.rb" => "# frozen_string_literal: true\n\nDuel.configure { |c| c.watch = %w[lib] }\n",
+      "duel/boot_duel.rb" => "# frozen_string_literal: true\n\nduel_process \"custom\", :code => %(require \"example\")\n",
       ".github/workflows/perf.yml" => "name: Perf\n\npermissions:\n  contents: read\n\non:\n  push:\n    branches: [main]\n\nconcurrency:\n  group: perf\n  cancel-in-progress: true\n\njobs:\n  duel:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo own\n",
       "gemfiles/modular/duel.gemfile" => "# frozen_string_literal: true\n\ngem \"duel\"\n"
     }
@@ -131,6 +132,7 @@ RSpec.describe Kettle::Jem, "Duel performance regression guards" do
       expect_gem_dependency_declared(files.fetch(:"gemfiles/modular/duel.gemfile"), "duel")
       expect_gem_dependency_declared(files.fetch(:"gemfiles/modular/duel.gemfile"), "stackprof")
       expect(files.fetch(:".duel.rb")).to include("c.ruby = :version_file", "c.watch += %w[.github/workflows/perf.yml]\n", "# c.comment = :failures\n", 'c.accept_label = "duel: accept"', "c.push_base = :last_passed")
+      expect(files.fetch(:"duel/boot_duel.rb")).to include('duel_process "boot: require example", :code => %(require "example")')
       expect(files.fetch(:Gemfile).scan(%(eval_gemfile "gemfiles/modular/duel.gemfile")).size).to eq(1)
       expect(files.fetch(:Gemfile).index("gemfiles/modular/duel.gemfile")).to be < files.fetch(:Gemfile).index("gemfiles/modular/x_std_libs.gemfile")
       expect(appraisals_eval_gemfile_paths(files.fetch(:Appraisals), "perf")).to eq(%w[modular/duel.gemfile modular/x_std_libs.gemfile])
@@ -155,8 +157,9 @@ RSpec.describe Kettle::Jem, "Duel performance regression guards" do
     end
   end
 
-  it "keeps a project's own .duel.rb and perf appraisal when workflows.duel is true" do
+  it "keeps a project's own .duel.rb, duel/boot_duel.rb, and perf appraisal when Duel is enabled" do
     own_config = "# frozen_string_literal: true\n\nDuel.configure { |c| c.library = \"example\" }\n"
+    own_boot = "# frozen_string_literal: true\n\nduel_process \"boot: custom\", :code => %(require \"example\")\n"
     own_appraisals = <<~RUBY
       # frozen_string_literal: true
 
@@ -167,16 +170,32 @@ RSpec.describe Kettle::Jem, "Duel performance regression guards" do
       end
     RUBY
     with_project("own-on") do |root|
-      duel_project(root, duel: true, files: {".duel.rb" => own_config, "Appraisals" => own_appraisals})
+      duel_project(root, duel: true, files: {".duel.rb" => own_config, "duel/boot_duel.rb" => own_boot, "Appraisals" => own_appraisals})
 
       plan = described_class.plan_project(root, env: {})
       described_class.apply_project(root, env: {})
       appraisals = File.read(File.join(root, "Appraisals"))
 
       expect(report_for(plan, ".duel.rb").dig(:metadata, :template_source_preference)).to include(strategy: "keep_destination", policy: "copy_only_when_missing")
+      expect(report_for(plan, "duel/boot_duel.rb").dig(:metadata, :template_source_preference)).to include(strategy: "keep_destination", policy: "copy_only_when_missing")
       expect(File.read(File.join(root, ".duel.rb"))).to eq(own_config)
+      expect(File.read(File.join(root, "duel/boot_duel.rb"))).to eq(own_boot)
       expect(appraisals.scan('appraise "perf"').size).to eq(1)
       expect(appraisals_eval_gemfile_paths(appraisals, "perf")).to include("modular/redis.gemfile")
+    end
+  end
+
+  it "does not seed duel/boot_duel.rb when the project already has other duel benchmarks" do
+    own_benchmark = "# frozen_string_literal: true\n\nduel(\"custom\") { 1 + 1 }\n"
+    with_project("existing-benchmark") do |root|
+      duel_project(root, files: {"duel/custom_duel.rb" => own_benchmark})
+
+      plan = described_class.plan_project(root, env: {})
+      described_class.apply_project(root, env: {})
+
+      expect(report_for(plan, "duel/boot_duel.rb")).to be_nil
+      expect(File).not_to exist(File.join(root, "duel/boot_duel.rb"))
+      expect(File.read(File.join(root, "duel/custom_duel.rb"))).to eq(own_benchmark)
     end
   end
 
@@ -191,19 +210,18 @@ RSpec.describe Kettle::Jem, "Duel performance regression guards" do
     expect(appraisals).to include('appraise "perf"')
   end
 
-  it "uses Duel only with the full template profile" do
-    config = {"workflows" => {"duel" => true}}
-
-    expect(described_class.template_runtime_config(config, {template_profile: ""}).fetch("resolved_duel")).to be(true)
-    expect(described_class.template_runtime_config(config, {template_profile: "full"}).fetch("resolved_duel")).to be(true)
+  it "uses Duel by default only with the full template profile" do
+    expect(described_class.template_runtime_config({}, {template_profile: ""}).fetch("resolved_duel")).to be(true)
+    expect(described_class.template_runtime_config({}, {template_profile: "full"}).fetch("resolved_duel")).to be(true)
     %w[monorepo-root monorepo-subgem-package monorepo-subgem-release monorepo-subgem-full].each do |profile|
-      expect(described_class.template_runtime_config(config, {template_profile: profile})).not_to have_key("resolved_duel"), profile
+      expect(described_class.template_runtime_config({"workflows" => {"duel" => true}}, {template_profile: profile})).not_to have_key("resolved_duel"), profile
     end
     expect(described_class.duel_template_profile?("shim")).to be(false)
+    expect(described_class.template_runtime_config({"workflows" => {"duel" => false}}, {})).not_to have_key("resolved_duel")
     expect(described_class.template_runtime_config({"workflows" => {"duel" => "false"}}, {})).not_to have_key("resolved_duel")
   end
 
-  it "replays the Duel changelog entry only for a project with workflows.duel true" do
+  it "replays the Duel changelog entry for full-profile projects unless workflows.duel is false" do
     entry = described_class.changelog_transfer_entries(described_class::PACKAGED_TEMPLATE_ROOT).find do |candidate|
       candidate.fetch(:key) == "kettle-jem-template-20261025-001"
     end
@@ -215,8 +233,9 @@ RSpec.describe Kettle::Jem, "Duel performance regression guards" do
       end
     end
 
-    expect(contexts.transform_values { |context| context.fetch("workflow.duel") }).to eq(nil => false, false => false, true => true)
+    expect(contexts.transform_values { |context| context.fetch("workflow.duel") }).to eq(nil => true, false => false, true => true)
     expect(described_class.transfer_changelog_entry_applies?(entry, contexts.fetch(true))).to be(true)
+    expect(described_class.transfer_changelog_entry_applies?(entry, contexts.fetch(nil))).to be(true)
     expect(described_class.transfer_changelog_entry_applies?(entry, contexts.fetch(false))).to be(false)
   end
 
