@@ -449,16 +449,16 @@ project; the base of the three-way list merge on the next run.</p>
       <pre class="lines">
 
 
-2373
-2374
 2375
 2376
 2377
 2378
-2379</pre>
+2379
+2380
+2381</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2373</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2375</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_build_lock'>build_lock</span><span class='lparen'>(</span><span class='label'>template_state:</span><span class='comma'>,</span> <span class='label'>file_records:</span><span class='rparen'>)</span>
   <span class='lbrace'>{</span>
@@ -487,13 +487,13 @@ project; the base of the three-way list merge on the next run.</p>
       <pre class="lines">
 
 
-2337
-2338
 2339
-2340</pre>
+2340
+2341
+2342</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2337</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2339</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_file_record'>file_record</span><span class='lparen'>(</span><span class='id identifier rubyid_lock'>lock</span><span class='comma'>,</span> <span class='id identifier rubyid_relative_path'>relative_path</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_record'>record</span> <span class='op'>=</span> <span class='id identifier rubyid_files'>files</span><span class='lparen'>(</span><span class='id identifier rubyid_lock'>lock</span><span class='rparen'>)</span><span class='lbracket'>[</span><span class='id identifier rubyid_relative_path'>relative_path</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rbracket'>]</span>
@@ -519,13 +519,13 @@ project; the base of the three-way list merge on the next run.</p>
       <pre class="lines">
 
 
-2332
-2333
 2334
-2335</pre>
+2335
+2336
+2337</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2332</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2334</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_files'>files</span><span class='lparen'>(</span><span class='id identifier rubyid_lock'>lock</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_value'>value</span> <span class='op'>=</span> <span class='id identifier rubyid_lock'>lock</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Hash</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='id identifier rubyid_lock'>lock</span><span class='lbracket'>[</span><span class='const'><span class='object_link'><a href="#FILES_KEY-constant" title="Kettle::Jem::TemplateLock::FILES_KEY (constant)">FILES_KEY</a></span></span><span class='rbracket'>]</span> <span class='op'>:</span> <span class='kw'>nil</span>
@@ -551,12 +551,12 @@ project; the base of the three-way list merge on the next run.</p>
       <pre class="lines">
 
 
-2281
-2282
-2283</pre>
+2283
+2284
+2285</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2281</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2283</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_legacy_path'>legacy_path</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='rparen'>)</span>
   <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="../Jem.html#LEGACY_KETTLE_LOCK_PATH-constant" title="Kettle::Jem::LEGACY_KETTLE_LOCK_PATH (constant)">LEGACY_KETTLE_LOCK_PATH</a></span></span><span class='rparen'>)</span>
@@ -581,8 +581,6 @@ project; the base of the three-way list merge on the next run.</p>
       <pre class="lines">
 
 
-2285
-2286
 2287
 2288
 2289
@@ -597,10 +595,12 @@ project; the base of the three-way list merge on the next run.</p>
 2298
 2299
 2300
-2301</pre>
+2301
+2302
+2303</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2285</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2287</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_load'>load</span><span class='lparen'>(</span><span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>config_path:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_lock_path'>lock_path</span> <span class='op'>=</span> <span class='id identifier rubyid_path'>path</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='rparen'>)</span>
@@ -639,13 +639,13 @@ project; the base of the three-way list merge on the next run.</p>
       <pre class="lines">
 
 
-2342
-2343
 2344
-2345</pre>
+2345
+2346
+2347</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2342</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2344</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_maintenance_changelog'>maintenance_changelog</span><span class='lparen'>(</span><span class='id identifier rubyid_lock'>lock</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_value'>value</span> <span class='op'>=</span> <span class='id identifier rubyid_lock'>lock</span><span class='period'>.</span><span class='id identifier rubyid_dig'>dig</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="#TEMPLATE_STATE_KEY-constant" title="Kettle::Jem::TemplateLock::TEMPLATE_STATE_KEY (constant)">TEMPLATE_STATE_KEY</a></span></span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="#MAINTENANCE_CHANGELOG_SUBKEY-constant" title="Kettle::Jem::TemplateLock::MAINTENANCE_CHANGELOG_SUBKEY (constant)">MAINTENANCE_CHANGELOG_SUBKEY</a></span></span><span class='rparen'>)</span>
@@ -671,15 +671,15 @@ project; the base of the three-way list merge on the next run.</p>
       <pre class="lines">
 
 
-2347
-2348
 2349
 2350
 2351
-2352</pre>
+2352
+2353
+2354</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2347</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2349</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_maintenance_changelog_paths'>maintenance_changelog_paths</span><span class='lparen'>(</span><span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>key:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_state'>state</span> <span class='op'>=</span> <span class='id identifier rubyid_maintenance_changelog'>maintenance_changelog</span><span class='lparen'>(</span><span class='id identifier rubyid_load'>load</span><span class='lparen'>(</span><span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -707,8 +707,6 @@ project; the base of the three-way list merge on the next run.</p>
       <pre class="lines">
 
 
-2303
-2304
 2305
 2306
 2307
@@ -720,10 +718,12 @@ project; the base of the three-way list merge on the next run.</p>
 2313
 2314
 2315
-2316</pre>
+2316
+2317
+2318</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2303</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2305</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_merge_legacy'>merge_legacy</span><span class='lparen'>(</span><span class='id identifier rubyid_lock'>lock</span><span class='comma'>,</span> <span class='id identifier rubyid_legacy'>legacy</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_lock'>lock</span> <span class='kw'>unless</span> <span class='id identifier rubyid_legacy'>legacy</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Hash</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_legacy'>legacy</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
@@ -759,12 +759,12 @@ project; the base of the three-way list merge on the next run.</p>
       <pre class="lines">
 
 
-2277
-2278
-2279</pre>
+2279
+2280
+2281</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2277</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2279</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_path'>path</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='rparen'>)</span>
   <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="../Jem.html#KETTLE_LOCK_PATH-constant" title="Kettle::Jem::KETTLE_LOCK_PATH (constant)">KETTLE_LOCK_PATH</a></span></span><span class='rparen'>)</span>
@@ -789,16 +789,16 @@ project; the base of the three-way list merge on the next run.</p>
       <pre class="lines">
 
 
-2324
-2325
 2326
 2327
 2328
 2329
-2330</pre>
+2330
+2331
+2332</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2324</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2326</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_remove_legacy'>remove_legacy</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_legacy_lock_path'>legacy_lock_path</span> <span class='op'>=</span> <span class='id identifier rubyid_legacy_path'>legacy_path</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='rparen'>)</span>
@@ -827,8 +827,6 @@ project; the base of the three-way list merge on the next run.</p>
       <pre class="lines">
 
 
-2354
-2355
 2356
 2357
 2358
@@ -844,10 +842,12 @@ project; the base of the three-way list merge on the next run.</p>
 2368
 2369
 2370
-2371</pre>
+2371
+2372
+2373</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2354</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2356</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_update_maintenance_changelog_paths'>update_maintenance_changelog_paths</span><span class='lparen'>(</span><span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>key:</span><span class='comma'>,</span> <span class='label'>paths:</span><span class='comma'>,</span> <span class='label'>remove_keys:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_lock'>lock</span> <span class='op'>=</span> <span class='id identifier rubyid_load'>load</span><span class='lparen'>(</span><span class='label'>project_root:</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='rparen'>)</span>
@@ -887,14 +887,14 @@ project; the base of the three-way list merge on the next run.</p>
       <pre class="lines">
 
 
-2318
-2319
 2320
 2321
-2322</pre>
+2322
+2323
+2324</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2318</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 2320</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_write'>write</span><span class='lparen'>(</span><span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>lock:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_lock_path'>lock_path</span> <span class='op'>=</span> <span class='id identifier rubyid_path'>path</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='rparen'>)</span>

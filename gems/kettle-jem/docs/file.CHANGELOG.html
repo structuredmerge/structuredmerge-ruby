@@ -90,9 +90,9 @@ Please file a bug if you notice a violation of semantic versioning.</p>
 <ul>
   <li>TAG: <a href="https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/kettle-jem-v8.0.7">kettle-jem-v8.0.7</a>
 </li>
-  <li>COVERAGE: 94.13% – 12851/13652 lines in 18 files</li>
-  <li>BRANCH COVERAGE: 78.27% – 5671/7245 branches in 18 files</li>
-  <li>23.30% documented</li>
+  <li>COVERAGE: 94.14% – 12858/13658 lines in 18 files</li>
+  <li>BRANCH COVERAGE: 78.32% – 5679/7251 branches in 18 files</li>
+  <li>23.32% documented</li>
 </ul>
 
 <h3 id="changed-1">Changed</h3>
@@ -104,6 +104,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
       <li>version_gem (&gt;= 1.1.17 -&gt; &gt;= 1.1.18)</li>
     </ul>
   </li>
+  <li>Make Duel performance regression guards opt-out (<code>default: true</code>) for <code>full</code>-profile gems (opt out via <code>workflows.duel: false</code>) and seed a Ruby 1.8-compatible starter <code>duel/boot_duel.rb</code> (<code>duel_process "boot: require &lt;entrypoint&gt;", :code =&gt; %(require "&lt;entrypoint&gt;")</code>) when no <code>duel/**/*_duel.rb</code> benchmarks exist yet (<a href="https://github.com/structuredmerge/structuredmerge-ruby/issues/225">structuredmerge-ruby#225</a>).</li>
 </ul>
 
 <h3 id="fixed-1">Fixed</h3>

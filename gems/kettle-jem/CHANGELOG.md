@@ -22,8 +22,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- Make Duel performance regression guards opt-out (`default: true`) for `full`-profile gems (opt out via `workflows.duel: false`) and seed a Ruby 1.8-compatible starter `duel/boot_duel.rb` (`duel_process "boot: require <entrypoint>", :code => %(require "<entrypoint>")`) when no `duel/**/*_duel.rb` benchmarks exist yet ([structuredmerge-ruby#225](https://github.com/structuredmerge/structuredmerge-ruby/issues/225)).
-
 ### Deprecated
 
 ### Removed
@@ -35,15 +33,17 @@ Please file a bug if you notice a violation of semantic versioning.
 ## [8.0.7] - 2026-12-16
 
 - TAG: [kettle-jem-v8.0.7][8.0.7t]
-- COVERAGE: 94.13% -- 12851/13652 lines in 18 files
-- BRANCH COVERAGE: 78.27% -- 5671/7245 branches in 18 files
-- 23.30% documented
+- COVERAGE: 94.14% -- 12858/13658 lines in 18 files
+- BRANCH COVERAGE: 78.32% -- 5679/7251 branches in 18 files
+- 23.32% documented
 
 ### Changed
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
   - anonymous_loader (>= 0.1.5 -> >= 0.1.6)
   - version_gem (>= 1.1.17 -> >= 1.1.18)
+
+- Make Duel performance regression guards opt-out (`default: true`) for `full`-profile gems (opt out via `workflows.duel: false`) and seed a Ruby 1.8-compatible starter `duel/boot_duel.rb` (`duel_process "boot: require <entrypoint>", :code => %(require "<entrypoint>")`) when no `duel/**/*_duel.rb` benchmarks exist yet ([structuredmerge-ruby#225](https://github.com/structuredmerge/structuredmerge-ruby/issues/225)).
 
 ### Fixed
 

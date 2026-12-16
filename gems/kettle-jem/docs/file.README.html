@@ -353,10 +353,10 @@ the source of truth, and templating keeps the root bundle synchronized with it.<
 
 <p><a href="https://github.com/sferik/duel-ruby">Duel</a> runs a gem’s benchmarks on the<br>
 baseline and on the change side by side, and fails if the change is slower.<br>
-It is off by default. To opt in, set:</p>
+It is <strong>on by default</strong> for <code>full</code>-profile gems. To opt out, set:</p>
 
 <pre class="code language-yaml"><code class="language-yaml">workflows:
-  duel: true
+  duel: false
 </code></pre>
 
 <p>With Duel on, the full template generates:</p>
@@ -404,17 +404,22 @@ It is off by default. To opt in, set:</p>
       <td><code>.duel.rb</code></td>
       <td>Duel’s configuration, created only when it is missing. It runs each version on the Ruby that its own version file names, and watches the Perf workflow on top of what Duel watches already: <code>lib/</code>, <code>ext/</code>, the benchmarks, <code>.duel.rb</code>, and the version files. After that it is the project’s own.</td>
     </tr>
+    <tr>
+      <td><code>duel/boot_duel.rb</code></td>
+      <td>Starter boot-time benchmark (<code>duel_process "boot: require &lt;entrypoint&gt;", :code =&gt; %(require "&lt;entrypoint&gt;")</code>), seeded only when the project has no <code>duel/**/*_duel.rb</code> files yet. After that it is the project’s own.</td>
+    </tr>
   </tbody>
 </table>
 
-<p>The benchmarks in <code>duel/</code> are the project’s to write: see<br>
+<p>Additional benchmarks in <code>duel/</code> are the project’s to write: see<br>
 <a href="https://github.com/sferik/duel-ruby#write-a-benchmark">Write a benchmark</a>.<br>
 The template has already done what <code>duel init</code> would, so there is no need to<br>
 run it.</p>
 
-<p>While Duel is off, kettle-jem neither writes nor removes <code>.duel.rb</code>,<br>
-<code>.github/workflows/perf.yml</code>, or <code>gemfiles/modular/duel.gemfile</code>, so a<br>
-project that has its own keeps them as they are.</p>
+<p>While Duel is off (<code>workflows.duel: false</code>), kettle-jem neither writes nor<br>
+removes <code>.duel.rb</code>, <code>duel/boot_duel.rb</code>, <code>.github/workflows/perf.yml</code>, or<br>
+<code>gemfiles/modular/duel.gemfile</code>, so a project that has its own keeps them as<br>
+they are.</p>
 
 <h3 id="strategies">Strategies</h3>
 
@@ -1266,7 +1271,7 @@ appreciate it if you suggest to your company to become a structuredmerge sponsor
     <tr>
       <td>Source</td>
       <td>
-<a href="https://gitlab.com/structuredmerge/structuredmerge-ruby/-/tree/main/gems/kettle-jem"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/structuredmerge/structuredmerge-ruby/src/branch/main/gems/kettle-jem"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/kettle-jem"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-13.652-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
+<a href="https://gitlab.com/structuredmerge/structuredmerge-ruby/-/tree/main/gems/kettle-jem"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/structuredmerge/structuredmerge-ruby/src/branch/main/gems/kettle-jem"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/kettle-jem"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-13.658-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
 </td>
     </tr>
     <tr>
