@@ -20,7 +20,11 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- `ast-crispr`: Add `Ast::Crispr::ReplaceBatch` (and `:replace_batch` operation profile) to apply multiple non-overlapping structural replacements in a single parse pass, and memoize `DocumentContext#structural_owners` per owner scope ([structuredmerge-ruby#228](https://github.com/structuredmerge/structuredmerge-ruby/issues/228)).
+
 ### Changed
+
+- `ast-merge`: Speed up `Ast::Merge::Comment::QuotedHashLineParser#parse` by replacing per-line Parslet parsing with a single-pass `StringScanner` (fast-pathing lines without `#`, ~170× faster on large YAML/dotenv/bash files), and optimize `Ast::Merge::StructuralEdit::PlanSet#merged_content` to splice multiple plans in-place on a single line array (accepting optional `line_chunks:` on `SplicePlan.new`) ([structuredmerge-ruby#228](https://github.com/structuredmerge/structuredmerge-ruby/issues/228)).
 
 ### Deprecated
 

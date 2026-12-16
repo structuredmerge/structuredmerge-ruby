@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "parslet"
+require "strscan"
 
 module Ast
   module Merge
@@ -9,6 +10,13 @@ module Ast
       # quoted regions. This is intended for ambiguous inline `#` syntaxes
       # where a simple regex becomes brittle.
       class QuotedHashLineParser
+        # Matches a full-line hash comment (optional leading whitespace, `#`, optional single space, text).
+        FULL_LINE_COMMENT_REGEX = /\A(\s*)# ?(.*)\z/m
+        NON_SPECIAL_CHARS_REGEX = /[^"'\\#]+/
+        DOUBLE_QUOTED_REGEX = /"(?:\\.|[^"])*"/m
+        SINGLE_QUOTED_REGEX = /'[^']*'/m
+        LEADING_WHITESPACE_REGEX = /\A\s*/
+
         # Normalized result from parsing a line.
         Result = Struct.new(:kind, :indent, :text, :raw, :column, keyword_init: true) do
           def full_line?
@@ -21,6 +29,8 @@ module Ast
         end
 
         # Parslet grammar for finding the first `#` outside quoted segments.
+        # Kept for backwards compatibility; {#parse} uses a single-pass scanner
+        # with identical semantics to avoid per-line Parslet overhead.
         class Grammar < Parslet::Parser
           root :line
 
@@ -52,7 +62,7 @@ module Ast
         end
 
         def initialize
-          @grammar = Grammar.new
+          @grammar = nil
         end
 
         # Parse a line into a normalized comment result.
@@ -61,65 +71,67 @@ module Ast
         # @return [Result, nil]
         def parse(line)
           source = line.to_s
-          tree = @grammar.parse(source)
+          return unless source.include?("#")
 
-          full_line_result(tree[:full_line], source) ||
-            inline_result(tree[:inline], source)
-        rescue Parslet::ParseFailed
-          nil
+          if (match = FULL_LINE_COMMENT_REGEX.match(source))
+            indent = match[1].length
+            return Result.new(
+              kind: :full_line,
+              indent: indent,
+              text: match[2].rstrip,
+              raw: source,
+              column: indent
+            )
+          end
+
+          scan_inline_comment(source)
         end
 
         private
 
-        def full_line_result(node, source)
-          return unless node
+        def scan_inline_comment(source)
+          scanner = StringScanner.new(source)
+          until scanner.eos?
+            next if scanner.skip(NON_SPECIAL_CHARS_REGEX)
 
-          indent = stringify(node[:indent]).length
-          # Parser text is normalized; the raw source line stays available separately.
-          text = stringify(node[:comment_text]).rstrip
-          raw = source
+            char = scanner.peek(1)
+            case char
+            when '"'
+              scanner.skip(DOUBLE_QUOTED_REGEX) || scanner.getch
+            when "'"
+              scanner.skip(SINGLE_QUOTED_REGEX) || scanner.getch
+            when "\\"
+              scanner.getch
+              scanner.getch unless scanner.eos?
+            when "#"
+              return build_inline_result(source, scanner.pos)
+            else
+              scanner.getch
+            end
+          end
 
-          Result.new(
-            kind: :full_line,
-            indent: indent,
-            text: text,
-            raw: raw,
-            column: indent
-          )
+          nil
         end
 
-        def inline_result(node, source)
-          return unless node
+        def build_inline_result(source, hash_byte_pos)
+          return if hash_byte_pos.zero?
 
-          prefix = stringify(node[:prefix])
+          prefix = source.byteslice(0, hash_byte_pos)
           return if prefix.strip.empty?
           return unless prefix[-1]&.match?(/\s/)
 
           column = prefix.length
-          raw = source[column..]
-          return unless raw&.start_with?("#")
+          raw = source.byteslice(hash_byte_pos, source.bytesize - hash_byte_pos)
+          comment_text = raw.byteslice(1, raw.bytesize - 1)
+          comment_text = comment_text.byteslice(1, comment_text.bytesize - 1) if comment_text.start_with?(" ")
 
           Result.new(
             kind: :inline,
-            indent: source[/\A\s*/].to_s.length,
-            # Parser text is normalized; the raw inline slice is preserved in :raw.
-            text: stringify(node[:comment_text]).rstrip,
+            indent: source[LEADING_WHITESPACE_REGEX].to_s.length,
+            text: comment_text.rstrip,
             raw: raw,
             column: column
           )
-        end
-
-        def stringify(value)
-          case value
-          when Array
-            value.map { |entry| stringify(entry) }.join
-          when Hash
-            value.values.map { |entry| stringify(entry) }.join
-          when nil
-            +""
-          else
-            value.to_s
-          end
         end
       end
     end
