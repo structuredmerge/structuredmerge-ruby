@@ -1,5 +1,20 @@
 # frozen_string_literal: true
 
+# SimpleCov must start BEFORE any library or bootstrap requires so Ruby's
+# Coverage tracks files loaded by bootstrap and merge gem registration
+# (tree_haver, ast-merge, and all 15 parser-backed merge gems).
+begin
+  require "kettle-soup-cover"
+  if Kettle::Soup::Cover::DO_COV
+    # Requiring simplecov loads the project-local `.simplecov`.
+    require "simplecov"
+    require "kettle/soup/cover/config"
+    SimpleCov.start
+  end
+rescue LoadError => error
+  raise error unless error.message.include?("kettle")
+end
+
 require_relative "bootstrap/tree_haver_backends"
 require_relative "bootstrap/merge_gems"
 require_relative "support/fixture_repository"
