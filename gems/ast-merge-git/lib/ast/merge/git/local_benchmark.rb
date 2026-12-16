@@ -1245,14 +1245,16 @@ module Ast
         end
 
         def expected_error_diagnostic?(status, stderr)
-          status >= 2 && /\A[^:\r\n]+: (?:destination_)?parse_error:/i.match?(stderr.to_s)
+          # Match any line: RubyGems/Bundler may print warnings (e.g. unresolved
+          # spec WARN banners) to the driver's stderr before the diagnostic.
+          status >= 2 && /^[^:\r\n]+: (?:destination_)?parse_error:/i.match?(stderr.to_s)
         end
 
         def conflict_diagnostic?(stderr)
           # This parses a diagnostic transport header, not source syntax/ownership.
           # Older kernel adapters omit a separate code but still emit the
           # explicit category. Do not reject that established wire format.
-          /\A[^:\r\n]+: merge_conflict: [^\s][^\r\n]*/i.match?(stderr.to_s)
+          /^[^:\r\n]+: merge_conflict: [^\s][^\r\n]*/i.match?(stderr.to_s)
         end
 
         def equivalence_checks(item, output)

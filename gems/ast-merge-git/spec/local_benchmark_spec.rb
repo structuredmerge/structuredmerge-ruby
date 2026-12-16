@@ -211,6 +211,19 @@ RSpec.describe Ast::Merge::Git::LocalBenchmark do
     )
   end
 
+  it "accepts expected parse rejection after RubyGems startup warnings on stderr" do
+    item = benchmark.case_by_id("case.merge3.json.malformed-ours.v1")
+    stderr = <<~STDERR
+      WARN: Unresolved or ambiguous specs during Gem::Specification.reset:
+            version_gem (~> 1.1, >= 1.1.17)
+      WARN: Clearing out unresolved specs. Try 'gem cleanup <gem>'
+      ast-merge-git: parse_error: ours parse error: invalid JSON
+    STDERR
+    checks = runner.send(:equivalence_checks, item, "")
+
+    expect(runner.send(:classify, item, 2, checks, stderr: stderr)).to eq("correct_clean")
+  end
+
   it "does not count a startup failure or an unexplained exit one as a conflict" do
     item = benchmark.case_by_id("case.merge3.json.same-owner-conflict.v1")
     checks = runner.send(:equivalence_checks, item, "")
