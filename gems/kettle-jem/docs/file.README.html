@@ -145,6 +145,23 @@ tokens:
     email: &quot;you@example.com&quot;
 </code></pre>
 
+<h3 id="configuration-precedence">Configuration Precedence</h3>
+
+<p>Each templated value resolves from the top of this stack down:</p>
+
+<ol>
+  <li>
+<strong>Environment variable</strong> (the <code>ENV override:</code> named on each key below).</li>
+  <li>The member’s <code>.structuredmerge/kettle-jem.yml</code>.</li>
+  <li>The template default.</li>
+</ol>
+
+<p>To change a value for every member of a family, set the environment variable in<br>
+the family’s shared <code>mise.toml</code> and re-run templating. Values already written to<br>
+a member’s <code>kettle-jem.yml</code> are fallbacks: retemplating keeps them (the config<br>
+merges with the destination preferred), so editing the template default does not<br>
+update existing members. A member’s own <code>mise.toml</code> env sits above the family’s.</p>
+
 <h3 id="full-configuration-reference">Full Configuration Reference</h3>
 
 <pre class="code language-yaml"><code class="language-yaml"># REQUIRED — unique emoji used in badges and gemspec summary
@@ -1249,7 +1266,7 @@ appreciate it if you suggest to your company to become a structuredmerge sponsor
     <tr>
       <td>Source</td>
       <td>
-<a href="https://gitlab.com/structuredmerge/structuredmerge-ruby/-/tree/main/gems/kettle-jem"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/structuredmerge/structuredmerge-ruby/src/branch/main/gems/kettle-jem"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/kettle-jem"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-13.554-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
+<a href="https://gitlab.com/structuredmerge/structuredmerge-ruby/-/tree/main/gems/kettle-jem"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/structuredmerge/structuredmerge-ruby/src/branch/main/gems/kettle-jem"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/kettle-jem"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-13.642-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
 </td>
     </tr>
     <tr>

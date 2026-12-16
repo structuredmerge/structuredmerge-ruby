@@ -853,6 +853,7 @@
       <pre class="lines">
 
 
+1088
 1089
 1090
 1091
@@ -864,11 +865,10 @@
 1097
 1098
 1099
-1100
-1101</pre>
+1100</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1089</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1088</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_add_supported_versioned_engine_badges'>add_supported_versioned_engine_badges</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_min_ruby'>min_ruby</span><span class='comma'>,</span> <span class='id identifier rubyid_workflow_paths'>workflow_paths</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_existing_workflows'>existing_workflows</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_workflow_paths'>workflow_paths</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_path'>path</span><span class='op'>|</span> <span class='id identifier rubyid_path'>path</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_delete_prefix'>delete_prefix</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>./</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_to_set'>to_set</span>
@@ -903,6 +903,7 @@
       <pre class="lines">
 
 
+1124
 1125
 1126
 1127
@@ -913,11 +914,10 @@
 1132
 1133
 1134
-1135
-1136</pre>
+1135</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1125</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1124</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_add_versioned_engine_badge_definitions'>add_versioned_engine_badge_definitions</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_badge'>badge</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_processed'>processed</span> <span class='op'>=</span> <span class='id identifier rubyid_ensure_markdown_link_definition'>ensure_markdown_link_definition</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_badge'>badge</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:badge_definition</span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -951,6 +951,7 @@
       <pre class="lines">
 
 
+1107
 1108
 1109
 1110
@@ -965,11 +966,10 @@
 1119
 1120
 1121
-1122
-1123</pre>
+1122</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1108</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1107</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_add_versioned_engine_badge_to_row'>add_versioned_engine_badge_to_row</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_badge'>badge</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_lines'>lines</span> <span class='op'>=</span> <span class='id identifier rubyid_content'>content</span><span class='period'>.</span><span class='id identifier rubyid_lines'>lines</span>
@@ -1007,6 +1007,7 @@
       <pre class="lines">
 
 
+1163
 1164
 1165
 1166
@@ -1014,11 +1015,10 @@
 1168
 1169
 1170
-1171
-1172</pre>
+1171</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1164</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1163</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_compatibility_badge_min_mri'>compatibility_badge_min_mri</span><span class='lparen'>(</span><span class='id identifier rubyid_label'>label</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='lparen'>(</span><span class='id identifier rubyid_match'>match</span> <span class='op'>=</span> <span class='id identifier rubyid_label'>label</span><span class='period'>.</span><span class='id identifier rubyid_match'>match</span><span class='lparen'>(</span><span class='tstring'><span class='regexp_beg'>/</span><span class='tstring_content'>\A💎ruby-(?&lt;version&gt;\d+\.\d+)i\z</span><span class='regexp_end'>/</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -1072,13 +1072,13 @@
       <pre class="lines">
 
 
+1268
 1269
 1270
-1271
-1272</pre>
+1271</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1269</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1268</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_compatibility_row?'>compatibility_row?</span><span class='lparen'>(</span><span class='id identifier rubyid_line'>line</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_text'>text</span> <span class='op'>=</span> <span class='id identifier rubyid_line'>line</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_lstrip'>lstrip</span>
@@ -1104,6 +1104,7 @@
       <pre class="lines">
 
 
+1273
 1274
 1275
 1276
@@ -1111,11 +1112,10 @@
 1278
 1279
 1280
-1281
-1282</pre>
+1281</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1274</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1273</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_delete_markdown_link_definitions'>delete_markdown_link_definitions</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_labels'>labels</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../Kettle.html" title="Kettle (module)">Kettle</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Jem.html" title="Kettle::Jem (module)">Jem</a></span></span><span class='period'>.</span><span class='id identifier rubyid_ensure_runtime_dependencies!'><span class='object_link'><a href="../Jem.html#ensure_runtime_dependencies!-class_method" title="Kettle::Jem.ensure_runtime_dependencies! (method)">ensure_runtime_dependencies!</a></span></span>
@@ -1146,16 +1146,16 @@
       <pre class="lines">
 
 
+1137
 1138
 1139
 1140
 1141
 1142
-1143
-1144</pre>
+1143</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1138</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1137</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_ensure_markdown_link_definition'>ensure_markdown_link_definition</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_definition'>definition</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_label'>label</span> <span class='op'>=</span> <span class='id identifier rubyid_definition'>definition</span><span class='lbracket'>[</span><span class='tstring'><span class='regexp_beg'>/</span><span class='tstring_content'>\A(\[[^\]]+\]):</span><span class='regexp_end'>/</span></span><span class='comma'>,</span> <span class='int'>1</span><span class='rbracket'>]</span>
@@ -1184,16 +1184,16 @@
       <pre class="lines">
 
 
+1242
 1243
 1244
 1245
 1246
 1247
-1248
-1249</pre>
+1248</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1243</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1242</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_markdown_inline_reference_owners'>markdown_inline_reference_owners</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../Kettle.html" title="Kettle (module)">Kettle</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Jem.html" title="Kettle::Jem (module)">Jem</a></span></span><span class='period'>.</span><span class='id identifier rubyid_ensure_runtime_dependencies!'><span class='object_link'><a href="../Jem.html#ensure_runtime_dependencies!-class_method" title="Kettle::Jem.ensure_runtime_dependencies! (method)">ensure_runtime_dependencies!</a></span></span>
@@ -1222,16 +1222,16 @@
       <pre class="lines">
 
 
+1234
 1235
 1236
 1237
 1238
 1239
-1240
-1241</pre>
+1240</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1235</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1234</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_markdown_link_definition_owners'>markdown_link_definition_owners</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../Kettle.html" title="Kettle (module)">Kettle</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Jem.html" title="Kettle::Jem (module)">Jem</a></span></span><span class='period'>.</span><span class='id identifier rubyid_ensure_runtime_dependencies!'><span class='object_link'><a href="../Jem.html#ensure_runtime_dependencies!-class_method" title="Kettle::Jem.ensure_runtime_dependencies! (method)">ensure_runtime_dependencies!</a></span></span>
@@ -1260,6 +1260,7 @@
       <pre class="lines">
 
 
+1258
 1259
 1260
 1261
@@ -1267,11 +1268,10 @@
 1263
 1264
 1265
-1266
-1267</pre>
+1266</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1259</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1258</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_markdown_structural_owners'>markdown_structural_owners</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_owner_scopes'>owner_scopes</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../Kettle.html" title="Kettle (module)">Kettle</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Jem.html" title="Kettle::Jem (module)">Jem</a></span></span><span class='period'>.</span><span class='id identifier rubyid_ensure_runtime_dependencies!'><span class='object_link'><a href="../Jem.html#ensure_runtime_dependencies!-class_method" title="Kettle::Jem.ensure_runtime_dependencies! (method)">ensure_runtime_dependencies!</a></span></span>
@@ -1302,16 +1302,16 @@
       <pre class="lines">
 
 
+1250
 1251
 1252
 1253
 1254
 1255
-1256
-1257</pre>
+1256</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1251</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1250</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_markdown_table_row_owners'>markdown_table_row_owners</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../Kettle.html" title="Kettle (module)">Kettle</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Jem.html" title="Kettle::Jem (module)">Jem</a></span></span><span class='period'>.</span><span class='id identifier rubyid_ensure_runtime_dependencies!'><span class='object_link'><a href="../Jem.html#ensure_runtime_dependencies!-class_method" title="Kettle::Jem.ensure_runtime_dependencies! (method)">ensure_runtime_dependencies!</a></span></span>
@@ -1351,6 +1351,7 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1059
 1060
 1061
 1062
@@ -1358,11 +1359,10 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
 1064
 1065
 1066
-1067
-1068</pre>
+1067</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1060</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1059</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_no_ci_badge'>no_ci_badge</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_workflow_label'>workflow_label</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_match'>match</span> <span class='op'>=</span> <span class='id identifier rubyid_workflow_label'>workflow_label</span><span class='period'>.</span><span class='id identifier rubyid_match'>match</span><span class='lparen'>(</span><span class='tstring'><span class='regexp_beg'>/</span><span class='tstring_content'>\A🚎(truby|jruby)-(\d+\.\d+)-wf\z</span><span class='regexp_end'>/</span></span><span class='rparen'>)</span>
@@ -1393,6 +1393,7 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1201
 1202
 1203
 1204
@@ -1400,11 +1401,10 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
 1206
 1207
 1208
-1209
-1210</pre>
+1209</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1202</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1201</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_normalize_compatibility_badge_cell'>normalize_compatibility_badge_cell</span><span class='lparen'>(</span><span class='id identifier rubyid_cell'>cell</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_cell'>cell</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
@@ -1435,6 +1435,7 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1182
 1183
 1184
 1185
@@ -1451,11 +1452,10 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
 1196
 1197
 1198
-1199
-1200</pre>
+1199</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1183</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1182</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_normalize_compatibility_rows'>normalize_compatibility_rows</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_lines'>lines</span> <span class='op'>=</span> <span class='id identifier rubyid_content'>content</span><span class='period'>.</span><span class='id identifier rubyid_lines'>lines</span>
@@ -1495,6 +1495,7 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+999
 1000
 1001
 1002
@@ -1506,11 +1507,10 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
 1008
 1009
 1010
-1011
-1012</pre>
+1011</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1000</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 999</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_process'>process</span><span class='lparen'>(</span><span class='label'>content:</span><span class='comma'>,</span> <span class='label'>min_ruby:</span><span class='comma'>,</span> <span class='label'>engines:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>workflow_paths:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../Kettle.html" title="Kettle (module)">Kettle</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Jem.html" title="Kettle::Jem (module)">Jem</a></span></span><span class='period'>.</span><span class='id identifier rubyid_ensure_runtime_dependencies!'><span class='object_link'><a href="../Jem.html#ensure_runtime_dependencies!-class_method" title="Kettle::Jem.ensure_runtime_dependencies! (method)">ensure_runtime_dependencies!</a></span></span>
@@ -1545,6 +1545,7 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1222
 1223
 1224
 1225
@@ -1554,11 +1555,10 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
 1229
 1230
 1231
-1232
-1233</pre>
+1232</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1223</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1222</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_prune_orphaned_workflow_inline_references'>prune_orphaned_workflow_inline_references</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_owners'>owners</span> <span class='op'>=</span> <span class='id identifier rubyid_markdown_structural_owners'>markdown_structural_owners</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='symbol'>:link_definitions</span><span class='comma'>,</span> <span class='symbol'>:inline_references</span><span class='rparen'>)</span>
@@ -1591,6 +1591,7 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1211
 1212
 1213
 1214
@@ -1599,11 +1600,10 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
 1217
 1218
 1219
-1220
-1221</pre>
+1220</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1212</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1211</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_prune_unused_compatibility_reference_definitions'>prune_unused_compatibility_reference_definitions</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_owners'>owners</span> <span class='op'>=</span> <span class='id identifier rubyid_markdown_structural_owners'>markdown_structural_owners</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='symbol'>:inline_references</span><span class='comma'>,</span> <span class='symbol'>:link_definitions</span><span class='rparen'>)</span>
@@ -1635,12 +1635,12 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1178
 1179
-1180
-1181</pre>
+1180</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1179</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1178</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_remove_badge_occurrences'>remove_badge_occurrences</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_label'>label</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_remove_markdown_inline_references'>remove_markdown_inline_references</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_label'>label</span><span class='rparen'>)</span>
@@ -1665,6 +1665,7 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1013
 1014
 1015
 1016
@@ -1691,11 +1692,10 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
 1037
 1038
 1039
-1040
-1041</pre>
+1040</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1014</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1013</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_remove_disabled_engine_content'>remove_disabled_engine_content</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_engines'>engines</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_enabled'>enabled</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_engines'>engines</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_engine'>engine</span><span class='op'>|</span> <span class='id identifier rubyid_engine'>engine</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span><span class='period'>.</span><span class='id identifier rubyid_downcase'>downcase</span> <span class='rbrace'>}</span>
@@ -1745,6 +1745,7 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1152
 1153
 1154
 1155
@@ -1753,11 +1754,10 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
 1158
 1159
 1160
-1161
-1162</pre>
+1161</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1153</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1152</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_remove_incompatible_compatibility_badges'>remove_incompatible_compatibility_badges</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_min_ruby'>min_ruby</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_markdown_inline_reference_owners'>markdown_inline_reference_owners</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_flat_map'>flat_map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:labels</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_label'>label</span><span class='op'>|</span>
@@ -1789,6 +1789,7 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1283
 1284
 1285
 1286
@@ -1808,11 +1809,10 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
 1300
 1301
 1302
-1303
-1304</pre>
+1303</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1284</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1283</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_remove_markdown_inline_references'>remove_markdown_inline_references</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_label'>label</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_lines'>lines</span> <span class='op'>=</span> <span class='id identifier rubyid_content'>content</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_lines'>lines</span>
@@ -1855,16 +1855,16 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1305
 1306
 1307
 1308
 1309
 1310
-1311
-1312</pre>
+1311</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1306</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1305</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_remove_markdown_table_rows'>remove_markdown_table_rows</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_lines'>lines</span> <span class='op'>=</span> <span class='id identifier rubyid_content'>content</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_lines'>lines</span>
@@ -1893,6 +1893,7 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1042
 1043
 1044
 1045
@@ -1905,11 +1906,10 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
 1052
 1053
 1054
-1055
-1056</pre>
+1055</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1043</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1042</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_remove_missing_workflow_badges'>remove_missing_workflow_badges</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_workflow_paths'>workflow_paths</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_existing'>existing</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_workflow_paths'>workflow_paths</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_path'>path</span><span class='op'>|</span> <span class='id identifier rubyid_path'>path</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_delete_prefix'>delete_prefix</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>./</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_to_set'>to_set</span>
@@ -1945,12 +1945,12 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1084
 1085
-1086
-1087</pre>
+1086</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1085</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1084</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_remove_workflow_badge_occurrences'>remove_workflow_badge_occurrences</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_workflow_label'>workflow_label</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_remove_markdown_inline_references'>remove_markdown_inline_references</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_workflow_label'>workflow_label</span><span class='rparen'>)</span>
@@ -1975,13 +1975,13 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1173
 1174
 1175
-1176
-1177</pre>
+1176</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1174</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1173</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_ruby_minor_version'>ruby_minor_version</span><span class='lparen'>(</span><span class='id identifier rubyid_version'>version</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_segments'>segments</span> <span class='op'>=</span> <span class='id identifier rubyid_version'>version</span><span class='period'>.</span><span class='id identifier rubyid_segments'>segments</span>
@@ -2030,13 +2030,13 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1102
 1103
 1104
-1105
-1106</pre>
+1105</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1103</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1102</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_versioned_engine_badge_compatible?'>versioned_engine_badge_compatible?</span><span class='lparen'>(</span><span class='id identifier rubyid_badge'>badge</span><span class='comma'>,</span> <span class='id identifier rubyid_min_ruby'>min_ruby</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_badge_min_mri'>badge_min_mri</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="#ENGINE_COMPATIBILITY_MRI_VERSION-constant" title="Kettle::Jem::ReadmePostProcessor::ENGINE_COMPATIBILITY_MRI_VERSION (constant)">ENGINE_COMPATIBILITY_MRI_VERSION</a></span></span><span class='period'>.</span><span class='id identifier rubyid_dig'>dig</span><span class='lparen'>(</span><span class='id identifier rubyid_badge'>badge</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:engine</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='id identifier rubyid_badge'>badge</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:version</span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -2062,15 +2062,15 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1145
 1146
 1147
 1148
 1149
-1150
-1151</pre>
+1150</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1146</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1145</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_workflow_definition_base_url'>workflow_definition_base_url</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_markdown_link_definition_owners'>markdown_link_definition_owners</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_filter_map'>filter_map</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_owner'>owner</span><span class='op'>|</span>
@@ -2098,6 +2098,7 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
       <pre class="lines">
 
 
+1069
 1070
 1071
 1072
@@ -2110,11 +2111,10 @@ mark its image “(🚫CI)” in neutral grey, like Ruby 2.0-2.3.</p>
 1079
 1080
 1081
-1082
-1083</pre>
+1082</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1070</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem.rb', line 1069</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_workflow_references'>workflow_references</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_markdown_structural_owners'>markdown_structural_owners</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='symbol'>:link_definitions</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:link_definitions</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_each_with_object'>each_with_object</span><span class='lparen'>(</span><span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_owner'>owner</span><span class='comma'>,</span> <span class='id identifier rubyid_references'>references</span><span class='op'>|</span>

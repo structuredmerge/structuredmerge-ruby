@@ -575,6 +575,29 @@ seconds in total, before the step is allowed to fail.</p>
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#bundled_handoff_env-class_method" title="bundled_handoff_env (class method)">.<strong>bundled_handoff_env</strong>(project_root, env)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>The handoff re-runs kettle-jem’s template phases, so it needs the templating bundle (gemfiles/modular/templating.gemfile): kettle-jem plugins such as kettle-drift and kettle-sponsors only live there.</p>
+</div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#bundled_handoff_step-class_method" title="bundled_handoff_step (class method)">.<strong>bundled_handoff_step</strong>(project_root:, env:, run_options:)  &#x21d2; Object </a>
     
 
@@ -4270,14 +4293,14 @@ caller deliberately selected APPRAISAL_JOBS.</p>
       <pre class="lines">
 
 
-2086
-2087
-2088
-2089
-2090</pre>
+2099
+2100
+2101
+2102
+2103</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2086</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2099</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_bin_setup_command'>bin_setup_command</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_command'>command</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bin</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>setup</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rbracket'>]</span>
@@ -4354,19 +4377,6 @@ caller deliberately selected APPRAISAL_JOBS.</p>
       <pre class="lines">
 
 
-1981
-1982
-1983
-1984
-1985
-1986
-1987
-1988
-1989
-1990
-1991
-1992
-1993
 1994
 1995
 1996
@@ -4403,10 +4413,23 @@ caller deliberately selected APPRAISAL_JOBS.</p>
 2027
 2028
 2029
-2030</pre>
+2030
+2031
+2032
+2033
+2034
+2035
+2036
+2037
+2038
+2039
+2040
+2041
+2042
+2043</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 1981</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 1994</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_bootstrap_commit_step'>bootstrap_commit_step</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='label'>run_options:</span><span class='comma'>,</span> <span class='label'>env:</span> <span class='const'>ENV</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='const'><span class='object_link'><a href="../../../Kettle.html" title="Kettle (module)">Kettle</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../../Jem.html" title="Kettle::Jem (module)">Jem</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../DecisionPolicy.html" title="Kettle::Jem::DecisionPolicy (class)">DecisionPolicy</a></span></span><span class='period'>.</span><span class='id identifier rubyid_value_to_boolean'><span class='object_link'><a href="../DecisionPolicy.html#value_to_boolean-class_method" title="Kettle::Jem::DecisionPolicy.value_to_boolean (method)">value_to_boolean</a></span></span><span class='lparen'>(</span><span class='lparen'>(</span><span class='id identifier rubyid_run_options'>run_options</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span><span class='lbracket'>[</span><span class='symbol'>:skip_commit</span><span class='rbracket'>]</span><span class='rparen'>)</span>
@@ -4597,19 +4620,19 @@ caller deliberately selected APPRAISAL_JOBS.</p>
       <pre class="lines">
 
 
-2305
-2306
-2307
-2308
-2309
-2310
-2311
-2312
-2313
-2314</pre>
+2318
+2319
+2320
+2321
+2322
+2323
+2324
+2325
+2326
+2327</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2305</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2318</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_bundle_install_lock_path'>bundle_install_lock_path</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span> <span class='op'>=</span> <span class='const'>ENV</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_env_hash'>env_hash</span> <span class='op'>=</span> <span class='id identifier rubyid_env'>env</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
@@ -4664,21 +4687,21 @@ caller deliberately selected APPRAISAL_JOBS.</p>
       <pre class="lines">
 
 
-2292
-2293
-2294
-2295
-2296
-2297
-2298
-2299
-2300
-2301
-2302
-2303</pre>
+2305
+2306
+2307
+2308
+2309
+2310
+2311
+2312
+2313
+2314
+2315
+2316</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2292</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2305</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_bundle_install_mutating_command?'>bundle_install_mutating_command?</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_tokens'>tokens</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span>
@@ -4712,19 +4735,19 @@ caller deliberately selected APPRAISAL_JOBS.</p>
       <pre class="lines">
 
 
-2066
-2067
-2068
-2069
-2070
-2071
-2072
-2073
-2074
-2075</pre>
+2079
+2080
+2081
+2082
+2083
+2084
+2085
+2086
+2087
+2088</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2066</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2079</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_bundled_handoff_command'>bundled_handoff_command</span><span class='lparen'>(</span><span class='id identifier rubyid_run_options'>run_options</span><span class='rparen'>)</span>
   <span class='lbracket'>[</span>
@@ -4735,6 +4758,60 @@ caller deliberately selected APPRAISAL_JOBS.</p>
     <span class='tstring'><span class='tstring_beg'>%(</span><span class='tstring_content'>load Gem.bin_path(&quot;kettle-jem&quot;, &quot;kettle-jem&quot;)</span><span class='tstring_end'>)</span></span><span class='comma'>,</span>
     <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>--</span><span class='tstring_end'>&quot;</span></span>
   <span class='rbracket'>]</span> <span class='op'>+</span> <span class='id identifier rubyid_handoff_argv'>handoff_argv</span><span class='lparen'>(</span><span class='id identifier rubyid_run_options'>run_options</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="bundled_handoff_env-class_method">
+  
+    .<strong>bundled_handoff_env</strong>(project_root, env)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>The handoff re-runs kettle-jem’s template phases, so it needs the<br />
+templating bundle (gemfiles/modular/templating.gemfile): kettle-jem<br />
+plugins such as kettle-drift and kettle-sponsors only live there.<br />
+setup_command_env keeps templating off for setup steps outside<br />
+local-path mode (registry lockfiles); without restoring it here the<br />
+handoff cannot load those plugins and drops their output (e.g.<br />
+kettle-drift’s Rakefile tasks).</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+1938
+1939
+1940
+1941
+1942
+1943
+1944</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 1938</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_bundled_handoff_env'>bundled_handoff_env</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='id identifier rubyid_env'>env</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_handoff_env'>handoff_env</span> <span class='op'>=</span> <span class='id identifier rubyid_setup_command_env'>setup_command_env</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='id identifier rubyid_env'>env</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span>
+    <span class='const'><span class='object_link'><a href="#COMMIT_PHASE_ENV_KEY-constant" title="Kettle::Jem::Tasks::InstallTask::COMMIT_PHASE_ENV_KEY (constant)">COMMIT_PHASE_ENV_KEY</a></span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_commit_phase'>commit_phase</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span><span class='rparen'>)</span><span class='embexpr_end'>}</span><span class='tstring_content'>&gt;bundled_handoff</span><span class='tstring_end'>&quot;</span></span>
+  <span class='rparen'>)</span>
+  <span class='id identifier rubyid_handoff_env'>handoff_env</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>K_JEM_TEMPLATING</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>true</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>if</span> <span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>K_JEM_TEMPLATING</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>false</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_casecmp'>casecmp</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>true</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_zero?'>zero?</span>
+  <span class='id identifier rubyid_handoff_env'>handoff_env</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -4790,9 +4867,7 @@ caller deliberately selected APPRAISAL_JOBS.</p>
 1926
 1927
 1928
-1929
-1930
-1931</pre>
+1929</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 1895</span>
@@ -4827,9 +4902,7 @@ caller deliberately selected APPRAISAL_JOBS.</p>
   <span class='lbrace'>{</span>
     <span class='label'>name:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bundled_handoff</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
     <span class='label'>command:</span> <span class='id identifier rubyid_bundled_handoff_command'>bundled_handoff_command</span><span class='lparen'>(</span><span class='id identifier rubyid_run_options'>run_options</span><span class='rparen'>)</span><span class='comma'>,</span>
-    <span class='label'>env:</span> <span class='id identifier rubyid_setup_command_env'>setup_command_env</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='id identifier rubyid_env'>env</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span>
-      <span class='const'><span class='object_link'><a href="#COMMIT_PHASE_ENV_KEY-constant" title="Kettle::Jem::Tasks::InstallTask::COMMIT_PHASE_ENV_KEY (constant)">COMMIT_PHASE_ENV_KEY</a></span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_commit_phase'>commit_phase</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span><span class='rparen'>)</span><span class='embexpr_end'>}</span><span class='tstring_content'>&gt;bundled_handoff</span><span class='tstring_end'>&quot;</span></span>
-    <span class='rparen'>)</span><span class='comma'>,</span>
+    <span class='label'>env:</span> <span class='id identifier rubyid_bundled_handoff_env'>bundled_handoff_env</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='id identifier rubyid_env'>env</span><span class='rparen'>)</span><span class='comma'>,</span>
     <span class='label'>status:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>ready</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
     <span class='label'>reason:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>ready_for_orchestration</span><span class='tstring_end'>&quot;</span></span>
   <span class='rbrace'>}</span>
@@ -5026,27 +5099,27 @@ with a known transient Bundler race. Returns the last result and how many times 
       <pre class="lines">
 
 
-2273
-2274
-2275
-2276
-2277
-2278
-2279
-2280
-2281
-2282
-2283
-2284
-2285
 2286
 2287
 2288
 2289
-2290</pre>
+2290
+2291
+2292
+2293
+2294
+2295
+2296
+2297
+2298
+2299
+2300
+2301
+2302
+2303</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2273</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2286</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_call_command_with_transient_bundler_retry'>call_command_with_transient_bundler_retry</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='comma'>,</span> <span class='label'>chdir:</span><span class='comma'>,</span> <span class='label'>env:</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='comma'>,</span> <span class='label'>command_runner:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_calls'>calls</span> <span class='op'>=</span> <span class='int'>0</span>
@@ -5097,20 +5170,20 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
       <pre class="lines">
 
 
-2334
-2335
-2336
-2337
-2338
-2339
-2340
-2341
-2342
-2343
-2344</pre>
+2347
+2348
+2349
+2350
+2351
+2352
+2353
+2354
+2355
+2356
+2357</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2334</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2347</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_capture_with_transient_bundler_retry'>capture_with_transient_bundler_retry</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_argv'>argv</span><span class='comma'>,</span> <span class='label'>chdir:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_calls'>calls</span> <span class='op'>=</span> <span class='int'>0</span>
@@ -5279,13 +5352,13 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
       <pre class="lines">
 
 
-1976
-1977
-1978
-1979</pre>
+1989
+1990
+1991
+1992</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 1976</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 1989</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_commit_phase'>commit_phase</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_phase'>phase</span> <span class='op'>=</span> <span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span><span class='lbracket'>[</span><span class='const'><span class='object_link'><a href="#COMMIT_PHASE_ENV_KEY-constant" title="Kettle::Jem::Tasks::InstallTask::COMMIT_PHASE_ENV_KEY (constant)">COMMIT_PHASE_ENV_KEY</a></span></span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span>
@@ -6053,20 +6126,20 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
       <pre class="lines">
 
 
-2199
-2200
-2201
-2202
-2203
-2204
-2205
-2206
-2207
-2208
-2209</pre>
+2212
+2213
+2214
+2215
+2216
+2217
+2218
+2219
+2220
+2221
+2222</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2199</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2212</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_execute_bootstrap_commit_step'>execute_bootstrap_commit_step</span><span class='lparen'>(</span><span class='id identifier rubyid_step'>step</span><span class='comma'>,</span> <span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>env:</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='comma'>,</span> <span class='label'>command_runner:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_with_git_operation_lock'>with_git_operation_lock</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span><span class='comma'>,</span> <span class='label'>metadata_key:</span> <span class='symbol'>:git_commit_lock</span><span class='rparen'>)</span> <span class='kw'>do</span>
@@ -6122,29 +6195,29 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
       <pre class="lines">
 
 
-2460
-2461
-2462
-2463
-2464
-2465
-2466
-2467
-2468
-2469
-2470
-2471
-2472
 2473
 2474
 2475
 2476
 2477
 2478
-2479</pre>
+2479
+2480
+2481
+2482
+2483
+2484
+2485
+2486
+2487
+2488
+2489
+2490
+2491
+2492</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2460</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2473</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_execute_git_drivers_check_step'>execute_git_drivers_check_step</span><span class='lparen'>(</span><span class='id identifier rubyid_step'>step</span><span class='comma'>,</span> <span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>env:</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='comma'>,</span> <span class='label'>command_runner:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_missing'>missing</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -6186,20 +6259,20 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
       <pre class="lines">
 
 
-2405
-2406
-2407
-2408
-2409
-2410
-2411
-2412
-2413
-2414
-2415</pre>
+2418
+2419
+2420
+2421
+2422
+2423
+2424
+2425
+2426
+2427
+2428</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2405</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2418</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_execute_git_drivers_step'>execute_git_drivers_step</span><span class='lparen'>(</span><span class='id identifier rubyid_step'>step</span><span class='comma'>,</span> <span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>env:</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='comma'>,</span> <span class='label'>command_runner:</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_step'>step</span> <span class='kw'>unless</span> <span class='id identifier rubyid_step'>step</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:status</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>ready</span><span class='tstring_end'>&quot;</span></span>
@@ -6232,29 +6305,29 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
       <pre class="lines">
 
 
-2384
-2385
-2386
-2387
-2388
-2389
-2390
-2391
-2392
-2393
-2394
-2395
-2396
 2397
 2398
 2399
 2400
 2401
 2402
-2403</pre>
+2403
+2404
+2405
+2406
+2407
+2408
+2409
+2410
+2411
+2412
+2413
+2414
+2415
+2416</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2384</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2397</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_execute_hook_templates_step'>execute_hook_templates_step</span><span class='lparen'>(</span><span class='id identifier rubyid_step'>step</span><span class='comma'>,</span> <span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>env:</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='comma'>,</span> <span class='label'>command_runner:</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_step'>step</span> <span class='kw'>unless</span> <span class='id identifier rubyid_step'>step</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:status</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>ready</span><span class='tstring_end'>&quot;</span></span>
@@ -6452,23 +6525,23 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
       <pre class="lines">
 
 
-2174
-2175
-2176
-2177
-2178
-2179
-2180
-2181
-2182
-2183
-2184
-2185
-2186
-2187</pre>
+2187
+2188
+2189
+2190
+2191
+2192
+2193
+2194
+2195
+2196
+2197
+2198
+2199
+2200</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2174</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2187</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_execute_ready_command_step'>execute_ready_command_step</span><span class='lparen'>(</span><span class='id identifier rubyid_step'>step</span><span class='comma'>,</span> <span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>env:</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='comma'>,</span> <span class='label'>command_runner:</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_step'>step</span> <span class='kw'>unless</span> <span class='id identifier rubyid_step'>step</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:status</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>ready</span><span class='tstring_end'>&quot;</span></span>
@@ -6504,18 +6577,18 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
       <pre class="lines">
 
 
-2189
-2190
-2191
-2192
-2193
-2194
-2195
-2196
-2197</pre>
+2202
+2203
+2204
+2205
+2206
+2207
+2208
+2209
+2210</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2189</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2202</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_execute_ready_commands_step'>execute_ready_commands_step</span><span class='lparen'>(</span><span class='id identifier rubyid_step'>step</span><span class='comma'>,</span> <span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>env:</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='comma'>,</span> <span class='label'>command_runner:</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_step'>step</span> <span class='kw'>unless</span> <span class='id identifier rubyid_step'>step</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:status</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>ready</span><span class='tstring_end'>&quot;</span></span>
@@ -6598,19 +6671,6 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
       <pre class="lines">
 
 
-2417
-2418
-2419
-2420
-2421
-2422
-2423
-2424
-2425
-2426
-2427
-2428
-2429
 2430
 2431
 2432
@@ -6639,10 +6699,23 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
 2455
 2456
 2457
-2458</pre>
+2458
+2459
+2460
+2461
+2462
+2463
+2464
+2465
+2466
+2467
+2468
+2469
+2470
+2471</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2417</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2430</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_execute_unlocked_git_drivers_step'>execute_unlocked_git_drivers_step</span><span class='lparen'>(</span><span class='id identifier rubyid_step'>step</span><span class='comma'>,</span> <span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>env:</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='comma'>,</span> <span class='label'>command_runner:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_changed_files'>changed_files</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -6706,19 +6779,6 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
       <pre class="lines">
 
 
-2211
-2212
-2213
-2214
-2215
-2216
-2217
-2218
-2219
-2220
-2221
-2222
-2223
 2224
 2225
 2226
@@ -6735,10 +6795,23 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
 2237
 2238
 2239
-2240</pre>
+2240
+2241
+2242
+2243
+2244
+2245
+2246
+2247
+2248
+2249
+2250
+2251
+2252
+2253</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2211</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2224</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_execute_unlocked_ready_commands_step'>execute_unlocked_ready_commands_step</span><span class='lparen'>(</span><span class='id identifier rubyid_step'>step</span><span class='comma'>,</span> <span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>env:</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='comma'>,</span> <span class='label'>command_runner:</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_step'>step</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:name</span><span class='rparen'>)</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bootstrap_commit</span><span class='tstring_end'>&quot;</span></span>
@@ -7020,12 +7093,12 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
       <pre class="lines">
 
 
-2531
-2532
-2533</pre>
+2544
+2545
+2546</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2531</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2544</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_git_attribute_block_end'>git_attribute_block_end</span><span class='lparen'>(</span><span class='id identifier rubyid_managed_block'>managed_block</span><span class='rparen'>)</span>
   <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'># &lt;&lt;/</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_managed_block'>managed_block</span><span class='embexpr_end'>}</span><span class='tstring_content'>&gt;&gt;</span><span class='tstring_end'>&quot;</span></span>
@@ -7050,12 +7123,12 @@ otherwise be read as “nothing to do” and silently skip a step.</p>
       <pre class="lines">
 
 
-2527
-2528
-2529</pre>
+2540
+2541
+2542</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2527</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2540</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_git_attribute_block_start'>git_attribute_block_start</span><span class='lparen'>(</span><span class='id identifier rubyid_managed_block'>managed_block</span><span class='rparen'>)</span>
   <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'># &lt;&lt;</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_managed_block'>managed_block</span><span class='embexpr_end'>}</span><span class='tstring_content'>&gt;&gt; do not edit below this line</span><span class='tstring_end'>&quot;</span></span>
@@ -7203,23 +7276,23 @@ rename/copy carries its source path as a separate NUL field.</p>
       <pre class="lines">
 
 
-1949
-1950
-1951
-1952
-1953
-1954
-1955
-1956
-1957
-1958
-1959
-1960
-1961
-1962</pre>
+1962
+1963
+1964
+1965
+1966
+1967
+1968
+1969
+1970
+1971
+1972
+1973
+1974
+1975</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 1949</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 1962</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_git_dirty_paths'>git_dirty_paths</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_prefix'>prefix</span> <span class='op'>=</span> <span class='id identifier rubyid_git_output'>git_output</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>rev-parse</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>--show-prefix</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span>
@@ -7968,16 +8041,16 @@ rename/copy carries its source path as a separate NUL field.</p>
       <pre class="lines">
 
 
-2355
-2356
-2357
-2358
-2359
-2360
-2361</pre>
+2368
+2369
+2370
+2371
+2372
+2373
+2374</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2355</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2368</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_git_lock_conflict?'>git_lock_conflict?</span><span class='lparen'>(</span><span class='id identifier rubyid_stderr'>stderr</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_text'>text</span> <span class='op'>=</span> <span class='id identifier rubyid_stderr'>stderr</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
@@ -8006,16 +8079,16 @@ rename/copy carries its source path as a separate NUL field.</p>
       <pre class="lines">
 
 
-2363
-2364
-2365
-2366
-2367
-2368
-2369</pre>
+2376
+2377
+2378
+2379
+2380
+2381
+2382</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2363</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2376</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_git_operation_lock_path'>git_operation_lock_path</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="#GIT_OPERATION_LOCK_ENV_KEYS-constant" title="Kettle::Jem::Tasks::InstallTask::GIT_OPERATION_LOCK_ENV_KEYS (constant)">GIT_OPERATION_LOCK_ENV_KEYS</a></span></span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_key'>key</span><span class='op'>|</span>
@@ -8067,12 +8140,12 @@ rename/copy carries its source path as a separate NUL field.</p>
       <pre class="lines">
 
 
-2351
-2352
-2353</pre>
+2364
+2365
+2366</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2351</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2364</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_git_operation_step_name?'>git_operation_step_name?</span><span class='lparen'>(</span><span class='id identifier rubyid_step_name'>step_name</span><span class='rparen'>)</span>
   <span class='qwords_beg'>%w[</span><span class='tstring_content'>bootstrap_commit</span><span class='words_sep'> </span><span class='tstring_content'>git_drivers</span><span class='tstring_end'>]</span></span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_step_name'>step_name</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
@@ -8097,13 +8170,13 @@ rename/copy carries its source path as a separate NUL field.</p>
       <pre class="lines">
 
 
-2037
-2038
-2039
-2040</pre>
+2050
+2051
+2052
+2053</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2037</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2050</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_git_output'>git_output</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_stdout'>stdout</span><span class='comma'>,</span> <span class='id identifier rubyid__stderr'>_stderr</span><span class='comma'>,</span> <span class='id identifier rubyid_status'>status</span> <span class='op'>=</span> <span class='const'>Open3</span><span class='period'>.</span><span class='id identifier rubyid_capture3'>capture3</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>git</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>-C</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -8152,13 +8225,13 @@ rename/copy carries its source path as a separate NUL field.</p>
       <pre class="lines">
 
 
-2032
-2033
-2034
-2035</pre>
+2045
+2046
+2047
+2048</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2032</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2045</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_git_success?'>git_success?</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid__stdout'>_stdout</span><span class='comma'>,</span> <span class='id identifier rubyid__stderr'>_stderr</span><span class='comma'>,</span> <span class='id identifier rubyid_status'>status</span> <span class='op'>=</span> <span class='const'>Open3</span><span class='period'>.</span><span class='id identifier rubyid_capture3'>capture3</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>git</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>-C</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -8352,19 +8425,6 @@ rename/copy carries its source path as a separate NUL field.</p>
       <pre class="lines">
 
 
-2042
-2043
-2044
-2045
-2046
-2047
-2048
-2049
-2050
-2051
-2052
-2053
-2054
 2055
 2056
 2057
@@ -8374,10 +8434,23 @@ rename/copy carries its source path as a separate NUL field.</p>
 2061
 2062
 2063
-2064</pre>
+2064
+2065
+2066
+2067
+2068
+2069
+2070
+2071
+2072
+2073
+2074
+2075
+2076
+2077</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2042</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2055</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_handoff_argv'>handoff_argv</span><span class='lparen'>(</span><span class='id identifier rubyid_run_options'>run_options</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_options'>options</span> <span class='op'>=</span> <span class='id identifier rubyid_run_options'>run_options</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
@@ -8585,16 +8658,16 @@ rename/copy carries its source path as a separate NUL field.</p>
       <pre class="lines">
 
 
-1936
-1937
-1938
-1939
-1940
-1941
-1942</pre>
+1949
+1950
+1951
+1952
+1953
+1954
+1955</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 1936</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 1949</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_include_post_step_changed_files'>include_post_step_changed_files</span><span class='lparen'>(</span><span class='id identifier rubyid_report'>report</span><span class='comma'>,</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='id identifier rubyid_env'>env</span><span class='comma'>,</span> <span class='id identifier rubyid_predirty_paths'>predirty_paths</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_extra'>extra</span> <span class='op'>=</span> <span class='id identifier rubyid_git_dirty_paths'>git_dirty_paths</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='rparen'>)</span> <span class='op'>-</span> <span class='id identifier rubyid_predirty_paths'>predirty_paths</span>
@@ -8973,13 +9046,13 @@ rename/copy carries its source path as a separate NUL field.</p>
       <pre class="lines">
 
 
-2081
-2082
-2083
-2084</pre>
+2094
+2095
+2096
+2097</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2081</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2094</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_list_arg'>list_arg</span><span class='lparen'>(</span><span class='id identifier rubyid_flag'>flag</span><span class='comma'>,</span> <span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_values'>values</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_flat_map'>flat_map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_entry'>entry</span><span class='op'>|</span> <span class='id identifier rubyid_entry'>entry</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_split'>split</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>,</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:strip</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_reject'>reject</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:empty?</span><span class='rparen'>)</span>
@@ -9214,18 +9287,18 @@ absolute <code>remote: /...</code> PATH sources from the machine that ran templa
       <pre class="lines">
 
 
-1966
-1967
-1968
-1969
-1970
-1971
-1972
-1973
-1974</pre>
+1979
+1980
+1981
+1982
+1983
+1984
+1985
+1986
+1987</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 1966</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 1979</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_local_path_lockfile_to_restore?'>local_path_lockfile_to_restore?</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='id identifier rubyid_env'>env</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_local_path_development_env?'>local_path_development_env?</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span><span class='rparen'>)</span>
@@ -10094,20 +10167,20 @@ absolute <code>remote: /...</code> PATH sources from the machine that ran templa
       <pre class="lines">
 
 
-2548
-2549
-2550
-2551
-2552
-2553
-2554
-2555
-2556
-2557
-2558</pre>
+2561
+2562
+2563
+2564
+2565
+2566
+2567
+2568
+2569
+2570
+2571</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2548</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2561</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_quiet_command'>quiet_command</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_argv'>argv</span> <span class='op'>=</span> <span class='id identifier rubyid_command'>command</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span>
@@ -10140,20 +10213,20 @@ absolute <code>remote: /...</code> PATH sources from the machine that ran templa
       <pre class="lines">
 
 
-2560
-2561
-2562
-2563
-2564
-2565
-2566
-2567
-2568
-2569
-2570</pre>
+2573
+2574
+2575
+2576
+2577
+2578
+2579
+2580
+2581
+2582
+2583</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2560</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2573</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_quiet_command_env'>quiet_command_env</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span><span class='rparen'>)</span>
   <span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_to_h'>to_h</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span>
@@ -10388,29 +10461,29 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2501
-2502
-2503
-2504
-2505
-2506
-2507
-2508
-2509
-2510
-2511
-2512
-2513
 2514
 2515
 2516
 2517
 2518
 2519
-2520</pre>
+2520
+2521
+2522
+2523
+2524
+2525
+2526
+2527
+2528
+2529
+2530
+2531
+2532
+2533</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2501</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2514</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_remove_git_attribute_managed_block'>remove_git_attribute_managed_block</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='label'>managed_block:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_start_line'>start_line</span> <span class='op'>=</span> <span class='id identifier rubyid_git_attribute_block_start'>git_attribute_block_start</span><span class='lparen'>(</span><span class='id identifier rubyid_managed_block'>managed_block</span><span class='rparen'>)</span>
@@ -10452,13 +10525,13 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2522
-2523
-2524
-2525</pre>
+2535
+2536
+2537
+2538</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2522</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2535</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_render_git_attribute_line'>render_git_attribute_line</span><span class='lparen'>(</span><span class='id identifier rubyid_update'>update</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_attributes'>attributes</span> <span class='op'>=</span> <span class='id identifier rubyid_update'>update</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:attributes</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='id identifier rubyid_value'>value</span><span class='op'>|</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_key'>key</span><span class='embexpr_end'>}</span><span class='tstring_content'>=</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_value'>value</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span> <span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'> </span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -10484,17 +10557,17 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2492
-2493
-2494
-2495
-2496
-2497
-2498
-2499</pre>
+2505
+2506
+2507
+2508
+2509
+2510
+2511
+2512</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2492</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2505</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_render_git_attributes'>render_git_attributes</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='id identifier rubyid_updates'>updates</span><span class='comma'>,</span> <span class='label'>managed_block:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_unmanaged_lines'>unmanaged_lines</span> <span class='op'>=</span> <span class='id identifier rubyid_remove_git_attribute_managed_block'>remove_git_attribute_managed_block</span><span class='lparen'>(</span><span class='id identifier rubyid_content'>content</span><span class='comma'>,</span> <span class='label'>managed_block:</span> <span class='id identifier rubyid_managed_block'>managed_block</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:lines</span><span class='rparen'>)</span>
@@ -10524,19 +10597,19 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2481
-2482
-2483
-2484
-2485
-2486
-2487
-2488
-2489
-2490</pre>
+2494
+2495
+2496
+2497
+2498
+2499
+2500
+2501
+2502
+2503</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2481</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2494</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_render_git_driver_include_config'>render_git_driver_include_config</span><span class='lparen'>(</span><span class='id identifier rubyid_config_entries'>config_entries</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_lines'>lines</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'># Generated by kettle-jem; do not commit this file.</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span>
@@ -10732,19 +10805,6 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2130
-2131
-2132
-2133
-2134
-2135
-2136
-2137
-2138
-2139
-2140
-2141
-2142
 2143
 2144
 2145
@@ -10758,10 +10818,23 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
 2153
 2154
 2155
-2156</pre>
+2156
+2157
+2158
+2159
+2160
+2161
+2162
+2163
+2164
+2165
+2166
+2167
+2168
+2169</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2130</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2143</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_retry_after_unsupported_templating_platform'>retry_after_unsupported_templating_platform</span><span class='lparen'>(</span><span class='label'>name:</span><span class='comma'>,</span> <span class='label'>command:</span><span class='comma'>,</span> <span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>env:</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='comma'>,</span> <span class='label'>command_runner:</span><span class='comma'>,</span> <span class='label'>failure:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_platform'>platform</span> <span class='op'>=</span> <span class='id identifier rubyid_unsupported_templating_platform'>unsupported_templating_platform</span><span class='lparen'>(</span><span class='id identifier rubyid_failure'>failure</span><span class='lbracket'>[</span><span class='symbol'>:stderr</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='rparen'>)</span>
@@ -11493,19 +11566,6 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2092
-2093
-2094
-2095
-2096
-2097
-2098
-2099
-2100
-2101
-2102
-2103
-2104
 2105
 2106
 2107
@@ -11529,10 +11589,23 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
 2125
 2126
 2127
-2128</pre>
+2128
+2129
+2130
+2131
+2132
+2133
+2134
+2135
+2136
+2137
+2138
+2139
+2140
+2141</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2092</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2105</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_run_command_step'>run_command_step</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='id identifier rubyid_command'>command</span><span class='comma'>,</span> <span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>env:</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='comma'>,</span> <span class='label'>command_runner:</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_command'>command</span><span class='period'>.</span><span class='id identifier rubyid_first'>first</span> <span class='op'>==</span> <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bin</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>setup</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_exist?'>exist?</span><span class='lparen'>(</span><span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='id identifier rubyid_project_root'>project_root</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bin</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>setup</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -11662,19 +11735,6 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2242
-2243
-2244
-2245
-2246
-2247
-2248
-2249
-2250
-2251
-2252
-2253
-2254
 2255
 2256
 2257
@@ -11689,10 +11749,23 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
 2266
 2267
 2268
-2269</pre>
+2269
+2270
+2271
+2272
+2273
+2274
+2275
+2276
+2277
+2278
+2279
+2280
+2281
+2282</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2242</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2255</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_run_ready_step_command'>run_ready_step_command</span><span class='lparen'>(</span><span class='id identifier rubyid_step_name'>step_name</span><span class='comma'>,</span> <span class='id identifier rubyid_command'>command</span><span class='comma'>,</span> <span class='label'>project_root:</span><span class='comma'>,</span> <span class='label'>env:</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='comma'>,</span> <span class='label'>command_runner:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_attempts'>attempts</span> <span class='op'>=</span> <span class='id identifier rubyid_git_operation_step_name?'>git_operation_step_name?</span><span class='lparen'>(</span><span class='id identifier rubyid_step_name'>step_name</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='const'><span class='object_link'><a href="#GIT_OPERATION_LOCK_RETRY_ATTEMPTS-constant" title="Kettle::Jem::Tasks::InstallTask::GIT_OPERATION_LOCK_RETRY_ATTEMPTS (constant)">GIT_OPERATION_LOCK_RETRY_ATTEMPTS</a></span></span> <span class='op'>:</span> <span class='int'>1</span>
@@ -11742,21 +11815,21 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2535
-2536
-2537
-2538
-2539
-2540
-2541
-2542
-2543
-2544
-2545
-2546</pre>
+2548
+2549
+2550
+2551
+2552
+2553
+2554
+2555
+2556
+2557
+2558
+2559</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2535</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2548</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_run_system_command'>run_system_command</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='comma'>,</span> <span class='label'>chdir:</span><span class='comma'>,</span> <span class='label'>env:</span><span class='comma'>,</span> <span class='label'>quiet:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_command_env'>command_env</span> <span class='op'>=</span> <span class='id identifier rubyid_quiet'>quiet</span> <span class='op'>?</span> <span class='id identifier rubyid_quiet_command_env'>quiet_command_env</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span><span class='rparen'>)</span> <span class='op'>:</span> <span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
@@ -12365,13 +12438,13 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2346
-2347
-2348
-2349</pre>
+2359
+2360
+2361
+2362</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2346</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2359</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transient_bundler_failure?'>transient_bundler_failure?</span><span class='lparen'>(</span><span class='id identifier rubyid_stderr'>stderr</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_text'>text</span> <span class='op'>=</span> <span class='id identifier rubyid_stderr'>stderr</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
@@ -12407,12 +12480,12 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2328
-2329
-2330</pre>
+2341
+2342
+2343</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2328</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2341</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_transient_bundler_retry_delay'>transient_bundler_retry_delay</span><span class='lparen'>(</span><span class='id identifier rubyid_failed_attempts'>failed_attempts</span><span class='rparen'>)</span>
   <span class='lbracket'>[</span><span class='const'><span class='object_link'><a href="#TRANSIENT_BUNDLER_RETRY_BASE_SECONDS-constant" title="Kettle::Jem::Tasks::InstallTask::TRANSIENT_BUNDLER_RETRY_BASE_SECONDS (constant)">TRANSIENT_BUNDLER_RETRY_BASE_SECONDS</a></span></span> <span class='op'>*</span> <span class='lparen'>(</span><span class='int'>2</span><span class='op'>**</span><span class='lparen'>(</span><span class='id identifier rubyid_failed_attempts'>failed_attempts</span> <span class='op'>-</span> <span class='int'>1</span><span class='rparen'>)</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="#TRANSIENT_BUNDLER_RETRY_MAX_SECONDS-constant" title="Kettle::Jem::Tasks::InstallTask::TRANSIENT_BUNDLER_RETRY_MAX_SECONDS (constant)">TRANSIENT_BUNDLER_RETRY_MAX_SECONDS</a></span></span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_min'>min</span>
@@ -12582,24 +12655,24 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2158
-2159
-2160
-2161
-2162
-2163
-2164
-2165
-2166
-2167
-2168
-2169
-2170
 2171
-2172</pre>
+2172
+2173
+2174
+2175
+2176
+2177
+2178
+2179
+2180
+2181
+2182
+2183
+2184
+2185</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2158</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2171</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_unsupported_templating_platform'>unsupported_templating_platform</span><span class='lparen'>(</span><span class='id identifier rubyid_stderr'>stderr</span><span class='comma'>,</span> <span class='id identifier rubyid_project_root'>project_root</span><span class='rparen'>)</span>
   <span class='comment'># Bundler exposes this compatibility failure only as stderr text; match
@@ -12868,12 +12941,12 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2077
-2078
-2079</pre>
+2090
+2091
+2092</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2077</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2090</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_value_arg'>value_arg</span><span class='lparen'>(</span><span class='id identifier rubyid_flag'>flag</span><span class='comma'>,</span> <span class='id identifier rubyid_value'>value</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>?</span> <span class='lbracket'>[</span><span class='rbracket'>]</span> <span class='op'>:</span> <span class='lbracket'>[</span><span class='id identifier rubyid_flag'>flag</span><span class='comma'>,</span> <span class='id identifier rubyid_value'>value</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rbracket'>]</span>
@@ -12938,19 +13011,19 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2316
-2317
-2318
-2319
-2320
-2321
-2322
-2323
-2324
-2325</pre>
+2329
+2330
+2331
+2332
+2333
+2334
+2335
+2336
+2337
+2338</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2316</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2329</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_with_bundle_install_lock'>with_bundle_install_lock</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span> <span class='op'>=</span> <span class='const'>ENV</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_lock_path'>lock_path</span> <span class='op'>=</span> <span class='id identifier rubyid_bundle_install_lock_path'>bundle_install_lock_path</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span><span class='rparen'>)</span>
@@ -12982,21 +13055,21 @@ then re-resolve against released sources with every *_DEV / *_LOCAL override swi
       <pre class="lines">
 
 
-2371
-2372
-2373
-2374
-2375
-2376
-2377
-2378
-2379
-2380
-2381
-2382</pre>
+2384
+2385
+2386
+2387
+2388
+2389
+2390
+2391
+2392
+2393
+2394
+2395</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2371</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/jem/tasks/install_task.rb', line 2384</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_with_git_operation_lock'>with_git_operation_lock</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span><span class='comma'>,</span> <span class='label'>metadata_key:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_lock_path'>lock_path</span> <span class='op'>=</span> <span class='id identifier rubyid_git_operation_lock_path'>git_operation_lock_path</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
