@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [8.0.5] - 2026-12-17
+
+- TAG: [v8.0.5][8.0.5t]
+- COVERAGE: 85.57% -- 52403/61239 lines in 567 files
+- BRANCH COVERAGE: 65.15% -- 17945/27546 branches in 567 files
+- 72.96% documented
+
+### Added
+
 - `ast-crispr`: Add `Ast::Crispr::ReplaceBatch` (and `:replace_batch` operation profile) to apply multiple non-overlapping structural replacements in a single parse pass, and memoize `DocumentContext#structural_owners` per owner scope ([structuredmerge-ruby#228](https://github.com/structuredmerge/structuredmerge-ruby/issues/228)).
 
 ### Changed
@@ -31,14 +50,6 @@ Please file a bug if you notice a violation of semantic versioning.
   - dependencies (1)
   - other (3)
   - workflows (2)
-
-### Deprecated
-
-### Removed
-
-### Fixed
-
-### Security
 
 ## [8.0.4] - 2026-12-14
 
@@ -1162,7 +1173,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released the initial StructuredMerge Ruby gem set at version 7.0.0.
 - Published the parser-backed merge gems and kettle-jem templating tool from this monorepo.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.4...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.5...HEAD
+[8.0.5]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.4...v8.0.5
+[8.0.5t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.5
 [8.0.4]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.3...v8.0.4
 [8.0.4t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.4
 [8.0.3]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.2...v8.0.3
