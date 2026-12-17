@@ -1,14 +1,13 @@
 name: Coverage
 
-# The family-wide coverage floor. These values are the single source of truth: this
-# workflow enforces them on every push and pull request, and kettle-changelog reads
-# K_SOUP_COV_MIN_LINE / K_SOUP_COV_MIN_BRANCH from this file's top-level `env` when the
+# The family-wide coverage floor. Thresholds flow from root mise.toml [env]
+# via kettle-jem templating into this file's top-level `env`, where CI enforces
+# them on every push and pull request and kettle-changelog reads them when the
 # family release measures coverage, so CI and the release can never disagree.
 #
 # The floor IS the measured aggregate coverage of the root suite (every member's lib/,
 # tracked by the root .simplecov). It only ratchets up: new code needs tests, and
 # improving coverage means raising these numbers. Never lower them.
-#   7.1.19: 37082/60021 lines (61.78%), 13188/26855 branches (49.10%)
 
 permissions:
   contents: read
@@ -27,13 +26,13 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  K_SOUP_COV_MIN_LINE: "61.78"
-  K_SOUP_COV_MIN_BRANCH: "49.10"
+  K_SOUP_COV_MIN_LINE: 85.50
+  K_SOUP_COV_MIN_BRANCH: 49.10
   K_SOUP_COV_MIN_HARD: "true"
 
 jobs:
   family-coverage:
-    name: StructuredMerge family aggregate coverage
+    name: "structuredmerge-ruby family aggregate coverage"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

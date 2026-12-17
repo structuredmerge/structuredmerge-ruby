@@ -199,7 +199,8 @@ class KettleJemWorkflowPins
   def source_paths
     [
       File.join(@project_root, "lib", "kettle", "jem.rb"),
-      *Dir.glob(File.join(template_workflow_dir, "*.yml.example")).sort
+      *Dir.glob(File.join(template_workflow_dir, "*.yml.example")).sort,
+      *Dir.glob(File.join(@project_root, "lib", "kettle", "jem", "templates", "*", ".github", "workflows", "*.yml.example")).sort
     ]
   end
 
