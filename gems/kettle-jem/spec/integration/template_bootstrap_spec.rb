@@ -1670,6 +1670,7 @@ RSpec.describe Kettle::Jem, "template selection and bootstrap behavior" do
         "SECURITY.md",
         ".github/FUNDING.yml",
         ".github/workflows/auto-assign.yml",
+        {"source" => "monorepo-root/.github/workflows/coverage.yml", "target" => ".github/workflows/coverage.yml"},
         ".github/workflows/dependency-review.yml",
         ".structuredmerge/git-drivers.toml"
       )
@@ -1947,6 +1948,62 @@ RSpec.describe Kettle::Jem, "template selection and bootstrap behavior" do
       # RAKE:TOP_LEVEL_DOCS_TASK renders empty at a monorepo root; its line
       # must not leave stacked blank lines in the accept_template output.
       expect(rakefile.scan(/\n{3,}/)).to be_empty
+    end
+  end
+
+  it "templates monorepo-root .github/workflows/coverage.yml and propagates mise.toml coverage floors" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-monorepo-root-coverage", tmp_root) do |root|
+      write_tree(root, {
+        ".kettle/family.yml" => <<~YAML,
+          family:
+            name: example-family
+            local_path_env: EXAMPLE_FAMILY_DEV
+            members_root: packages
+        YAML
+        ".structuredmerge/fixtures.lock" => <<~YAML,
+          repository: https://github.com/example/fixtures.git
+          branch: main
+          revision: deadbeef
+        YAML
+        "mise.toml" => <<~TOML,
+          [env]
+          K_SOUP_COV_MIN_LINE = "85.50"
+          K_SOUP_COV_MIN_BRANCH = "49.10"
+          K_SOUP_COV_MIN_HARD = "true"
+        TOML
+        ".structuredmerge/kettle-jem.yml" => <<~YAML
+          project_emoji: "🍲"
+          licenses:
+            - MIT
+          templates:
+            root: packaged
+            apply: true
+            profile: monorepo-root
+            entries:
+              - source: monorepo-root/.github/workflows/coverage.yml
+                target: .github/workflows/coverage.yml
+        YAML
+      })
+
+      report = described_class.apply_project(
+        root,
+        env: {},
+        run_options: {accept: true, force: true, template_profile: "monorepo-root", skip_commit: true}
+      )
+      workflow_path = File.join(root, ".github", "workflows", "coverage.yml")
+      workflow = YAML.safe_load_file(workflow_path, permitted_classes: [], aliases: false)
+
+      expect(report.fetch(:changed_files)).to include(".github/workflows/coverage.yml")
+      expect(workflow.dig("env", "K_SOUP_COV_MIN_LINE").to_f).to eq(85.5)
+      expect(workflow.dig("env", "K_SOUP_COV_MIN_BRANCH").to_f).to eq(49.1)
+      expect(workflow.dig("env", "K_SOUP_COV_MIN_HARD")).to eq("true")
+      expect(workflow.dig("jobs", "family-coverage", "name")).to eq("example-family family aggregate coverage")
+      steps = workflow.dig("jobs", "family-coverage", "steps")
+      expect(steps.map { |step| step["name"] }).to include("Clone sibling fixtures repo")
+      run_step = steps.find { |step| step["name"] == "Run the aggregate suite with the coverage floor" }
+      expect(run_step.dig("env", "EXAMPLE_FAMILY_DEV")).to eq("${{ github.workspace }}/packages")
     end
   end
 

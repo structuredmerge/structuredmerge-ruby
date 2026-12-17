@@ -308,6 +308,7 @@ module Kettle
       "SECURITY.md",
       ".github/FUNDING.yml",
       ".github/workflows/auto-assign.yml",
+      {"source" => "monorepo-root/.github/workflows/coverage.yml", "target" => ".github/workflows/coverage.yml"},
       ".github/workflows/dependency-review.yml",
       ".gitignore",
       ".structuredmerge/git-drivers.toml"
@@ -641,6 +642,8 @@ module Kettle
       KJ|MAIN_GEMFILE_DIRECT_SIBLING_BLOCK
       KJ|MAIN_GEMFILE_NOMONO_BOOTSTRAP
       KJ|MIN_DIVERGENCE_THRESHOLD
+      KJ|MONOREPO:COVERAGE_PRELUDE_STEPS
+      KJ|MONOREPO:LOCAL_PATH_ENV_LINE
       KJ|MIN_RUBY
       KJ|KETTLE_CHANGELOG_GEMFILE_DEPENDENCY
       KJ|OPENCOLLECTIVE_ORG
@@ -2988,6 +2991,8 @@ module Kettle
         ),
         template_profile: MONOREPO_ROOT_TEMPLATE_PROFILE
       }
+      monorepo = monorepo_family_facts(project_root)
+      facts[:monorepo] = monorepo unless monorepo.empty?
       bootstrap = kettle_config_bootstrap_facts(project_root, env, template_selection: template_selection)
       bootstrap[:licenses] = configured_or_detected_licenses if bootstrap && !configured_or_detected_licenses.empty?
       bootstrap[:platforms] = detected_os_platforms(project_root) if bootstrap && !detected_os_platforms(project_root).empty?
@@ -14500,7 +14505,16 @@ module Kettle
     end
 
     def apply_monorepo_root_template_profile(content)
-      entry_lines = MONOREPO_ROOT_TEMPLATE_ENTRIES.map { |entry| "    - #{entry}" }
+      entry_lines = MONOREPO_ROOT_TEMPLATE_ENTRIES.flat_map do |entry|
+        if entry.is_a?(Hash)
+          [
+            "    - source: #{entry.fetch("source")}",
+            "      target: #{entry.fetch("target")}"
+          ]
+        else
+          ["    - #{entry}"]
+        end
+      end
       profiled_content = replace_yaml_scalar_path(content, %w[templates profile], MONOREPO_ROOT_TEMPLATE_PROFILE)
       entries_block = ["  entries:", *entry_lines].join("\n")
       updated = insert_after_line_sequence(
@@ -14562,9 +14576,12 @@ module Kettle
     end
 
     def add_monorepo_root_file_overrides(content)
-      override_lines = MONOREPO_ROOT_TEMPLATE_ENTRIES.reject { |entry| entry.to_s.include?("/") }.flat_map do |entry|
-        kettle_config_file_override_lines(entry, monorepo_root_file_strategy(entry))
-      end
+      override_lines = MONOREPO_ROOT_TEMPLATE_ENTRIES.filter_map do |entry|
+        target = entry.is_a?(Hash) ? entry["target"].to_s : entry.to_s
+        next if target.include?("/")
+
+        kettle_config_file_override_lines(target, monorepo_root_file_strategy(target))
+      end.flatten
       insert_after_line_sequence(
         content,
         ["files:"],
@@ -16106,6 +16123,7 @@ module Kettle
       tokens.merge!(rubyforum_template_tokens(facts.fetch(:rubyforum, {})))
       tokens.merge!(version_gem_template_tokens(facts))
       tokens.merge!(shim_template_tokens(facts.fetch(:shim, {})))
+      tokens.merge!(monorepo_root_template_tokens(facts))
 
       tokens.reject { |key, value| value.empty? && !EMPTY_TEMPLATE_TOKENS.include?(key) }
     end
@@ -16193,6 +16211,56 @@ module Kettle
         "KJ|SHIMMED_REQUIRE" => shim[:replacement_require].to_s,
         "KJ|SHIM_COMPAT_REQUIRES" => Array(shim[:legacy_requires]).join(", ")
       }
+    end
+
+    def monorepo_family_facts(project_root)
+      family_path = File.join(project_root.to_s, KETTLE_FAMILY_CONFIG_PATH)
+      parsed = File.file?(family_path) ? YAML.safe_load_file(family_path, permitted_classes: [], aliases: false) : nil
+      family = parsed.is_a?(Hash) && parsed["family"].is_a?(Hash) ? parsed["family"] : {}
+      name = family["name"].to_s.strip
+      local_path_env = family["local_path_env"].to_s.strip
+      members_root = family["members_root"].to_s.strip
+      compact_hash(
+        name: name.empty? ? nil : name,
+        local_path_env: local_path_env.empty? ? nil : local_path_env,
+        members_root: members_root.empty? ? "gems" : members_root,
+        fixtures_lock: File.file?(File.join(project_root.to_s, ".structuredmerge", "fixtures.lock"))
+      )
+    rescue Psych::Exception
+      {}
+    end
+
+    def monorepo_root_template_tokens(facts)
+      monorepo = facts[:monorepo].is_a?(Hash) ? facts[:monorepo] : {}
+      family_name = monorepo[:name].to_s
+      family_name = facts.dig(:package, :name).to_s if family_name.empty?
+      local_path_env = monorepo[:local_path_env].to_s
+      members_root = monorepo[:members_root].to_s
+      members_root = "gems" if members_root.empty?
+      local_path_line = local_path_env.empty? ? "" : "          #{local_path_env}: ${{ github.workspace }}/#{members_root}\n"
+      prelude_steps = monorepo[:fixtures_lock] ? monorepo_fixtures_checkout_step : ""
+      {
+        "KJ|MONOREPO:FAMILY_NAME" => family_name,
+        "KJ|MONOREPO:LOCAL_PATH_ENV_LINE" => local_path_line,
+        "KJ|MONOREPO:COVERAGE_PRELUDE_STEPS" => prelude_steps
+      }
+    end
+
+    def monorepo_fixtures_checkout_step
+      <<~YAML.gsub(/^/, "      ")
+        - name: Clone sibling fixtures repo
+          shell: bash
+          run: |
+            set -euo pipefail
+            fixtures_repository="$(ruby -ryaml -e 'puts YAML.load_file(".structuredmerge/fixtures.lock").fetch("repository")')"
+            fixtures_branch="$(ruby -ryaml -e 'puts YAML.load_file(".structuredmerge/fixtures.lock").fetch("branch")')"
+            fixtures_revision="$(ruby -ryaml -e 'puts YAML.load_file(".structuredmerge/fixtures.lock").fetch("revision")')"
+            git clone --filter=blob:none --no-checkout "${fixtures_repository}" ../fixtures
+            git -C ../fixtures fetch origin "refs/heads/${fixtures_branch}:refs/remotes/origin/${fixtures_branch}"
+            git -C ../fixtures checkout --detach "${fixtures_revision}"
+            test "$(git -C ../fixtures rev-parse HEAD)" = "${fixtures_revision}"
+            git -C ../fixtures merge-base --is-ancestor "${fixtures_revision}" "refs/remotes/origin/${fixtures_branch}"
+      YAML
     end
 
     # The README badge and the Rake task, for a project with Duel on. They are
@@ -20981,6 +21049,7 @@ module Kettle
     def template_inventory_entries(project_root, template_root_path, templates: {})
       logical_paths = []
       include_shim_templates = normalize_template_profile(templates["profile"]) == SHIM_TEMPLATE_PROFILE
+      include_monorepo_root_templates = normalize_template_profile(templates["profile"]) == MONOREPO_ROOT_TEMPLATE_PROFILE
       Find.find(template_root_path) do |path|
         next if File.directory?(path)
 
@@ -20990,6 +21059,7 @@ module Kettle
           .sub(/\.example\z/, "")
         next if logical_path.start_with?("readme/partials/")
         next if logical_path.start_with?("shim/") && !include_shim_templates
+        next if logical_path.start_with?("monorepo-root/") && !include_monorepo_root_templates
         next if logical_path == "gemfiles/modular/shunted.gemfile"
         next if logical_path == TRANSFER_CHANGELOG_TEMPLATE_PATH
 

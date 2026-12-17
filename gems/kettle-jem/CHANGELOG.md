@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Template monorepo-root `.github/workflows/coverage.yml` for family aggregate coverage, propagating `K_SOUP_COV_MIN_LINE` and `K_SOUP_COV_MIN_BRANCH` from root `mise.toml`
+
 ### Changed
 
 ### Deprecated

@@ -69,6 +69,9 @@ Validate entries after editing with:
 - kettle-jem-template-20261203-001 [if topology=monorepo-subproject] - Monorepo subgems now include
   `.rubocop`, `.rubocop.yml`, and `.rubocop_rspec.yml` so local linting matches
   `rubocop-lts`.
+- kettle-jem-template-20261217-001 [if profile=monorepo-root] - Monorepo roots now template
+  `.github/workflows/coverage.yml` for the family aggregate suite and propagate
+  `K_SOUP_COV_MIN_LINE` / `K_SOUP_COV_MIN_BRANCH` thresholds from root `mise.toml`.
 
 ## Changed
 
