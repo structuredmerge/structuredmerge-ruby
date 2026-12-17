@@ -1,9 +1,9 @@
 name: Coverage
 
-# The family-wide coverage floor. These values are the single source of truth: this
-# workflow enforces them on every push and pull request, and kettle-changelog reads
-# K_SOUP_COV_MIN_LINE / K_SOUP_COV_MIN_BRANCH from this file's top-level `env` when the
-# family release measures coverage, so CI and the release can never disagree.
+# The family-wide coverage floor (sourced from root mise.toml [env] and mirrored
+# here so this workflow enforces it on every push/PR and kettle-changelog reads
+# K_SOUP_COV_MIN_LINE / K_SOUP_COV_MIN_BRANCH from this file's top-level `env` when
+# the family release measures coverage).
 #
 # The floor IS the measured aggregate coverage of the root suite (every member's lib/,
 # tracked by the root .simplecov). It only ratchets up: new code needs tests, and
