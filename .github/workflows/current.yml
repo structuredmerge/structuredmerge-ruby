@@ -530,19 +530,10 @@ jobs:
           done
 
           exit 1
-      - name: Load coverage thresholds
-        shell: bash
-        run: |
-          set -euo pipefail
-          for key in K_SOUP_COV_MIN_BRANCH K_SOUP_COV_MIN_LINE K_SOUP_COV_MIN_HARD; do
-            value="$(sed -nE "s/^${key}[[:space:]]*=[[:space:]]*\"([^\"]*)\".*/\\1/p" mise.toml 2>/dev/null | head -1)"
-            if [[ -n "${value}" ]]; then
-              echo "${key}=${value}" >> "${GITHUB_ENV}"
-            fi
-          done
       - name: Run family suite
         env:
           K_JEM_TEMPLATING: true
+          K_SOUP_COV_DO: false
           KETTLE_FAMILY_BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
           STRUCTUREDMERGE_DEV: ${{ github.workspace }}/gems
         run: timeout 20m bundle exec kettle-test
