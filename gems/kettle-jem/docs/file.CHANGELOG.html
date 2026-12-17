@@ -84,15 +84,15 @@ Please file a bug if you notice a violation of semantic versioning.</p>
 
 <h3 id="security">Security</h3>
 
-<h2 id="807---2026-12-16">
-<a href="https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.6...kettle-jem-v8.0.7">8.0.7</a> - 2026-12-16</h2>
+<h2 id="807---2026-12-17">
+<a href="https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.6...kettle-jem-v8.0.7">8.0.7</a> - 2026-12-17</h2>
 
 <ul>
   <li>TAG: <a href="https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/kettle-jem-v8.0.7">kettle-jem-v8.0.7</a>
 </li>
-  <li>COVERAGE: 94.14% – 12858/13658 lines in 18 files</li>
-  <li>BRANCH COVERAGE: 78.32% – 5679/7251 branches in 18 files</li>
-  <li>23.32% documented</li>
+  <li>COVERAGE: 94.15% – 12899/13701 lines in 18 files</li>
+  <li>BRANCH COVERAGE: 78.37% – 5711/7287 branches in 18 files</li>
+  <li>23.33% documented</li>
 </ul>
 
 <h3 id="changed-1">Changed</h3>
@@ -104,13 +104,60 @@ Please file a bug if you notice a violation of semantic versioning.</p>
       <li>version_gem (&gt;= 1.1.17 -&gt; &gt;= 1.1.18)</li>
     </ul>
   </li>
-  <li>Make Duel performance regression guards opt-out (<code>default: true</code>) for <code>full</code>-profile gems (opt out via <code>workflows.duel: false</code>) and seed a Ruby 1.8-compatible starter <code>duel/boot_duel.rb</code> (<code>duel_process "boot: require &lt;entrypoint&gt;", :code =&gt; %(require "&lt;entrypoint&gt;")</code>) when no <code>duel/**/*_duel.rb</code> benchmarks exist yet (<a href="https://github.com/structuredmerge/structuredmerge-ruby/issues/225">structuredmerge-ruby#225</a>).</li>
+  <li>
+    <p>Make Duel performance regression guards opt-out (<code>default: true</code>) for <code>full</code>-profile gems (opt out via <code>workflows.duel: false</code>) and seed a Ruby 1.8-compatible starter <code>duel/boot_duel.rb</code> (<code>duel_process "boot: require &lt;entrypoint&gt;", :code =&gt; %(require "&lt;entrypoint&gt;")</code>) when no <code>duel/**/*_duel.rb</code> benchmarks exist yet (<a href="https://github.com/structuredmerge/structuredmerge-ruby/issues/225">structuredmerge-ruby#225</a>).</p>
+  </li>
+  <li>[kc] kettle-jem/template: updated 10 project files since the last release:
+    <ul>
+      <li>code and tests (1)</li>
+      <li>dependencies (8)</li>
+      <li>documentation (1)</li>
+    </ul>
+  </li>
+  <li>
+    <p>kettle-jem-template-20261215-001 - Default CI platforms to Linux for projects without a platform selection; macOS and Windows can be enabled in kettle-jem configuration.</p>
+  </li>
+  <li>[kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
+    <ul>
+      <li>debug (&gt;= 1.11.2 -&gt; &gt;= 1.12.0)</li>
+    </ul>
+  </li>
+  <li>[kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
+    <ul>
+      <li>actions/checkout v6.0.3 (df4cb1c069e1874edd31b4311f1884172cec0e10) -&gt; v7.0.1 (3d3c42e5aac5ba805825da76410c181273ba90b1)</li>
+      <li>ruby/setup-ruby v1.313.0 (89f90524b88a01fe6e0b732220432cc6142926af) -&gt; v1.349.0 (d04e0ade5751d863a3a446549819cebffb0a6973)</li>
+    </ul>
+  </li>
 </ul>
 
 <h3 id="fixed-1">Fixed</h3>
 
 <ul>
-  <li>README templating repairs duplicate <code>## 🦷 FLOSS Funding</code> sections: a heading glued to a closing HTML tag (such as <code>&lt;/details&gt;</code>) was swallowed by the CommonMark HTML block, so 8.0.0 inserted a second section beside the legacy one; the stale section is now removed and the heading separated (<a href="https://github.com/structuredmerge/structuredmerge-ruby/issues/223">#223</a>)</li>
+  <li>
+    <p>README templating repairs duplicate <code>## 🦷 FLOSS Funding</code> sections: a heading glued to a closing HTML tag (such as <code>&lt;/details&gt;</code>) was swallowed by the CommonMark HTML block, so 8.0.0 inserted a second section beside the legacy one; the stale section is now removed and the heading separated (<a href="https://github.com/structuredmerge/structuredmerge-ruby/issues/223">#223</a>)</p>
+  </li>
+  <li>
+    <p>Copyright notices apply the packaged config template’s <code>author_aliases</code> as defaults, so projects bootstrapped before an alias was added (for example <code>|7eter l-|. l3oling</code>) no longer list one person twice</p>
+  </li>
+  <li>
+    <p>kettle-jem-template-20261213-001 - <code>.gitignore</code> no longer ignores the main <code>Gemfile.lock</code>: templating removes legacy <code>Gemfile.lock</code>, <code>/Gemfile.lock</code>, and <code>**/Gemfile.lock</code> rules, because the lockfile must be committed.</p>
+  </li>
+  <li>
+    <p>kettle-jem-template-20261213-002 - Direct-sibling Gemfile wiring now covers sibling gems checked out in a directory with a different name (for example the <code>ruby-openid</code> gem in <code>ruby-openid2/</code>), passing nomono a <code>subdirs:</code> map, so the family <code>*_DEV</code> variable resolves them locally.</p>
+  </li>
+  <li>kettle-jem-template-20261216-001 - <code>README.md</code> templating removes a stale duplicate <code>## 🦷 FLOSS Funding</code> section (with its dangling <code>OPENCOLLECTIVE-ORGANIZATIONS:END</code> marker and duplicate <code>[kettle-readme-backers]</code> reference) left by kettle-jem 8.0.0, and separates headings glued to a closing HTML tag so they are recognized.</li>
+  <li>kettle-jem-template-20261217-001 - Copyright notices (<code>LICENSE.md</code> and related files) collapse author name aliases from kettle-jem’s packaged defaults even when this project’s <code>.structuredmerge/kettle-jem.yml</code> predates them, removing duplicate holder lines for the same person.</li>
+</ul>
+
+<h3 id="added-1">Added</h3>
+
+<ul>
+  <li>
+    <p>Template monorepo-root <code>.github/workflows/coverage.yml</code> for family aggregate coverage, propagating <code>K_SOUP_COV_MIN_LINE</code> and <code>K_SOUP_COV_MIN_BRANCH</code> from root <code>mise.toml</code></p>
+  </li>
+  <li>
+    <p>kettle-jem-template-20261214-001 - Templating now adds new template defaults to <code>patterns</code> and <code>license_eye.dependency_licenses</code> in <code>.structuredmerge/kettle-jem.yml</code>, keeps project-added items, and drops only items the template itself removed (tracked under <code>config_defaults</code> in <code>.structuredmerge/kettle-jem.lock</code>). Empty <code>.github/FUNDING.yml</code> platform values (<code>open_collective</code>, <code>ko_fi</code>, <code>liberapay</code>, <code>buy_me_a_coffee</code>) are filled from configured funding values; existing values are never overwritten.</p>
+  </li>
 </ul>
 
 <h2 id="806---2026-12-15">
@@ -124,7 +171,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>23.26% documented</li>
 </ul>
 
-<h3 id="added-1">Added</h3>
+<h3 id="added-2">Added</h3>
 
 <ul>
   <li>Three-way merge of <code>.structuredmerge/kettle-jem.yml</code> default lists (<code>patterns</code> keyed by <code>path</code>, <code>license_eye.dependency_licenses</code> keyed by <code>name</code>) using a <code>config_defaults</code> base recorded in <code>kettle-jem.lock</code>; edits are surgical line insertions/removals that preserve comments and formatting.</li>
@@ -377,7 +424,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>22.89% documented</li>
 </ul>
 
-<h3 id="added-2">Added</h3>
+<h3 id="added-3">Added</h3>
 
 <ul>
   <li>
@@ -502,7 +549,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>22.90% documented</li>
 </ul>
 
-<h3 id="added-3">Added</h3>
+<h3 id="added-4">Added</h3>
 
 <ul>
   <li>
@@ -644,7 +691,7 @@ PATH remotes stay relative and checkout-independent.</li>
   <li>22.67% documented</li>
 </ul>
 
-<h3 id="added-4">Added</h3>
+<h3 id="added-5">Added</h3>
 
 <ul>
   <li>Experimental and <code>*-head</code> CI workflow templates (<code>heads.yml</code>, <code>jruby.yml</code>, <code>jruby-10.0.yml</code>, <code>truffleruby-22.3.yml</code>, <code>truffleruby-23.1.yml</code>, and the <code>jruby</code> job in <code>dep-heads.yml</code>) now run their test step through SHA-pinned <code>Jitujoshi71/soft-fail</code> (registered in <code>github_actions_step_pins</code>) with <code>checks: write</code>, so failures surface as a neutral check run with the tail of the test output instead of a silent green <code>continue-on-error</code>.</li>
@@ -802,7 +849,7 @@ TruffleRuby workflow jobs.</p>
   <li>21.57% documented</li>
 </ul>
 
-<h3 id="added-5">Added</h3>
+<h3 id="added-6">Added</h3>
 
 <ul>
   <li>
@@ -1057,7 +1104,7 @@ TruffleRuby workflow jobs.</p>
   <li>kettle-jem: Nomono bundler bootstrap payload now derives its activation floor from TEMPLATE_MANAGED_DEPENDENCIES (was a stale literal &gt;= 1.1.16 while the managed floor is &gt;= 1.1.17), so generated *_local.gemfile bootstraps can no longer drift from the managed nomono floor on floor bumps</li>
 </ul>
 
-<h3 id="added-6">Added</h3>
+<h3 id="added-7">Added</h3>
 
 <ul>
   <li>
@@ -1327,7 +1374,7 @@ TruffleRuby workflow jobs.</p>
   <li>19.80% documented</li>
 </ul>
 
-<h3 id="added-7">Added</h3>
+<h3 id="added-8">Added</h3>
 
 <ul>
   <li>
@@ -1475,7 +1522,7 @@ TruffleRuby workflow jobs.</p>
   <li>19.68% documented</li>
 </ul>
 
-<h3 id="added-8">Added</h3>
+<h3 id="added-9">Added</h3>
 
 <ul>
   <li>Engine-incompatible dev-dependency detection (case 3 of the dev-dependency<br>
@@ -1781,7 +1828,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.11% documented</li>
 </ul>
 
-<h3 id="added-9">Added</h3>
+<h3 id="added-10">Added</h3>
 
 <ul>
   <li>Curated Bundler binstub generation now includes <code>rubocop-gradual</code>.</li>
@@ -2426,7 +2473,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>17.93% documented</li>
 </ul>
 
-<h3 id="added-10">Added</h3>
+<h3 id="added-11">Added</h3>
 
 <ul>
   <li>Gemspec author metadata now expands existing authors with Git-derived copyright holders and consolidates configured author aliases, while applying the documented default machine-account filter.</li>
@@ -2682,7 +2729,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.04% documented</li>
 </ul>
 
-<h3 id="added-11">Added</h3>
+<h3 id="added-12">Added</h3>
 
 <ul>
   <li>
@@ -2750,7 +2797,7 @@ that require it can run on Rubies where it is no longer bundled by default.</li>
   <li>18.04% documented</li>
 </ul>
 
-<h3 id="added-12">Added</h3>
+<h3 id="added-13">Added</h3>
 
 <ul>
   <li>Template NDJSON summaries now distinguish checksum write bypasses, planned<br>
@@ -4284,7 +4331,7 @@ preserving comments and trailing commas during template updates.</p>
 </li>
 </ul>
 
-<h3 id="added-13">Added</h3>
+<h3 id="added-14">Added</h3>
 
 <ul>
   <li>Released kettle-jem as part of the initial StructuredMerge Ruby 7.0.0 gem set.</li>

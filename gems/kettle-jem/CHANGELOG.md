@@ -20,11 +20,30 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
-- Template monorepo-root `.github/workflows/coverage.yml` for family aggregate coverage, propagating `K_SOUP_COV_MIN_LINE` and `K_SOUP_COV_MIN_BRANCH` from root `mise.toml`
+### Changed
 
-- kettle-jem-template-20261214-001 - Templating now adds new template defaults to `patterns` and `license_eye.dependency_licenses` in `.structuredmerge/kettle-jem.yml`, keeps project-added items, and drops only items the template itself removed (tracked under `config_defaults` in `.structuredmerge/kettle-jem.lock`). Empty `.github/FUNDING.yml` platform values (`open_collective`, `ko_fi`, `liberapay`, `buy_me_a_coffee`) are filled from configured funding values; existing values are never overwritten.
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [8.0.7] - 2026-12-17
+
+- TAG: [kettle-jem-v8.0.7][8.0.7t]
+- COVERAGE: 94.15% -- 12899/13701 lines in 18 files
+- BRANCH COVERAGE: 78.37% -- 5711/7287 branches in 18 files
+- 23.33% documented
 
 ### Changed
+
+- [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
+  - anonymous_loader (>= 0.1.5 -> >= 0.1.6)
+  - version_gem (>= 1.1.17 -> >= 1.1.18)
+
+- Make Duel performance regression guards opt-out (`default: true`) for `full`-profile gems (opt out via `workflows.duel: false`) and seed a Ruby 1.8-compatible starter `duel/boot_duel.rb` (`duel_process "boot: require <entrypoint>", :code => %(require "<entrypoint>")`) when no `duel/**/*_duel.rb` benchmarks exist yet ([structuredmerge-ruby#225](https://github.com/structuredmerge/structuredmerge-ruby/issues/225)).
 
 - [kc] kettle-jem/template: updated 10 project files since the last release:
   - code and tests (1)
@@ -40,11 +59,9 @@ Please file a bug if you notice a violation of semantic versioning.
   - actions/checkout v6.0.3 (df4cb1c069e1874edd31b4311f1884172cec0e10) -> v7.0.1 (3d3c42e5aac5ba805825da76410c181273ba90b1)
   - ruby/setup-ruby v1.313.0 (89f90524b88a01fe6e0b732220432cc6142926af) -> v1.349.0 (d04e0ade5751d863a3a446549819cebffb0a6973)
 
-### Deprecated
-
-### Removed
-
 ### Fixed
+
+- README templating repairs duplicate `## 🦷 FLOSS Funding` sections: a heading glued to a closing HTML tag (such as `</details>`) was swallowed by the CommonMark HTML block, so 8.0.0 inserted a second section beside the legacy one; the stale section is now removed and the heading separated ([#223](https://github.com/structuredmerge/structuredmerge-ruby/issues/223))
 
 - Copyright notices apply the packaged config template's `author_aliases` as defaults, so projects bootstrapped before an alias was added (for example `|7eter l-|. l3oling`) no longer list one person twice
 
@@ -55,26 +72,11 @@ Please file a bug if you notice a violation of semantic versioning.
 - kettle-jem-template-20261216-001 - `README.md` templating removes a stale duplicate `## 🦷 FLOSS Funding` section (with its dangling `OPENCOLLECTIVE-ORGANIZATIONS:END` marker and duplicate `[kettle-readme-backers]` reference) left by kettle-jem 8.0.0, and separates headings glued to a closing HTML tag so they are recognized.
 - kettle-jem-template-20261217-001 - Copyright notices (`LICENSE.md` and related files) collapse author name aliases from kettle-jem's packaged defaults even when this project's `.structuredmerge/kettle-jem.yml` predates them, removing duplicate holder lines for the same person.
 
-### Security
+### Added
 
-## [8.0.7] - 2026-12-16
+- Template monorepo-root `.github/workflows/coverage.yml` for family aggregate coverage, propagating `K_SOUP_COV_MIN_LINE` and `K_SOUP_COV_MIN_BRANCH` from root `mise.toml`
 
-- TAG: [kettle-jem-v8.0.7][8.0.7t]
-- COVERAGE: 94.14% -- 12858/13658 lines in 18 files
-- BRANCH COVERAGE: 78.32% -- 5679/7251 branches in 18 files
-- 23.32% documented
-
-### Changed
-
-- [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
-  - anonymous_loader (>= 0.1.5 -> >= 0.1.6)
-  - version_gem (>= 1.1.17 -> >= 1.1.18)
-
-- Make Duel performance regression guards opt-out (`default: true`) for `full`-profile gems (opt out via `workflows.duel: false`) and seed a Ruby 1.8-compatible starter `duel/boot_duel.rb` (`duel_process "boot: require <entrypoint>", :code => %(require "<entrypoint>")`) when no `duel/**/*_duel.rb` benchmarks exist yet ([structuredmerge-ruby#225](https://github.com/structuredmerge/structuredmerge-ruby/issues/225)).
-
-### Fixed
-
-- README templating repairs duplicate `## 🦷 FLOSS Funding` sections: a heading glued to a closing HTML tag (such as `</details>`) was swallowed by the CommonMark HTML block, so 8.0.0 inserted a second section beside the legacy one; the stale section is now removed and the heading separated ([#223](https://github.com/structuredmerge/structuredmerge-ruby/issues/223))
+- kettle-jem-template-20261214-001 - Templating now adds new template defaults to `patterns` and `license_eye.dependency_licenses` in `.structuredmerge/kettle-jem.yml`, keeps project-added items, and drops only items the template itself removed (tracked under `config_defaults` in `.structuredmerge/kettle-jem.lock`). Empty `.github/FUNDING.yml` platform values (`open_collective`, `ko_fi`, `liberapay`, `buy_me_a_coffee`) are filled from configured funding values; existing values are never overwritten.
 
 ## [8.0.6] - 2026-12-15
 
