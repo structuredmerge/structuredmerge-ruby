@@ -1074,7 +1074,7 @@ appreciate it if you suggest to your company to become a structuredmerge sponsor
 
 The gem's declared runtime compatibility floor is MRI Ruby 4.0.0+, with concordant releases of JRuby and TruffleRuby.
 CI workflows and Appraisals are generated for MRI Ruby 4.0.0+.
-The current MRI CI lane runs on Linux and macOS.
+The current MRI CI lane runs on Linux.
 The test floor is configured by `ruby.test_minimum` in `.structuredmerge/kettle-jem.yml`.
 When it is higher than the runtime floor, older runtime-compatible Rubies are
 not covered by the generated CI or Appraisal matrix.
@@ -1111,6 +1111,8 @@ check [issues][🤝gh-issues] or [PRs][🤝gh-pulls], or use the gem and think a
 We [![Keep A Changelog][📗keep-changelog-img]][📗keep-changelog] so if you make changes, remember to update it.
 
 See [CONTRIBUTING.md][🤝contributing] for more detailed instructions.
+
+Want to contribute with AI coding agents? This project is developed with [Cloudroom][🖇cloudroom] and ships an `AGENTS.md` with repo conventions so agents can jump straight in. Signing up with [my referral link][🖇cloudroom] also supports ongoing maintenance at no extra cost to you.
 
 ## 📌 Versioning
 
@@ -1150,6 +1152,11 @@ Many parts of this project are actively managed by a [kettle-jem](https://github
 If this project helps you, please consider supporting the maintainer. This is not gated on the project's license; it appears in every README:
 
 [![Sponsor me on GitHub Sponsors][🖇sponsor-bottom-img]][🖇sponsor] 💌 [![Sponsor me on Liberapay][⛳liberapay-bottom-img]][⛳liberapay] 💌 [![Donate on PayPal][🖇paypal-bottom-img]][🖇paypal] 💌 [![Buy me a coffee][🖇buyme-small-img]][🖇buyme] 💌 [![Donate at ko-fi.com][🖇kofi-img]][🖇kofi]
+
+I use [Cloudroom][🖇cloudroom], an agentic AI coding environment, every day. It's the first AI product that made me say "shut up and take my money."
+If you sign up with [my referral link][🖇cloudroom], I receive a share of your subscription for as long as you stay subscribed, at no extra cost to you.
+
+[🖇cloudroom]: https://go.cloudroom.dev/u9f53f181a
 
 Thanks for RTFM. ☺️
 
