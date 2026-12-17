@@ -22,7 +22,16 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Template monorepo-root `.github/workflows/coverage.yml` for family aggregate coverage, propagating `K_SOUP_COV_MIN_LINE` and `K_SOUP_COV_MIN_BRANCH` from root `mise.toml`
 
+- kettle-jem-template-20261214-001 - Templating now adds new template defaults to `patterns` and `license_eye.dependency_licenses` in `.structuredmerge/kettle-jem.yml`, keeps project-added items, and drops only items the template itself removed (tracked under `config_defaults` in `.structuredmerge/kettle-jem.lock`). Empty `.github/FUNDING.yml` platform values (`open_collective`, `ko_fi`, `liberapay`, `buy_me_a_coffee`) are filled from configured funding values; existing values are never overwritten.
+
 ### Changed
+
+- [kc] kettle-jem/template: updated 10 project files since the last release:
+  - code and tests (1)
+  - dependencies (8)
+  - documentation (1)
+
+- kettle-jem-template-20261215-001 - Default CI platforms to Linux for projects without a platform selection; macOS and Windows can be enabled in kettle-jem configuration.
 
 ### Deprecated
 
@@ -31,6 +40,14 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 - Copyright notices apply the packaged config template's `author_aliases` as defaults, so projects bootstrapped before an alias was added (for example `|7eter l-|. l3oling`) no longer list one person twice
+
+- kettle-jem-template-20261213-001 - `.gitignore` no longer ignores the main `Gemfile.lock`: templating removes legacy `Gemfile.lock`, `/Gemfile.lock`, and `**/Gemfile.lock` rules, because the lockfile must be committed.
+
+- kettle-jem-template-20261213-002 - Direct-sibling Gemfile wiring now covers sibling gems checked out in a directory with a different name (for example the `ruby-openid` gem in `ruby-openid2/`), passing nomono a `subdirs:` map, so the family `*_DEV` variable resolves them locally.
+
+- kettle-jem-template-20261216-001 - `README.md` templating removes a stale duplicate `## 🦷 FLOSS Funding` section (with its dangling `OPENCOLLECTIVE-ORGANIZATIONS:END` marker and duplicate `[kettle-readme-backers]` reference) left by kettle-jem 8.0.0, and separates headings glued to a closing HTML tag so they are recognized.
+- kettle-jem-template-20261217-001 - Copyright notices (`LICENSE.md` and related files) collapse author name aliases from kettle-jem's packaged defaults even when this project's `.structuredmerge/kettle-jem.yml` predates them, removing duplicate holder lines for the same person.
+
 ### Security
 
 ## [8.0.7] - 2026-12-16
