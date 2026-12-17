@@ -36,6 +36,10 @@ Please file a bug if you notice a violation of semantic versioning.
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
   - debug (>= 1.11.2 -> >= 1.12.0)
 
+- [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
+  - actions/checkout v6.0.3 (df4cb1c069e1874edd31b4311f1884172cec0e10) -> v7.0.1 (3d3c42e5aac5ba805825da76410c181273ba90b1)
+  - ruby/setup-ruby v1.313.0 (89f90524b88a01fe6e0b732220432cc6142926af) -> v1.349.0 (d04e0ade5751d863a3a446549819cebffb0a6973)
+
 ### Deprecated
 
 ### Removed
