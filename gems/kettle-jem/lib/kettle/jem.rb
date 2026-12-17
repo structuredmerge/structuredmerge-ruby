@@ -16216,7 +16216,7 @@ module Kettle
     def monorepo_family_facts(project_root)
       family_path = File.join(project_root.to_s, KETTLE_FAMILY_CONFIG_PATH)
       parsed = File.file?(family_path) ? YAML.safe_load_file(family_path, permitted_classes: [], aliases: false) : nil
-      family = parsed.is_a?(Hash) && parsed["family"].is_a?(Hash) ? parsed["family"] : {}
+      family = (parsed.is_a?(Hash) && parsed["family"].is_a?(Hash)) ? parsed["family"] : {}
       name = family["name"].to_s.strip
       local_path_env = family["local_path_env"].to_s.strip
       members_root = family["members_root"].to_s.strip
