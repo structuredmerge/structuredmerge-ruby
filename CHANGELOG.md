@@ -26,6 +26,12 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - `ast-merge`: Speed up `Ast::Merge::Comment::QuotedHashLineParser#parse` by replacing per-line Parslet parsing with a single-pass `StringScanner` (fast-pathing lines without `#`, ~170× faster on large YAML/dotenv/bash files), and optimize `Ast::Merge::StructuralEdit::PlanSet#merged_content` to splice multiple plans in-place on a single line array (accepting optional `line_chunks:` on `SplicePlan.new`) ([structuredmerge-ruby#228](https://github.com/structuredmerge/structuredmerge-ruby/issues/228)).
 
+- [kc] kettle-jem/template: updated 7 project files since the last release:
+  - code and tests (1)
+  - dependencies (1)
+  - other (3)
+  - workflows (2)
+
 ### Deprecated
 
 ### Removed

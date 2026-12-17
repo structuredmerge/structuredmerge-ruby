@@ -250,6 +250,8 @@ templates:
     - SECURITY.md
     - .github/FUNDING.yml
     - .github/workflows/auto-assign.yml
+    - source: monorepo-root/.github/workflows/coverage.yml
+      target: .github/workflows/coverage.yml
     - .github/workflows/dependency-review.yml
     - .structuredmerge/git-drivers.toml
 
