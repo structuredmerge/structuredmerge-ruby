@@ -33,6 +33,9 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - kettle-jem-template-20261215-001 - Default CI platforms to Linux for projects without a platform selection; macOS and Windows can be enabled in kettle-jem configuration.
 
+- [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
+  - debug (>= 1.11.2 -> >= 1.12.0)
+
 ### Deprecated
 
 ### Removed
