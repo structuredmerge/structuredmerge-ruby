@@ -42,6 +42,11 @@ KJ_FUNDING_CLOUDROOM_REFERRAL = "https://go.cloudroom.dev/u9f53f181a"
 # local source (monorepo isolation), and local tree_haver deps core ~> 0.2.
 # Release/bup tasks neutralize this to false alongside STRUCTUREDMERGE_DEV.
 STRUCTUREDMERGE_CORE_DEV = "{{config_root}}/../structuredmerge"
+# Family-wide aggregate coverage floor (root suite across gems/*/lib).
+# All 34 member gems/*/mise.toml files override these with their own thresholds.
+K_SOUP_COV_MIN_LINE = "85.50"
+K_SOUP_COV_MIN_BRANCH = "49.10"
+K_SOUP_COV_MIN_HARD = "true"
 
 [tasks.deps-local]
 raw = true
