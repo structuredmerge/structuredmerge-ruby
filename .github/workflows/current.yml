@@ -530,6 +530,16 @@ jobs:
           done
 
           exit 1
+      - name: Load family coverage floor
+        shell: bash
+        run: |
+          set -euo pipefail
+          ruby -ryaml -e '
+            env = YAML.safe_load_file(".github/workflows/coverage.yml").fetch("env", {})
+            %w[K_SOUP_COV_MIN_LINE K_SOUP_COV_MIN_BRANCH K_SOUP_COV_MIN_HARD].each do |key|
+              puts "#{key}=#{env[key]}" if env.key?(key)
+            end
+          ' >> "${GITHUB_ENV}"
       - name: Run family suite
         env:
           K_JEM_TEMPLATING: true

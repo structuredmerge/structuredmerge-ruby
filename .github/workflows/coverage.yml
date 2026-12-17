@@ -9,6 +9,7 @@ name: Coverage
 # tracked by the root .simplecov). It only ratchets up: new code needs tests, and
 # improving coverage means raising these numbers. Never lower them.
 #   7.1.19: 37082/60021 lines (61.78%), 13188/26855 branches (49.10%)
+#   8.0.5:  52367/61196 lines (85.57%) after starting SimpleCov before library requires (#231)
 
 permissions:
   contents: read
@@ -27,7 +28,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  K_SOUP_COV_MIN_LINE: "61.78"
+  K_SOUP_COV_MIN_LINE: "85.50"
   K_SOUP_COV_MIN_BRANCH: "49.10"
   K_SOUP_COV_MIN_HARD: "true"
 
