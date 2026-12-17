@@ -16560,13 +16560,29 @@ module Kettle
       configured = config.dig("copyright", "author_aliases") if configured.nil? && config["copyright"].is_a?(Hash)
       configured = {} unless configured.is_a?(Hash)
 
-      configured.each_with_object(DEFAULT_AUTHOR_ALIASES.dup) do |(alias_name, canonical_name), aliases|
+      configured.each_with_object(default_author_aliases) do |(alias_name, canonical_name), aliases|
         alias_key = alias_name.to_s.strip.downcase
         canonical = canonical_name.to_s.strip
         next if alias_key.empty? || canonical.empty?
 
         aliases[alias_key] = canonical
       end
+    end
+
+    # The config file is only written at bootstrap, so aliases added to the
+    # packaged config template later never reach existing projects. Treat the
+    # template's aliases as defaults beneath each project's own.
+    def default_author_aliases
+      template = File.join(PACKAGED_TEMPLATE_ROOT, ".structuredmerge/kettle-jem.yml.example")
+      packaged = YAML.safe_load_file(template, aliases: true)&.fetch("author_aliases", nil)
+      packaged = {} unless packaged.is_a?(Hash)
+      packaged.each_with_object(DEFAULT_AUTHOR_ALIASES.dup) do |(alias_name, canonical_name), aliases|
+        alias_key = alias_name.to_s.strip.downcase
+        canonical = canonical_name.to_s.strip
+        aliases[alias_key] = canonical unless alias_key.empty? || canonical.empty?
+      end
+    rescue SystemCallError, Psych::Exception
+      DEFAULT_AUTHOR_ALIASES.dup
     end
 
     def canonical_author_name(value, aliases)

@@ -28,6 +28,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Copyright notices apply the packaged config template's `author_aliases` as defaults, so projects bootstrapped before an alias was added (for example `|7eter l-|. l3oling`) no longer list one person twice
 ### Security
 
 ## [8.0.7] - 2026-12-16
