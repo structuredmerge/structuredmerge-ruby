@@ -12082,7 +12082,8 @@ module Kettle
       anonymous_module_lines = gemspec_module_eval_legacy_version_loader_lines(entrypoint_require: entrypoint_require, namespace: namespace, version_constant_path: version_constant_path)
       lines = [
         "gem_version =",
-        "  if Gem.ruby_version >= Gem::Version.new(\"3.1\")",
+        *gemspec_missing_version_file_guard_lines(entrypoint_require: entrypoint_require),
+        "  elsif Gem.ruby_version >= Gem::Version.new(\"3.1\")",
         "    # Loading Version into an anonymous module allows version.rb to get code coverage from SimpleCov!",
         "    # See: https://github.com/simplecov-ruby/simplecov/issues/557#issuecomment-2630782358",
         "    # See: https://github.com/panorama-ed/memo_wise/pull/397",
@@ -12101,6 +12102,19 @@ module Kettle
       end
       lines << "  end"
       "#{lines.join("\n")}\n"
+    end
+
+    # Dependabot's bundler updater copies only the Gemfile, lockfile and gemspec into a
+    # temp directory, rewrites `spec.version = ...` to a literal, and evaluates the
+    # gemspec there. Its sanitizer never touches this top-level preamble, so loading
+    # version.rb unguarded raises LoadError and fails every update in the job.
+    def gemspec_missing_version_file_guard_lines(entrypoint_require:)
+      [
+        "  if !File.file?(\"\#{__dir__}/lib/#{entrypoint_require}/version.rb\")",
+        "    # Dependabot evaluates the gemspec without the rest of the repository and",
+        "    # rewrites `spec.version = ...` to a literal, so there is nothing to load.",
+        "    nil"
+      ]
     end
 
     def gemspec_module_eval_legacy_version_loader_source(entrypoint_require:, namespace:, version_constant_path: "Version::VERSION")
@@ -12135,7 +12149,8 @@ module Kettle
 
       <<~RUBY
         gem_version =
-          if Gem.ruby_version >= Gem::Version.new("3.1")
+        #{gemspec_missing_version_file_guard_lines(entrypoint_require: entrypoint_require).join("\n")}
+          elsif Gem.ruby_version >= Gem::Version.new("3.1")
             # Loading Version into an anonymous module allows version.rb to get code coverage from SimpleCov!
             # See: https://github.com/simplecov-ruby/simplecov/issues/557#issuecomment-2630782358
             # See: https://github.com/panorama-ed/memo_wise/pull/397

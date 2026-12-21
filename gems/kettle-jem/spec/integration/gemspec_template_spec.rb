@@ -448,6 +448,55 @@ RSpec.describe Kettle::Jem, "gemspec templating" do
     end
   end
 
+  it "lets Dependabot evaluate a legacy gemspec without version.rb" do
+    content = <<~RUBY
+      Gem::Specification.new do |spec|
+        spec.name = "my-gem"
+        spec.version = "0.1.0"
+        spec.summary = "Dependabot"
+        spec.required_ruby_version = ">= 2.4"
+      end
+    RUBY
+    facts = {
+      package: {name: "my-gem"},
+      project_runtime: {version: "0.1.0"},
+      rubygems: {entrypoint_require: "my/gem", namespace: "My::Gem", min_ruby: "2.4"}
+    }
+
+    gemspec = described_class.send(:rewrite_gemspec_version_loader, content, facts: facts)
+
+    expect(gemspec).to include("if !File.file?(\"\#{__dir__}/lib/my/gem/version.rb\")")
+    expect(gemspec).to include('elsif Gem.ruby_version >= Gem::Version.new("3.1")')
+
+    # Behavior: Dependabot copies only the gemspec into a temp directory and rewrites
+    # `spec.version = ...` to a literal before Bundler evaluates it. The top-level
+    # preamble must not try to load the missing version.rb on either Ruby branch.
+    sanitized = gemspec.sub("spec.version = gem_version", 'spec.version = "9.9.9"')
+    expect(sanitized).to include('spec.version = "9.9.9"')
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-gemspec-dependabot", tmp_root) do |root|
+      path = File.join(root, "my-gem.gemspec")
+      File.write(path, sanitized)
+      %w[2.7.0 3.4.0].each do |ruby_version|
+        probe = <<~RUBY
+          module Gem
+            def self.ruby_version
+              Gem::Version.new(#{ruby_version.dump})
+            end
+          end
+          spec = Gem::Specification.load(#{path.dump})
+          exit(spec && spec.version.to_s == "9.9.9" ? 0 : 1)
+        RUBY
+        # Dependabot loads the gemspec without this repository's bundle, so keep
+        # bundler/setup out of the probe (RubyGems requires BUNDLER_SETUP on boot).
+        unbundled = {"RUBYOPT" => nil, "RUBYLIB" => nil, "BUNDLER_SETUP" => nil, "BUNDLE_GEMFILE" => nil}
+        probe_output, probe_status = Open3.capture2e(unbundled, RbConfig.ruby, "-e", probe)
+        expect(probe_status).to be_success, "Ruby #{ruby_version}: #{probe_output}"
+      end
+    end
+  end
+
   it "isolates superclass-sensitive legacy version loading with an anonymous module, not AnonymousLoader" do
     content = <<~RUBY
       Gem::Specification.new do |spec|

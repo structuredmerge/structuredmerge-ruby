@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Generated gemspecs that keep the legacy (< 3.1) version loader now skip loading `version.rb` when it is missing, so Dependabot can evaluate them. Its bundler updater copies only the gemspec, Gemfile and lockfile and rewrites `spec.version` to a literal, and the unguarded top-level `Kernel.load` failed every update with `dependency_file_not_evaluatable`.
+
 ### Security
 
 ## [8.0.7] - 2026-12-17
