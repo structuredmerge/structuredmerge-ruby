@@ -358,3 +358,4 @@ itself, prefer `nomono`-driven Bundler wiring rather than manual Ruby load-path
 changes.
 
 [ruby-config-merge]: https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/config-merge
+[structuredmerge-fixtures]: https://github.com/structuredmerge/structuredmerge-fixtures
