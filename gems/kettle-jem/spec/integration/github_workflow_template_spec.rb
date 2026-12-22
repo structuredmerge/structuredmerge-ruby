@@ -1330,4 +1330,154 @@ RSpec.describe Kettle::Jem, "GitHub workflow templating" do
     bootstrap_step = workflow[/      - name: Update templating bootstrap dependencies.*?(?=^      - name:)/m]
     expect(bootstrap_step).not_to include("K_JEM_TEMPLATING")
   end
+
+  it "emits configured workflows.current.matrix_include rows into current.yml without leaking into platforms.yml" do
+    Dir.mktmpdir("kettle-jem-current-matrix-include") do |root|
+      write_tree(root, {
+        "demo.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "demo"
+            spec.version = "1.0.0"
+            spec.authors = ["Ada Lovelace"]
+            spec.email = ["ada@example.com"]
+            spec.summary = "Demo gem"
+            spec.homepage = "https://github.com/acme/demo"
+            spec.license = "MIT"
+            spec.required_ruby_version = ">= 3.2.0"
+          end
+        RUBY
+        "lib/demo/version.rb" => "module Demo\n  VERSION = \"1.0.0\"\nend\n",
+        ".structuredmerge/kettle-jem.yml" => <<~YAML
+          project_emoji: "🧪"
+          platforms:
+            - linux
+            - macos
+          workflows:
+            exec_cmd: kettle-test
+            current:
+              matrix_include:
+                - appraisal: "integration"
+                  exec_cmd: "kettle-test spec/integration"
+                - ruby: "3.4"
+                  appraisal: "rails-8"
+                  os: ubuntu-latest
+                  experimental: true
+          templates:
+            root: packaged
+            apply: true
+            entries:
+              - .github/workflows/current.yml
+              - .github/workflows/platforms.yml
+        YAML
+      })
+
+      report = described_class.plan_project(root, env: {})
+      current_report = report.fetch(:recipe_reports).find { |entry| entry.fetch(:relative_path) == ".github/workflows/current.yml" }
+      platforms_report = report.fetch(:recipe_reports).find { |entry| entry.fetch(:relative_path) == ".github/workflows/platforms.yml" }
+
+      current_matrix = YAML.safe_load(current_report.fetch(:final_content)).dig("jobs", "test", "strategy", "matrix", "include")
+      platforms_matrix = YAML.safe_load(platforms_report.fetch(:final_content)).dig("jobs", "test", "strategy", "matrix", "include")
+
+      expect(current_matrix.map { |row| row["appraisal"] }).to eq(%w[current integration rails-8])
+      integration_row = current_matrix.find { |row| row["appraisal"] == "integration" }
+      expect(integration_row).to include(
+        "ruby" => "ruby",
+        "os" => "ubuntu-latest",
+        "exec_cmd" => "kettle-test spec/integration",
+        "rubygems" => "latest",
+        "bundler" => "latest"
+      )
+      rails_row = current_matrix.find { |row| row["appraisal"] == "rails-8" }
+      expect(rails_row).to include(
+        "ruby" => "3.4",
+        "exec_cmd" => "kettle-test",
+        "experimental" => true
+      )
+      expect(platforms_matrix.map { |row| row["appraisal"] }).to eq(%w[current])
+    end
+  end
+
+  it "rejects invalid workflows.current.matrix_include entries" do
+    Dir.mktmpdir("kettle-jem-current-matrix-include-invalid") do |root|
+      write_tree(root, {
+        "demo.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "demo"
+            spec.version = "1.0.0"
+            spec.authors = ["Ada Lovelace"]
+            spec.email = ["ada@example.com"]
+            spec.summary = "Demo gem"
+            spec.homepage = "https://github.com/acme/demo"
+            spec.license = "MIT"
+            spec.required_ruby_version = ">= 3.2.0"
+          end
+        RUBY
+        "lib/demo/version.rb" => "module Demo\n  VERSION = \"1.0.0\"\nend\n",
+        ".structuredmerge/kettle-jem.yml" => <<~YAML
+          project_emoji: "🧪"
+          workflows:
+            current:
+              matrix_include:
+                - exec_cmd: "kettle-test spec/integration"
+          templates:
+            root: packaged
+            apply: true
+            entries:
+              - .github/workflows/current.yml
+        YAML
+      })
+
+      expect { described_class.plan_project(root, env: {}) }
+        .to raise_error(Kettle::Jem::Error, /workflows\.current\.matrix_include\[0\] must specify a non-empty appraisal/)
+    end
+  end
+
+  it "warns with line ranges when accept_template discards custom freeze-blocked content" do
+    Dir.mktmpdir("kettle-jem-accept-template-freeze-warning") do |root|
+      write_tree(root, {
+        "demo.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "demo"
+            spec.version = "1.0.0"
+            spec.authors = ["Ada Lovelace"]
+            spec.email = ["ada@example.com"]
+            spec.summary = "Demo gem"
+            spec.homepage = "https://github.com/acme/demo"
+            spec.license = "MIT"
+            spec.required_ruby_version = ">= 3.2.0"
+          end
+        RUBY
+        "lib/demo/version.rb" => "module Demo\n  VERSION = \"1.0.0\"\nend\n",
+        ".github/workflows/current.yml" => <<~YAML,
+          name: Current MRI
+          jobs:
+            test:
+              # kettle-jem:freeze
+              strategy:
+                matrix:
+                  include:
+                    - ruby: "ruby"
+                      appraisal: "integration"
+              # kettle-jem:unfreeze
+        YAML
+        ".structuredmerge/kettle-jem.yml" => <<~YAML
+          project_emoji: "🧪"
+          patterns:
+            - path: ".github/workflows/**"
+              strategy: accept_template
+          templates:
+            root: packaged
+            apply: true
+            entries:
+              - .github/workflows/current.yml
+        YAML
+      })
+
+      report = described_class.plan_project(root, env: {})
+
+      expect(report.fetch(:warnings)).to include(
+        include("accept_template discarded freeze-blocked content in .github/workflows/current.yml (L4-L10)")
+      )
+    end
+  end
 end
