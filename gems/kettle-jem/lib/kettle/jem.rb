@@ -3358,6 +3358,8 @@ module Kettle
       facts[:ci][:framework_matrix] = framework_matrix unless framework_matrix.empty?
       default_test_bundle = default_test_bundle_config(kettle_config, framework_matrix)
       facts[:ci][:default_test_bundle] = default_test_bundle unless default_test_bundle.empty?
+      current_matrix_include = github_actions_current_matrix_include(kettle_config)
+      facts[:ci][:current_matrix_include] = current_matrix_include unless current_matrix_include.empty?
       template_facts = {}
       template_preferences = template_source_preferences(
         project_root,
@@ -3817,6 +3819,7 @@ module Kettle
       run_stats = recipe_run_stats(recipe_reports, diagnostics: diagnostics)
       warnings = Array(facts[:warnings]).map(&:to_s).reject(&:empty?)
       warnings.concat(github_workflow_template_pin_warnings(recipe_reports))
+      warnings.concat(accept_template_discarded_freeze_warnings(recipe_reports))
 
       report = with_event_phase(events, "report") do
         {
@@ -6689,6 +6692,15 @@ module Kettle
       if github_workflow_template_recipe?(recipe)
         stale_pins = stale_github_workflow_template_pin_records(relative_path, final, original)
         metadata[:stale_github_workflow_template_pins] = stale_pins unless stale_pins.empty?
+      end
+      if recipe.dig(:template_preference, :strategy).to_s == "accept_template"
+        discarded_freeze = accept_template_discarded_freeze_records(
+          relative_path,
+          original,
+          final,
+          freeze_token: recipe.dig(:template_preference, :freeze_token) || "kettle-jem"
+        )
+        metadata[:accept_template_discarded_freeze_blocks] = discarded_freeze unless discarded_freeze.empty?
       end
       step_report = content_recipe_step_report(recipe: recipe, request: request, original: original, final: final, changed: changed, deletion: deletion)
       metadata[:decision_evaluation] = decision_evaluation
@@ -22911,7 +22923,7 @@ module Kettle
     # poisoned by macOS/Windows runner starvation; non-Linux lanes move to
     # platforms.yml. Runner labels come from Kettle::Rb::PlatformSupport, and
     # an unknown family raises rather than silently dropping a lane.
-    def github_actions_current_os_matrix_entries(facts, platforms: current_workflow_platforms(facts))
+    def github_actions_current_os_matrix_entries(facts, platforms: current_workflow_platforms(facts), include_custom: true)
       exec_cmd = facts.dig(:ci, :exec_cmd).to_s
       # Validate all declared platforms up front so typos never vanish silently.
       configured_ci_platforms(facts).each do |platform|
@@ -22920,7 +22932,7 @@ module Kettle
         raise Error, "Unknown CI OS family in platforms config: #{platform.inspect} (expected one of #{Kettle::Rb::PlatformSupport::OS_FAMILIES.join(", ")})"
       end
 
-      platforms.map do |platform|
+      entries = platforms.map do |platform|
         label = Kettle::Rb::PlatformSupport.runner_label(platform)
         raise Error, "Unknown CI OS family in platforms config: #{platform.inspect} (expected one of #{Kettle::Rb::PlatformSupport::OS_FAMILIES.join(", ")})" unless label
 
@@ -22932,11 +22944,67 @@ module Kettle
           "            rubygems: latest",
           "            bundler: latest"
         ].join("\n")
-      end.join("\n")
+      end
+
+      if include_custom
+        Array(facts.dig(:ci, :current_matrix_include)).each do |entry|
+          entries << format_github_actions_matrix_entry(entry, default_exec_cmd: exec_cmd)
+        end
+      end
+
+      entries.join("\n")
+    end
+
+    def github_actions_current_matrix_include(kettle_config)
+      workflows = kettle_config["workflows"]
+      return [] unless workflows.is_a?(Hash)
+
+      current = workflows["current"]
+      return [] unless current.is_a?(Hash) && current.key?("matrix_include")
+
+      raw = current["matrix_include"]
+      return [] if raw.nil?
+      raise Error, "workflows.current.matrix_include must be an Array of mappings" unless raw.is_a?(Array)
+
+      raw.each_with_index.map do |item, index|
+        raise Error, "workflows.current.matrix_include[#{index}] must be a mapping" unless item.is_a?(Hash)
+
+        normalized = item.each_with_object({}) { |(key, value), acc| acc[key.to_s] = value unless value.nil? }
+        appraisal = normalized["appraisal"].to_s.strip
+        raise Error, "workflows.current.matrix_include[#{index}] must specify a non-empty appraisal" if appraisal.empty?
+
+        normalized["appraisal"] = appraisal
+        normalized
+      end
+    end
+
+    def format_github_actions_matrix_entry(entry, default_exec_cmd:)
+      ruby_val = entry.fetch("ruby", "ruby").to_s
+      appraisal = entry.fetch("appraisal").to_s
+      os_val = entry.fetch("os", Kettle::Rb::PlatformSupport.runner_label("linux")).to_s
+      exec_cmd = entry.fetch("exec_cmd", default_exec_cmd).to_s
+      rubygems = entry.fetch("rubygems", "latest").to_s
+      bundler = entry.fetch("bundler", "latest").to_s
+      lines = [
+        %(          - ruby: #{yaml_double_quoted_scalar(ruby_val)}),
+        %(            appraisal: #{yaml_double_quoted_scalar(appraisal)}),
+        %(            os: #{os_val}),
+        %(            exec_cmd: #{yaml_double_quoted_scalar(exec_cmd)}),
+        "            rubygems: #{rubygems}",
+        "            bundler: #{bundler}"
+      ]
+      standard_keys = %w[ruby appraisal os exec_cmd rubygems bundler]
+      entry.each do |key, value|
+        next if standard_keys.include?(key.to_s)
+
+        rendered = value.is_a?(String) ? yaml_double_quoted_scalar(value) : value.to_s
+        lines << "            #{key}: #{rendered}"
+      end
+      lines.join("\n")
     end
 
     def github_actions_platforms_os_matrix_entries(facts)
-      github_actions_current_os_matrix_entries(facts, platforms: platforms_workflow_platforms(facts))
+      github_actions_current_os_matrix_entries(facts, platforms: platforms_workflow_platforms(facts), include_custom: false)
     end
 
     MACOS_CA_HARDENING_SCRIPT = File.expand_path("jem/ci/harden_macos_ca_bundle.sh", __dir__)
@@ -23273,6 +23341,63 @@ module Kettle
           "preserved existing project pin(s) for #{actions}.",
           "Update kettle-jem's workflow template pins."
         ].join(" ")
+      end
+    end
+
+    def accept_template_discarded_freeze_records(path, original, final, freeze_token: "kettle-jem")
+      return [] if original.to_s.empty?
+
+      token = freeze_token.to_s.strip
+      token = "kettle-jem" if token.empty?
+      escaped = Regexp.escape(token)
+      open_pattern = /\A[ \t]*(?:#|\/\/|<!--)[ \t]*#{escaped}:freeze\b/
+      close_pattern = /\A[ \t]*(?:#|\/\/|<!--)[ \t]*#{escaped}:unfreeze\b/
+      blocks = extract_freeze_block_ranges(original.to_s, open_pattern: open_pattern, close_pattern: close_pattern)
+      final_text = final.to_s
+      blocks.filter_map do |block|
+        next if final_text.include?(block.fetch(:body))
+
+        {path: path, start_line: block.fetch(:start_line), end_line: block.fetch(:end_line)}
+      end
+    end
+
+    def extract_freeze_block_ranges(content, open_pattern:, close_pattern:)
+      blocks = []
+      current_start = nil
+      current_lines = []
+      lines = content.lines
+      lines.each_with_index do |line, idx|
+        line_no = idx + 1
+        if current_start
+          current_lines << line
+          if line.match?(close_pattern)
+            blocks << {start_line: current_start, end_line: line_no, body: current_lines.join}
+            current_start = nil
+            current_lines = []
+          end
+        elsif line.match?(open_pattern)
+          current_start = line_no
+          current_lines = [line]
+        end
+      end
+      blocks << {start_line: current_start, end_line: lines.length, body: current_lines.join} if current_start
+      blocks
+    end
+
+    def accept_template_discarded_freeze_warnings(recipe_reports)
+      records = recipe_reports.flat_map do |report|
+        Array(report.dig(:metadata, :accept_template_discarded_freeze_blocks))
+      end
+      return [] if records.empty?
+
+      records.group_by { |record| record.fetch(:path) }.map do |path, path_records|
+        ranges = path_records.map do |record|
+          start_line = record.fetch(:start_line)
+          end_line = record.fetch(:end_line)
+          (start_line == end_line) ? "L#{start_line}" : "L#{start_line}-L#{end_line}"
+        end
+        "accept_template discarded freeze-blocked content in #{path} (#{ranges.join(", ")}): " \
+          "switch this file to strategy: merge or move custom entries to .structuredmerge/kettle-jem.yml"
       end
     end
 

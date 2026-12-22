@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Support `workflows.current.matrix_include` in `.structuredmerge/kettle-jem.yml` for extra `current.yml` matrix rows, and emit a warning with line ranges whenever `accept_template` discards freeze-blocked content ([#238](https://github.com/structuredmerge/structuredmerge-ruby/issues/238))
+
 ### Changed
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:

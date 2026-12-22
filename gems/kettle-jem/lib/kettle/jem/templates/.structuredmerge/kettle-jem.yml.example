@@ -272,6 +272,13 @@ workflows:
   # Default command used by generated test workflows.
   # ENV override: KJ_EXEC_CMD
   exec_cmd: kettle-test
+  # Additional matrix rows appended to .github/workflows/current.yml under
+  # jobs.test.strategy.matrix.include (each entry requires `appraisal`; ruby,
+  # os, exec_cmd, rubygems, and bundler default to the standard current lane).
+  # current:
+  #   matrix_include:
+  #     - appraisal: "integration"
+  #       exec_cmd: "kettle-test spec/integration"
   # Include VCR/WebMock recording modular gemfiles in generated Appraisals.
   # Enable only for projects that actually require recording support.
   recording: false
