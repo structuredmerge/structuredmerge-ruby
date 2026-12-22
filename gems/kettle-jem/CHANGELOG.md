@@ -38,6 +38,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Generated gemspecs that keep the legacy (< 3.1) version loader now skip loading `version.rb` when it is missing, so Dependabot can evaluate them. Its bundler updater copies only the gemspec, Gemfile and lockfile and rewrites `spec.version` to a literal, and the unguarded top-level `Kernel.load` failed every update with `dependency_file_not_evaluatable`.
 
+- Add unanchored `Gemfile.local.lock` to the `.gitignore.example` template so local-path Bundler lockfiles in standalone gems and monorepo subgems are ignored.
+
 ### Security
 
 ## [8.0.7] - 2026-12-17

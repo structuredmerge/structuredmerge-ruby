@@ -1309,6 +1309,8 @@ RSpec.describe Kettle::Jem, "Appraisals and Gemfile templating" do
     packaged_gitignore = File.read(project_root.join("lib/kettle/jem/templates/.gitignore.example"))
     expect(packaged_gitignore).to include("/gemfiles/vendor/")
     expect(packaged_gitignore).to include("/gemfiles/**/*.gemfile.lock")
+    expect(packaged_gitignore).to include("\nGemfile.local.lock\n")
+    expect(packaged_gitignore).not_to include("/Gemfile.local.lock")
 
     packaged_workflow = File.read(project_root.join("lib/kettle/jem/templates/.github/workflows/truffleruby-25.0.yml.example"))
     expect(packaged_workflow).to include("bundler-cache: false")
