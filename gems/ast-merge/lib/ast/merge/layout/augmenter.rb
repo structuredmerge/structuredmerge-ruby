@@ -57,12 +57,21 @@ module Ast
           attachment_state = owners.each_with_object({}) do |owner, hash|
             hash[owner] = {leading_gap: nil, trailing_gap: nil}
           end
+          owners_by_start_line = {}
+          owners_by_end_line = {}
+          owners.each do |owner|
+            start_line = owner_start_line(owner)
+            end_line = owner_end_line(owner)
+            owners_by_start_line[start_line] ||= owner if start_line
+            owners_by_end_line[end_line] = owner if end_line
+          end
+          comment_boundaries_by_key = index_comment_boundaries
 
           blank_runs.each do |run|
-            structural_before = owners.reverse_each.find { |owner| owner_end_line(owner) == run[:start_line] - 1 }
-            structural_after = owners.find { |owner| owner_start_line(owner) == run[:end_line] + 1 }
-            comment_before = comment_boundary_owner(:trailing, run[:start_line], :end_line)
-            comment_after = comment_boundary_owner(:leading, run[:end_line] + 1, :start_line)
+            structural_before = owners_by_end_line[run[:start_line] - 1]
+            structural_after = owners_by_start_line[run[:end_line] + 1]
+            comment_before = comment_boundaries_by_key[[:trailing, run[:start_line]]]
+            comment_after = comment_boundaries_by_key[[:leading, run[:end_line] + 1]]
             before_owner = structural_before || comment_before
             after_owner = structural_after || comment_after
             next unless before_owner || after_owner
@@ -138,6 +147,15 @@ module Ast
 
             {owner: owner, kind: kind, start_line: start_line, end_line: end_line}.freeze
           end.freeze
+        end
+
+        def index_comment_boundaries
+          @comment_boundaries.each_with_object({}) do |boundary, index|
+            kind = boundary.fetch(:kind)
+            edge = (kind == :trailing) ? :end_line : :start_line
+            key = [kind, boundary.fetch(edge)]
+            index[key] ||= boundary.fetch(:owner)
+          end
         end
 
         def comment_boundary_owner(kind, line, edge)

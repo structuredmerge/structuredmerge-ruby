@@ -22,6 +22,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- `ast-merge` / `json-merge`: Eliminate quadratic O(n²) scaling in `Ast::Merge::Layout::Augmenter#build!`, `Ast::Merge::FileAnalyzable#layout_attachment_for`, and `Json::Merge::NodeWrapper` (~4–8× faster and ~5.5× fewer allocations on large JSON and TOML merges) ([#240](https://github.com/structuredmerge/structuredmerge-ruby/issues/240))
+
 ### Deprecated
 
 ### Removed
