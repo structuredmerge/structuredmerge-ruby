@@ -22,8 +22,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- `ast-merge` / `json-merge`: Eliminate quadratic O(n²) scaling in `Ast::Merge::Layout::Augmenter#build!`, `Ast::Merge::FileAnalyzable#layout_attachment_for`, and `Json::Merge::NodeWrapper` (~4–8× faster and ~5.5× fewer allocations on large JSON and TOML merges) ([#240](https://github.com/structuredmerge/structuredmerge-ruby/issues/240))
-
 ### Deprecated
 
 ### Removed
@@ -31,6 +29,17 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 ### Security
+
+## [8.0.6] - 2026-12-22
+
+- TAG: [v8.0.6][8.0.6t]
+- COVERAGE: 85.60% -- 52526/61365 lines in 567 files
+- BRANCH COVERAGE: 65.19% -- 18006/27620 branches in 567 files
+- 72.96% documented
+
+### Changed
+
+- `ast-merge` / `json-merge`: Eliminate quadratic O(n²) scaling in `Ast::Merge::Layout::Augmenter#build!`, `Ast::Merge::FileAnalyzable#layout_attachment_for`, and `Json::Merge::NodeWrapper` (~4–8× faster and ~5.5× fewer allocations on large JSON and TOML merges) ([#240](https://github.com/structuredmerge/structuredmerge-ruby/issues/240))
 
 ## [8.0.5] - 2026-12-17
 
@@ -1175,7 +1184,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released the initial StructuredMerge Ruby gem set at version 7.0.0.
 - Published the parser-backed merge gems and kettle-jem templating tool from this monorepo.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.5...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.6...HEAD
+[8.0.6]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.5...v8.0.6
+[8.0.6t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.6
 [8.0.5]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.4...v8.0.5
 [8.0.5t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.5
 [8.0.4]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.3...v8.0.4
