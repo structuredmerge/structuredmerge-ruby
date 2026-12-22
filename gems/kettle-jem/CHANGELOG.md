@@ -22,6 +22,12 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
+  - anonymous_loader (>= 0.1.6 -> >= 0.1.7)
+  - debug (>= 1.12.0 -> >= 1.13.3)
+  - kettle-family (>= 1.3.82 -> >= 1.3.83)
+  - version_gem (>= 1.1.18 -> >= 1.1.19)
+
 ### Deprecated
 
 ### Removed
