@@ -478,15 +478,18 @@ module Ast
       # @param owner [Object] structural owner
       # @param options [Hash] attachment metadata
       # @return [Layout::Attachment]
-      def layout_attachment_for(owner, **options)
-        owners = layout_augmenter_default_owners
-        augmenter = if owners.any? { |candidate| candidate.equal?(owner) }
-          layout_augmenter(**options)
-        else
-          layout_augmenter(owners: [owner], **options)
-        end
+      LAYOUT_AUGMENTER_BEHAVIOR_KEYS = %i[owners start_line_for end_line_for comment_boundaries].freeze
 
-        inferred_attachment = augmenter.attachment_for(owner)
+      def layout_attachment_for(owner, **options)
+        custom_behavior = options.any? { |key, _| LAYOUT_AUGMENTER_BEHAVIOR_KEYS.include?(key) }
+        default_owners = layout_augmenter_default_owners
+        inferred_attachment = if default_owners.any? { |candidate| candidate.equal?(owner) }
+          (custom_behavior ? layout_augmenter(**options) : cached_layout_augmenter).attachment_for(owner)
+        elsif !custom_behavior && layout_owner_supported?(owner)
+          single_owner_layout_attachment(owner)
+        else
+          layout_augmenter(owners: [owner], **options).attachment_for(owner)
+        end
 
         Layout::Attachment.new(
           owner: owner,
@@ -495,6 +498,64 @@ module Ast
           metadata: {
             source: :file_analyzable_default
           }.merge(options)
+        )
+      end
+
+      def cached_layout_augmenter
+        @default_layout_augmenter ||= layout_augmenter
+      end
+
+      def single_owner_layout_attachment(owner)
+        source_lines = lines
+        return nil if source_lines.empty?
+
+        start_line = owner.start_line
+        end_line = owner.end_line
+        leading_gap = adjacent_blank_gap_before(source_lines, start_line, owner)
+        trailing_gap = adjacent_blank_gap_after(source_lines, end_line, owner)
+        Layout::Attachment.new(
+          owner: owner,
+          leading_gap: leading_gap,
+          trailing_gap: trailing_gap,
+          metadata: {source: :layout_augmenter}
+        )
+      end
+
+      def adjacent_blank_gap_before(source_lines, start_line, owner)
+        gap_end = start_line - 1
+        return nil unless gap_end.between?(1, source_lines.length)
+        return nil unless source_lines[gap_end - 1].to_s.strip.empty?
+
+        gap_start = gap_end
+        gap_start -= 1 while gap_start > 1 && source_lines[gap_start - 2].to_s.strip.empty?
+        Layout::Gap.new(
+          kind: :preamble,
+          start_line: gap_start,
+          end_line: gap_end,
+          lines: source_lines[(gap_start - 1)...gap_end],
+          before_owner: nil,
+          after_owner: owner,
+          controller_side: :after,
+          metadata: {source: :layout_augmenter}
+        )
+      end
+
+      def adjacent_blank_gap_after(source_lines, end_line, owner)
+        gap_start = end_line + 1
+        return nil unless gap_start.between?(1, source_lines.length)
+        return nil unless source_lines[gap_start - 1].to_s.strip.empty?
+
+        gap_end = gap_start
+        gap_end += 1 while gap_end < source_lines.length && source_lines[gap_end].to_s.strip.empty?
+        Layout::Gap.new(
+          kind: :postlude,
+          start_line: gap_start,
+          end_line: gap_end,
+          lines: source_lines[(gap_start - 1)...gap_end],
+          before_owner: owner,
+          after_owner: nil,
+          controller_side: :before,
+          metadata: {source: :layout_augmenter}
         )
       end
 

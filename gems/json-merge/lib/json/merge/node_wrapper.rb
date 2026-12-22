@@ -46,24 +46,23 @@ module Json
 
       def key_name
         return unless pair?
+        return @key_name if defined?(@key_name)
 
         key_node = find_child_by_field("key") || semantic_children.first
-        return unless key_node
-
-        Json::Merge.object_key_for_literal(node_text(key_node), dialect: dialect)
+        @key_name = key_node ? Json::Merge.object_key_for_literal(node_text(key_node), dialect: dialect) : nil
       end
 
       def value_node
         return unless pair?
+        return @value_node if defined?(@value_node)
 
         value = find_child_by_field("value") || semantic_children[1]
-        return unless value
-
-        NodeWrapper.new(value, lines: @lines, source: @source, dialect: dialect)
+        @value_node = value ? NodeWrapper.new(value, lines: @lines, source: @source, dialect: dialect) : nil
       end
 
       def pairs
         return [] unless object?
+        return @pairs if defined?(@pairs)
 
         result = []
         @node.each do |child|
@@ -72,11 +71,12 @@ module Json
 
           result << NodeWrapper.new(child, lines: @lines, source: @source, dialect: dialect)
         end
-        result
+        @pairs = result.freeze
       end
 
       def elements
         return [] unless array?
+        return @elements if defined?(@elements)
 
         result = []
         @node.each do |child|
@@ -88,7 +88,7 @@ module Json
 
           result << NodeWrapper.new(child, lines: @lines, source: @source, dialect: dialect)
         end
-        result
+        @elements = result.freeze
       end
 
       def mergeable_children
