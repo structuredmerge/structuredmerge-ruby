@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [8.0.8] - 2026-12-22
+
+- TAG: [kettle-jem-v8.0.8][8.0.8t]
+- COVERAGE: 94.18% -- 12980/13782 lines in 18 files
+- BRANCH COVERAGE: 78.39% -- 5747/7331 branches in 18 files
+- 23.36% documented
+
+### Added
+
 - Support `workflows.current.matrix_include` in `.structuredmerge/kettle-jem.yml` for extra `current.yml` matrix rows, and emit a warning with line ranges whenever `accept_template` discards freeze-blocked content ([#238](https://github.com/structuredmerge/structuredmerge-ruby/issues/238))
 
 ### Changed
@@ -35,10 +54,6 @@ Please file a bug if you notice a violation of semantic versioning.
   - dependencies (6)
   - documentation (1)
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - Generated gemspecs that keep the legacy (< 3.1) version loader now skip loading `version.rb` when it is missing, so Dependabot can evaluate them. Its bundler updater copies only the gemspec, Gemfile and lockfile and rewrites `spec.version` to a literal, and the unguarded top-level `Kernel.load` failed every update with `dependency_file_not_evaluatable`.
@@ -46,8 +61,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - Add unanchored `Gemfile.local.lock` to the `.gitignore.example` template so local-path Bundler lockfiles in standalone gems and monorepo subgems are ignored.
 
 - kettle-jem-template-20261222-001 - `.gitignore` now ignores `Gemfile.local.lock` unanchored at any depth so local-path Bundler lockfiles in standalone gems and monorepo subgems are not accidentally committed.
-
-### Security
 
 ## [8.0.7] - 2026-12-17
 
@@ -3183,7 +3196,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released kettle-jem as part of the initial StructuredMerge Ruby 7.0.0 gem set.
 - Included packaged templates and parser-backed merge support for Ruby gem templating.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.7...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.8...HEAD
+[8.0.8]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.7...kettle-jem-v8.0.8
+[8.0.8t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/kettle-jem-v8.0.8
 [8.0.7]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.6...kettle-jem-v8.0.7
 [8.0.7t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/kettle-jem-v8.0.7
 [8.0.6]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.5...kettle-jem-v8.0.6
