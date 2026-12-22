@@ -142,7 +142,7 @@ PATH
 PATH
   remote: ../kettle-jem
   specs:
-    kettle-jem (8.0.7)
+    kettle-jem (8.0.8)
       addressable (>= 2.8, < 3)
       ast-crispr-markdown-markly (~> 8.0)
       ast-crispr-ruby-prism (~> 8.0)
@@ -320,15 +320,15 @@ PATH
       parslet (~> 2.0)
       structuredmerge-core (~> 0.5)
       tree_sitter_language_pack (>= 1.17.0, < 3)
-      version_gem (~> 1.1, >= 1.1.18)
+      version_gem (~> 1.1, >= 1.1.19)
 
 GEM
   remote: https://gem.coop/
   specs:
     addressable (2.10.0)
       public_suffix (>= 2.0.2, < 8.0)
-    anonymous_loader (0.1.6)
-      version_gem (~> 1.1, >= 1.1.18)
+    anonymous_loader (0.1.7)
+      version_gem (~> 1.1, >= 1.1.19)
     appraisal2 (3.2.9)
       bundler (>= 1.17.3)
       rake (>= 10)
@@ -428,7 +428,7 @@ GEM
       tsort
     require_bench (1.0.6)
       version_gem (>= 1.1.3, < 4)
-    rexml (3.4.8)
+    rexml (3.5.1)
     rspec (3.13.2)
       rspec-core (~> 3.13.0)
       rspec-expectations (~> 3.13.0)
@@ -460,7 +460,7 @@ GEM
     silent_stream (1.0.14)
       logger (~> 1.2)
       version_gem (>= 1.1.8, < 3)
-    sorbet-runtime (0.6.13774)
+    sorbet-runtime (0.6.13798)
     stone_checksums (1.0.13)
       version_gem (~> 1.1, >= 1.1.17)
     strings-ansi (0.2.0)
@@ -505,7 +505,7 @@ GEM
       runtime_groups (~> 0.1, >= 0.1.6)
       version_gem (~> 1.1, >= 1.1.17)
     unicode-display_width (2.6.0)
-    version_gem (1.1.18)
+    version_gem (1.1.19)
     zeitwerk (2.8.3)
 
 PLATFORMS
@@ -522,7 +522,7 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
-  anonymous_loader (~> 0.1, >= 0.1.6)
+  anonymous_loader (~> 0.1, >= 0.1.7)
   appraisal2 (~> 3.2, >= 3.2.9)
   ast-crispr!
   ast-crispr-markdown-markly!
@@ -575,7 +575,7 @@ DEPENDENCIES
 
 CHECKSUMS
   addressable (2.10.0) sha256=5e13b9c001adf01dd65ad6e0d2a91d2bc07885c0ff2b83f48cbcd95e08d9de62
-  anonymous_loader (0.1.6) sha256=488e71cc493bdd0e931379c2ec3e1d0d7e5bf0f7901a8f58504cef29136aabad
+  anonymous_loader (0.1.7) sha256=e0d37f7080c5fea1c019c17e139d1e226b1df832cf32a3d435816a07437fa95b
   appraisal2 (3.2.9) sha256=0d4605c24cd9e5a85a44dcc8d8a156285578a8347cca42fe1132743be48e573b
   ast-crispr (8.0.5)
   ast-crispr-markdown-markly (8.0.5)
@@ -617,7 +617,7 @@ CHECKSUMS
   kettle-dev (3.1.50) sha256=4edbc0f501adab9e7beaa58b3fbc33d4ef94832da18ef44ee56f2590eda592d4
   kettle-drift (1.0.26) sha256=e170137e0a0ebb4e26dc467c62ac2ff980128c09ac6d7c4c558f5b31160212be
   kettle-gha-pins (0.3.28) sha256=818ae35b02acb0dec62f495c7e29a88723a62c4717461a4a874e87fa4a71aaae
-  kettle-jem (8.0.7)
+  kettle-jem (8.0.8)
   kettle-ndjson (0.1.32) sha256=98c5804b90d4e95ee9b138d1d863a1fcdaa6a7c601432ddf458b1688802b9d63
   kettle-rb (0.1.29) sha256=9494b96bc4b5f0cdb9cf800e27922f5ce072cb81b48a299639c7ad936c49ff54
   kettle-sponsors (2.0.7) sha256=d760788661b07dcc36a223a9ca0f70dde1b316a7273729da568ad386bb3a9b0c
@@ -651,7 +651,7 @@ CHECKSUMS
   rbs (4.3.0) sha256=b8d2b93b10b13599251ffc47545773b10856ca42be83b1339c743e28ed4c9ee0
   rbs-merge (8.0.5)
   require_bench (1.0.6) sha256=c7304b1401384e2d20399c810f5d41efd9286969cb36dd723ad6deab8d03a0e6
-  rexml (3.4.8) sha256=bea035564803d2b68ec88d389c0adfc04f425ce1367b10e50b6eda70622ad5ee
+  rexml (3.5.1) sha256=4403168ff667e7506ed1f325a5ac4da95ba674fd340c578635337ef84571c4fc
   rspec (3.13.2) sha256=206284a08ad798e61f86d7ca3e376718d52c0bc944626b2349266f239f820587
   rspec-block_is_expected (1.0.6) sha256=bbad3dc30eba93becf4dcb3fd1bff5f37f6e212ab5cbf6132c07edba6ff74282
   rspec-core (3.13.7) sha256=c64ff16d9788119805cbc6a3f4b6d87cc22417c2d25976a3330de136896b5469
@@ -670,7 +670,7 @@ CHECKSUMS
   service_actor (3.9.4) sha256=e63b523630b9a7e62959b2a90113b08d2565b5de9c148557b281ef847c9539ce
   silent_stream (1.0.14) sha256=8b369bc114550e2e77db7a350a77ff3c01924ca704ce4aedb69f721682fee6e4
   smorg-rb (8.0.5)
-  sorbet-runtime (0.6.13774) sha256=f6fec0588525a3c8782fe5730c7260e9d7c011bfb0e49d56cabe250a19237044
+  sorbet-runtime (0.6.13798) sha256=2fa84c9ea567889f877c092c46e440b9fad34d83ada332ac5263161633ef5b09
   stone_checksums (1.0.13) sha256=d8f8ea6527b10ca2daa7dd0f8da4f805a7596b77169e9060eb77821a518728aa
   strings-ansi (0.2.0) sha256=90262d760ea4a94cc2ae8d58205277a343409c288cbe7c29416b1826bd511c88
   structuredmerge-core (0.5.0) sha256=1728d65b0202cb89f545c2b58ce12f6e48aaa8d6c4738d1ad9af4333d83ed9ef
@@ -693,7 +693,7 @@ CHECKSUMS
   turbo_tests2 (4.0.4) sha256=df5d1178afc467f2b5b91e64ba371fbb9b8bc51afb611bb0f168a27beb89768a
   typescript-merge (8.0.5)
   unicode-display_width (2.6.0) sha256=12279874bba6d5e4d2728cef814b19197dbb10d7a7837a869bab65da943b7f5a
-  version_gem (1.1.18) sha256=d4ae3e6ce2a172c92c3a3c9bc3a38930569b73b51aee762a91c83f9fe7a793b5
+  version_gem (1.1.19) sha256=96fa369547914e69a9174c7dd0eaf5789ef36f8eb74d8df4a002315feeb34cb0
   yaml-merge (8.0.5)
   zeitwerk (2.8.3) sha256=2c85125a8467ce069e20123d1e709a08955c9d29c118c25b46b7b7fafdbb92e5
   zip-merge (8.0.5)
