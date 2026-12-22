@@ -102,7 +102,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "ast-crispr", "= #{spec.version}"
   spec.add_dependency "ast-merge", "= #{spec.version}"
   spec.add_dependency "tree_haver", "= #{spec.version}"
-  spec.add_dependency("version_gem", "~> 1.1", ">= 1.1.18")              # ruby >= 2.2.0
+  spec.add_dependency("version_gem", "~> 1.1", ">= 1.1.19")              # ruby >= 2.2.0
 
   # NOTE: It is preferable to list development dependencies in the gemspec due to increased
   #       visibility and discoverability.
@@ -131,7 +131,7 @@ Gem::Specification.new do |spec|
 
   # Testing
   # Loads version files in anonymous namespaces for coverage without constant redefinition warnings.
-  spec.add_development_dependency("anonymous_loader", "~> 0.1", ">= 0.1.6")         # ruby >= 2.2.0
+  spec.add_development_dependency("anonymous_loader", "~> 0.1", ">= 0.1.7")         # ruby >= 2.2.0
   spec.add_development_dependency("appraisal2", "~> 3.2", ">= 3.2.9")               # ruby >= 1.8.7, for testing against multiple versions of dependencies
   spec.add_development_dependency("kettle-test", "~> 2.0", ">= 2.0.37")            # ruby >= 3.2.0
   spec.add_development_dependency("turbo_tests2", "~> 4.0", ">= 4.0.4")           # ruby >= 2.4.0, default kettle-test runner
