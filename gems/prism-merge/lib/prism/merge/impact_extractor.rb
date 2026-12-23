@@ -455,6 +455,15 @@ module Prism
           name = node.name
           args = arguments(node)
           dynamic = nil
+          if name == :const_get && constant?(node.receiver) && args.size == 1
+            key = literals(args).first
+            if key&.match?(/\A[[:upper:]]/)
+              path = "#{node.receiver.slice}::#{key}"
+              @calls << call_site(node, ctx, name: key, qualifier: nil, target: path.delete_prefix("::"),
+                arguments: nil, dispatch: "constant", receiver_kind: "const", receiver_path: path)
+              # Keep the method call too. A class can override const_get.
+            end
+          end
           if SEND_METHODS.include?(name)
             literal = literals(args.first(1)).first
             if literal

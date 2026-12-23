@@ -247,20 +247,28 @@ module Ast
           @symbols[id]
         end
 
-        def dependency_scope_ids
-          @scopes.select { |_id, scope| scope.origins.include?(:dependency) }.keys
+        def scope_ids
+          @scopes.keys
         end
 
-        def extends(id)
-          Array(@scopes[id]&.extends).map { |path, nesting| resolve_const(path, nesting) }
+        # Singleton methods from extended modules are inherited by subclasses.
+        def lineage(id)
+          list = ancestors(id).dup
+          seen = Set.new
+          while (scope = @scopes[id]) && seen.add?(id)
+            scope.extends.each { |ref| list.concat(ancestors(resolve_const(*ref))) }
+            parent = scope.superclasses.last
+            id = parent && resolve_const(*parent)
+          end
+          list
         end
 
-        # Names and visibility of every modelled method and constant `id` has.
-        def member_table(id)
-          @owned ||= @symbols.each_value.group_by { |entry| entry.record.owner }
-          (ancestors(id) + extends(id)).flat_map do |owner|
-            Array(@owned[owner]).map { |entry| [entry.record.singleton, entry.record.name, entry.record.exported] }
-          end.uniq.sort_by(&:to_s)
+        # Keep the defining owner for queries such as instance_methods(false).
+        def members(owner)
+          @owned ||= @symbols.each_value.group_by { |entry| entry.record.owner }.transform_values do |entries|
+            entries.map { |entry| [entry.id, entry.record.exported] }.sort_by(&:first)
+          end
+          @owned[owner]
         end
 
         # Constant lookup as Ruby does it: lexical scopes first, then the
@@ -268,12 +276,13 @@ module Ast
         # further `::` segment.
         def lookup_const(path, nesting)
           id = resolve_const(path, nesting)
-          return id if known_const?(id) || path.start_with?("::")
+          nesting = [] if path.start_with?("::")
 
-          head, *rest = path.split("::")
+          head, *rest = path.delete_prefix("::").split("::")
           inherited = ->(scope, name) { ancestors(scope).map { |ancestor| "#{ancestor}::#{name}" }.find { |c| known_const?(c) } }
           current = nesting.reverse.find { |namespace| known_const?("#{namespace}::#{head}") }&.then { |ns| "#{ns}::#{head}" }
-          current ||= known_const?(head) ? head : (nesting.last && inherited.call(nesting.last, head))
+          current ||= inherited.call(nesting.last, head) if nesting.last
+          current ||= head if known_const?(head)
           return id unless current
 
           rest.each do |name|
@@ -663,10 +672,10 @@ module Ast
           @reparented = {}
           @membership = {}
           @retabled = {}
-          (@old.dependency_scope_ids & @new.dependency_scope_ids).sort.each do |id|
-            was = @old.ancestors(id) + @old.extends(id)
-            now = @new.ancestors(id) + @new.extends(id)
-            @retabled[id] = true if @old.member_table(id) != @new.member_table(id)
+          (@old.scope_ids & @new.scope_ids).sort.each do |id|
+            was = @old.lineage(id)
+            now = @new.lineage(id)
+            @retabled[id] = true if was.any? { |owner| @old.members(owner) != @new.members(owner) }
             next if was == now
 
             @reparented[id] = true
@@ -680,7 +689,7 @@ module Ast
         def observed_scope(call, entry, current, scope)
           return scope if call.dispatch == "constant" && @membership.key?(scope)
           return unless call.dispatch == "method" && scope && entry.nil? && current.nil?
-          return unless %w[const new].include?(call.receiver_kind)
+          return unless %w[const new self].include?(call.receiver_kind)
 
           if ANCESTRY_QUERIES.include?(call.name)
             scope if @reparented[scope] || @membership.key?(scope)
@@ -812,7 +821,7 @@ module Ast
             if (observed = observed_scope(call, entry, current, scope))
               record = (@old_symbols[observed] || @new_symbols[observed])&.record
               change = SymbolChange.new(
-                symbol_id: observed, name: observed.split("::").last, kind: :body_changed, file: record&.file.to_s,
+                symbol_id: observed, name: observed.split("::").last, kind: :body_changed, file: record&.file || call.file,
                 before_signature: record&.signature, after_signature: record&.signature,
                 via: @membership[observed]
               )
