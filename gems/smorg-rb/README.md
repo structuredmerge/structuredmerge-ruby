@@ -55,6 +55,30 @@ exit_code = Smorg::Rb.run(argv)
 exit exit_code unless exit_code.zero?
 ```
 
+## Experimental dependency impact analysis
+
+Compare two versions of a dependency against a consumer without executing their code.
+
+```sh
+smorg-rb impact --before old/lib --after new/lib --consumer app --lang ruby --json
+```
+
+Use a source file or directory for each path. Directory scans skip symlinks and
+directories named `.git`, `node_modules`, `target`, `vendor`, or `tmp`.
+
+- **0 SAFE** means no affected call was detected within the supported model.
+- **1 BEHAVIORAL** flags possible behavior changes, including changes in helpers.
+- **2 BREAKING** flags a matched removal, visibility restriction or incompatible signature.
+- **3 UNKNOWN** indicates incomplete evidence, such as invalid input, unresolved receivers or dynamic dispatch.
+- **4** indicates a usage or input error.
+
+Check `coverage` and `uncertainties` even on a breaking result. A confirmed break
+takes priority over uncertainty. Empty scans, parse errors and duplicate dependency
+definitions suppress the comparison. Ruby resolution covers explicit constant
+receivers and direct constructor calls. Inheritance, aliases, generated methods,
+indirect receivers and runtime loading can hide changes. Run the consumer's tests
+before upgrading.
+
 ## 🏢 Corporate Sponsorship
 
 <!-- kettle-sponsors:cards:start -->

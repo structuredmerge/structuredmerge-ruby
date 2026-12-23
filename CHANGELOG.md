@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Add experimental `smorg-rb impact` to identify Ruby calls affected by dependency upgrades and report gaps in analysis.
+
 ### Changed
 
 ### Deprecated

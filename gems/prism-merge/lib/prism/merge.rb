@@ -53,6 +53,7 @@ module Prism
     autoload :FileAnalysis, "prism/merge/file_analysis"
     autoload :FreezeNode, "prism/merge/freeze_node"
     autoload :GemspecVarRenamer, "prism/merge/gemspec_var_renamer"
+    autoload :ImpactExtractor, "prism/merge/impact_extractor"
     autoload :MagicCommentSupport, "prism/merge/magic_comment_support"
     autoload :MergeResult, "prism/merge/merge_result"
     autoload :MethodMatchRefiner, "prism/merge/method_match_refiner"

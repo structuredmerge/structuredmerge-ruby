@@ -1,0 +1,252 @@
+[
+  {
+    "label": "body",
+    "before": "class A; def self.f; 1; end; end",
+    "after": "class A; def self.f; 2; end; end",
+    "consumer": "A.f",
+    "expected": "BEHAVIORAL",
+    "expected_count": null
+  },
+  {
+    "label": "comment",
+    "before": "class A; def self.f; 1; end; end",
+    "after": "# note\nclass A; def self.f; 1; end; end",
+    "consumer": "A.f",
+    "expected": "SAFE",
+    "expected_count": null
+  },
+  {
+    "label": "required keyword",
+    "before": "class A; def self.f; 1; end; end",
+    "after": "class A; def self.f(x:); 1; end; end",
+    "consumer": "A.f",
+    "expected": "BREAKING",
+    "expected_count": null
+  },
+  {
+    "label": "default",
+    "before": "class A; def self.f(x=1); x; end; end",
+    "after": "class A; def self.f(x=2); x; end; end",
+    "consumer": "A.f",
+    "expected": "BEHAVIORAL",
+    "expected_count": null
+  },
+  {
+    "label": "unused positional rename",
+    "before": "class A; def self.f(x); 1; end; end",
+    "after": "class A; def self.f(y); 1; end; end",
+    "consumer": "A.f(1)",
+    "expected": "SAFE",
+    "expected_count": null
+  },
+  {
+    "label": "insert sibling",
+    "before": "class A; def self.f; 1; end; end",
+    "after": "class A; def unrelated; 2; end; def self.f; 1; end; end",
+    "consumer": "A.f",
+    "expected": "SAFE",
+    "expected_count": null
+  },
+  {
+    "label": "private",
+    "before": "class A; def f; 1; end; ; end",
+    "after": "class A; def f; 1; end; private :f; end",
+    "consumer": "A.new.f",
+    "expected": "BREAKING",
+    "expected_count": null
+  },
+  {
+    "label": "unrelated receiver",
+    "before": "class A; def self.f; 1; end; end",
+    "after": "class A; end",
+    "consumer": "class B; def self.f; 1; end; end; B.f",
+    "expected": "SAFE",
+    "expected_count": null
+  },
+  {
+    "label": "invalid after",
+    "before": "class A; def self.f; 1; end; end",
+    "after": "class A; def",
+    "consumer": "A.f",
+    "expected": "UNKNOWN",
+    "expected_count": null
+  },
+  {
+    "label": "constructor",
+    "before": "class A; def initialize; end; end",
+    "after": "class A; def initialize(x); end; end",
+    "consumer": "A.new",
+    "expected": "BREAKING",
+    "expected_count": null
+  },
+  {
+    "label": "accessor",
+    "before": "class A; attr_reader :f; end",
+    "after": "class A; end",
+    "consumer": "A.new.f",
+    "expected": "BREAKING",
+    "expected_count": null
+  },
+  {
+    "label": "different dispatch",
+    "before": "class A; def self.f; 1; end; end; class A; def f; 1; end; ; end",
+    "after": "class A; end; class A; def f; 1; end; ; end",
+    "consumer": "A.new.f",
+    "expected": "SAFE",
+    "expected_count": null
+  },
+  {
+    "label": "constant",
+    "before": "class A; X=1; end",
+    "after": "class A; X=2; end",
+    "consumer": "A::X",
+    "expected": "BEHAVIORAL",
+    "expected_count": null
+  },
+  {
+    "label": "dynamic dependency",
+    "before": "class A; def self.f; send(ENV.fetch('TARGET', 'g')) ; end; end; class A; def self.g; 1; end; end",
+    "after": "class A; def self.f; send(ENV.fetch('TARGET', 'g')) ; end; end; class A; def self.g; 2; end; end",
+    "consumer": "A.f",
+    "expected": "UNKNOWN",
+    "expected_count": null
+  },
+  {
+    "label": "destructuring",
+    "before": "class A; def self.f((x,y)); 1; end; end",
+    "after": "class A; def self.f((x,y)); 2; end; end",
+    "consumer": "A.f([1,2])",
+    "expected": "BEHAVIORAL",
+    "expected_count": null
+  },
+  {
+    "label": "two sites",
+    "before": "class A; def self.f; 1; end; end",
+    "after": "class A; def self.f; 2; end; end",
+    "consumer": "A.f; A.f",
+    "expected": "BEHAVIORAL",
+    "expected_count": 2
+  },
+  {
+    "label": "cross-owner propagation",
+    "before": "class A; def self.f; B.g; end; end; class B; def self.g; 1; end; end; class C; def self.g; 1; end; end",
+    "after": "class A; def self.f; B.g; end; end; class B; def self.g; 1; end; end; class C; def self.g; 2; end; end",
+    "consumer": "A.f",
+    "expected": "SAFE",
+    "expected_count": null
+  },
+  {
+    "label": "singleton visibility",
+    "before": "class A; def self.f; 1; end; end",
+    "after": "class A; private; def self.f; 1; end; end",
+    "consumer": "A.f",
+    "expected": "SAFE",
+    "expected_count": null
+  },
+  {
+    "label": "explicit receiver",
+    "before": "class A; end; def A.f; 1; end; class B; end; def B.f; 1; end",
+    "after": "class A; end; class B; end; def B.f; 1; end",
+    "consumer": "A.f",
+    "expected": "BREAKING",
+    "expected_count": null
+  },
+  {
+    "label": "empty dynamic receiver",
+    "before": "class A; def f; end; end",
+    "after": "class A; end",
+    "consumer": "obj.f",
+    "expected": "UNKNOWN"
+  },
+  {
+    "label": "literal whitespace",
+    "before": "class A; def self.f; \" x\"; end; end",
+    "after": "class A; def self.f; \"x\"; end; end",
+    "consumer": "A.f",
+    "expected": "BEHAVIORAL"
+  },
+  {
+    "label": "duplicate",
+    "before": "class A; def self.f; end; def self.f; end; end",
+    "after": "class A; end",
+    "consumer": "A.f",
+    "expected": "UNKNOWN"
+  },
+  {
+    "label": "compatible keyword",
+    "before": "class A; def self.f(x: 1); 1; end; end",
+    "after": "class A; def self.f(x:); 1; end; end",
+    "consumer": "A.f(x: 3)",
+    "expected": "BEHAVIORAL"
+  },
+  {
+    "label": "required keyword omitted",
+    "before": "class A; def self.f(x: 1); 1; end; end",
+    "after": "class A; def self.f(x:); 1; end; end",
+    "consumer": "A.f",
+    "expected": "BREAKING"
+  },
+  {
+    "label": "splat",
+    "before": "class A; def self.f(a); 1; end; end",
+    "after": "class A; def self.f(a,b); 1; end; end",
+    "consumer": "A.f(*args)",
+    "expected": "UNKNOWN"
+  },
+  {
+    "label": "new optional",
+    "before": "class A; def self.f(a); 1; end; end",
+    "after": "class A; def self.f(a,b=1); 1; end; end",
+    "consumer": "A.f(1)",
+    "expected": "BEHAVIORAL"
+  },
+  {
+    "label": "extra positional",
+    "before": "class A; def self.f(a); 1; end; end",
+    "after": "class A; def self.f(a,b); 1; end; end",
+    "consumer": "A.f(1)",
+    "expected": "BREAKING"
+  },
+  {
+    "label": "generated API",
+    "before": "class A; define_method(:f){1}; end",
+    "after": "class A; end",
+    "consumer": "A.new.f",
+    "expected": "UNKNOWN"
+  },
+  {
+    "label": "dynamic helper",
+    "before": "class A; def self.f; helper; end; def self.helper; 1; end; end",
+    "after": "class A; def self.f; helper; end; def self.helper; 2; end; end",
+    "consumer": "A.f",
+    "expected": "BEHAVIORAL"
+  },
+  {
+    "label": "cycle",
+    "before": "class A; def self.f; g; end; def self.g; f; 1; end; end",
+    "after": "class A; def self.f; g; end; def self.g; f; 2; end; end",
+    "consumer": "A.f",
+    "expected": "BEHAVIORAL"
+  },
+  {
+    "label": "constant helper",
+    "before": "class A; X=1; def self.f; X; end; end",
+    "after": "class A; X=2; def self.f; X; end; end",
+    "consumer": "A.f",
+    "expected": "BEHAVIORAL"
+  },
+  {
+    "label": "keyword addition",
+    "before": "class A; def self.f; 1; end; end",
+    "after": "class A; def self.f(x:); 1; end; end",
+    "consumer": "A.f",
+    "expected": "BREAKING"
+  },
+  {
+    "label": "unknown receiver",
+    "before": "class A; def self.f; 1; end; end",
+    "after": "class A; end",
+    "consumer": "factory.client.f",
+    "expected": "UNKNOWN"
+  }
+]
