@@ -22,11 +22,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
-  - duel (>= 0.4.0 -> >= 0.5.0)
-  - kettle-family (>= 1.3.83 -> >= 1.3.84)
-  - rbs (>= 4.3.0 -> >= 4.4.0)
-
 ### Deprecated
 
 ### Removed
@@ -34,6 +29,20 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 ### Security
+
+## [8.0.9] - 2026-12-22
+
+- TAG: [kettle-jem-v8.0.9][8.0.9t]
+- COVERAGE: 94.19% -- 12981/13782 lines in 18 files
+- BRANCH COVERAGE: 78.39% -- 5747/7331 branches in 18 files
+- 23.36% documented
+
+### Changed
+
+- [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
+  - duel (>= 0.4.0 -> >= 0.5.0)
+  - kettle-family (>= 1.3.83 -> >= 1.3.84)
+  - rbs (>= 4.3.0 -> >= 4.4.0)
 
 ## [8.0.8] - 2026-12-22
 
@@ -3201,7 +3210,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released kettle-jem as part of the initial StructuredMerge Ruby 7.0.0 gem set.
 - Included packaged templates and parser-backed merge support for Ruby gem templating.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.8...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.9...HEAD
+[8.0.9]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.8...kettle-jem-v8.0.9
+[8.0.9t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/kettle-jem-v8.0.9
 [8.0.8]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.7...kettle-jem-v8.0.8
 [8.0.8t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/kettle-jem-v8.0.8
 [8.0.7]: https://github.com/structuredmerge/structuredmerge-ruby/compare/kettle-jem-v8.0.6...kettle-jem-v8.0.7
