@@ -8264,6 +8264,9 @@ module Kettle
         end
         merge_result = merge_ruby_template_source(file_type, recipe, template_content, merge_destination, facts: facts)
       when :yaml
+        if recipe.fetch(:target_path).to_s == KETTLE_CONFIG_PATH
+          template_content = remove_existing_dependency_conflict_docs(template_content, destination_content)
+        end
         merge_result = Ast::Template::MergeDispatch.dispatch(
           :yaml,
           template_content,
@@ -8314,6 +8317,14 @@ module Kettle
       diagnostics = merge_result.fetch(:diagnostics, [])
       message = diagnostics.map { |diagnostic| diagnostic[:message] || diagnostic["message"] }.compact.join("; ")
       raise ArgumentError, "failed to merge #{file_type} template #{recipe.fetch(:target_path)}: #{message}"
+    end
+
+    # Preserve an existing copy when its associated key is reinserted.
+    def remove_existing_dependency_conflict_docs(template, destination)
+      match = template.match(/^# Direct dependency ownership decisions\.\n(?:#.*\n)+(?=dependency_conflicts:)/)
+      return template unless match && destination.include?(match[0])
+
+      template.sub(match[0], "")
     end
 
     def finalize_gemfile_template_source(recipe, content, destination_content, facts:, template_content:)

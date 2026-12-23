@@ -27,6 +27,24 @@ RSpec.describe Kettle::Jem::CLI do
     File.join(__dir__, "tmp").tap { |path| FileUtils.mkdir_p(path) }
   end
 
+  it "prints warnings in quiet mode without corrupting JSON or events" do
+    result = {mode: "install", changed_files: [], warnings: ["discarded freeze", "discarded freeze"]}
+    out = StringIO.new
+    err = StringIO.new
+    described_class.print_result("install", result, options: {run_options: {quiet: true}}, out: out, err: err)
+    expect(out.string).to eq("")
+    expect(err.string).to eq("warning: discarded freeze\n")
+    out = StringIO.new
+    err = StringIO.new
+    described_class.print_result("install", result, options: {json: true, run_options: {quiet: true}}, out: out, err: err)
+    expect(JSON.parse(out.string).fetch("warnings")).to include("discarded freeze")
+    expect(err.string).to eq("")
+    out = StringIO.new
+    described_class.print_result("install", result, options: {events: true}, out: out, err: err)
+    expect(out.string).to eq("")
+    expect(err.string).to eq("")
+  end
+
   it "prints help and version information" do
     help_status, help_out, help_err = run_cli(["--help"])
     version_status, version_out, version_err = run_cli(["version"])
@@ -272,7 +290,7 @@ RSpec.describe Kettle::Jem::CLI do
 
       expect(status).to eq(0)
       expect(out).to eq("")
-      expect(err).to eq("")
+      expect(err).to include("warning:")
     end
   end
 

@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Show warnings in quiet mode, avoid seeding nonexistent kettle-drift conflicts, preserve one copy of dependency conflict documentation, and ignore internal test logs.
+
 ### Security
 
 ## [8.0.9] - 2026-12-22
