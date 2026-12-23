@@ -21,13 +21,37 @@ module Prism
       LOOKUP_METHODS = %i[const_get method public_method instance_method constantize safe_constantize].freeze
       IGNORED_CALLS = %i[require require_relative].freeze
       PRIVATE_BY_DEFAULT = %w[initialize initialize_copy method_missing respond_to_missing?].freeze
-      LITERAL_NODES = [
-        ::Prism::StringNode, ::Prism::InterpolatedStringNode, ::Prism::SymbolNode,
-        ::Prism::InterpolatedSymbolNode, ::Prism::IntegerNode, ::Prism::FloatNode,
-        ::Prism::RationalNode, ::Prism::ImaginaryNode, ::Prism::ArrayNode, ::Prism::HashNode,
-        ::Prism::RangeNode, ::Prism::RegularExpressionNode, ::Prism::InterpolatedRegularExpressionNode,
-        ::Prism::TrueNode, ::Prism::FalseNode, ::Prism::NilNode, ::Prism::LambdaNode
+      PROTECTED = Ast::Merge::Impact::PROTECTED
+      MAIN = Ast::Merge::Impact::MAIN
+      # Class-body calls the model follows; anything else is load-time code.
+      DECLARATIONS = %i[
+        public private protected private_class_method public_class_method module_function
+        private_constant public_constant attr_reader attr_writer attr_accessor attr include extend prepend
+        alias_method undef_method remove_method define_method define_singleton_method
+        def_delegators def_instance_delegators def_delegator def_instance_delegator delegate
+        require require_relative
       ].freeze
+      # The core class of each literal.
+      LITERAL_CLASSES = {
+        ::Prism::StringNode => "String", ::Prism::InterpolatedStringNode => "String",
+        ::Prism::SymbolNode => "Symbol", ::Prism::InterpolatedSymbolNode => "Symbol",
+        ::Prism::IntegerNode => "Integer", ::Prism::FloatNode => "Float", ::Prism::RationalNode => "Rational",
+        ::Prism::ImaginaryNode => "Complex", ::Prism::ArrayNode => "Array", ::Prism::HashNode => "Hash",
+        ::Prism::RangeNode => "Range", ::Prism::RegularExpressionNode => "Regexp",
+        ::Prism::InterpolatedRegularExpressionNode => "Regexp", ::Prism::TrueNode => "TrueClass",
+        ::Prism::FalseNode => "FalseClass", ::Prism::NilNode => "NilClass", ::Prism::LambdaNode => "Proc"
+      }.freeze
+      INTERPOLATED_NODES = [
+        ::Prism::InterpolatedStringNode, ::Prism::InterpolatedSymbolNode,
+        ::Prism::InterpolatedRegularExpressionNode, ::Prism::InterpolatedXStringNode
+      ].freeze
+      OPERATOR_WRITES = [
+        ::Prism::InstanceVariableOperatorWriteNode, ::Prism::ClassVariableOperatorWriteNode,
+        ::Prism::GlobalVariableOperatorWriteNode, ::Prism::ConstantOperatorWriteNode,
+        ::Prism::ConstantPathOperatorWriteNode
+      ].freeze
+      HOOKS = {include: "included", extend: "extended", prepend: "prepended"}.freeze
+      FROZEN_STRINGS = /\A#.*\bfrozen[_-]string[_-]literal\s*:\s*true\b/i
 
       module_function
 
@@ -49,12 +73,12 @@ module Prism
         Impact = Ast::Merge::Impact
 
         # Per class-body mutable state.
-        State = Struct.new(:visibility, :module_function, :mixins)
+        State = Struct.new(:visibility, :module_function, :mixins, :residue)
 
         # Where the walk currently is. `scope` is the enclosing class or module
         # id, `owner` the enclosing method id.
         Context = Struct.new(
-          :nesting, :scope, :singleton, :owner, :owner_name, :self_singleton, :in_block, :locals, :state
+          :nesting, :scope, :singleton, :owner, :owner_name, :self_singleton, :in_block, :locals, :state, :constant
         ) do
           def with(**changes)
             self.class.new(**to_h.merge(changes))
@@ -69,13 +93,23 @@ module Prism
           @calls = []
           @escapes = []
           @ivars = Hash.new { |map, key| map[key] = Set.new }
+          # The magic comment only counts in the leading comment block.
+          @frozen_strings = source.each_line.take_while { |line| line.strip.empty? || line.lstrip.start_with?("#") }
+            .any? { |line| line.lstrip.match?(FROZEN_STRINGS) }
         end
 
         def walk(program)
           visit(program, Context.new(
             nesting: [], scope: nil, singleton: false, owner: nil, owner_name: nil,
-            self_singleton: false, in_block: false, locals: {}, state: State.new(:public, false, nil)
+            self_singleton: false, in_block: false, locals: {}, state: State.new(:public, false, nil), constant: nil
           ))
+          residue = residue(program.statements)
+          return if residue.empty?
+
+          @scopes << Impact::ScopeRecord.new(
+            id: MAIN, kind: "module", superclass: nil, includes: [], extends: [], prepends: [], nesting: [],
+            file: @file, line: residue.first.location.start_line, body_fingerprint: residue_fingerprint(residue)
+          )
         end
 
         def facts(parse_errors)
@@ -114,7 +148,59 @@ module Prism
           when ::Prism::LocalVariableWriteNode, ::Prism::LocalVariableOrWriteNode then visit_local_write(node, ctx)
           when ::Prism::LocalVariableOperatorWriteNode, ::Prism::LocalVariableAndWriteNode,
             ::Prism::LocalVariableTargetNode
+            if node.is_a?(::Prism::LocalVariableOperatorWriteNode)
+              type = ctx.locals[node.name]
+              implicit_call(node, ctx, node.binary_operator, type ? ["new", type] : ["unknown", nil], 1)
+            end
             ctx.locals.delete(node.name)
+            visit_children(node, ctx)
+          when *OPERATOR_WRITES
+            implicit_call(node, ctx, node.binary_operator, ["unknown", nil], 1)
+            visit_children(node, ctx)
+          when *INTERPOLATED_NODES
+            node.parts.grep(::Prism::EmbeddedStatementsNode).each do |part|
+              value = part.statements&.body&.last
+              implicit_call(part, ctx, :to_s, receiver_info(value, ctx), 0, value) if value
+            end
+            visit_children(node, ctx)
+          when ::Prism::BlockArgumentNode
+            value = node.expression
+            if value.is_a?(::Prism::SymbolNode)
+              # `&:name` calls `name` on whatever the block receives.
+              implicit_call(node, ctx, value.unescaped, ["unknown", nil], nil)
+            elsif value
+              implicit_call(node, ctx, :to_proc, receiver_info(value, ctx), 0, value)
+            end
+            visit_children(node, ctx)
+          when ::Prism::SplatNode
+            value = node.expression
+            implicit_call(node, ctx, :to_a, receiver_info(value, ctx), 0, value) if value && !target?(value)
+            visit_children(node, ctx)
+          when ::Prism::AssocSplatNode
+            value = node.value
+            implicit_call(node, ctx, :to_hash, receiver_info(value, ctx), 0, value) if value && !target?(value)
+            visit_children(node, ctx)
+          when ::Prism::ForNode
+            implicit_call(node, ctx, :each, receiver_info(node.collection, ctx), 0, node.collection)
+            visit_children(node, ctx)
+          when ::Prism::WhenNode
+            node.conditions.each do |condition|
+              # A constant condition is already a constant reference.
+              next if condition.is_a?(::Prism::SplatNode) || constant?(condition)
+
+              implicit_call(condition, ctx, :===, receiver_info(condition, ctx), 1, condition)
+            end
+            visit_children(node, ctx)
+          when ::Prism::CaseMatchNode
+            if node.predicate
+              info = receiver_info(node.predicate, ctx)
+              implicit_call(node, ctx, :deconstruct, info, 0, node.predicate)
+              implicit_call(node, ctx, :deconstruct_keys, info, 1, node.predicate)
+            end
+            visit_children(node, ctx)
+          when ::Prism::MultiWriteNode
+            value = node.value
+            implicit_call(node, ctx, :to_ary, receiver_info(value, ctx), 0, value) unless value.is_a?(::Prism::ArrayNode)
             visit_children(node, ctx)
           when ::Prism::InstanceVariableWriteNode, ::Prism::InstanceVariableOrWriteNode
             @ivars[[ctx.scope, ctx.self_singleton, node.name]] << (constructed_constant(node.value) || :unknown)
@@ -126,8 +212,10 @@ module Prism
           when ::Prism::BlockNode, ::Prism::LambdaNode then visit_block(node, ctx)
           when ::Prism::CallOperatorWriteNode, ::Prism::CallOrWriteNode, ::Prism::CallAndWriteNode
             visit_compound_write(node, ctx, node.read_name, node.write_name, 0)
+            implicit_call(node, ctx, node.binary_operator, ["unknown", nil], 1) if node.respond_to?(:binary_operator)
           when ::Prism::IndexOperatorWriteNode, ::Prism::IndexOrWriteNode, ::Prism::IndexAndWriteNode
             visit_compound_write(node, ctx, :[], :[]=, arguments(node).size)
+            implicit_call(node, ctx, node.binary_operator, ["unknown", nil], 1) if node.respond_to?(:binary_operator)
           else visit_children(node, ctx)
           end
         end
@@ -148,46 +236,72 @@ module Prism
           if node.is_a?(::Prism::ClassNode) && node.superclass
             superclass = constant_text(node.superclass)
             visit(node.superclass, ctx) if superclass
+            # Subclassing runs the parent's `inherited` hook.
+            implicit_call(node, ctx.with(scope: id, owner: nil), :inherited, ["const", superclass], 1) if superclass
             superclass ||= generated_class(node.superclass, id, ctx) || "<dynamic>".tap { visit(node.superclass, ctx) }
           end
           open_scope(id, node.is_a?(::Prism::ClassNode) ? "class" : "module", superclass, node, ctx) do |inner|
+            inner.state.residue.concat(residue(node.body))
             visit(node.body, inner)
           end
         end
 
+        # Statements of a class body or file that run at load time and are
+        # not declarations the model follows.
+        def residue(body)
+          statements = body.is_a?(::Prism::StatementsNode) ? body.body : [body].compact
+          statements.flat_map do |statement|
+            case statement
+            when ::Prism::SingletonClassNode
+              statement.expression.is_a?(::Prism::SelfNode) ? residue(statement.body) : [statement]
+            when ::Prism::DefNode, ::Prism::ClassNode, ::Prism::ModuleNode, ::Prism::AliasMethodNode,
+              ::Prism::UndefNode, ::Prism::ConstantWriteNode, ::Prism::ConstantOrWriteNode,
+              ::Prism::ConstantPathWriteNode
+              []
+            when ::Prism::CallNode
+              (statement.receiver.nil? && DECLARATIONS.include?(statement.name)) ? [] : [statement]
+            else [statement]
+            end
+          end
+        end
+
+        def residue_fingerprint(nodes)
+          nodes.empty? ? nil : nodes.map { |node| fingerprint(node) }.join(":")
+        end
+
         def open_scope(id, kind, superclass, node, ctx)
-          state = State.new(:public, false, {include: [], extend: [], prepend: []})
+          state = State.new(:public, false, {include: [], extend: [], prepend: []}, [])
           yield ctx.with(
             nesting: ctx.nesting + [id], scope: id, singleton: false, owner: nil, owner_name: nil,
-            self_singleton: true, in_block: false, locals: {}, state: state
+            self_singleton: true, in_block: false, locals: {}, state: state, constant: nil
           )
           @scopes << Impact::ScopeRecord.new(
             id: id, kind: kind, superclass: superclass, includes: state.mixins[:include],
             extends: state.mixins[:extend], prepends: state.mixins[:prepend], nesting: ctx.nesting,
-            file: @file, line: node.location.start_line
+            file: @file, line: node.location.start_line, body_fingerprint: residue_fingerprint(state.residue)
           )
         end
 
         def visit_singleton_class(node, ctx)
           return visit_children(node, ctx) if ctx.scope.nil? || !node.expression.is_a?(::Prism::SelfNode)
 
-          visit(node.body, ctx.with(singleton: true, state: State.new(:public, false, ctx.state.mixins)))
+          visit(node.body, ctx.with(singleton: true, state: State.new(:public, false, ctx.state.mixins, [])))
         end
 
         # @return [String] the id of the declared method
-        def visit_def(node, ctx, exported: nil)
+        def visit_def(node, ctx, visibility: nil)
           name = node.name.to_s
           receiver = node.receiver
           singleton = ctx.singleton || !receiver.nil?
           scope = (receiver && !receiver.is_a?(::Prism::SelfNode)) ? receiver.slice.delete_prefix("::") : ctx.scope
           id = method_id(scope, name, singleton)
           copy = ctx.state.module_function && !singleton && scope
-          exported = default_visibility(ctx, name, receiver, copy) if exported.nil?
+          visibility ||= default_visibility(ctx, name, receiver, copy)
           parameters = signature_for(node.parameters, node.body)
           record = add_symbol(
             id: id, name: name, kind: singleton ? "singleton_method" : "method", owner: scope.to_s,
-            singleton: singleton, parameters: parameters, exported: exported, node: node,
-            body_fingerprint: callable_fingerprint(node.parameters, node.body)
+            singleton: singleton, parameters: parameters, exported: visibility == :public, node: node,
+            body_fingerprint: mark(callable_fingerprint(node.parameters, node.body), visibility)
           )
           if copy
             add_symbol(
@@ -206,10 +320,17 @@ module Prism
         end
 
         def default_visibility(ctx, name, receiver, module_function)
-          return true if receiver
-          return false if ctx.scope.nil? || module_function || PRIVATE_BY_DEFAULT.include?(name)
+          return :public if receiver
+          return :private if ctx.scope.nil? || module_function || PRIVATE_BY_DEFAULT.include?(name)
 
-          ctx.state.visibility == :public
+          ctx.state.visibility
+        end
+
+        # Private and protected both hide a method from outside callers, but
+        # only protected lets another instance of the class call it.
+        def mark(fingerprint, visibility)
+          plain = fingerprint.delete_suffix(PROTECTED)
+          (visibility == :protected) ? plain + PROTECTED : plain
         end
 
         def visit_call(node, ctx)
@@ -232,10 +353,11 @@ module Prism
               ctx.state.visibility = node.name
               ctx.state.module_function = false
             else
-              args.each { |arg| apply_visibility(arg, ctx, node.name == :public) }
+              args.each { |arg| apply_visibility(arg, ctx, node.name) }
             end
           when :private_class_method, :public_class_method
-            args.each { |arg| apply_visibility(arg, ctx.with(singleton: true), node.name == :public_class_method) }
+            visibility = (node.name == :public_class_method) ? :public : :private
+            args.each { |arg| apply_visibility(arg, ctx.with(singleton: true), visibility) }
           when :module_function
             if args.empty?
               ctx.state.module_function = true
@@ -243,9 +365,9 @@ module Prism
               literals(args).each { |name| add_module_function(name, node, ctx) }
             end
           when :private_constant, :public_constant
-            literals(args).each { |name| export("#{ctx.scope}::#{name}", node.name == :public_constant) }
+            literals(args).each { |name| export("#{ctx.scope}::#{name}", (node.name == :public_constant) ? :public : :private) }
           when :attr_reader, :attr_writer, :attr_accessor, :attr
-            add_attributes(node, ctx, ctx.state.visibility == :public)
+            add_attributes(node, ctx, ctx.state.visibility)
           when :include, :extend, :prepend
             add_mixins(node, args, ctx)
             visit(node.arguments, ctx)
@@ -283,15 +405,15 @@ module Prism
           true
         end
 
-        def apply_visibility(arg, ctx, exported)
+        def apply_visibility(arg, ctx, visibility)
           case arg
-          when ::Prism::DefNode then visit_def(arg, ctx, exported: exported)
+          when ::Prism::DefNode then visit_def(arg, ctx, visibility: visibility)
           when ::Prism::SymbolNode, ::Prism::StringNode
-            export(method_id(ctx.scope, arg.unescaped, ctx.singleton), exported)
-          when ::Prism::ArrayNode then arg.elements.each { |element| apply_visibility(element, ctx, exported) }
+            export(method_id(ctx.scope, arg.unescaped, ctx.singleton), visibility)
+          when ::Prism::ArrayNode then arg.elements.each { |element| apply_visibility(element, ctx, visibility) }
           when ::Prism::CallNode
             if %i[attr_reader attr_writer attr_accessor attr].include?(arg.name) && arg.receiver.nil?
-              add_attributes(arg, ctx, exported)
+              add_attributes(arg, ctx, visibility)
             else
               visit(arg, ctx)
             end
@@ -299,12 +421,17 @@ module Prism
           end
         end
 
-        def export(id, exported)
+        def export(id, visibility)
           index = @symbols.rindex { |symbol| symbol.id == id }
-          @symbols[index] = @symbols[index].with(exported: exported) if index
+          return unless index
+
+          symbol = @symbols[index]
+          @symbols[index] = symbol.with(
+            exported: visibility == :public, body_fingerprint: mark(symbol.body_fingerprint, visibility)
+          )
         end
 
-        def add_attributes(node, ctx, exported)
+        def add_attributes(node, ctx, visibility)
           literals(arguments(node)).each do |name|
             names = []
             names << [name, 0] unless node.name == :attr_writer
@@ -312,8 +439,8 @@ module Prism
             names.each do |method, arity|
               add_symbol(
                 id: method_id(ctx.scope, method, ctx.singleton), name: method, kind: "method",
-                owner: ctx.scope.to_s, singleton: ctx.singleton, body_fingerprint: "attribute",
-                parameters: Impact::CallableSignature.arity(arity), exported: exported, node: node
+                owner: ctx.scope.to_s, singleton: ctx.singleton, body_fingerprint: mark("attribute", visibility),
+                parameters: Impact::CallableSignature.arity(arity), exported: visibility == :public, node: node
               )
             end
           end
@@ -326,6 +453,7 @@ module Prism
               ctx.state.mixins[kind] << "::#{ctx.scope}"
             elsif constant?(arg)
               ctx.state.mixins[kind] << arg.slice
+              implicit_call(node, ctx, HOOKS.fetch(node.name), ["const", arg.slice], 1)
             else
               escape(node.name.to_s, node, ctx.with(owner: nil), nil)
             end
@@ -334,7 +462,7 @@ module Prism
 
         def add_module_function(name, node, ctx)
           id = method_id(ctx.scope, name, false)
-          export(id, false)
+          export(id, :private)
           add_symbol(
             id: method_id(ctx.scope, name, true), name: name, kind: "singleton_method", owner: ctx.scope.to_s,
             singleton: true, parameters: nil, body_fingerprint: "alias", exported: true, alias_of: id, node: node
@@ -415,6 +543,9 @@ module Prism
             )
             superclass = generated_class(node.value, id, ctx)
             return open_scope(id, "class", superclass, node, ctx) { nil } if superclass
+
+            # The value is computed by whatever it calls.
+            return visit(node.value, ctx.with(constant: id))
           end
           visit(node.value, ctx)
         end
@@ -445,7 +576,7 @@ module Prism
           if node.block.is_a?(::Prism::BlockNode)
             visit(node.block.body, inner.with(
               nesting: ctx.nesting + [id], owner: nil, owner_name: nil, self_singleton: true, in_block: false,
-              locals: {}, state: State.new(:public, false, {include: [], extend: [], prepend: []})
+              locals: {}, state: State.new(:public, false, {include: [], extend: [], prepend: []}, [])
             ))
           end
           base
@@ -513,6 +644,13 @@ module Prism
           end
           return if IGNORED_CALLS.include?(name) && node.receiver.nil?
 
+          if name == :using && node.receiver.nil? && args.size == 1 && constant?(args.first)
+            # Refinements change what calls in this file resolve to.
+            escape("using", node, ctx, call_site(
+              node, ctx, name: "using", qualifier: nil, target: nil, arguments: nil, dispatch: "method",
+              receiver_kind: "const", receiver_path: args.first.slice
+            ))
+          end
           kind, path = receiver_info(node.receiver, ctx)
           target = case kind
           when "const" then "#{path.delete_prefix("::")}.#{name}"
@@ -525,7 +663,23 @@ module Prism
           )
           member = literals(args.first(1)).first
           @calls.concat(member ? member_calls(call, member) : [call])
+          # `a != b` and `a !~ b` are `==` and `=~` unless overridden.
+          negated = {"!=" => "==", "!~" => "=~"}[call.name]
+          @calls << call.with(name: negated, target: target&.sub(/[^.#]+\z/, negated)) if negated
           escape(dynamic, node, ctx, call) if dynamic
+        end
+
+        # A call Ruby makes on its own: string interpolation calls `to_s`,
+        # `for` calls `each`, `when` calls `===`, `x += 1` calls `+`.
+        def implicit_call(node, ctx, name, info, positional, receiver = nil)
+          kind, path = info
+          separator = {"const" => ".", "new" => "#"}[kind]
+          @calls << call_site(
+            receiver || node, ctx, name: name.to_s, qualifier: receiver && qualifier(receiver),
+            target: separator && path && "#{path.delete_prefix("::")}#{separator}#{name}",
+            arguments: positional && Impact::CallShape.new(positional: positional, keywords: []),
+            dispatch: "method", receiver_kind: kind, receiver_path: path
+          )
         end
 
         # What a reflective call with a literal member looks up.
@@ -565,15 +719,7 @@ module Prism
         def visit_compound_write(node, ctx, reader, writer, positional)
           kind, path = receiver_info(node.receiver, ctx)
           {reader => positional, writer => positional + 1}.each do |name, count|
-            target = case kind
-            when "const" then "#{path.delete_prefix("::")}.#{name}"
-            when "new" then "#{path.delete_prefix("::")}##{name}"
-            end
-            @calls << call_site(
-              node, ctx, name: name.to_s, qualifier: qualifier(node.receiver), target: target,
-              arguments: Impact::CallShape.new(positional: count, keywords: []),
-              dispatch: "method", receiver_kind: kind, receiver_path: path
-            )
+            implicit_call(node, ctx, name, [kind, path], count, node.receiver)
           end
           node.compact_child_nodes.each do |child|
             visit(child, ctx) unless child.equal?(node.receiver) && constant?(child)
@@ -583,7 +729,7 @@ module Prism
         def call_site(node, ctx, **fields)
           Impact::CallSite.new(
             file: @file, line: node.location.start_line, offset: node.location.start_offset,
-            nesting: ctx.nesting, owner: ctx.owner, self_scope: ctx.scope,
+            nesting: ctx.nesting, owner: ctx.owner || ctx.constant, self_scope: ctx.scope,
             self_singleton: ctx.self_singleton, in_block: ctx.in_block, **fields
           )
         end
@@ -603,7 +749,7 @@ module Prism
           when ::Prism::LocalVariableReadNode
             ctx.locals[receiver.name] ? ["new", ctx.locals[receiver.name]] : ["unknown", nil]
           when ::Prism::InstanceVariableReadNode then ["ivar", receiver.name]
-          when *LITERAL_NODES then ["literal", nil]
+          when *LITERAL_CLASSES.keys then ["literal", "::#{LITERAL_CLASSES.fetch(receiver.class)}"]
           else
             if constant?(receiver)
               ["const", receiver.slice]
@@ -624,6 +770,11 @@ module Prism
           return call.with(receiver_kind: "unknown", receiver_path: nil) unless path
 
           call.with(receiver_kind: "new", receiver_path: path, target: "#{path.delete_prefix("::")}##{call.name}")
+        end
+
+        # A splat that binds a name instead of expanding a value.
+        def target?(node)
+          node.type.end_with?("_target_node")
         end
 
         def single_parenthesized?(node)
@@ -693,7 +844,20 @@ module Prism
         def fingerprint(node)
           return "empty" unless node
 
-          TreeHaver::Backends::Prism::Node.new(node, @source).canonical_ast_fingerprint
+          digest = TreeHaver::Backends::Prism::Node.new(node, @source).canonical_ast_fingerprint
+          (@frozen_strings && frozen_literal?(node)) ? "#{digest}:frozen" : digest
+        end
+
+        # Whether the magic comment freezes a string in this code.
+        # Interpolated strings stay mutable.
+        def frozen_literal?(node)
+          case node
+          when ::Prism::StringNode then true
+          when ::Prism::InterpolatedStringNode
+            node.parts.all?(::Prism::StringNode) ||
+              node.parts.any? { |part| !part.is_a?(::Prism::StringNode) && frozen_literal?(part) }
+          else node.compact_child_nodes.any? { |child| frozen_literal?(child) }
+          end
         end
 
         def callable_fingerprint(parameters, body)

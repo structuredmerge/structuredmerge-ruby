@@ -98,6 +98,26 @@ reported with `matched_by: "ancestry"`. Constants are looked up lexically and
 then through ancestors, so an inherited constant that changes or disappears is
 followed.
 
+Ruby also runs code that nobody calls by name, and the analyzer follows it:
+
+- Class bodies and top-level statements run when a file loads. When they
+  change, or call something that changed, calls on that class are reported with
+  `matched_by: "receiver"` and the verdict is UNKNOWN, because load-time code
+  can change state any consumer reads.
+- Calls Ruby makes itself are call sites: string interpolation (`to_s`), `for`
+  (`each`), `when` (`===`), `x += 1` (`+`), `!=` (`==`), splats, `&:name`, and
+  the `inherited`, `included`, `extended` and `prepended` hooks.
+- Where an object leaves the model (constructed and stored or passed on, or
+  the receiver of a method the model does not know), a change to its
+  conversion, comparison, hashing or iteration methods is reported with
+  `matched_by: "protocol"`.
+- A method moving between `private` and `protected` is a change.
+- Adding or removing `# frozen_string_literal: true` changes every body that
+  holds a plain string literal.
+- Literal receivers have their core class, and every object inherits from
+  `Object` and `Kernel`, so a changed core extension is found on `"x".blank?`.
+- `using` a refinement of a changed dependency is UNKNOWN.
+
 Both CLI test suites read `conformance/impact-v1/ruby_cases.json` from a sibling
 `../fixtures` checkout of [structuredmerge-fixtures](https://github.com/structuredmerge/structuredmerge-fixtures).
 The CLI itself does not need that checkout.
@@ -111,9 +131,10 @@ It reports UNKNOWN rather than guess when:
 - a file fails to parse, or a path holds no Ruby files.
 
 An unchanged dependency is always SAFE. Return types are not inferred, so calls on
-the result of another call are receivers of unknown type. Refinements, runtime
-`require` decisions and monkey patches applied by third parties are outside the
-model. Run the consumer's tests before upgrading.
+the result of another call are receivers of unknown type, matched by method
+name only. Runtime `require` decisions, monkey patches applied by third parties
+and hooks such as `method_added` are outside the model. Run the consumer's
+tests before upgrading.
 
 ## 🏢 Corporate Sponsorship
 

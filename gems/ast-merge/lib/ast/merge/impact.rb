@@ -36,6 +36,34 @@ module Ast
         private_methods singleton_methods instance_method public_instance_method method public_method
       ].freeze
       SCOPE_KINDS = %w[class module].freeze
+      # Methods Ruby and its core library call on their own: conversions,
+      # comparison, hashing, iteration, copying and serialization.
+      PROTOCOL_METHODS = %w[
+        to_s inspect to_str to_a to_ary to_h to_hash to_proc to_i to_int to_f to_sym to_json as_json
+        == != eql? equal? hash <=> === =~ ! each coerce
+        initialize_copy initialize_dup initialize_clone marshal_dump marshal_load encode_with init_with
+        deconstruct deconstruct_keys
+      ].freeze
+      # Built-in queries that never call back into the receiver.
+      INERT_QUERIES = %w[
+        nil? class frozen? object_id __id__ equal? instance_of? is_a? kind_of? respond_to? singleton_class
+        instance_variable_get instance_variable_set instance_variable_defined? instance_variables
+        method public_method methods public_methods
+      ].freeze
+      # Hooks Ruby runs when a class is subclassed or a module mixed in.
+      HOOK_METHODS = %w[inherited included extended prepended].freeze
+      # Every object answers to methods a dependency adds to these.
+      CORE_ROOTS = %w[Object Kernel BasicObject].freeze
+      # Core mixins of the classes literals belong to.
+      CORE_ANCESTORS = {
+        "String" => %w[Comparable], "Symbol" => %w[Comparable], "Integer" => %w[Numeric Comparable],
+        "Float" => %w[Numeric Comparable], "Rational" => %w[Numeric Comparable], "Complex" => %w[Numeric],
+        "Array" => %w[Enumerable], "Hash" => %w[Enumerable], "Range" => %w[Enumerable]
+      }.freeze
+      # Suffix on the fingerprint of a protected method.
+      PROTECTED = ":protected"
+      # Id of the scope that holds a file's top-level statements.
+      MAIN = "<main>"
 
       # Positional count and keyword names supplied at a call site.
       CallShape = Data.define(:positional, :keywords) do
@@ -117,9 +145,17 @@ module Ast
 
       # A class or module declaration. Ancestry entries are unresolved constant
       # paths; `nesting` is the lexical nesting outside the declaration.
+      #
+      # `body_fingerprint` covers the statements of the body that run at load
+      # time and are not declarations (nil when there are none). The scope
+      # `<main>` holds a file's top-level statements.
       ScopeRecord = Data.define(
-        :id, :kind, :superclass, :includes, :extends, :prepends, :nesting, :file, :line
-      )
+        :id, :kind, :superclass, :includes, :extends, :prepends, :nesting, :file, :line, :body_fingerprint
+      ) do
+        def initialize(body_fingerprint: nil, **fields)
+          super
+        end
+      end
 
       # A call or constant reference.
       #
@@ -221,7 +257,7 @@ module Ast
       # One version of the dependency overlaid with the consumer: merged
       # scopes, merged symbols, constant resolution and method lookup.
       class World
-        Scope = Struct.new(:id, :kind, :origins, :superclasses, :includes, :extends, :prepends, :file, :line)
+        Scope = Struct.new(:id, :kind, :origins, :superclasses, :includes, :extends, :prepends, :file, :line, :bodies)
         Entry = Struct.new(:record, :origin) do
           def id
             record.id
@@ -233,6 +269,7 @@ module Ast
           @symbols = {}
           @ancestors = {}
           @effective = {}
+          @protocols = {}
           add_facts(dependency, :dependency)
           add_facts(consumer, :consumer)
           add_scope_symbols
@@ -249,6 +286,12 @@ module Ast
 
         def scope_ids
           @scopes.keys
+        end
+
+        # Fingerprint of the load-time statements of a dependency scope.
+        def scope_body(id)
+          bodies = @scopes[id]&.bodies
+          bodies.sort.join("|") if bodies&.any?
         end
 
         # Singleton methods from extended modules are inherited by subclasses.
@@ -345,13 +388,8 @@ module Ast
         end
 
         def instance_method(scope_id, name, after: nil)
-          chain = ancestors(scope_id)
-          chain = chain.drop(chain.index(after) + 1) if after && chain.include?(after)
-          chain.each do |ancestor|
-            entry = @symbols["#{ancestor}##{name}"]
-            return entry if entry
-          end
-          nil
+          declared_method(scope_id, name, after: after) ||
+            core_method(CORE_ANCESTORS.fetch(scope_id, []) + CORE_ROOTS, name)
         end
 
         def singleton_method(scope_id, name, after: nil)
@@ -365,13 +403,13 @@ module Ast
             break unless scope
 
             scope.extends.reverse_each do |path, nesting|
-              entry = instance_method(resolve_const(path, nesting), name)
+              entry = declared_method(resolve_const(path, nesting), name)
               return entry if entry
             end
             parent = scope.superclasses.last
             current = parent && resolve_const(*parent)
           end
-          nil
+          core_method(%w[Class Module] + CORE_ROOTS, name)
         end
 
         # Resolve a call site to `[entry, matched_by, receiver_scope]`.
@@ -432,7 +470,10 @@ module Ast
           entry, = resolve(call)
           found = [entry, fallback(call)].compact
           # A call on a constant also depends on the constant's own value.
-          if call.dispatch == "method" && %w[const new].include?(call.receiver_kind) && call.receiver_path
+          # Ancestry changes are tracked on their own, so a hook call does not
+          # depend on which class it is sent to.
+          if call.dispatch == "method" && %w[const new].include?(call.receiver_kind) && call.receiver_path &&
+              !HOOK_METHODS.include?(call.name)
             constant = @symbols[lookup_const(call.receiver_path, call.nesting)]
             found << constant if constant
           end
@@ -444,6 +485,40 @@ module Ast
             end
           end
           found.uniq(&:id)
+        end
+
+        # The class or module a call names: the constant itself, or the
+        # receiver of a method call.
+        def named_scope(call)
+          named = call.dispatch == "constant" ||
+            (call.dispatch == "method" && %w[const new].include?(call.receiver_kind) && call.receiver_path)
+          return unless named
+
+          id = lookup_const(call.receiver_path, call.nesting)
+          id if @scopes.key?(id)
+        end
+
+        # Dependency methods Ruby or its core library may call on their own
+        # where `call` hands an object to code outside the model, keyed by
+        # `[name, singleton]`. `consumed` holds the constructions whose result
+        # is only the receiver of another call (see {Impact.consumed}).
+        def protocols(call, consumed)
+          scope = named_scope(call)
+          return {} unless scope
+
+          singleton = call.dispatch == "constant" || call.receiver_kind == "const"
+          if call.dispatch == "method" && call.receiver_kind == "const" && call.name == "new"
+            return {} if consumed.include?([call.file, call.offset, call.receiver_path])
+
+            singleton = false
+          elsif call.dispatch == "method"
+            return {} if INERT_QUERIES.include?(call.name) || resolve(call).first
+          end
+          @protocols[scope] ||= PROTOCOL_METHODS.product([false, true]).each_with_object({}) do |(name, level), found|
+            entry = lookup(scope, name, level)
+            found[[name, level]] = entry if entry&.origin == :dependency
+          end
+          @protocols[scope].select { |(_, level), _| level == singleton }
         end
 
         # The symbol an alias forwards to. `alias_of` is the id the target
@@ -465,6 +540,26 @@ module Ast
           singleton ? singleton_method(scope_id, name, after: after) : instance_method(scope_id, name, after: after)
         end
 
+        # An instance method found through the declared ancestors of `scope_id`.
+        def declared_method(scope_id, name, after: nil)
+          chain = ancestors(scope_id)
+          chain = chain.drop(chain.index(after) + 1) if after && chain.include?(after)
+          chain.each do |ancestor|
+            entry = @symbols["#{ancestor}##{name}"]
+            return entry if entry
+          end
+          nil
+        end
+
+        # A method the dependency adds to a core class every object inherits from.
+        def core_method(roots, name)
+          roots.each do |root|
+            entry = @symbols["#{root}##{name}"]
+            return entry if entry
+          end
+          nil
+        end
+
         def resolve_method(call)
           case call.receiver_kind
           when "const"
@@ -474,13 +569,16 @@ module Ast
 
             entry = instance_method(scope, "initialize") if call.name == "new"
             [entry, "constructor", scope]
-          when "new"
+          when "new", "literal"
+            return [nil, "unresolved", nil] unless call.receiver_path
+
             scope = lookup_const(call.receiver_path, call.nesting)
             entry = instance_method(scope, call.name)
             [entry, matched_by(entry, scope), scope]
           when "self"
             entry = lookup(call.self_scope, call.name, call.self_singleton) if call.self_scope
             entry ||= toplevel(call.name)
+            entry ||= core_method(CORE_ROOTS, call.name) unless call.self_scope
             [entry, matched_by(entry, call.self_scope), call.self_scope]
           else
             [nil, "unresolved", nil]
@@ -510,8 +608,9 @@ module Ast
         end
 
         def add_scope(record, origin)
-          scope = @scopes[record.id] ||= Scope.new(record.id, record.kind, Set.new, [], [], [], [], record.file, record.line)
+          scope = @scopes[record.id] ||= Scope.new(record.id, record.kind, Set.new, [], [], [], [], record.file, record.line, [])
           scope.origins << origin
+          scope.bodies << record.body_fingerprint if record.body_fingerprint && origin == :dependency
           inner = record.nesting + [record.id]
           scope.superclasses << [record.superclass, record.nesting] if record.superclass
           scope.includes.concat(record.includes.map { |path| [path, inner] })
@@ -551,6 +650,7 @@ module Ast
               refs.map { |path, nesting| resolve_const(path, nesting) }.reject { |id| @scopes.key?(id) }
             end
             ancestry = [
+              *scope.bodies.sort,
               outside.call(scope.superclasses.last(1)).join,
               *%i[includes extends prepends].map { |kind| outside.call(scope.public_send(kind)).uniq.join(",") }
             ].join(";")
@@ -603,6 +703,7 @@ module Ast
         def report
           if comparable?
             compare
+            note_load_time
             match_consumer_calls
             check_consumer_escapes
           end
@@ -620,7 +721,11 @@ module Ast
           @changed_names = Hash.new { |map, key| map[key] = [] }
           @changes.each_key do |id|
             record = @old_symbols.fetch(id).record
-            @changed_names[record.name] << record if METHOD_KINDS.include?(record.kind) && record.exported
+            # Another instance of the class can call a protected method.
+            reachable = record.exported || [record, @new_symbols[id]&.record].compact.any? do |version|
+              version.body_fingerprint.include?(PROTECTED)
+            end
+            @changed_names[record.name] << record if METHOD_KINDS.include?(record.kind) && reachable
           end
           find_suspects
           self
@@ -679,22 +784,33 @@ module Ast
           observed = {}
           [[@before, @old], [@after, @new]].each do |files, world|
             reached << (targets = Hash.new { |map, key| map[key] = [] })
+            consumed = Impact.consumed(files)
             files.flat_map(&:calls).each do |call|
-              next unless call.owner
+              # Class bodies and top-level code run when the file loads.
+              owner = call.owner || call.self_scope || MAIN
 
               entry, _, scope = world.resolve(call)
+              # A class body naming its own ancestors is ancestry, tracked apart.
+              next if call.owner.nil? && call.dispatch == "constant" && world.lineage(owner).include?(scope)
+
               query = observed_scope(call, entry, entry, scope)
-              observed[call.owner] ||= query if query
+              observed[owner] ||= query if query
 
               world.targets(call).each do |entry|
-                targets[call.owner] << entry.id
-                next unless entry.origin == :dependency && entry.id != call.owner
+                targets[owner] << entry.id
+                next unless entry.origin == :dependency && entry.id != owner
 
-                @callers[entry.id] << call.owner
-                @edge_calls[[entry.id, call.owner]] << call
+                @callers[entry.id] << owner
+                @edge_calls[[entry.id, owner]] << call
+              end
+              # The core library converts, compares, hashes and iterates
+              # the objects it is handed.
+              world.protocols(call, consumed).each_value do |entry|
+                targets[owner] << entry.id
+                @callers[entry.id] << owner unless entry.id == owner
               end
               if call.dispatch == "method" && call.receiver_kind == "unknown"
-                @unknown_calls[call.owner] << call
+                @unknown_calls[owner] << call
               end
             end
             world.dependency_symbols.each_value do |entry|
@@ -876,47 +992,96 @@ module Ast
 
         def match_consumer_calls
           unresolved = Hash.new { |map, key| map[key] = [] }
+          consumed = Impact.consumed(@consumer)
           @consumer.flat_map(&:calls).each do |call|
-            entry, matched_by, scope = @old.resolve(call)
-            current, = @new.resolve(call)
-            # Losing a lookup path is observable even when the declaration survives.
-            if entry&.origin == :dependency && !current && @new_symbols.key?(entry.id)
-              record = entry.record
-              change = SymbolChange.new(symbol_id: entry.id, name: record.name, kind: :removed,
-                file: record.file, before_signature: record.signature, after_signature: nil)
-              @affected << AffectedCall.new(call, change, "dispatch")
-              next
-            end
-            observed = observed_scope(call, entry, current, scope)
-            observed ||= observed_fallback(call) unless entry || current
-            if observed
-              record = (@old_symbols[observed] || @new_symbols[observed])&.record
-              change = SymbolChange.new(
-                symbol_id: observed, name: record&.name || observed.split("::").last, kind: :body_changed, file: record&.file || call.file,
-                before_signature: record&.signature, after_signature: record&.signature,
-                via: @membership[observed]
-              )
-              @affected << AffectedCall.new(call, change, "ancestry")
-              next
-            end
-            if current&.origin == :dependency && current.id != entry&.id
-              # A method such as `to_s` came from outside the model before.
-              added = call.dispatch == "method" && (call.name != "new" || @old.dependency_scope?(scope))
-              if entry || added
-                match_redirect(call, entry, current)
-                next
-              end
-            end
-            if entry
-              match_resolved(call, entry, matched_by) if entry.origin == :dependency
-            elsif call.dispatch == "method"
-              match_unresolved(call, scope, unresolved)
-            end
+            matched = @affected.size
+            match_call(call, unresolved)
+            match_implicit(call, consumed) if @affected.size == matched
           end
           unresolved.each do |name, calls|
             first = calls.first
             note "unresolved receiver for `#{name}`: #{calls.size} call site(s), first at #{first.file}:#{first.line}"
           end
+        end
+
+        def match_call(call, unresolved)
+          entry, matched_by, scope = @old.resolve(call)
+          current, = @new.resolve(call)
+          # Losing a lookup path is observable even when the declaration survives.
+          if entry&.origin == :dependency && !current && @new_symbols.key?(entry.id)
+            record = entry.record
+            change = SymbolChange.new(symbol_id: entry.id, name: record.name, kind: :removed,
+              file: record.file, before_signature: record.signature, after_signature: nil)
+            @affected << AffectedCall.new(call, change, "dispatch")
+            return
+          end
+          observed = observed_scope(call, entry, current, scope)
+          observed ||= observed_fallback(call) unless entry || current
+          if observed
+            record = (@old_symbols[observed] || @new_symbols[observed])&.record
+            change = SymbolChange.new(
+              symbol_id: observed, name: record&.name || observed.split("::").last, kind: :body_changed, file: record&.file || call.file,
+              before_signature: record&.signature, after_signature: record&.signature,
+              via: @membership[observed]
+            )
+            @affected << AffectedCall.new(call, change, "ancestry")
+            return
+          end
+          if current&.origin == :dependency && current.id != entry&.id
+            # A method such as `to_s` came from outside the model before.
+            added = call.dispatch == "method" && (call.name != "new" || @old.dependency_scope?(scope))
+            return match_redirect(call, entry, current) if entry || added
+          end
+          if entry
+            match_resolved(call, entry, matched_by) if entry.origin == :dependency
+          elsif call.dispatch == "method"
+            match_unresolved(call, scope, unresolved)
+          end
+        end
+
+        # Class bodies and top-level code run once, when the file loads, and
+        # can change state any consumer reads. Their reach is not modelled.
+        def note_load_time
+          @changes.values.sort_by(&:symbol_id).each do |change|
+            id = change.symbol_id
+            next unless @old.scope_body(id) || @new.scope_body(id)
+            next unless change.via || change.kind == :transitive_body_changed || @old.scope_body(id) != @new.scope_body(id)
+
+            note "load-time code of #{id} changed (#{change.file})"
+          end
+        end
+
+        # What naming a class observes besides the call itself: the code its
+        # body runs at load time, and the methods Ruby calls on its own.
+        def match_implicit(call, consumed)
+          scope = @old.named_scope(call) || @new.named_scope(call)
+          return unless scope
+
+          loaded = @changes[scope]
+          if loaded && loaded.kind != :removed && SCOPE_KINDS.include?(@old_symbols[scope]&.record&.kind)
+            @affected << AffectedCall.new(call, loaded, "receiver")
+            return
+          end
+          was = @old.protocols(call, consumed)
+          now = @new.protocols(call, consumed)
+          change = (was.keys | now.keys).sort_by(&:first).filter_map { |key| protocol_change(was[key], now[key]) }.first
+          @affected << AffectedCall.new(call, change, "protocol") if change
+        end
+
+        # The change to one implicitly called method: its own, or a different
+        # method answering after the upgrade.
+        def protocol_change(prior, current)
+          same = prior&.id == current&.id
+          own = @changes[prior.id] if same && prior
+          return if same && !own
+
+          record = (current || prior).record
+          SymbolChange.new(
+            symbol_id: record.id, name: record.name, file: record.file,
+            kind: (own&.kind == :transitive_body_changed) ? own.kind : :body_changed,
+            before_signature: prior&.record&.signature, after_signature: current&.record&.signature,
+            via: own&.via, replaces: (prior && current && !own) ? prior.id : nil
+          )
         end
 
         # The call resolves to a different dependency symbol after the upgrade:
@@ -968,7 +1133,7 @@ module Ast
 
         def match_unresolved(call, scope, unresolved)
           case call.receiver_kind
-          when "const", "new"
+          when "const", "new", "literal"
             return unless @old.dependency_scope?(scope) || @new.dependency_scope?(scope)
 
             change = @changes[scope]
@@ -1113,6 +1278,19 @@ module Ast
       end
 
       module_function
+
+      # Constructions whose result is only the receiver of another call, as
+      # in `A.new.name`: both calls start at the same offset.
+      #
+      # @param files [Array<FileFacts>]
+      # @return [Set<Array>] `[file, offset, receiver_path]`
+      def consumed(files)
+        files.flat_map(&:calls).each_with_object(Set.new) do |call, found|
+          next unless call.dispatch == "method" && call.receiver_kind == "new" && call.name != "new"
+
+          found << [call.file, call.offset, call.receiver_path]
+        end
+      end
 
       # Diff extracted FileFacts between two dependency versions, including
       # fixed-point propagation through the dependency's own call graph.

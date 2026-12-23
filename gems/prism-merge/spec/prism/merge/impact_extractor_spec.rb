@@ -96,6 +96,50 @@ RSpec.describe Prism::Merge::ImpactExtractor do
     expect(found["A#size"].parameters).to be_nil
   end
 
+  it "records the calls Ruby makes on its own" do
+    facts = extract(<<~'RUBY')
+      class C < Base
+        include Mixin
+
+        def run(list, other)
+          text = "#{Dep.new}"
+          for item in list do item end
+          total = Dep.new
+          total += 1
+          list.map(&:name)
+          [*other, text != other]
+        end
+      end
+    RUBY
+    implicit = facts.calls.map { |call| [call.name, call.receiver_kind, call.receiver_path] }
+    expect(implicit).to include(
+      ["inherited", "const", "Base"], ["included", "const", "Mixin"], ["to_s", "new", "Dep"],
+      ["each", "unknown", nil], ["+", "new", "Dep"], ["name", "unknown", nil], ["to_a", "unknown", nil],
+      ["==", "unknown", nil]
+    )
+  end
+
+  it "fingerprints load-time statements and marks protected methods" do
+    facts = extract(<<~RUBY)
+      setup!
+      class C
+        attr_reader :name
+        register :c
+        LIMIT = compute
+
+        protected
+
+        def peer; end
+      end
+    RUBY
+    bodies = facts.scopes.to_h { |scope| [scope.id, scope.body_fingerprint] }
+    expect(bodies.keys).to contain_exactly("C", "<main>")
+    expect(bodies.values).to all(be_a(String))
+    expect(extract("class C\n  attr_reader :name\n  LIMIT = 1\nend\n").scopes.first.body_fingerprint).to be_nil
+    expect(facts.symbols.find { |symbol| symbol.id == "C#peer" }.body_fingerprint).to end_with(":protected")
+    expect(facts.calls.find { |call| call.name == "compute" }.owner).to eq("C::LIMIT")
+  end
+
   it "classifies call receivers" do
     facts = extract(<<~RUBY)
       class C < Base
@@ -119,7 +163,7 @@ RSpec.describe Prism::Merge::ImpactExtractor do
     calls = facts.calls.select { |call| call.owner == "C#run" }.to_h { |call| [call.name, call] }
     expect(calls.transform_values { |call| [call.receiver_kind, call.receiver_path] }).to include(
       "work" => ["new", "Dep::Worker"], "get" => ["new", "Dep::Client"], "helper" => ["self", nil],
-      "unknown" => ["unknown", nil], "upcase" => ["literal", nil], "configure" => ["const", "Dep"],
+      "unknown" => ["unknown", nil], "upcase" => ["literal", "::String"], "configure" => ["const", "Dep"],
       "close" => ["new", "Dep::Client"], "run" => ["self", nil]
     )
     expect(calls["run"].dispatch).to eq("super")
