@@ -42,6 +42,8 @@ module Ast
         end
 
         def accepts?(shape)
+          return false if keyword_rest == :forbidden && shape.keywords.any?
+
           positional = shape.positional
           keys = shape.keywords
           if keys.any? && required_keywords.empty? && optional_keywords.empty? && !keyword_rest
@@ -53,7 +55,7 @@ module Ast
           return false if !rest && positional > required + optional
           return false unless (required_keywords - keys).empty?
 
-          keyword_rest || (keys - required_keywords - optional_keywords).empty?
+          keyword_rest == true || (keys - required_keywords - optional_keywords).empty?
         end
 
         def to_s
@@ -61,7 +63,7 @@ module Ast
           parts << "*" if rest
           parts.concat(required_keywords.sort.map { |key| "#{key}:" })
           parts.concat(optional_keywords.sort.map { |key| "#{key}:?" })
-          parts << "**" if keyword_rest
+          parts << (keyword_rest == :forbidden ? "**nil" : "**") if keyword_rest
           "(#{parts.join(", ")})"
         end
       end
@@ -409,7 +411,7 @@ module Ast
             ancestry = [
               scope.superclasses.map { |path, nesting| resolve_const(path, nesting) }.last.to_s,
               *%i[includes extends prepends].map do |kind|
-                scope.public_send(kind).map { |path, nesting| resolve_const(path, nesting) }.uniq.sort.join(",")
+                scope.public_send(kind).map { |path, nesting| resolve_const(path, nesting) }.uniq.join(",")
               end
             ].join(";")
             @symbols[scope.id] = Entry.new(
@@ -510,10 +512,10 @@ module Ast
             after = @new_symbols[id]&.record
             kind = if after.nil?
               :removed
-            elsif before.signature != after.signature
-              :signature_changed
             elsif before.exported && !after.exported
               :visibility_restricted
+            elsif before.signature != after.signature
+              :signature_changed
             elsif before.body_fingerprint != after.body_fingerprint
               :body_changed
             end
@@ -552,7 +554,12 @@ module Ast
           queue = @changes.keys
           queue.each do |callee|
             @callers[callee].each do |caller|
-              next if @changes.key?(caller)
+              if (direct = @changes[caller])
+                if %i[signature_changed visibility_restricted].include?(direct.kind) && !direct.via
+                  @changes[caller] = direct.with(via: callee)
+                end
+                next
+              end
 
               before = @old_symbols[caller]&.record
               after = @new_symbols[caller]&.record
@@ -603,6 +610,13 @@ module Ast
           unresolved = Hash.new { |map, key| map[key] = [] }
           @consumer.flat_map(&:calls).each do |call|
             entry, matched_by, scope = @old.resolve(call)
+            current, = @new.resolve(call)
+            if current&.origin == :dependency && current.id != entry&.id && call.dispatch == "method"
+              if entry || (call.name == "new" && @old.dependency_scope?(scope))
+                match_redirect(call, entry, current)
+                next
+              end
+            end
             if entry
               match_resolved(call, entry, matched_by) if entry.origin == :dependency
             elsif call.dispatch == "method"
@@ -613,6 +627,24 @@ module Ast
             first = calls.first
             note "unresolved receiver for `#{name}`: #{calls.size} call site(s), first at #{first.file}:#{first.line}"
           end
+        end
+
+        # An added override can replace an unchanged inherited method.
+        # With no previous initializer, Object#initialize takes zero arguments.
+        def match_redirect(call, entry, current)
+          target = @new_symbols.fetch(current.id).record
+          prior = entry && @old_symbols.fetch(entry.id, entry).record
+          prior ||= target.with(parameters: CallableSignature.arity, signature: "()", body_fingerprint: "implicit")
+          change = SymbolChange.new(
+            symbol_id: target.id, name: target.name, kind: :body_changed, file: target.file,
+            before_signature: prior.signature, after_signature: target.signature, via: entry&.id
+          )
+          result = if prior.exported && !target.exported && call.receiver_kind != "self" && target.name != "initialize"
+            change.with(kind: :visibility_restricted)
+          else
+            compare_arity(call, prior, target, change)
+          end
+          @affected << AffectedCall.new(call, result, "dispatch") if result
         end
 
         def match_resolved(call, entry, matched_by)
@@ -685,14 +717,15 @@ module Ast
           when :visibility_restricted
             return change unless call.dispatch == "super" || call.receiver_kind == "self"
 
-            change.with(kind: :body_changed) if prior.body_fingerprint != @new_symbols.fetch(entry.id).record.body_fingerprint
+            compare_arity(call, prior, @new_symbols.fetch(entry.id).record, change)
           else
             change
           end
         end
 
         def compare_arity(call, prior, current, change)
-          same_body = prior.body_fingerprint == current.body_fingerprint
+          helper_changed = change.via && %i[signature_changed visibility_restricted].include?(change.kind)
+          same_body = prior.body_fingerprint == current.body_fingerprint && !helper_changed
           if prior.signature == current.signature
             return same_body ? nil : change.with(kind: :body_changed)
           end

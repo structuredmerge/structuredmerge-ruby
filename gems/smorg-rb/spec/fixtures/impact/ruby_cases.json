@@ -703,5 +703,82 @@
     "consumer": "def run(a) = a.n += 1",
     "expected": "UNKNOWN",
     "expected_kinds": []
+  },
+  {
+    "label": "positional swap",
+    "before": "class A; def self.f(x,y); x; end; end",
+    "after": "class A; def self.f(y,x); x; end; end",
+    "consumer": "A.f(1,2)",
+    "expected": "BEHAVIORAL"
+  },
+  {
+    "label": "visibility + sig",
+    "before": "class A; def f; 1; end; end",
+    "after": "class A; private; def f(x=nil); 1; end; end",
+    "consumer": "A.new.f",
+    "expected": "BREAKING"
+  },
+  {
+    "label": "kw rejected",
+    "before": "class A; def self.f(x); 1; end; end",
+    "after": "class A; def self.f(x,**nil); 1; end; end",
+    "consumer": "A.f(k:1)",
+    "expected": "BREAKING"
+  },
+  {
+    "label": "destructure",
+    "before": "class A; def self.f(x); x; end; end",
+    "after": "class A; def self.f((x,y)); x; end; end",
+    "consumer": "A.f([1,2])",
+    "expected": "BEHAVIORAL"
+  },
+  {
+    "label": "override",
+    "before": "class P; def f; 1; end; end; class A<P; end",
+    "after": "class P; def f; 1; end; end; class A<P; def f(x); 2; end; end",
+    "consumer": "A.new.f",
+    "expected": "BREAKING"
+  },
+  {
+    "label": "include order",
+    "before": "module M; def f; 1; end; end; module N; def f(x); 2; end; end; class A; include M; include N; end",
+    "after": "module M; def f; 1; end; end; module N; def f(x); 2; end; end; class A; include N; include M; end",
+    "consumer": "A.new.f(1)",
+    "expected": "BREAKING"
+  },
+  {
+    "label": "new init",
+    "before": "class A; ; end",
+    "after": "class A; def initialize(x); end; end",
+    "consumer": "A.new",
+    "expected": "BREAKING"
+  },
+  {
+    "label": "swap default names",
+    "before": "class A; def self.f(x:1,y:2); x; end; end",
+    "after": "class A; def self.f(y:1,x:2); x; end; end",
+    "consumer": "A.f",
+    "expected": "BEHAVIORAL"
+  },
+  {
+    "label": "private + rest",
+    "before": "class A; def f;1;end; end",
+    "after": "class A; private;def f(*args);1;end; end",
+    "consumer": "A.new.f",
+    "expected": "BREAKING"
+  },
+  {
+    "label": "helper + rest",
+    "before": "class A; def self.f;g;end;def self.g;1;end; end",
+    "after": "class A; def self.f(*args);g;end;def self.g;2;end; end",
+    "consumer": "A.f",
+    "expected": "BEHAVIORAL"
+  },
+  {
+    "label": "internal visibility and arity",
+    "before": "class A; def f;1;end;end",
+    "after": "class A; private; def f(x);1;end;end",
+    "consumer": "class B < A; def g; f; end; end; B.new.g",
+    "expected": "BREAKING"
   }
 ]

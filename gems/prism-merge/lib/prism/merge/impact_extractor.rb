@@ -623,9 +623,23 @@ module Prism
         def callable_fingerprint(parameters, body)
           optional = parameters ? parameters.optionals + parameters.keywords : []
           defaults = optional.filter_map do |parameter|
-            fingerprint(parameter.value) if parameter.respond_to?(:value)
+            next unless parameter.respond_to?(:value)
+
+            key = parameter.name if parameter.is_a?(::Prism::OptionalKeywordParameterNode)
+            "#{key}=#{fingerprint(parameter.value)}"
           end
-          ([fingerprint(body)] + defaults).join(":")
+          bindings = []
+          if parameters
+            references = parameter_names(body)
+            (parameters.requireds + parameters.optionals + parameters.posts).each_with_index do |param, index|
+              if param.is_a?(::Prism::MultiTargetNode)
+                bindings << "#{index}:#{fingerprint(param)}"
+              elsif references.include?(param.name)
+                bindings << "#{index}:#{param.name}"
+              end
+            end
+          end
+          ([fingerprint(body)] + defaults + bindings).join(":")
         end
 
         def signature_for(parameters)
@@ -639,7 +653,11 @@ module Prism
             rest: forwarding || !parameters.rest.nil?,
             required_keywords: keywords.grep(::Prism::RequiredKeywordParameterNode).map { |key| key.name.to_s }.sort,
             optional_keywords: keywords.grep(::Prism::OptionalKeywordParameterNode).map { |key| key.name.to_s }.sort,
-            keyword_rest: forwarding || parameters.keyword_rest.is_a?(::Prism::KeywordRestParameterNode)
+            keyword_rest: if parameters.keyword_rest.is_a?(::Prism::NoKeywordsParameterNode)
+              :forbidden
+            else
+              forwarding || parameters.keyword_rest.is_a?(::Prism::KeywordRestParameterNode)
+            end
           )
         end
 
