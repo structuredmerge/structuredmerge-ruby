@@ -522,6 +522,15 @@ module TreeHaver
 
         alias_method :field, :child_by_field_name
 
+        # Canonical S-expression built from Prism's own fields, so that
+        # semantic details Prism keeps outside child nodes (names, operators,
+        # flags) take part while locations and comments do not.
+        #
+        # @return [String]
+        def canonical_ast_sexp
+          canonical_prism_sexp(@inner_node)
+        end
+
         # String representation
         #
         # @return [String]
@@ -557,6 +566,37 @@ module TreeHaver
             super
           end
         end
+
+        private
+
+        # Locations and the source slices Prism derives from them (`opening`,
+        # `closing`, `message`, ...) are formatting. These flag predicates carry
+        # the semantics those slices would otherwise hint at.
+        SEMANTIC_FLAGS = %i[
+          safe_navigation? exclude_end? begin_modifier? ignore_case? extended? multi_line? once?
+        ].freeze
+
+        def canonical_prism_sexp(value)
+          case value
+          when ::Prism::Node
+            keyed = value.deconstruct_keys(nil)
+            fields = keyed.filter_map do |key, field|
+              next if key == :node_id || key == :location || key.end_with?("_loc")
+              next if field.is_a?(::Prism::Location)
+              # A string beside a `<key>_loc` is that location's source slice.
+              next if keyed.key?(:"#{key}_loc") && (field.nil? || field.is_a?(String))
+
+              "#{key}:#{canonical_prism_sexp(field)}"
+            end
+            flags = SEMANTIC_FLAGS.select { |flag| value.respond_to?(flag) && value.public_send(flag) }
+            fields << "flags:#{flags.join(",")}" if flags.any?
+            "(#{value.class.name.split("::").last} #{fields.join(" ")})"
+          when Array
+            "[#{value.map { |element| canonical_prism_sexp(element) }.join(" ")}]"
+          else
+            value.inspect
+          end
+        end
       end
 
       # Register the availability checker for RSpec dependency tags
@@ -566,3 +606,4 @@ module TreeHaver
     end
   end
 end
+

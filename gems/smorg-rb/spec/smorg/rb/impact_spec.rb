@@ -69,7 +69,7 @@ RSpec.describe Smorg::RB::Impact do
       expect(status).to eq(1)
       expect(report["verdict"]).to eq("BEHAVIORAL")
       expect(report["affected_calls"].first["change"]["kind"]).to eq("transitive_body_changed")
-      expect(report["affected_calls"].first["change"]["via"]).to eq("helper")
+      expect(report["affected_calls"].first["change"]["via"]).to eq("Dep.helper")
     end
   end
 
@@ -97,7 +97,62 @@ RSpec.describe Smorg::RB::Impact do
     end
   end
 
-  JSON.parse(File.read(File.join(__dir__, "ruby_cases.json"))).each do |fixture|
+  it "reports the shared JSON shape" do
+    with_dirs(
+      before_files: {"dep.rb" => "class A; def self.f(a, b = 1, *r, k:, o: 2, **z); 1; end; end"},
+      after_files: {"dep.rb" => "class A; def self.f(a, b = 1, *r, k:, o: 2, **z); 2; end; end"},
+      consumer_files: {"app.rb" => "A.f(1, k: 2)\n"}
+    ) do |before, after, consumer|
+      _status, report, _err = run_impact_json(before, after, consumer)
+      expect(report.keys).to eq(
+        %w[verdict summary coverage uncertainties changed_symbols affected_calls dynamic_escapes parse_errors]
+      )
+      hit = report["affected_calls"].first
+      expect(hit["matched_by"]).to eq("direct")
+      expect(hit["call"]).to eq(
+        "name" => "f", "qualifier" => "A", "file" => "app.rb", "line" => 1, "offset" => 0,
+        "target" => "A.f", "arguments" => {"positional" => 1, "keywords" => ["k"]}
+      )
+      expect(hit["change"]).to eq(
+        "symbol_id" => "A.f", "name" => "f", "kind" => "body_changed", "file" => "dep.rb",
+        "before_signature" => "(_, _=?, *, k:, o:?, **)", "after_signature" => "(_, _=?, *, k:, o:?, **)",
+        "via" => nil
+      )
+    end
+  end
+
+  it "returns SAFE for an unchanged dependency that uses dynamic dispatch" do
+    dep = {"lib/dep.rb" => "module Dep\n  def self.foo(m) = send(m)\n  define_method(:x) { 1 }\nend\n"}
+    with_dirs(before_files: dep, after_files: dep, consumer_files: {"app.rb" => "Dep.foo(:x)\n"}) do |before, after, consumer|
+      status, report, _err = run_impact_json(before, after, consumer)
+      expect(status).to eq(0)
+      expect(report["uncertainties"]).to be_empty
+    end
+  end
+
+  it "scans nested vendor directories and non-.rb Ruby files, but not a root-level vendor directory" do
+    with_dirs(
+      before_files: {"lib/dep/vendor/x.rb" => "class A; def self.f; 1; end; end", "vendor/y.rb" => "class B; def self.g; 1; end; end"},
+      after_files: {"lib/dep/vendor/x.rb" => "class A; def self.f; 2; end; end", "vendor/y.rb" => "class B; end"},
+      consumer_files: {"Rakefile" => "A.f\n", "tasks/x.rake" => "B.g\n"}
+    ) do |before, after, consumer|
+      status, report, _err = run_impact_json(before, after, consumer)
+      expect(status).to eq(1)
+      expect(report["affected_calls"].map { |hit| hit.dig("call", "file") }).to eq(["Rakefile"])
+    end
+  end
+
+  it "exits 4, not a verdict code, when the analysis itself fails" do
+    allow(Ast::Merge::Impact).to receive(:analyze).and_raise(NoMethodError, "boom")
+    with_dirs(before_files: {"a.rb" => "1"}, after_files: {"a.rb" => "1"}, consumer_files: {"a.rb" => "1"}) do |before, after, consumer|
+      err = StringIO.new
+      status = described_class.run(["--before", before, "--after", after, "--consumer", consumer], stdout: StringIO.new, stderr: err)
+      expect(status).to eq(4)
+      expect(err.string).to include("internal error: NoMethodError: boom")
+    end
+  end
+
+  JSON.parse(File.read(File.expand_path("../../fixtures/impact/ruby_cases.json", __dir__))).each do |fixture|
     it "meets the shared Ruby contract for #{fixture.fetch("label")}" do
       with_dirs(
         before_files: {"dep.rb" => fixture.fetch("before")},
@@ -109,6 +164,11 @@ RSpec.describe Smorg::RB::Impact do
         expect(report.fetch("verdict")).to eq(fixture.fetch("expected"))
         expect(status).to eq(%w[SAFE BEHAVIORAL BREAKING UNKNOWN].index(fixture.fetch("expected")))
         expect(report.fetch("affected_calls").size).to eq(fixture["expected_count"]) if fixture["expected_count"]
+        if fixture["expected_kinds"]
+          kinds = report.fetch("affected_calls").map { |hit| hit.dig("change", "kind") }.sort
+          expect(kinds).to eq(fixture["expected_kinds"])
+        end
+        expect(report.fetch("coverage")).to eq(report.fetch("uncertainties").empty? ? "complete_within_model" : "partial")
       end
     end
   end

@@ -1,23 +1,20 @@
 # frozen_string_literal: true
 
-require "set"
+require "digest"
 
 module Ast
   module Merge
     # Language-agnostic symbol-level impact analysis over SM-extracted FileFacts.
     #
-    # Family gems (e.g. ruby-merge + prism-merge) extract FileFacts from
-    # TreeHaver / FileAnalysis trees using TreeHaver::Base::Node#canonical_ast_fingerprint.
-    # This module owns symbol diffing, transitive callee propagation, consumer
-    # call-site matching, and verdict classification.
+    # Family gems (e.g. prism-merge) extract FileFacts: declared symbols, declared
+    # scopes (classes and modules with their ancestry), call sites and dynamic
+    # escapes. This module owns constant and method resolution, symbol diffing,
+    # call-graph propagation, consumer call-site matching and verdict
+    # classification.
+    #
+    # The JSON shape produced by {Report#to_h} is shared with the Rust
+    # implementation in `ast-merge::impact`.
     module Impact
-      SEVERITY = {
-        removed: 3,
-        signature_changed: 2,
-        body_changed: 1,
-        transitive_body_changed: 1
-      }.freeze
-
       EXIT_CODES = {
         safe: 0,
         behavioral: 1,
@@ -25,47 +22,105 @@ module Ast
         unknown: 3
       }.freeze
 
+      BREAKING_KINDS = %i[removed signature_changed visibility_restricted].freeze
+      METHOD_KINDS = %w[method singleton_method].freeze
+      SCOPE_KINDS = %w[class module].freeze
+
+      # Positional count and keyword names supplied at a call site.
+      CallShape = Data.define(:positional, :keywords) do
+        def to_h
+          {positional: positional, keywords: keywords}
+        end
+      end
+
+      # Arity model of a callable. `to_s` is the canonical signature string.
+      CallableSignature = Data.define(
+        :required, :optional, :rest, :required_keywords, :optional_keywords, :keyword_rest
+      ) do
+        def self.arity(required = 0, optional = 0)
+          new(required, optional, false, [], [], false)
+        end
+
+        def accepts?(shape)
+          positional = shape.positional
+          keys = shape.keywords
+          if keys.any? && required_keywords.empty? && optional_keywords.empty? && !keyword_rest
+            # Keywords passed to a method without keyword parameters become one positional hash.
+            positional += 1
+            keys = []
+          end
+          return false if positional < required
+          return false if !rest && positional > required + optional
+          return false unless (required_keywords - keys).empty?
+
+          keyword_rest || (keys - required_keywords - optional_keywords).empty?
+        end
+
+        def to_s
+          parts = Array.new(required, "_") + Array.new(optional, "_=?")
+          parts << "*" if rest
+          parts.concat(required_keywords.sort.map { |key| "#{key}:" })
+          parts.concat(optional_keywords.sort.map { |key| "#{key}:?" })
+          parts << "**" if keyword_rest
+          "(#{parts.join(", ")})"
+        end
+      end
+
+      # A declared method, constant or alias.
+      #
+      # `owner` is the id of the enclosing scope ("" at the top level),
+      # `singleton` tells class-level from instance-level methods, `parameters`
+      # is nil when the arity is not statically known and `alias_of` names the
+      # method this symbol forwards to within the same scope.
       SymbolRecord = Data.define(
-        :id, :name, :kind, :signature, :body_fingerprint, :callees, :exported, :file, :line
+        :id, :name, :kind, :owner, :singleton, :signature, :parameters,
+        :body_fingerprint, :exported, :file, :line, :alias_of
+      )
+
+      # A class or module declaration. Ancestry entries are unresolved constant
+      # paths; `nesting` is the lexical nesting outside the declaration.
+      ScopeRecord = Data.define(
+        :id, :kind, :superclass, :includes, :extends, :prepends, :nesting, :file, :line
+      )
+
+      # A call or constant reference.
+      #
+      # dispatch: "method", "constant" or "super".
+      # receiver_kind (method dispatch): "const", "new", "self", "literal" or "unknown".
+      # owner: id of the enclosing method, when there is one.
+      CallSite = Data.define(
+        :name, :qualifier, :file, :line, :offset, :target, :arguments, :dispatch,
+        :receiver_kind, :receiver_path, :nesting, :owner, :self_scope, :self_singleton, :in_block
       ) do
         def to_h
           {
-            id: id,
             name: name,
-            kind: kind,
-            signature: signature,
-            body_fingerprint: body_fingerprint,
-            callees: callees,
-            exported: exported,
+            qualifier: qualifier,
             file: file,
-            line: line
+            line: line,
+            offset: offset,
+            target: target,
+            arguments: arguments&.to_h
           }
         end
       end
 
-      CallSite = Data.define(:name, :qualifier, :file, :line, :offset, :target, :shape) do
-        def to_h
-          super
-        end
-      end
-
-      DynamicEscape = Data.define(:kind, :file, :line, :snippet) do
+      # A construct the static model cannot follow. `call` carries the receiver
+      # of the dynamic call, `owner` the enclosing method and `scope` the
+      # enclosing class or module.
+      DynamicEscape = Data.define(:kind, :file, :line, :snippet, :owner, :scope, :call) do
         def to_h
           {kind: kind, file: file, line: line, snippet: snippet}
         end
       end
 
-      FileFacts = Data.define(:file, :language, :symbols, :calls, :dynamic_escapes, :parse_errors)
+      FileFacts = Data.define(:file, :language, :symbols, :calls, :dynamic_escapes, :parse_errors, :scopes)
 
       SymbolChange = Data.define(
         :symbol_id, :name, :kind, :file, :before_signature, :after_signature, :via
       ) do
         def breaking?
-          kind == :removed || kind == :signature_changed
-        end
-
-        def severity
-          SEVERITY.fetch(kind, 0)
+          BREAKING_KINDS.include?(kind)
         end
 
         def to_h
@@ -94,158 +149,642 @@ module Ast
           EXIT_CODES.fetch(verdict, 3)
         end
 
+        def coverage
+          uncertainties.empty? ? "complete_within_model" : "partial"
+        end
+
         def to_h
           {
             verdict: verdict.to_s.upcase,
             summary: summary,
+            coverage: coverage,
+            uncertainties: uncertainties,
             changed_symbols: changed_symbols.map(&:to_h),
             affected_calls: affected_calls.map(&:to_h),
             dynamic_escapes: dynamic_escapes.map(&:to_h),
-            uncertainties: uncertainties,
-            coverage: uncertainties.empty? ? "complete_within_model" : "partial",
             parse_errors: parse_errors
           }
+        end
+      end
+
+      # One version of the dependency overlaid with the consumer: merged
+      # scopes, merged symbols, constant resolution and method lookup.
+      class World
+        Scope = Struct.new(:id, :kind, :origins, :superclasses, :includes, :extends, :prepends, :file, :line)
+        Entry = Struct.new(:record, :origin) do
+          def id
+            record.id
+          end
+        end
+
+        def initialize(dependency, consumer)
+          @scopes = {}
+          @symbols = {}
+          @ancestors = {}
+          @effective = {}
+          add_facts(dependency, :dependency)
+          add_facts(consumer, :consumer)
+          add_scope_symbols
+        end
+
+        def dependency_symbols
+          @dependency_symbols ||= @symbols.select { |_id, entry| entry.origin == :dependency }
+            .transform_values { |entry| Entry.new(effective(entry), :dependency) }
+        end
+
+        def symbol(id)
+          @symbols[id]
+        end
+
+        def dependency_scope?(id)
+          @scopes[id]&.origins&.include?(:dependency) || @symbols[id]&.origin == :dependency
+        end
+
+        # Resolve a constant path against a lexical nesting (innermost last).
+        def resolve_const(path, nesting)
+          return path.delete_prefix("::") if path.start_with?("::")
+
+          head, rest = path.split("::", 2)
+          nesting.reverse_each do |namespace|
+            candidate = "#{namespace}::#{head}"
+            return [candidate, rest].compact.join("::") if known_const?(candidate)
+          end
+          path
+        end
+
+        # Method resolution order for instance methods of `id`.
+        def ancestors(id, stack = [])
+          return @ancestors[id] if @ancestors.key?(id)
+          return [id] if stack.include?(id)
+
+          scope = @scopes[id]
+          return [id] unless scope
+
+          inner = stack + [id]
+          expand = lambda do |refs|
+            refs.reverse.flat_map { |path, nesting| ancestors(resolve_const(path, nesting), inner) }
+          end
+          list = expand.call(scope.prepends)
+          list << id
+          list.concat(expand.call(scope.includes))
+          parent = scope.superclasses.last
+          list.concat(ancestors(resolve_const(*parent), inner)) if parent
+          list.uniq!
+          @ancestors[id] = list if stack.empty?
+          list
+        end
+
+        # Scopes that inherit from or mix in `id`.
+        def descendants(id)
+          @descendants ||= @scopes.each_key.with_object(Hash.new { |map, key| map[key] = [] }) do |scope_id, map|
+            ancestors(scope_id).each { |ancestor| map[ancestor] << scope_id unless ancestor == scope_id }
+          end
+          @descendants.fetch(id, [])
+        end
+
+        def instance_method(scope_id, name, after: nil)
+          chain = ancestors(scope_id)
+          chain = chain.drop(chain.index(after) + 1) if after && chain.include?(after)
+          chain.each do |ancestor|
+            entry = @symbols["#{ancestor}##{name}"]
+            return entry if entry
+          end
+          nil
+        end
+
+        def singleton_method(scope_id, name, after: nil)
+          current = scope_id
+          seen = Set.new
+          while current && seen.add?(current)
+            entry = @symbols["#{current}.#{name}"] unless current == after
+            return entry if entry
+
+            scope = @scopes[current]
+            break unless scope
+
+            scope.extends.reverse_each do |path, nesting|
+              entry = instance_method(resolve_const(path, nesting), name)
+              return entry if entry
+            end
+            parent = scope.superclasses.last
+            current = parent && resolve_const(*parent)
+          end
+          nil
+        end
+
+        # Resolve a call site to `[entry, matched_by, receiver_scope]`.
+        def resolve(call)
+          case call.dispatch
+          when "constant"
+            id = resolve_const(call.receiver_path, call.nesting)
+            [@symbols[id], "constant", id]
+          when "super"
+            return [nil, "super", nil] unless call.self_scope
+
+            [lookup(call.self_scope, call.name, call.self_singleton, after: call.self_scope), "super", call.self_scope]
+          else
+            resolve_method(call)
+          end
+        end
+
+        # Every dependency symbol a call may dispatch to, including overrides
+        # in descendants when the receiver is `self`.
+        def targets(call)
+          entry, = resolve(call)
+          found = [entry].compact
+          # A call on a constant also depends on the constant's own value.
+          if call.dispatch == "method" && %w[const new].include?(call.receiver_kind) && call.receiver_path
+            constant = @symbols[resolve_const(call.receiver_path, call.nesting)]
+            found << constant if constant
+          end
+          if call.dispatch != "constant" && call.receiver_kind == "self" && call.self_scope
+            separator = call.self_singleton ? "." : "#"
+            descendants(call.self_scope).each do |scope_id|
+              override = @symbols["#{scope_id}#{separator}#{call.name}"]
+              found << override if override
+            end
+          end
+          found.uniq(&:id)
+        end
+
+        # The symbol an alias forwards to. `alias_of` is the id the target
+        # would have in the alias's own scope; it may be inherited instead.
+        def alias_target(record)
+          return unless record.alias_of
+
+          target = @symbols[record.alias_of]
+          if target.nil? && !record.owner.empty?
+            rest = record.alias_of.delete_prefix(record.owner)
+            target = lookup(record.owner, rest[1..], rest.start_with?("."))
+          end
+          target unless target&.id == record.id
+        end
+
+        private
+
+        def lookup(scope_id, name, singleton, after: nil)
+          singleton ? singleton_method(scope_id, name, after: after) : instance_method(scope_id, name, after: after)
+        end
+
+        def resolve_method(call)
+          case call.receiver_kind
+          when "const"
+            scope = resolve_const(call.receiver_path, call.nesting)
+            entry = singleton_method(scope, call.name)
+            return [entry, matched_by(entry, scope), scope] if entry
+
+            entry = instance_method(scope, "initialize") if call.name == "new"
+            [entry, "constructor", scope]
+          when "new"
+            scope = resolve_const(call.receiver_path, call.nesting)
+            entry = instance_method(scope, call.name)
+            [entry, matched_by(entry, scope), scope]
+          when "self"
+            entry = lookup(call.self_scope, call.name, call.self_singleton) if call.self_scope
+            entry ||= toplevel(call.name)
+            [entry, matched_by(entry, call.self_scope), call.self_scope]
+          else
+            [nil, "unresolved", nil]
+          end
+        end
+
+        def matched_by(entry, scope)
+          return "unresolved" unless entry
+
+          (entry.record.owner == scope.to_s) ? "direct" : "inherited"
+        end
+
+        def toplevel(name)
+          entry = @symbols[name]
+          entry if entry && entry.record.owner.empty? && METHOD_KINDS.include?(entry.record.kind)
+        end
+
+        def known_const?(id)
+          @scopes.key?(id) || @symbols[id]&.record&.kind == "constant"
+        end
+
+        def add_facts(files, origin)
+          files.each do |facts|
+            (facts.scopes || []).each { |scope| add_scope(scope, origin) }
+            facts.symbols.each { |record| add_symbol(record, origin) }
+          end
+        end
+
+        def add_scope(record, origin)
+          scope = @scopes[record.id] ||= Scope.new(record.id, record.kind, Set.new, [], [], [], [], record.file, record.line)
+          scope.origins << origin
+          inner = record.nesting + [record.id]
+          scope.superclasses << [record.superclass, record.nesting] if record.superclass
+          scope.includes.concat(record.includes.map { |path| [path, inner] })
+          scope.extends.concat(record.extends.map { |path| [path, inner] })
+          scope.prepends.concat(record.prepends.map { |path| [path, inner] })
+        end
+
+        # Several declarations of one id within a role are merged: any of them
+        # changing changes the merged fingerprint, and a disagreement on arity
+        # drops the arity model. Consumer declarations override the dependency.
+        def add_symbol(record, origin)
+          existing = @symbols[record.id]
+          if existing.nil? || existing.origin != origin
+            @symbols[record.id] = Entry.new(record, origin)
+            return
+          end
+
+          prior = existing.record
+          same_arity = prior.signature == record.signature
+          fingerprints = (prior.body_fingerprint.split("|") + [record.body_fingerprint]).uniq.sort
+          existing.record = prior.with(
+            signature: same_arity ? prior.signature : "(ambiguous)",
+            parameters: same_arity ? prior.parameters : nil,
+            body_fingerprint: fingerprints.join("|"),
+            exported: prior.exported || record.exported
+          )
+        end
+
+        def add_scope_symbols
+          @scopes.each_value do |scope|
+            next unless scope.origins.include?(:dependency)
+            next if @symbols.key?(scope.id)
+
+            ancestry = [
+              scope.superclasses.map { |path, nesting| resolve_const(path, nesting) }.last.to_s,
+              *%i[includes extends prepends].map do |kind|
+                scope.public_send(kind).map { |path, nesting| resolve_const(path, nesting) }.uniq.sort.join(",")
+              end
+            ].join(";")
+            @symbols[scope.id] = Entry.new(
+              SymbolRecord.new(
+                id: scope.id, name: scope.id.split("::").last, kind: scope.kind,
+                owner: scope.id.rpartition("::").first, singleton: false, signature: "",
+                parameters: nil, body_fingerprint: Digest::SHA256.hexdigest(ancestry),
+                exported: true, file: scope.file, line: scope.line, alias_of: nil
+              ),
+              :dependency
+            )
+          end
+        end
+
+        # An alias takes the arity and body of whatever it forwards to.
+        def effective(entry, seen = [])
+          record = entry.record
+          return record unless record.alias_of
+          return @effective[record.id] if @effective.key?(record.id)
+          return record if seen.include?(record.id)
+
+          target = alias_target(record)
+          resolved = if target
+            source = effective(target, seen + [record.id])
+            record.with(signature: source.signature, parameters: source.parameters, body_fingerprint: source.body_fingerprint)
+          else
+            record.with(body_fingerprint: "unresolved-alias:#{record.alias_of}")
+          end
+          @effective[record.id] = resolved
+        end
+      end
+
+      # Runs one comparison. Internal; use {Impact.analyze}.
+      class Analysis
+        attr_reader :changes
+
+        def initialize(before, after, consumer)
+          @before = before
+          @after = after
+          @consumer = consumer
+          @changes = {}
+          @uncertainties = []
+          @affected = []
+          @errors = []
+          @callers = Hash.new { |map, key| map[key] = Set.new }
+          @suspects = {}
+        end
+
+        def report
+          if comparable?
+            compare
+            match_consumer_calls
+            check_consumer_escapes
+          end
+          build_report
+        end
+
+        def compare
+          @old = World.new(@before, @consumer)
+          @new = World.new(@after, @consumer)
+          @old_symbols = @old.dependency_symbols
+          @new_symbols = @new.dependency_symbols
+          diff
+          build_call_graph
+          propagate
+          @changed_names = Hash.new { |map, key| map[key] = [] }
+          @changes.each_key do |id|
+            record = @old_symbols.fetch(id).record
+            @changed_names[record.name] << record if METHOD_KINDS.include?(record.kind) && record.exported
+          end
+          find_suspects
+          self
+        end
+
+        private
+
+        def comparable?
+          blocked = false
+          {before: @before, after: @after, consumer: @consumer}.each do |role, files|
+            if files.empty?
+              @uncertainties << "#{role}: no supported files"
+              blocked = true
+            end
+            files.each do |facts|
+              facts.parse_errors.each do |error|
+                @errors << "#{role}/#{facts.file}: #{error}"
+                blocked ||= role != :consumer
+              end
+            end
+          end
+          @uncertainties.concat(@errors)
+          !blocked
+        end
+
+        def diff
+          @old_symbols.each do |id, entry|
+            before = entry.record
+            after = @new_symbols[id]&.record
+            kind = if after.nil?
+              :removed
+            elsif before.signature != after.signature
+              :signature_changed
+            elsif before.exported && !after.exported
+              :visibility_restricted
+            elsif before.body_fingerprint != after.body_fingerprint
+              :body_changed
+            end
+            next unless kind
+
+            @changes[id] = SymbolChange.new(
+              symbol_id: id, name: before.name, kind: kind, file: (after || before).file,
+              before_signature: before.signature, after_signature: after&.signature, via: nil
+            )
+          end
+        end
+
+        # Callee -> callers edges inside the dependency, from both versions so
+        # that a caller of a removed method is still reached.
+        def build_call_graph
+          @unknown_calls = Hash.new { |map, key| map[key] = [] }
+          [[@before, @old], [@after, @new]].each do |files, world|
+            files.flat_map(&:calls).each do |call|
+              next unless call.owner
+
+              world.targets(call).each do |entry|
+                @callers[entry.id] << call.owner if entry.origin == :dependency && entry.id != call.owner
+              end
+              if call.dispatch == "method" && call.receiver_kind == "unknown"
+                @unknown_calls[call.owner] << call
+              end
+            end
+            world.dependency_symbols.each_value do |entry|
+              target = world.alias_target(entry.record)
+              @callers[target.id] << entry.id if target
+            end
+          end
+        end
+
+        def propagate
+          queue = @changes.keys
+          queue.each do |callee|
+            @callers[callee].each do |caller|
+              next if @changes.key?(caller)
+
+              before = @old_symbols[caller]&.record
+              after = @new_symbols[caller]&.record
+              next unless before && after
+
+              @changes[caller] = SymbolChange.new(
+                symbol_id: caller, name: before.name, kind: :transitive_body_changed, file: after.file,
+                before_signature: before.signature, after_signature: after.signature, via: callee
+              )
+              queue << caller
+            end
+          end
+        end
+
+        # Unchanged dependency methods that may still reach changed code
+        # through something the model cannot follow.
+        def find_suspects
+          @scope_escapes = {before: Hash.new { |m, k| m[k] = [] }, after: Hash.new { |m, k| m[k] = [] }}
+          {before: @before, after: @after}.each do |role, files|
+            files.flat_map(&:dynamic_escapes).each do |escape|
+              if escape.owner
+                next if @changes.empty?
+
+                @suspects[escape.owner] ||= "dynamic dispatch (#{escape.kind}) at #{escape.file}:#{escape.line}"
+              else
+                @scope_escapes[role][escape.scope.to_s] << escape
+              end
+            end
+          end
+          @unknown_calls.each do |owner, calls|
+            call = calls.find { |candidate| may_hit_changed?(candidate) }
+            next unless call
+
+            @suspects[owner] ||= "calls `#{call.name}` on an unresolved receiver at #{call.file}:#{call.line}"
+          end
+          queue = @suspects.keys
+          queue.each do |callee|
+            @callers[callee].each do |caller|
+              next if @suspects.key?(caller)
+
+              @suspects[caller] = "#{@suspects[callee]} (via #{callee})"
+              queue << caller
+            end
+          end
+        end
+
+        def match_consumer_calls
+          unresolved = Hash.new { |map, key| map[key] = [] }
+          @consumer.flat_map(&:calls).each do |call|
+            entry, matched_by, scope = @old.resolve(call)
+            if entry
+              match_resolved(call, entry, matched_by) if entry.origin == :dependency
+            elsif call.dispatch == "method"
+              match_unresolved(call, scope, unresolved)
+            end
+          end
+          unresolved.each do |name, calls|
+            first = calls.first
+            note "unresolved receiver for `#{name}`: #{calls.size} call site(s), first at #{first.file}:#{first.line}"
+          end
+        end
+
+        def match_resolved(call, entry, matched_by)
+          change = @changes[entry.id]
+          change &&= classify(call, entry, change)
+          @affected << AffectedCall.new(call, change, matched_by) if change
+          suspect = @suspects[entry.id]
+          note "#{entry.id} may reach changed code: #{suspect}" if suspect && !@changes.key?(entry.id)
+        end
+
+        def match_unresolved(call, scope, unresolved)
+          case call.receiver_kind
+          when "const", "new"
+            return unless @old.dependency_scope?(scope) || @new.dependency_scope?(scope)
+
+            change = @changes[scope]
+            if change
+              @affected << AffectedCall.new(call, change, "receiver")
+            else
+              note_generated(call, scope)
+            end
+          when "self"
+            note_generated(call, call.self_scope) if call.self_scope
+            unresolved[call.name] << call if call.in_block && may_hit_changed?(call)
+          when "unknown"
+            unresolved[call.name] << call if may_hit_changed?(call)
+          end
+        end
+
+        # Whether a call on a receiver of unknown type could be a call to a
+        # changed dependency method: the name matches and the old arity accepts it.
+        def may_hit_changed?(call)
+          @changed_names.fetch(call.name, []).any? do |record|
+            record.parameters.nil? || call.arguments.nil? || record.parameters.accepts?(call.arguments)
+          end
+        end
+
+        # A method that is not declared statically on a scope whose ancestry
+        # generates methods at load time.
+        def note_generated(call, scope)
+          return if call.name == "new" && call.receiver_kind == "const"
+
+          generator = (@old.ancestors(scope) | @new.ancestors(scope)).find do |ancestor|
+            before = @scope_escapes[:before].fetch(ancestor, [])
+            after = @scope_escapes[:after].fetch(ancestor, [])
+            (before + after).any? && (@changes.any? || before.map(&:snippet).sort != after.map(&:snippet).sort)
+          end
+          return unless generator
+
+          escape = (@scope_escapes[:before].fetch(generator, []) + @scope_escapes[:after].fetch(generator, [])).first
+          note "#{generator} defines methods dynamically (#{escape.kind} at #{escape.file}:#{escape.line}); " \
+            "`#{call.name}` at #{call.file}:#{call.line} is not statically resolvable"
+        end
+
+        # Narrow a symbol change to what this call site can observe. Returns
+        # nil when the call is unaffected.
+        def classify(call, entry, change)
+          prior = @old_symbols.fetch(entry.id).record
+          case change.kind
+          when :removed
+            return change unless METHOD_KINDS.include?(prior.kind)
+
+            moved, = @new.resolve(call)
+            return change unless moved && moved.origin == :dependency
+
+            current = @new_symbols.fetch(moved.id, moved).record
+            compare_arity(call, prior, current, change.with(after_signature: current.signature, via: current.id))
+          when :signature_changed
+            compare_arity(call, prior, @new_symbols.fetch(entry.id).record, change)
+          when :visibility_restricted
+            return change unless call.dispatch == "super" || call.receiver_kind == "self"
+
+            change.with(kind: :body_changed) if prior.body_fingerprint != @new_symbols.fetch(entry.id).record.body_fingerprint
+          else
+            change
+          end
+        end
+
+        def compare_arity(call, prior, current, change)
+          same_body = prior.body_fingerprint == current.body_fingerprint
+          if prior.signature == current.signature
+            return same_body ? nil : change.with(kind: :body_changed)
+          end
+
+          arguments = call.arguments
+          unless arguments && prior.parameters && current.parameters && prior.parameters.accepts?(arguments)
+            note "unresolved arguments for #{prior.id} at #{call.file}:#{call.line}"
+            return
+          end
+          return change.with(kind: :signature_changed) unless current.parameters.accepts?(arguments)
+
+          same_body ? nil : change.with(kind: :body_changed)
+        end
+
+        # Dynamic dispatch in the consumer only matters when it can land in
+        # the dependency and the dependency changed.
+        def check_consumer_escapes
+          return if @changes.empty?
+
+          unresolved = []
+          @consumer.flat_map(&:dynamic_escapes).each do |escape|
+            call = escape.call
+            next unless call
+
+            case call.receiver_kind
+            when "const", "new"
+              scope = @old.resolve_const(call.receiver_path, call.nesting)
+              next unless dependency_ancestry?(scope)
+            when "self"
+              next unless call.self_scope && dependency_ancestry?(call.self_scope)
+            when "literal"
+              next
+            else
+              unresolved << escape
+              next
+            end
+            note "dynamic dispatch (#{escape.kind}) at #{escape.file}:#{escape.line}"
+          end
+          return if unresolved.empty?
+
+          first = unresolved.first
+          note "dynamic dispatch on unresolved receivers: #{unresolved.size} call site(s), " \
+            "first at #{first.file}:#{first.line}"
+        end
+
+        def dependency_ancestry?(scope)
+          (@old.ancestors(scope) | @new.ancestors(scope)).any? do |ancestor|
+            @old.dependency_scope?(ancestor) || @new.dependency_scope?(ancestor)
+          end
+        end
+
+        def note(message)
+          @uncertainties << message unless @uncertainties.include?(message)
+        end
+
+        def build_report
+          verdict = if @affected.any? { |hit| hit.change.breaking? }
+            :breaking
+          elsif @uncertainties.any?
+            :unknown
+          elsif @affected.any?
+            :behavioral
+          else
+            :safe
+          end
+          summary = "#{verdict.to_s.upcase}: #{@affected.size} affected call site(s), " \
+            "#{@uncertainties.size} uncertainty reason(s)."
+          escapes = (@before + @after + @consumer).flat_map(&:dynamic_escapes)
+          Report.new(verdict, summary, @changes.values, @affected, escapes, @errors, @uncertainties)
         end
       end
 
       module_function
 
       # Diff extracted FileFacts between two dependency versions, including
-      # fixed-point transitive callee propagation inside the dependency.
+      # fixed-point propagation through the dependency's own call graph.
       #
       # @param before [Array<FileFacts>]
       # @param after [Array<FileFacts>]
       # @return [Array<SymbolChange>]
       def diff_symbol_facts(before, after)
-        before_map = {}
-        before.each { |f| f.symbols.each { |s| before_map[s.id] = s } }
-
-        after_map = {}
-        after.each { |f| f.symbols.each { |s| after_map[s.id] = s } }
-
-        changes = {}
-
-        before_map.each do |id, before_sym|
-          after_sym = after_map[id]
-          if after_sym.nil?
-            changes[id] = SymbolChange.new(
-              symbol_id: before_sym.id,
-              name: before_sym.name,
-              kind: :removed,
-              file: before_sym.file,
-              before_signature: before_sym.signature,
-              after_signature: nil,
-              via: nil
-            )
-          elsif before_sym.signature != after_sym.signature || (before_sym.exported && !after_sym.exported)
-            changes[id] = SymbolChange.new(
-              symbol_id: after_sym.id,
-              name: after_sym.name,
-              kind: :signature_changed,
-              file: after_sym.file,
-              before_signature: before_sym.signature,
-              after_signature: after_sym.signature,
-              via: nil
-            )
-          elsif before_sym.body_fingerprint != after_sym.body_fingerprint
-            changes[id] = SymbolChange.new(
-              symbol_id: after_sym.id,
-              name: after_sym.name,
-              kind: :body_changed,
-              file: after_sym.file,
-              before_signature: before_sym.signature,
-              after_signature: after_sym.signature,
-              via: nil
-            )
-          end
-        end
-
-        callers = Hash.new { |map, key| map[key] = [] }
-        after_map.each_value do |sym|
-          sym.callees.each { |callee| callers[callee] << sym }
-        end
-        queue = changes.keys
-        queue.each do |callee|
-          callers[callee].each do |sym|
-            next if changes.key?(sym.id) || !before_map.key?(sym.id)
-
-            changes[sym.id] = SymbolChange.new(sym.id, sym.name, :transitive_body_changed,
-              sym.file, before_map[sym.id].signature, sym.signature, changes.fetch(callee).name)
-            queue << sym.id
-          end
-        end
-        changes.values
+        Analysis.new(before, after, []).compare.changes.values
       end
 
-      def accepts?(signature, shape)
-        count = shape[:count]
-        keys = shape[:keys]
-        return false if count < signature[:min] || (signature[:max] && count > signature[:max])
-        return false unless (signature[:required] - keys).empty?
-
-        !signature[:allowed] || (keys - signature[:allowed]).empty?
-      end
-
+      # Analyze the impact of upgrading a dependency (before -> after) on a consumer.
+      #
+      # @param before [Array<FileFacts>]
+      # @param after [Array<FileFacts>]
+      # @param consumer [Array<FileFacts>]
+      # @return [Report]
       def analyze(before:, after:, consumer:)
-        issues = []
-        errors = []
-        {before: before, after: after, consumer: consumer}.each do |role, files|
-          issues << "#{role}: no supported files" if files.empty?
-          files.each do |facts|
-            facts.parse_errors.each { |error| errors << "#{role}/#{facts.file}: #{error}" }
-          end
-        end
-        issues.concat(errors)
-        [before, after].each do |files|
-          files.flat_map(&:symbols).group_by(&:id).each do |id, records|
-            issues << "ambiguous declaration: #{id}" if records.size > 1
-          end
-        end
-        changes = issues.empty? ? diff_symbol_facts(before, after) : []
-        by_id = changes.to_h { |change| [change.symbol_id, change] }
-        names = changes.map(&:name).to_set
-        prior = before.flat_map(&:symbols).to_h { |sym| [sym.id, sym] }
-        current = after.flat_map(&:symbols).to_h { |sym| [sym.id, sym] }
-        escapes = (before + after + consumer).flat_map(&:dynamic_escapes)
-        issues << "dynamic dispatch" if (before + after).any? { |f| f.dynamic_escapes.any? } || (changes.any? && escapes.any?)
-        affected = []
-        consumer.flat_map(&:calls).each do |call|
-          id = call.target
-          if id.nil?
-            issues << "unresolved #{call.name} at #{call.file}:#{call.line}" if names.include?(call.name)
-            next
-          end
-          if id.end_with?(".new") && !prior.key?(id) && !current.key?(id)
-            id = id.delete_suffix(".new") + "#initialize"
-          end
-          change = by_id[id]
-          next unless change
-
-          if change.kind == :signature_changed && prior[id].exported == current[id].exported
-            unless call.shape && accepts?(change.before_signature, call.shape)
-              issues << "unresolved arguments for #{id}"
-              next
-            end
-            if accepts?(change.after_signature, call.shape)
-              next if prior[id].body_fingerprint == current[id].body_fingerprint
-
-              change = change.with(kind: :body_changed)
-            end
-          end
-          affected << AffectedCall.new(call, change, "qualified")
-        end
-
-        verdict = if affected.any? { |hit| hit.change.breaking? }
-          :breaking
-        elsif issues.any?
-          :unknown
-        elsif affected.any?
-          :behavioral
-        else
-          :safe
-        end
-        summary = "#{verdict.to_s.upcase}: #{affected.size} affected call site(s), #{issues.size} uncertainty reason(s)."
-        Report.new(verdict, summary, changes, affected, escapes, errors, issues)
+        Analysis.new(before, after, consumer).report
       end
     end
   end

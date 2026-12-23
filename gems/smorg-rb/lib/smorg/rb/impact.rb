@@ -15,7 +15,13 @@ module Smorg
     # toolkit (TreeHaver, Prism::Merge::FileAnalysis, Prism::Merge::NodeWrapper,
     # Prism::Merge::ImpactExtractor, Ast::Merge::Impact).
     module Impact
-      IGNORED_DIRS = %w[.git node_modules target vendor tmp].freeze
+      # Skipped at any depth.
+      IGNORED_DIRS = %w[.git node_modules].freeze
+      # Skipped only directly under a scanned root, where they hold build output
+      # or third-party code rather than the project's own sources.
+      IGNORED_ROOT_DIRS = %w[target vendor tmp].freeze
+      RUBY_EXTENSIONS = %w[.rb .rake .gemspec .ru].freeze
+      RUBY_BASENAMES = %w[Rakefile Gemfile].freeze
 
       module_function
 
@@ -39,9 +45,14 @@ module Smorg
           print_text_report(report, stdout: stdout)
         end
 
-        opts[:exit_code] ? report.exit_code : 0
+        report.exit_code
       rescue OptionParser::ParseError, ArgumentError, SystemCallError => e
         stderr.puts("smorg-rb impact: #{e.message}")
+        4
+      rescue => e
+        # A crash must never look like a verdict: Ruby's default exit status for
+        # an uncaught exception is 1, which is BEHAVIORAL.
+        stderr.puts("smorg-rb impact: internal error: #{e.class}: #{e.message}")
         4
       end
 
@@ -65,17 +76,19 @@ module Smorg
       end
       private_class_method :collect_facts
 
-      def collect_ruby_files(path)
-        return path.extname == ".rb" ? [path] : [] if path.file?
+      def collect_ruby_files(path, root: true)
+        return (ruby_file?(path) || root) ? [path] : [] if path.file?
 
         files = []
         path.each_child do |child|
           next if child.symlink?
-          next if IGNORED_DIRS.include?(child.basename.to_s)
 
+          name = child.basename.to_s
           if child.directory?
-            files.concat(collect_ruby_files(child))
-          elsif child.file? && child.extname == ".rb"
+            next if IGNORED_DIRS.include?(name) || (root && IGNORED_ROOT_DIRS.include?(name))
+
+            files.concat(collect_ruby_files(child, root: false))
+          elsif child.file? && ruby_file?(child)
             files << child
           end
         end
@@ -83,17 +96,21 @@ module Smorg
       end
       private_class_method :collect_ruby_files
 
+      def ruby_file?(path)
+        RUBY_EXTENSIONS.include?(path.extname) || RUBY_BASENAMES.include?(path.basename.to_s)
+      end
+      private_class_method :ruby_file?
+
       def parse_options(argv, stdout:)
-        opts = {format: "text", exit_code: true}
+        opts = {format: "text"}
         parser = OptionParser.new do |o|
-          o.banner = "Usage: smorg-rb impact --before <path> --after <path> --consumer <path> [--format text|json]"
+          o.banner = "Usage: smorg-rb impact --before PATH --after PATH --consumer PATH [--lang ruby] [--json]"
           o.on("--before PATH", "--from PATH", "Dependency before-upgrade path") { |v| opts[:before] = v }
           o.on("--after PATH", "--to PATH", "Dependency after-upgrade path") { |v| opts[:after] = v }
           o.on("--consumer PATH", "Consumer codebase path") { |v| opts[:consumer] = v }
           o.on("--format FORMAT", "Output format: text or json") { |v| opts[:format] = v }
           o.on("--json", "Output JSON report") { opts[:format] = "json" }
-          o.on("--lang LANG", %w[auto ruby], "Language (auto or ruby)") { |lang| opts[:lang] = lang }
-          o.on("--exit-code", "Exit with verdict code") { opts[:exit_code] = true }
+          o.on("--lang LANG", %w[auto ruby], "Language (smorg-rb analyzes Ruby only)")
           o.on("-h", "--help", "Show help") do
             stdout.puts(o)
             return :help

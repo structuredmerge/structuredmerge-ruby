@@ -20,7 +20,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
-- Add experimental `smorg-rb impact` to identify Ruby calls affected by dependency upgrades and report gaps in analysis.
+- Add experimental `smorg-rb impact` to identify Ruby calls affected by dependency upgrades, following inheritance, mixins and aliases, and to report each gap in the analysis.
 
 ### Changed
 

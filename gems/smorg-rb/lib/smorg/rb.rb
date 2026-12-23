@@ -64,7 +64,7 @@ module Smorg
       out.puts("       smorg-rb diff-driver [--path-name PATH] OLD NEW")
       out.puts("       smorg-rb diff-driver PATH OLD-FILE OLD-HEX OLD-MODE NEW-FILE NEW-HEX NEW-MODE [OLD-PREFIX NEW-PREFIX]")
       out.puts("       smorg-rb conflicts diff [--path-name PATH] [--exit-code] FILE")
-      out.puts("       smorg-rb impact --from DIR --to DIR --consumer DIR [--lang auto|ruby] [--json] [--exit-code]")
+      out.puts("       smorg-rb impact --before PATH --after PATH --consumer PATH [--lang ruby] [--json]")
       out.puts("       smorg-rb languages --gitattributes")
       out.puts("       smorg-rb git install [--scope local|global|include-file] [--profile semantic-diff|builtin-diff] [--check] [--undo] [--dry-run] [--json]")
     end

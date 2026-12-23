@@ -307,23 +307,17 @@ module TreeHaver
       end
 
       # Produce a deterministic, comment-free, span-free canonical S-expression
-      # for this node and its subtree. Works across all TreeHaver backends
-      # (Prism, Tree-sitter, RustTslp, Psych, etc.).
+      # for this node and its subtree. Backends whose native tree carries more
+      # than kinds and leaf text (e.g. Prism) override this.
       #
       # @return [String]
       def canonical_ast_sexp
         return "" if comment_ast_node?
 
-        if defined?(::Prism::Node) && @inner_node.is_a?(::Prism::Node)
-          serialize_prism_canonical(@inner_node)
-        else
-          non_comment_children = children.reject(&:comment_ast_node?)
-          if children.empty?
-            "(#{type} #{text.to_s.inspect})"
-          else
-            "(#{type} #{non_comment_children.map(&:canonical_ast_sexp).join(" ")})"
-          end
-        end
+        kept = children.reject(&:comment_ast_node?)
+        return "(#{type} #{text.to_s.inspect})" if children.empty?
+
+        "(#{type} #{kept.map(&:canonical_ast_sexp).join(" ")})"
       end
 
       # SHA-256 hex digest of {#canonical_ast_sexp}.
@@ -339,26 +333,6 @@ module TreeHaver
       def comment_ast_node?
         t = type.to_s
         t == "comment" || t.end_with?("_comment")
-      end
-
-      protected
-
-      def serialize_prism_canonical(obj)
-        case obj
-        when ::Prism::Node
-          fields = obj.deconstruct_keys(nil).each_with_object([]) do |(k, v), acc|
-            next if k == :node_id || k == :location || k.to_s.end_with?("_loc")
-            next if defined?(::Prism::Location) && v.is_a?(::Prism::Location)
-            next if defined?(::Prism::Comment) && v.is_a?(::Prism::Comment)
-
-            acc << "#{k}:#{serialize_prism_canonical(v)}"
-          end
-          "(#{obj.class.name.split("::").last} #{fields.join(" ")})"
-        when Array
-          "[#{obj.map { |el| serialize_prism_canonical(el) }.join(" ")}]"
-        else
-          obj.inspect
-        end
       end
 
       protected
