@@ -20,6 +20,7 @@ require "toml/merge"
 require "typescript/merge"
 require "prism/merge"
 require "psych/merge"
+require_relative "rb/impact"
 require_relative "rb/version"
 
 module Smorg
@@ -41,6 +42,8 @@ module Smorg
         run_diff_driver(rest, stdout, stderr)
       when "conflicts"
         run_conflicts(rest, stdout, stderr)
+      when "impact"
+        Impact.run(rest, stdout: stdout, stderr: stderr)
       when "languages"
         run_languages(rest, stdout, stderr)
       when "git"
@@ -61,6 +64,7 @@ module Smorg
       out.puts("       smorg-rb diff-driver [--path-name PATH] OLD NEW")
       out.puts("       smorg-rb diff-driver PATH OLD-FILE OLD-HEX OLD-MODE NEW-FILE NEW-HEX NEW-MODE [OLD-PREFIX NEW-PREFIX]")
       out.puts("       smorg-rb conflicts diff [--path-name PATH] [--exit-code] FILE")
+      out.puts("       smorg-rb impact --before PATH --after PATH --consumer PATH [--lang ruby] [--json]")
       out.puts("       smorg-rb languages --gitattributes")
       out.puts("       smorg-rb git install [--scope local|global|include-file] [--profile semantic-diff|builtin-diff] [--check] [--undo] [--dry-run] [--json]")
     end

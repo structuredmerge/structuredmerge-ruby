@@ -107,6 +107,7 @@ module Ast
     autoload :FreezeNodeBase, "ast/merge/freeze_node_base"
     autoload :CommentLayoutEmissionSupport, "ast/merge/comment_layout_emission_support"
     autoload :Healer, "ast/merge/healer"
+    autoload :Impact, "ast/merge/impact"
     autoload :JaccardSimilarity, "ast/merge/jaccard_similarity"
     autoload :Layout, "ast/merge/layout"
     autoload :LineRangeSupport, "ast/merge/line_range_support"

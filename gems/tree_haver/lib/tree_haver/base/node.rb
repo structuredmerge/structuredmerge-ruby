@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "digest"
+
 module TreeHaver
   module Base
     # Base class for all backend Node implementations
@@ -302,6 +304,35 @@ module TreeHaver
         return false unless other.respond_to?(:type) && other.respond_to?(:start_byte) && other.respond_to?(:end_byte)
 
         type == other.type && start_byte == other.start_byte && end_byte == other.end_byte
+      end
+
+      # Produce a deterministic, comment-free, span-free canonical S-expression
+      # for this node and its subtree. Backends whose native tree carries more
+      # than kinds and leaf text (e.g. Prism) override this.
+      #
+      # @return [String]
+      def canonical_ast_sexp
+        return "" if comment_ast_node?
+
+        kept = children.reject(&:comment_ast_node?)
+        return "(#{type} #{text.to_s.inspect})" if children.empty?
+
+        "(#{type} #{kept.map(&:canonical_ast_sexp).join(" ")})"
+      end
+
+      # SHA-256 hex digest of {#canonical_ast_sexp}.
+      #
+      # @return [String]
+      def canonical_ast_fingerprint
+        Digest::SHA256.hexdigest(canonical_ast_sexp)
+      end
+
+      # Whether this node represents a comment (excluded from canonical ASTs).
+      #
+      # @return [Boolean]
+      def comment_ast_node?
+        t = type.to_s
+        t == "comment" || t.end_with?("_comment")
       end
 
       protected

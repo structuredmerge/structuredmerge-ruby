@@ -55,6 +55,87 @@ exit_code = Smorg::Rb.run(argv)
 exit exit_code unless exit_code.zero?
 ```
 
+## Experimental dependency impact analysis
+
+Compare two versions of a dependency against a consumer without executing their code.
+
+```sh
+smorg-rb impact --before old/lib --after new/lib --consumer app --lang ruby --json
+```
+
+Use a source file or directory for each path. Directory scans read `*.rb`,
+`*.rake`, `*.gemspec`, `*.ru`, `Rakefile` and `Gemfile`. They skip symlinks,
+`.git` and `node_modules` at any depth, and `target`, `vendor` and `tmp` directly
+under the scanned path.
+
+- **0 SAFE** means no affected call was detected within the supported model.
+- **1 BEHAVIORAL** flags possible behavior changes, including changes in helpers.
+- **2 BREAKING** flags a matched removal, visibility restriction or incompatible signature.
+- **3 UNKNOWN** indicates incomplete evidence. `uncertainties` lists each reason.
+- **4** indicates a usage, input or internal error.
+
+A confirmed break takes priority over uncertainty, so check `coverage` and
+`uncertainties` even on a breaking result.
+
+The model resolves constants lexically and follows superclasses, `include`,
+`extend`, `prepend`, `extend self`, `module_function`, `super`, aliases,
+attribute macros, literal `define_method` and `send`, `Struct.new`,
+`Data.define`, Forwardable delegators, and locals or instance variables assigned
+from `Const.new`. Inside the dependency it follows the same edges, plus overrides
+in subclasses, to propagate a change to its callers.
+
+A call that resolves to a different symbol after the upgrade (an added override,
+mixin or shadowing constant) is reported with `matched_by: "dispatch"` and the
+symbol it `replaces`. The analyzer compares defaults for omitted
+arguments, tracks keywords captured by `**options` and distinguishes literal
+`send` from `public_send` when visibility changes.
+
+Reparenting is tracked separately from method changes. When a class gains or
+loses an ancestor, references to that ancestor (`rescue P`, `when P`,
+`P === x`, `x.is_a?(P)`) and ancestry or member queries on the class
+(`ancestors`, `<`, `respond_to?`, `instance_methods`, `const_defined?`) are
+reported with `matched_by: "ancestry"`. Constants are looked up lexically and
+then through ancestors, so an inherited constant that changes or disappears is
+followed.
+
+Ruby also runs code that nobody calls by name, and the analyzer follows it:
+
+- Class bodies and top-level statements run when a file loads. When they
+  change, or call something that changed, calls on that class are reported with
+  `matched_by: "receiver"` and the verdict is UNKNOWN, because load-time code
+  can change state any consumer reads.
+- Calls Ruby makes itself are call sites: string interpolation (`to_s`), `for`
+  (`each`), `when` (`===`), `x += 1` (`+`), `!=` (`==`), splats, `&:name`, and
+  the `inherited`, `included`, `extended` and `prepended` hooks.
+- Where an object leaves the model (constructed and stored or passed on, or
+  the receiver of a method the model does not know), a change to its
+  conversion, comparison, hashing or iteration methods is reported with
+  `matched_by: "protocol"`.
+- A method moving between `private` and `protected` is a change.
+- Adding or removing `# frozen_string_literal: true` changes every body that
+  holds a plain string literal.
+- Literal receivers have their core class, and every object inherits from
+  `Object` and `Kernel`, so a changed core extension is found on `"x".blank?`.
+- `using` a refinement of a changed dependency is UNKNOWN.
+
+Both CLI test suites read `conformance/impact-v1/ruby_cases.json` from a sibling
+`../fixtures` checkout of [structuredmerge-fixtures](https://github.com/structuredmerge/structuredmerge-fixtures).
+The CLI itself does not need that checkout.
+
+It reports UNKNOWN rather than guess when:
+
+- a call on a receiver of unknown type has the name and arity of a changed method;
+- a reachable dependency method uses dynamic dispatch or makes such a call;
+- a dependency class generates methods at load time and the called method is not declared;
+- the consumer uses dynamic dispatch that can reach the dependency;
+- a file fails to parse, or a path holds no Ruby files.
+
+An unchanged dependency is always SAFE. Return types are not inferred, so calls on
+the result of another call are receivers of unknown type, matched by method
+name only. Runtime `require` decisions, monkey patches applied by third parties
+and hooks such as `method_added` are outside the model. Run the consumer's
+tests before upgrading.
+
 ## 🏢 Corporate Sponsorship
 
 <!-- kettle-sponsors:cards:start -->
