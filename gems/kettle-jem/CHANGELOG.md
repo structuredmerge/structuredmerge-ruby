@@ -25,6 +25,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
   - duel (>= 0.4.0 -> >= 0.5.0)
   - kettle-family (>= 1.3.83 -> >= 1.3.84)
+  - rbs (>= 4.3.0 -> >= 4.4.0)
 
 ### Deprecated
 
