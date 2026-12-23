@@ -35,7 +35,7 @@ module Kettle
         options[:event_io] = out
         result = execute(command, project_root: project_root, env: env, options: options)
         write_report(options[:report_path], result) if options[:report_path]
-        print_result(command, result, options: options, out: out)
+        print_result(command, result, options: options, out: out, err: err)
         0
       rescue OptionParser::ParseError, ArgumentError => error
         err.puts(error.message)
@@ -268,9 +268,12 @@ module Kettle
         File.expand_path(path)
       end
 
-      def print_result(command, result, options:, out:)
+      def print_result(command, result, options:, out:, err:)
         return if options[:events]
-        return if options.fetch(:run_options, {})[:quiet] && !options[:json]
+        if options.fetch(:run_options, {})[:quiet] && !options[:json]
+          Array(result[:warnings]).map(&:to_s).reject(&:empty?).uniq.each { |warning| err.puts("warning: #{warning}") }
+          return
+        end
 
         if options[:json]
           out.puts(JSON.pretty_generate(result))

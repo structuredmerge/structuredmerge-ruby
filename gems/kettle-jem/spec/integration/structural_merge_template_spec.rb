@@ -4,6 +4,31 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
   include_context "with isolated kettle-jem environment"
   include_context "with kettle-jem fixture contracts"
 
+  it "does not duplicate existing dependency conflict documentation" do
+    template = File.read(File.expand_path("../../lib/kettle/jem/templates/.structuredmerge/kettle-jem.yml.example", __dir__))
+    documentation = template.match(/^# Direct dependency ownership decisions\.\n(?:#.*\n)+(?=dependency_conflicts:)/)[0]
+    destination = "name: example\n\n#{documentation}\nother: value\n"
+    recipe = {target_path: ".structuredmerge/kettle-jem.yml", primitive: "supplied_template_source_application"}
+    merged = described_class.send(:merge_config_template_source, recipe, template, destination)
+    expect(merged.scan("# Direct dependency ownership decisions.").length).to eq(1)
+    expect(merged).to include("dependency_conflicts:", "other: value")
+    expect(described_class.send(:merge_config_template_source, recipe, template, merged)).to eq(merged)
+    without_docs = "name: example\nother: value\n"
+    fresh = described_class.send(:merge_config_template_source, recipe, template, without_docs)
+    expect(fresh.scan("# Direct dependency ownership decisions.").length).to eq(1)
+    modified_docs = documentation.sub("Direct dependency ownership decisions.", "Custom dependency decisions.")
+    custom = described_class.send(:merge_config_template_source, recipe, template, "name: example\n#{modified_docs}other: value\n")
+    expect(custom).to include("# Custom dependency decisions.", "# Direct dependency ownership decisions.")
+  end
+
+  it "does not seed a phantom kettle-drift conflict and ignores internal logs" do
+    root = File.expand_path("../../lib/kettle/jem/templates", __dir__)
+    config = YAML.safe_load_file(File.join(root, ".structuredmerge/kettle-jem.yml.example"))
+    expect(config.fetch("dependency_conflicts").fetch("resolve").map { |entry| entry.fetch("gem") }).to include("version_gem")
+    expect(config.fetch("dependency_conflicts").fetch("resolve").map { |entry| entry.fetch("gem") }).not_to include("kettle-drift")
+    expect(File.read(File.join(root, ".gitignore.example"))).to include("/spec/internal/log/\n")
+  end
+
   it "uses dotenv structural merge for environment template files" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
