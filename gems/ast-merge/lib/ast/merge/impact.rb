@@ -128,10 +128,10 @@ module Ast
       # owner: id of the enclosing method, when there is one.
       CallSite = Data.define(
         :name, :qualifier, :file, :line, :offset, :target, :arguments, :dispatch,
-        :receiver_kind, :receiver_path, :nesting, :owner, :self_scope, :self_singleton, :in_block, :bypass_visibility
+        :receiver_kind, :receiver_path, :nesting, :owner, :self_scope, :self_singleton, :in_block, :bypass_visibility, :member_name
       ) do
-        def initialize(bypass_visibility: false, **fields)
-          super(**fields, bypass_visibility: bypass_visibility)
+        def initialize(bypass_visibility: false, member_name: nil, **fields)
+          super(**fields, bypass_visibility: bypass_visibility, member_name: member_name)
         end
 
         def to_h
@@ -263,12 +263,18 @@ module Ast
           list
         end
 
-        # Keep the defining owner for queries such as instance_methods(false).
-        def members(owner)
-          @owned ||= @symbols.each_value.group_by { |entry| entry.record.owner }.transform_values do |entries|
-            entries.map { |entry| [entry.id, entry.record.exported] }.sort_by(&:first)
+        # Compare by full id first. Moving an override to a parent is
+        # observable through instance_methods(false).
+        def changed_members(other)
+          changes = {}
+          @symbols.each_value do |entry|
+            record = entry.record
+            peer = other.symbol(entry.id)&.record
+            next if peer && record.exported == peer.exported
+
+            (changes[record.owner] ||= []) << record
           end
-          @owned[owner]
+          changes
         end
 
         # Constant lookup as Ruby does it: lexical scopes first, then the
@@ -383,11 +389,48 @@ module Ast
           end
         end
 
+        # What a Ruby lookup falls back to when the named member is missing:
+        # `respond_to_missing?`, `const_missing`, or a top-level constant.
+        def fallback(call)
+          entry, _, scope = resolve(call)
+          return if entry
+
+          if call.dispatch == "constant"
+            return if known_const?(scope)
+
+            prefix = call.receiver_path.rpartition("::").first
+            owner = prefix.empty? ? call.nesting.last : lookup_const(prefix, call.nesting)
+            return owner && singleton_method(owner, "const_missing")
+          end
+          return unless call.dispatch == "method" && scope && %w[const new self].include?(call.receiver_kind)
+
+          singleton = call.receiver_kind == "const" || (call.receiver_kind == "self" && call.self_singleton)
+          member = call.member_name
+          case call.name
+          when "respond_to?", "method", "public_method"
+            found = member && lookup(scope, member, singleton)
+            return if found && (found.record.exported || call.name == "method")
+
+            lookup(scope, "respond_to_missing?", singleton)
+          when "const_get", "const_defined?"
+            return unless singleton
+
+            if member
+              return if known_const?(lookup_const("::#{scope}::#{member}", []))
+              return @symbols[member] if known_const?(member)
+            end
+            # A literal const_get on a constant is also recorded as a constant
+            # reference, which reaches const_missing itself.
+            recorded = member && call.receiver_kind == "const"
+            singleton_method(scope, "const_missing") unless call.name == "const_defined?" || recorded
+          end
+        end
+
         # Every dependency symbol a call may dispatch to, including overrides
         # in descendants when the receiver is `self`.
         def targets(call)
           entry, = resolve(call)
-          found = [entry].compact
+          found = [entry, fallback(call)].compact
           # A call on a constant also depends on the constant's own value.
           if call.dispatch == "method" && %w[const new].include?(call.receiver_kind) && call.receiver_path
             constant = @symbols[lookup_const(call.receiver_path, call.nesting)]
@@ -672,11 +715,16 @@ module Ast
           @reparented = {}
           @membership = {}
           @retabled = {}
+          before = @old.changed_members(@new)
+          after = @new.changed_members(@old)
           (@old.scope_ids & @new.scope_ids).sort.each do |id|
             was = @old.lineage(id)
             now = @new.lineage(id)
-            @retabled[id] = true if was.any? { |owner| @old.members(owner) != @new.members(owner) }
-            next if was == now
+            if was == now
+              changes = was.flat_map { |owner| Array(before[owner]) + Array(after[owner]) }
+              @retabled[id] = changes unless changes.empty?
+              next
+            end
 
             @reparented[id] = true
             ((was | now) - (was & now)).each { |ancestor| @membership[ancestor] ||= id }
@@ -694,8 +742,29 @@ module Ast
           if ANCESTRY_QUERIES.include?(call.name)
             scope if @reparented[scope] || @membership.key?(scope)
           elsif TABLE_QUERIES.include?(call.name)
-            scope if @retabled[scope] || @reparented[scope]
+            scope if @reparented[scope] || @retabled[scope]&.any? { |member| observes_member?(call, member) }
           end
+        end
+
+        def observes_member?(call, member)
+          constant = %w[const_defined? const_get constants].include?(call.name)
+          return false if constant == METHOD_KINDS.include?(member.kind)
+
+          call.member_name.nil? || call.member_name == member.name
+        end
+
+        # The fallback for a missing member that changed. See {World#fallback}.
+        def observed_fallback(call)
+          was = @old.fallback(call)&.id
+          now = @new.fallback(call)&.id
+          hook = was || now
+          return unless hook
+          # Whether a constant is defined does not depend on its value.
+          return hook if was != now || (call.name != "const_defined?" && @changes.key?(hook))
+
+          suspect = @suspects[hook]
+          note "#{hook} may reach changed code: #{suspect}" if suspect
+          nil
         end
 
         # An unchanged body can still call something else: an added override,
@@ -756,6 +825,10 @@ module Ast
         # caller still satisfies does nothing new for the caller.
         def unaffected_caller?(callee, caller)
           change = @changes[callee]
+          calls = @edge_calls.fetch([callee, caller], [])
+          # An alias is the same callable: its own diff already shows a direct change.
+          return true if calls.empty? && @aliases.include?([callee, caller]) &&
+            change.via.nil? && change.kind != :transitive_body_changed
           return false unless change.kind == :signature_changed && change.via.nil?
 
           before = @old_symbols[callee]&.record
@@ -763,11 +836,7 @@ module Ast
           return false unless before&.parameters && after&.parameters
           return false unless before.body_fingerprint == after.body_fingerprint
 
-          calls = @edge_calls[[callee, caller]]
-          # An alias is the same callable: its own diff already shows the signature.
-          return @aliases.include?([callee, caller]) if calls.empty?
-
-          calls.all? do |call|
+          calls.any? && calls.all? do |call|
             call.arguments && before.parameters.accepts?(call.arguments) && after.parameters.accepts?(call.arguments) &&
               same_bindings?(before, after, call.arguments)
           end
@@ -818,10 +887,12 @@ module Ast
               @affected << AffectedCall.new(call, change, "dispatch")
               next
             end
-            if (observed = observed_scope(call, entry, current, scope))
+            observed = observed_scope(call, entry, current, scope)
+            observed ||= observed_fallback(call) unless entry || current
+            if observed
               record = (@old_symbols[observed] || @new_symbols[observed])&.record
               change = SymbolChange.new(
-                symbol_id: observed, name: observed.split("::").last, kind: :body_changed, file: record&.file || call.file,
+                symbol_id: observed, name: record&.name || observed.split("::").last, kind: :body_changed, file: record&.file || call.file,
                 before_signature: record&.signature, after_signature: record&.signature,
                 via: @membership[observed]
               )
@@ -829,8 +900,9 @@ module Ast
               next
             end
             if current&.origin == :dependency && current.id != entry&.id
-              constructed = call.dispatch == "method" && call.name == "new" && @old.dependency_scope?(scope)
-              if entry || constructed
+              # A method such as `to_s` came from outside the model before.
+              added = call.dispatch == "method" && (call.name != "new" || @old.dependency_scope?(scope))
+              if entry || added
                 match_redirect(call, entry, current)
                 next
               end
@@ -858,7 +930,7 @@ module Ast
             replaces: entry&.id
           )
           result = if prior.nil?
-            added_initializer(call, target, change)
+            added_method(call, target, change)
           elsif prior.exported && !target.exported && call.dispatch == "method" &&
               !call.bypass_visibility && call.receiver_kind != "self" && target.name != "initialize"
             change.with(kind: :visibility_restricted)
@@ -873,11 +945,13 @@ module Ast
           note "#{current.id} may reach changed code: #{suspect}" if suspect && !result
         end
 
-        # The previous initializer was inherited from outside the model, so its
+        # The previous method was inherited from outside the model, so its
         # arity is unknown. The consumer's call worked before; it breaks when
-        # the added initializer rejects it.
-        def added_initializer(call, target, change)
+        # the added one rejects it.
+        def added_method(call, target, change)
           unless call.arguments && target.parameters
+            return change unless call.name == "new"
+
             note "unresolved arguments for #{target.id} at #{call.file}:#{call.line}"
             return
           end

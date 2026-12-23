@@ -14,6 +14,8 @@ module Prism
     # declared symbols, call sites with what is statically known about their
     # receiver, and the constructs the static model cannot follow.
     module ImpactExtractor
+      # Fingerprint of a method removed with `undef`.
+      UNDEFINED = "undefined"
       SEND_METHODS = %i[send public_send __send__].freeze
       EVAL_METHODS = %i[eval instance_eval class_eval module_eval].freeze
       LOOKUP_METHODS = %i[const_get method public_method instance_method constantize safe_constantize].freeze
@@ -77,6 +79,9 @@ module Prism
         end
 
         def facts(parse_errors)
+          # A later definition replaces an `undef` marker.
+          defined = @symbols.reject { |symbol| symbol.body_fingerprint == UNDEFINED }.to_set(&:id)
+          @symbols.reject! { |symbol| symbol.body_fingerprint == UNDEFINED && defined.include?(symbol.id) }
           Impact::FileFacts.new(
             file: @file,
             language: "ruby",
@@ -98,6 +103,10 @@ module Prism
           when ::Prism::DefNode then visit_def(node, ctx)
           when ::Prism::CallNode then visit_call(node, ctx)
           when ::Prism::AliasMethodNode then visit_alias(node, ctx)
+          when ::Prism::UndefNode
+            if ctx.scope && ctx.owner.nil?
+              node.names.grep(::Prism::SymbolNode).each { |name| undefine(name.unescaped, node, ctx, marker: true) }
+            end
           when ::Prism::ConstantWriteNode, ::Prism::ConstantOrWriteNode, ::Prism::ConstantPathWriteNode
             visit_constant_write(node, ctx)
           when ::Prism::ConstantReadNode, ::Prism::ConstantPathNode then visit_constant(node, ctx)
@@ -245,6 +254,11 @@ module Prism
             return dynamic_declaration(node, ctx) unless names.size == 2 && args.size == 2
 
             add_alias(names[0], names[1], node, ctx)
+          when :undef_method, :remove_method
+            names = literals(args)
+            return dynamic_declaration(node, ctx) unless names.size == args.size
+
+            names.each { |name| undefine(name, node, ctx, marker: node.name == :undef_method) }
           when :define_method, :define_singleton_method
             define_method(node, args, ctx)
           when :def_delegators, :def_instance_delegators
@@ -333,6 +347,24 @@ module Prism
             kind: ctx.singleton ? "singleton_method" : "method", owner: ctx.scope.to_s, singleton: ctx.singleton,
             parameters: nil, body_fingerprint: "alias", exported: ctx.state.visibility == :public,
             alias_of: method_id(ctx.scope, old_name, ctx.singleton), node: node
+          )
+        end
+
+        # Drop a method declared earlier in this file. `undef` also leaves a
+        # private marker, which hides an inherited method of the same name.
+        def undefine(name, node, ctx, marker:)
+          id = method_id(ctx.scope, name, ctx.singleton)
+          # An alias keeps the implementation it was made from.
+          if (source = @symbols.reverse_each.find { |symbol| symbol.id == id })
+            copied = source.to_h.slice(:signature, :parameters, :body_fingerprint, :alias_of)
+            @symbols.map! { |symbol| (symbol.alias_of == id) ? symbol.with(**copied) : symbol }
+          end
+          @symbols.reject! { |symbol| symbol.id == id }
+          return unless marker
+
+          add_symbol(
+            id: id, name: name, kind: ctx.singleton ? "singleton_method" : "method", owner: ctx.scope.to_s,
+            singleton: ctx.singleton, parameters: nil, body_fingerprint: UNDEFINED, exported: false, node: node
           )
         end
 
@@ -491,8 +523,42 @@ module Prism
             bypass_visibility: %i[send __send__].include?(node.name),
             arguments: shape(args), dispatch: "method", receiver_kind: kind, receiver_path: path
           )
-          @calls << call
+          member = literals(args.first(1)).first
+          @calls.concat(member ? member_calls(call, member) : [call])
           escape(dynamic, node, ctx, call) if dynamic
+        end
+
+        # What a reflective call with a literal member looks up.
+        def member_calls(call, member)
+          case call.name
+          when "respond_to?", "method_defined?", "public_method_defined?", "private_method_defined?",
+            "protected_method_defined?"
+            [call.with(member_name: member)]
+          when "method", "public_method", "instance_method", "public_instance_method"
+            # The returned object runs the named method.
+            instance = call.name.end_with?("instance_method")
+            query = call.with(member_name: member)
+            return [query] if instance && call.receiver_kind != "const"
+
+            kind = instance ? "new" : call.receiver_kind
+            separator = {"const" => ".", "new" => "#"}[kind]
+            [query, call.with(
+              name: member, arguments: nil, receiver_kind: kind, bypass_visibility: !call.name.start_with?("public"),
+              target: separator && "#{call.receiver_path.delete_prefix("::")}#{separator}#{member}"
+            )]
+          when "const_defined?", "const_get"
+            return [call.with(member_name: member)] unless member.include?("::")
+            return [call] if call.receiver_kind != "const" || member.start_with?("::")
+
+            # Every segment is looked up in the one before it.
+            path = call.receiver_path
+            member.split("::").map do |segment|
+              step = call.with(receiver_path: path, member_name: segment)
+              path = "#{path}::#{segment}"
+              step
+            end
+          else [call]
+          end
         end
 
         # `x.y += 1` and `x[k] ||= v` call both the reader and the writer.
