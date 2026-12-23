@@ -627,7 +627,7 @@ module Prism
           references = parameter_names(body)
           # Block capture changes a local read into a method call when removed.
           block = parameters.block&.name
-          bindings_for_block = block && references.include?(block) ? ["&#{block}"] : []
+          bindings_for_block = (block && references.include?(block)) ? ["&#{block}"] : []
           # Positional parameters bind by position: record where each name the
           # body mentions sits, so swapping two parameters is a change.
           positional = parameters.requireds + parameters.optionals + [parameters.rest].compact + parameters.posts
@@ -649,13 +649,15 @@ module Prism
           references = parameter_names(body) + parameters.compact_child_nodes.flat_map do |param|
             param.respond_to?(:value) ? parameter_names(param.value) : []
           end
+          # `binding` and `eval` can read any local by name.
+          reflective = references.intersect?(%i[binding eval instance_eval local_variable_get local_variables])
           defaults = {}
           (parameters.optionals + parameters.keywords).each_with_index do |param, index|
             next unless param.respond_to?(:value)
 
             value = param.value
             inert = %i[integer_node float_node true_node false_node nil_node symbol_node string_node].include?(value.type)
-            next if inert && !references.include?(param.name)
+            next if inert && !reflective && !references.include?(param.name)
 
             key = param.is_a?(::Prism::OptionalKeywordParameterNode) ? param.name.to_s : index
             defaults[key] = (inert ? "" : "#{index}:") + fingerprint(value)

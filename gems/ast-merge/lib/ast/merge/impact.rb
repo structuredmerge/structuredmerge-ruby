@@ -24,6 +24,17 @@ module Ast
 
       BREAKING_KINDS = %i[removed signature_changed visibility_restricted].freeze
       METHOD_KINDS = %w[method singleton_method].freeze
+      # Built-in queries that observe a class's ancestors rather than call into them.
+      ANCESTRY_QUERIES = %w[
+        is_a? kind_of? === < <= > >= <=> ancestors superclass include? included_modules subclasses
+      ].freeze
+      # Built-in queries that observe which methods and constants a class has.
+      TABLE_QUERIES = %w[
+        const_defined? constants const_get
+        respond_to? method_defined? public_method_defined? private_method_defined? protected_method_defined?
+        instance_methods public_instance_methods private_instance_methods methods public_methods
+        private_methods singleton_methods instance_method public_instance_method method public_method
+      ].freeze
       SCOPE_KINDS = %w[class module].freeze
 
       # Positional count and keyword names supplied at a call site.
@@ -236,6 +247,42 @@ module Ast
           @symbols[id]
         end
 
+        def dependency_scope_ids
+          @scopes.select { |_id, scope| scope.origins.include?(:dependency) }.keys
+        end
+
+        def extends(id)
+          Array(@scopes[id]&.extends).map { |path, nesting| resolve_const(path, nesting) }
+        end
+
+        # Names and visibility of every modelled method and constant `id` has.
+        def member_table(id)
+          @owned ||= @symbols.each_value.group_by { |entry| entry.record.owner }
+          (ancestors(id) + extends(id)).flat_map do |owner|
+            Array(@owned[owner]).map { |entry| [entry.record.singleton, entry.record.name, entry.record.exported] }
+          end.uniq.sort_by(&:to_s)
+        end
+
+        # Constant lookup as Ruby does it: lexical scopes first, then the
+        # ancestors of the innermost one, and ancestors again for each
+        # further `::` segment.
+        def lookup_const(path, nesting)
+          id = resolve_const(path, nesting)
+          return id if known_const?(id) || path.start_with?("::")
+
+          head, *rest = path.split("::")
+          inherited = ->(scope, name) { ancestors(scope).map { |ancestor| "#{ancestor}::#{name}" }.find { |c| known_const?(c) } }
+          current = nesting.reverse.find { |namespace| known_const?("#{namespace}::#{head}") }&.then { |ns| "#{ns}::#{head}" }
+          current ||= known_const?(head) ? head : (nesting.last && inherited.call(nesting.last, head))
+          return id unless current
+
+          rest.each do |name|
+            direct = "#{current}::#{name}"
+            current = known_const?(direct) ? direct : (inherited.call(current, name) || direct)
+          end
+          current
+        end
+
         def dependency_scope?(id)
           @scopes[id]&.origins&.include?(:dependency) || @symbols[id]&.origin == :dependency
         end
@@ -316,7 +363,7 @@ module Ast
         def resolve(call)
           case call.dispatch
           when "constant"
-            id = resolve_const(call.receiver_path, call.nesting)
+            id = lookup_const(call.receiver_path, call.nesting)
             [@symbols[id], "constant", id]
           when "super"
             return [nil, "super", nil] unless call.self_scope
@@ -334,7 +381,7 @@ module Ast
           found = [entry].compact
           # A call on a constant also depends on the constant's own value.
           if call.dispatch == "method" && %w[const new].include?(call.receiver_kind) && call.receiver_path
-            constant = @symbols[resolve_const(call.receiver_path, call.nesting)]
+            constant = @symbols[lookup_const(call.receiver_path, call.nesting)]
             found << constant if constant
           end
           if call.dispatch != "constant" && call.receiver_kind == "self" && call.self_scope
@@ -369,14 +416,14 @@ module Ast
         def resolve_method(call)
           case call.receiver_kind
           when "const"
-            scope = resolve_const(call.receiver_path, call.nesting)
+            scope = lookup_const(call.receiver_path, call.nesting)
             entry = singleton_method(scope, call.name)
             return [entry, matched_by(entry, scope), scope] if entry
 
             entry = instance_method(scope, "initialize") if call.name == "new"
             [entry, "constructor", scope]
           when "new"
-            scope = resolve_const(call.receiver_path, call.nesting)
+            scope = lookup_const(call.receiver_path, call.nesting)
             entry = instance_method(scope, call.name)
             [entry, matched_by(entry, scope), scope]
           when "self"
@@ -575,11 +622,17 @@ module Ast
           @edge_calls = Hash.new { |map, key| map[key] = [] }
           @aliases = Set.new
           @unknown_calls = Hash.new { |map, key| map[key] = [] }
+          find_reparented
           reached = []
+          observed = {}
           [[@before, @old], [@after, @new]].each do |files, world|
             reached << (targets = Hash.new { |map, key| map[key] = [] })
             files.flat_map(&:calls).each do |call|
               next unless call.owner
+
+              entry, _, scope = world.resolve(call)
+              query = observed_scope(call, entry, entry, scope)
+              observed[call.owner] ||= query if query
 
               world.targets(call).each do |entry|
                 targets[call.owner] << entry.id
@@ -600,20 +653,54 @@ module Ast
               @aliases << [target.id, entry.id]
             end
           end
-          mark_redirected_callers(*reached)
+          mark_redirected_callers(*reached, observed)
+        end
+
+        # Scopes whose ancestor chain changed (`@reparented`), the ancestors
+        # they gained or lost (`@membership`), and scopes with a different set
+        # of methods and constants (`@retabled`).
+        def find_reparented
+          @reparented = {}
+          @membership = {}
+          @retabled = {}
+          (@old.dependency_scope_ids & @new.dependency_scope_ids).sort.each do |id|
+            was = @old.ancestors(id) + @old.extends(id)
+            now = @new.ancestors(id) + @new.extends(id)
+            @retabled[id] = true if @old.member_table(id) != @new.member_table(id)
+            next if was == now
+
+            @reparented[id] = true
+            ((was | now) - (was & now)).each { |ancestor| @membership[ancestor] ||= id }
+          end
+        end
+
+        # The scope whose ancestry or member table this call observes, when
+        # that changed. Reparenting a class changes `rescue P`, `when P`,
+        # `P === x` and `x.is_a?(P)` without changing any method.
+        def observed_scope(call, entry, current, scope)
+          return scope if call.dispatch == "constant" && @membership.key?(scope)
+          return unless call.dispatch == "method" && scope && entry.nil? && current.nil?
+          return unless %w[const new].include?(call.receiver_kind)
+
+          if ANCESTRY_QUERIES.include?(call.name)
+            scope if @reparented[scope] || @membership.key?(scope)
+          elsif TABLE_QUERIES.include?(call.name)
+            scope if @retabled[scope] || @reparented[scope]
+          end
         end
 
         # An unchanged body can still call something else: an added override,
         # mixin or shadowing constant changes what its calls resolve to.
-        def mark_redirected_callers(old_targets, new_targets)
-          (old_targets.keys | new_targets.keys).sort.each do |owner|
-
+        def mark_redirected_callers(old_targets, new_targets, observed)
+          (old_targets.keys | new_targets.keys | observed.keys).sort.each do |owner|
             before = @old_symbols[owner]&.record
             after = @new_symbols[owner]&.record
             next unless before && after
 
             moved = (old_targets[owner] | new_targets[owner]) - (old_targets[owner] & new_targets[owner])
+            moved << observed[owner] if observed[owner]
             next if moved.empty?
+
             if (direct = @changes[owner])
               if %i[signature_changed visibility_restricted].include?(direct.kind)
                 @changes[owner] = direct.with(via: moved.min)
@@ -722,10 +809,13 @@ module Ast
               @affected << AffectedCall.new(call, change, "dispatch")
               next
             end
-            if !entry && scope && %w[is_a? kind_of? ancestors superclass].include?(call.name) &&
-                @old.ancestors(scope) != @new.ancestors(scope) && (record = @old_symbols[scope]&.record)
-              change = SymbolChange.new(symbol_id: scope, name: record.name, kind: :body_changed,
-                file: record.file, before_signature: record.signature, after_signature: record.signature)
+            if (observed = observed_scope(call, entry, current, scope))
+              record = (@old_symbols[observed] || @new_symbols[observed])&.record
+              change = SymbolChange.new(
+                symbol_id: observed, name: observed.split("::").last, kind: :body_changed, file: record&.file.to_s,
+                before_signature: record&.signature, after_signature: record&.signature,
+                via: @membership[observed]
+              )
               @affected << AffectedCall.new(call, change, "ancestry")
               next
             end

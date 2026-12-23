@@ -90,6 +90,14 @@ symbol it `replaces`. The analyzer compares defaults for omitted
 arguments, tracks keywords captured by `**options` and distinguishes literal
 `send` from `public_send` when visibility changes.
 
+Reparenting is tracked separately from method changes. When a class gains or
+loses an ancestor, references to that ancestor (`rescue P`, `when P`,
+`P === x`, `x.is_a?(P)`) and ancestry or member queries on the class
+(`ancestors`, `<`, `respond_to?`, `instance_methods`, `const_defined?`) are
+reported with `matched_by: "ancestry"`. Constants are looked up lexically and
+then through ancestors, so an inherited constant that changes or disappears is
+followed.
+
 Both CLI test suites read `conformance/impact-v1/ruby_cases.json` from a sibling
 `../fixtures` checkout of [structuredmerge-fixtures](https://github.com/structuredmerge/structuredmerge-fixtures).
 The CLI itself does not need that checkout.
