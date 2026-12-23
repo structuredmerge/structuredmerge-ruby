@@ -63,7 +63,7 @@ module Ast
           parts << "*" if rest
           parts.concat(required_keywords.sort.map { |key| "#{key}:" })
           parts.concat(optional_keywords.sort.map { |key| "#{key}:?" })
-          parts << (keyword_rest == :forbidden ? "**nil" : "**") if keyword_rest
+          parts << ((keyword_rest == :forbidden) ? "**nil" : "**") if keyword_rest
           "(#{parts.join(", ")})"
         end
       end
@@ -532,11 +532,14 @@ module Ast
         # that a caller of a removed method is still reached.
         def build_call_graph
           @unknown_calls = Hash.new { |map, key| map[key] = [] }
+          reached = []
           [[@before, @old], [@after, @new]].each do |files, world|
+            reached << (targets = Hash.new { |map, key| map[key] = [] })
             files.flat_map(&:calls).each do |call|
               next unless call.owner
 
               world.targets(call).each do |entry|
+                targets[call.owner] << entry.id
                 @callers[entry.id] << call.owner if entry.origin == :dependency && entry.id != call.owner
               end
               if call.dispatch == "method" && call.receiver_kind == "unknown"
@@ -547,6 +550,27 @@ module Ast
               target = world.alias_target(entry.record)
               @callers[target.id] << entry.id if target
             end
+          end
+          mark_redirected_callers(*reached)
+        end
+
+        # An unchanged body can still call something else: an added override,
+        # mixin or shadowing constant changes what its calls resolve to.
+        def mark_redirected_callers(old_targets, new_targets)
+          (old_targets.keys | new_targets.keys).sort.each do |owner|
+            next if @changes.key?(owner)
+
+            before = @old_symbols[owner]&.record
+            after = @new_symbols[owner]&.record
+            next unless before && after
+
+            moved = (old_targets[owner] | new_targets[owner]) - (old_targets[owner] & new_targets[owner])
+            next if moved.empty?
+
+            @changes[owner] = SymbolChange.new(
+              symbol_id: owner, name: before.name, kind: :transitive_body_changed, file: after.file,
+              before_signature: before.signature, after_signature: after.signature, via: moved.min
+            )
           end
         end
 
@@ -611,8 +635,9 @@ module Ast
           @consumer.flat_map(&:calls).each do |call|
             entry, matched_by, scope = @old.resolve(call)
             current, = @new.resolve(call)
-            if current&.origin == :dependency && current.id != entry&.id && call.dispatch == "method"
-              if entry || (call.name == "new" && @old.dependency_scope?(scope))
+            if current&.origin == :dependency && current.id != entry&.id
+              constructed = call.dispatch == "method" && call.name == "new" && @old.dependency_scope?(scope)
+              if entry || constructed
                 match_redirect(call, entry, current)
                 next
               end
@@ -629,22 +654,40 @@ module Ast
           end
         end
 
-        # An added override can replace an unchanged inherited method.
-        # With no previous initializer, Object#initialize takes zero arguments.
+        # The call resolves to a different dependency symbol after the upgrade:
+        # an added override or mixin replaces an unchanged inherited method.
         def match_redirect(call, entry, current)
           target = @new_symbols.fetch(current.id).record
           prior = entry && @old_symbols.fetch(entry.id, entry).record
-          prior ||= target.with(parameters: CallableSignature.arity, signature: "()", body_fingerprint: "implicit")
           change = SymbolChange.new(
             symbol_id: target.id, name: target.name, kind: :body_changed, file: target.file,
-            before_signature: prior.signature, after_signature: target.signature, via: entry&.id
+            before_signature: prior ? prior.signature : "(?)", after_signature: target.signature, via: entry&.id
           )
-          result = if prior.exported && !target.exported && call.receiver_kind != "self" && target.name != "initialize"
+          result = if prior.nil?
+            added_initializer(call, target, change)
+          elsif prior.exported && !target.exported && call.dispatch == "method" &&
+              call.receiver_kind != "self" && target.name != "initialize"
             change.with(kind: :visibility_restricted)
           else
             compare_arity(call, prior, target, change)
           end
+          # The new target may be unchanged text that now reaches changed code.
+          own = @changes[current.id]
+          result ||= classify(call, current, own) if own && @old_symbols.key?(current.id)
           @affected << AffectedCall.new(call, result, "dispatch") if result
+          suspect = @suspects[current.id]
+          note "#{current.id} may reach changed code: #{suspect}" if suspect && !result
+        end
+
+        # The previous initializer was inherited from outside the model, so its
+        # arity is unknown. The consumer's call worked before; it breaks when
+        # the added initializer rejects it.
+        def added_initializer(call, target, change)
+          unless call.arguments && target.parameters
+            note "unresolved arguments for #{target.id} at #{call.file}:#{call.line}"
+            return
+          end
+          target.parameters.accepts?(call.arguments) ? change : change.with(kind: :signature_changed)
         end
 
         def match_resolved(call, entry, matched_by)

@@ -621,22 +621,21 @@ module Prism
         end
 
         def callable_fingerprint(parameters, body)
-          optional = parameters ? parameters.optionals + parameters.keywords : []
-          defaults = optional.filter_map do |parameter|
-            next unless parameter.respond_to?(:value)
+          return fingerprint(body) unless parameters
 
-            key = parameter.name if parameter.is_a?(::Prism::OptionalKeywordParameterNode)
-            "#{key}=#{fingerprint(parameter.value)}"
-          end
-          bindings = []
-          if parameters
-            references = parameter_names(body)
-            (parameters.requireds + parameters.optionals + parameters.posts).each_with_index do |param, index|
-              if param.is_a?(::Prism::MultiTargetNode)
-                bindings << "#{index}:#{fingerprint(param)}"
-              elsif references.include?(param.name)
-                bindings << "#{index}:#{param.name}"
-              end
+          defaults = parameters.optionals.map { |parameter| "=#{fingerprint(parameter.value)}" }
+          # Keywords bind by name, so their order is not part of the contract.
+          defaults += parameters.keywords.grep(::Prism::OptionalKeywordParameterNode)
+            .map { |parameter| "#{parameter.name}=#{fingerprint(parameter.value)}" }.sort
+          # Positional parameters bind by position: record where each name the
+          # body mentions sits, so swapping two parameters is a change.
+          references = parameter_names(body)
+          positional = parameters.requireds + parameters.optionals + [parameters.rest].compact + parameters.posts
+          bindings = positional.each_with_index.filter_map do |param, index|
+            if param.is_a?(::Prism::MultiTargetNode)
+              "#{index}:#{fingerprint(param)}"
+            elsif param.respond_to?(:name) && param.name && references.include?(param.name)
+              "#{index}:#{param.name}"
             end
           end
           ([fingerprint(body)] + defaults + bindings).join(":")
@@ -646,6 +645,12 @@ module Prism
           return Impact::CallableSignature.arity unless parameters
 
           forwarding = parameters.keyword_rest.is_a?(::Prism::ForwardingParameterNode)
+          # `**nil` rejects keywords outright; otherwise whether `**` collects them.
+          keyword_rest = if parameters.keyword_rest.is_a?(::Prism::NoKeywordsParameterNode)
+            :forbidden
+          else
+            forwarding || parameters.keyword_rest.is_a?(::Prism::KeywordRestParameterNode)
+          end
           keywords = parameters.keywords
           Impact::CallableSignature.new(
             required: parameters.requireds.size + parameters.posts.size,
@@ -653,11 +658,7 @@ module Prism
             rest: forwarding || !parameters.rest.nil?,
             required_keywords: keywords.grep(::Prism::RequiredKeywordParameterNode).map { |key| key.name.to_s }.sort,
             optional_keywords: keywords.grep(::Prism::OptionalKeywordParameterNode).map { |key| key.name.to_s }.sort,
-            keyword_rest: if parameters.keyword_rest.is_a?(::Prism::NoKeywordsParameterNode)
-              :forbidden
-            else
-              forwarding || parameters.keyword_rest.is_a?(::Prism::KeywordRestParameterNode)
-            end
+            keyword_rest: keyword_rest
           )
         end
 

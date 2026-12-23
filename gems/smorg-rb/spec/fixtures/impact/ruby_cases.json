@@ -5,7 +5,8 @@
     "after": "class A; def self.f; 2; end; end",
     "consumer": "A.f",
     "expected": "BEHAVIORAL",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": ["body_changed"]
   },
   {
     "label": "comment",
@@ -13,7 +14,8 @@
     "after": "# note\nclass A; def self.f; 1; end; end",
     "consumer": "A.f",
     "expected": "SAFE",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": []
   },
   {
     "label": "required keyword",
@@ -21,7 +23,8 @@
     "after": "class A; def self.f(x:); 1; end; end",
     "consumer": "A.f",
     "expected": "BREAKING",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": ["signature_changed"]
   },
   {
     "label": "default",
@@ -29,7 +32,8 @@
     "after": "class A; def self.f(x=2); x; end; end",
     "consumer": "A.f",
     "expected": "BEHAVIORAL",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": ["body_changed"]
   },
   {
     "label": "unused positional rename",
@@ -37,7 +41,8 @@
     "after": "class A; def self.f(y); 1; end; end",
     "consumer": "A.f(1)",
     "expected": "SAFE",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": []
   },
   {
     "label": "insert sibling",
@@ -45,7 +50,8 @@
     "after": "class A; def unrelated; 2; end; def self.f; 1; end; end",
     "consumer": "A.f",
     "expected": "SAFE",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": []
   },
   {
     "label": "private",
@@ -53,7 +59,8 @@
     "after": "class A; def f; 1; end; private :f; end",
     "consumer": "A.new.f",
     "expected": "BREAKING",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": ["visibility_restricted"]
   },
   {
     "label": "unrelated receiver",
@@ -61,7 +68,8 @@
     "after": "class A; end",
     "consumer": "class B; def self.f; 1; end; end; B.f",
     "expected": "SAFE",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": []
   },
   {
     "label": "invalid after",
@@ -69,7 +77,8 @@
     "after": "class A; def",
     "consumer": "A.f",
     "expected": "UNKNOWN",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": []
   },
   {
     "label": "constructor",
@@ -77,7 +86,8 @@
     "after": "class A; def initialize(x); end; end",
     "consumer": "A.new",
     "expected": "BREAKING",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": ["signature_changed"]
   },
   {
     "label": "accessor",
@@ -85,7 +95,8 @@
     "after": "class A; end",
     "consumer": "A.new.f",
     "expected": "BREAKING",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": ["removed"]
   },
   {
     "label": "different dispatch",
@@ -93,7 +104,8 @@
     "after": "class A; end; class A; def f; 1; end; ; end",
     "consumer": "A.new.f",
     "expected": "SAFE",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": []
   },
   {
     "label": "constant",
@@ -101,7 +113,8 @@
     "after": "class A; X=2; end",
     "consumer": "A::X",
     "expected": "BEHAVIORAL",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": ["body_changed"]
   },
   {
     "label": "dynamic dependency",
@@ -109,7 +122,8 @@
     "after": "class A; def self.f; send(ENV.fetch('TARGET', 'g')) ; end; end; class A; def self.g; 2; end; end",
     "consumer": "A.f",
     "expected": "UNKNOWN",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": []
   },
   {
     "label": "destructuring",
@@ -117,7 +131,8 @@
     "after": "class A; def self.f((x,y)); 2; end; end",
     "consumer": "A.f([1,2])",
     "expected": "BEHAVIORAL",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": ["body_changed"]
   },
   {
     "label": "two sites",
@@ -125,7 +140,8 @@
     "after": "class A; def self.f; 2; end; end",
     "consumer": "A.f; A.f",
     "expected": "BEHAVIORAL",
-    "expected_count": 2
+    "expected_count": 2,
+    "expected_kinds": ["body_changed", "body_changed"]
   },
   {
     "label": "cross-owner propagation",
@@ -133,7 +149,8 @@
     "after": "class A; def self.f; B.g; end; end; class B; def self.g; 1; end; end; class C; def self.g; 2; end; end",
     "consumer": "A.f",
     "expected": "SAFE",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": []
   },
   {
     "label": "singleton visibility",
@@ -141,7 +158,8 @@
     "after": "class A; private; def self.f; 1; end; end",
     "consumer": "A.f",
     "expected": "SAFE",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": []
   },
   {
     "label": "explicit receiver",
@@ -149,105 +167,120 @@
     "after": "class A; end; class B; end; def B.f; 1; end",
     "consumer": "A.f",
     "expected": "BREAKING",
-    "expected_count": null
+    "expected_count": null,
+    "expected_kinds": ["removed"]
   },
   {
     "label": "empty dynamic receiver",
     "before": "class A; def f; end; end",
     "after": "class A; end",
     "consumer": "obj.f",
-    "expected": "UNKNOWN"
+    "expected": "UNKNOWN",
+    "expected_kinds": []
   },
   {
     "label": "literal whitespace",
     "before": "class A; def self.f; \" x\"; end; end",
     "after": "class A; def self.f; \"x\"; end; end",
     "consumer": "A.f",
-    "expected": "BEHAVIORAL"
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
   },
   {
     "label": "duplicate",
     "before": "class A; def self.f; end; def self.f; end; end",
     "after": "class A; end",
     "consumer": "A.f",
-    "expected": "BREAKING"
+    "expected": "BREAKING",
+    "expected_kinds": ["removed"]
   },
   {
     "label": "compatible keyword",
     "before": "class A; def self.f(x: 1); 1; end; end",
     "after": "class A; def self.f(x:); 1; end; end",
     "consumer": "A.f(x: 3)",
-    "expected": "BEHAVIORAL"
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
   },
   {
     "label": "required keyword omitted",
     "before": "class A; def self.f(x: 1); 1; end; end",
     "after": "class A; def self.f(x:); 1; end; end",
     "consumer": "A.f",
-    "expected": "BREAKING"
+    "expected": "BREAKING",
+    "expected_kinds": ["signature_changed"]
   },
   {
     "label": "splat",
     "before": "class A; def self.f(a); 1; end; end",
     "after": "class A; def self.f(a,b); 1; end; end",
     "consumer": "A.f(*args)",
-    "expected": "UNKNOWN"
+    "expected": "UNKNOWN",
+    "expected_kinds": []
   },
   {
     "label": "new optional",
     "before": "class A; def self.f(a); 1; end; end",
     "after": "class A; def self.f(a,b=1); 1; end; end",
     "consumer": "A.f(1)",
-    "expected": "BEHAVIORAL"
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
   },
   {
     "label": "extra positional",
     "before": "class A; def self.f(a); 1; end; end",
     "after": "class A; def self.f(a,b); 1; end; end",
     "consumer": "A.f(1)",
-    "expected": "BREAKING"
+    "expected": "BREAKING",
+    "expected_kinds": ["signature_changed"]
   },
   {
     "label": "generated API",
     "before": "class A; define_method(:f){1}; end",
     "after": "class A; end",
     "consumer": "A.new.f",
-    "expected": "BREAKING"
+    "expected": "BREAKING",
+    "expected_kinds": ["removed"]
   },
   {
     "label": "dynamic helper",
     "before": "class A; def self.f; helper; end; def self.helper; 1; end; end",
     "after": "class A; def self.f; helper; end; def self.helper; 2; end; end",
     "consumer": "A.f",
-    "expected": "BEHAVIORAL"
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["transitive_body_changed"]
   },
   {
     "label": "cycle",
     "before": "class A; def self.f; g; end; def self.g; f; 1; end; end",
     "after": "class A; def self.f; g; end; def self.g; f; 2; end; end",
     "consumer": "A.f",
-    "expected": "BEHAVIORAL"
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["transitive_body_changed"]
   },
   {
     "label": "constant helper",
     "before": "class A; X=1; def self.f; X; end; end",
     "after": "class A; X=2; def self.f; X; end; end",
     "consumer": "A.f",
-    "expected": "BEHAVIORAL"
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["transitive_body_changed"]
   },
   {
     "label": "keyword addition",
     "before": "class A; def self.f; 1; end; end",
     "after": "class A; def self.f(x:); 1; end; end",
     "consumer": "A.f",
-    "expected": "BREAKING"
+    "expected": "BREAKING",
+    "expected_kinds": ["signature_changed"]
   },
   {
     "label": "unknown receiver",
     "before": "class A; def self.f; 1; end; end",
     "after": "class A; end",
     "consumer": "factory.client.f",
-    "expected": "UNKNOWN"
+    "expected": "UNKNOWN",
+    "expected_kinds": []
   },
   {
     "label": "inherited method removed",
@@ -638,76 +671,223 @@
     "before": "class A; def self.f(x,y); x; end; end",
     "after": "class A; def self.f(y,x); x; end; end",
     "consumer": "A.f(1,2)",
-    "expected": "BEHAVIORAL"
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
   },
   {
     "label": "visibility + sig",
     "before": "class A; def f; 1; end; end",
     "after": "class A; private; def f(x=nil); 1; end; end",
     "consumer": "A.new.f",
-    "expected": "BREAKING"
+    "expected": "BREAKING",
+    "expected_kinds": ["visibility_restricted"]
   },
   {
     "label": "kw rejected",
     "before": "class A; def self.f(x); 1; end; end",
     "after": "class A; def self.f(x,**nil); 1; end; end",
     "consumer": "A.f(k:1)",
-    "expected": "BREAKING"
+    "expected": "BREAKING",
+    "expected_kinds": ["signature_changed"]
   },
   {
     "label": "destructure",
     "before": "class A; def self.f(x); x; end; end",
     "after": "class A; def self.f((x,y)); x; end; end",
     "consumer": "A.f([1,2])",
-    "expected": "BEHAVIORAL"
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
   },
   {
     "label": "override",
     "before": "class P; def f; 1; end; end; class A<P; end",
     "after": "class P; def f; 1; end; end; class A<P; def f(x); 2; end; end",
     "consumer": "A.new.f",
-    "expected": "BREAKING"
+    "expected": "BREAKING",
+    "expected_kinds": ["signature_changed"]
   },
   {
     "label": "include order",
     "before": "module M; def f; 1; end; end; module N; def f(x); 2; end; end; class A; include M; include N; end",
     "after": "module M; def f; 1; end; end; module N; def f(x); 2; end; end; class A; include N; include M; end",
     "consumer": "A.new.f(1)",
-    "expected": "BREAKING"
+    "expected": "BREAKING",
+    "expected_kinds": ["body_changed", "signature_changed"]
   },
   {
     "label": "new init",
     "before": "class A; ; end",
     "after": "class A; def initialize(x); end; end",
     "consumer": "A.new",
-    "expected": "BREAKING"
+    "expected": "BREAKING",
+    "expected_kinds": ["signature_changed"]
   },
   {
     "label": "swap default names",
     "before": "class A; def self.f(x:1,y:2); x; end; end",
     "after": "class A; def self.f(y:1,x:2); x; end; end",
     "consumer": "A.f",
-    "expected": "BEHAVIORAL"
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
   },
   {
     "label": "private + rest",
     "before": "class A; def f;1;end; end",
     "after": "class A; private;def f(*args);1;end; end",
     "consumer": "A.new.f",
-    "expected": "BREAKING"
+    "expected": "BREAKING",
+    "expected_kinds": ["visibility_restricted"]
   },
   {
     "label": "helper + rest",
     "before": "class A; def self.f;g;end;def self.g;1;end; end",
     "after": "class A; def self.f(*args);g;end;def self.g;2;end; end",
     "consumer": "A.f",
-    "expected": "BEHAVIORAL"
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
   },
   {
     "label": "internal visibility and arity",
     "before": "class A; def f;1;end;end",
     "after": "class A; private; def f(x);1;end;end",
     "consumer": "class B < A; def g; f; end; end; B.new.g",
-    "expected": "BREAKING"
+    "expected": "BREAKING",
+    "expected_kinds": ["signature_changed"]
+  },
+  {
+    "label": "inherited method replaces a removed override and reaches a changed helper",
+    "before": "class P; def f = h; def h = 1; end; class C < P; def f = h; end",
+    "after": "class P; def f = h; def h = 2; end; class C < P; end",
+    "consumer": "C.new.f",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["transitive_body_changed"]
+  },
+  {
+    "label": "added override that only calls super",
+    "before": "class P; def f = 1; end; class C < P; end",
+    "after": "class P; def f = 1; end; class C < P; def f = super; end",
+    "consumer": "C.new.f",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
+  },
+  {
+    "label": "initializer added under a superclass outside the model",
+    "before": "class A < StandardError; end",
+    "after": "class A < StandardError; def initialize(msg = 'x'); super; end; end",
+    "consumer": "A.new('m')",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
+  },
+  {
+    "label": "initializer added to a generated struct",
+    "before": "A = Struct.new(:x)",
+    "after": "A = Struct.new(:x) do; def initialize(x); super; end; end",
+    "consumer": "A.new(1)",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
+  },
+  {
+    "label": "initializer added and the call still fits",
+    "before": "class A; end",
+    "after": "class A; def initialize; @x = 1; end; end",
+    "consumer": "A.new",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
+  },
+  {
+    "label": "optional keywords reordered",
+    "before": "class A; def self.f(a: 1, b: 2); a + b; end; end",
+    "after": "class A; def self.f(b: 2, a: 1); a + b; end; end",
+    "consumer": "A.f",
+    "expected": "SAFE",
+    "expected_kinds": []
+  },
+  {
+    "label": "destructured parameter reformatted",
+    "before": "class A; def self.f((x, y)); x; end; end",
+    "after": "class A; def self.f((x,y)); x; end; end",
+    "consumer": "A.f([1,2])",
+    "expected": "SAFE",
+    "expected_kinds": []
+  },
+  {
+    "label": "keywords rejected with spacing",
+    "before": "class A; def self.f(x); 1; end; end",
+    "after": "class A; def self.f(x, ** nil); 1; end; end",
+    "consumer": "A.f(k: 1)",
+    "expected": "BREAKING",
+    "expected_kinds": ["signature_changed"]
+  },
+  {
+    "label": "keywords rejected but none passed",
+    "before": "class A; def self.f(x); 1; end; end",
+    "after": "class A; def self.f(x, **nil); 1; end; end",
+    "consumer": "A.f(1)",
+    "expected": "SAFE",
+    "expected_kinds": []
+  },
+  {
+    "label": "unused positional parameters swapped",
+    "before": "class A; def self.f(x, y); 1; end; end",
+    "after": "class A; def self.f(y, x); 1; end; end",
+    "consumer": "A.f(1,2)",
+    "expected": "SAFE",
+    "expected_kinds": []
+  },
+  {
+    "label": "required parameter moved across a splat",
+    "before": "class A; def self.f(*r, x); x; end; end",
+    "after": "class A; def self.f(x, *r); x; end; end",
+    "consumer": "A.f(1,2)",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
+  },
+  {
+    "label": "prepend added in front of an unchanged method",
+    "before": "module M; def f = 2; end; class A; def f = 1; end",
+    "after": "module M; def f = 2; end; class A; prepend M; def f = 1; end",
+    "consumer": "A.new.f",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed", "body_changed"]
+  },
+  {
+    "label": "extend added in front of an inherited singleton method",
+    "before": "module M; def f = 2; end; class P; def self.f = 1; end; class A < P; end",
+    "after": "module M; def f = 2; end; class P; def self.f = 1; end; class A < P; extend M; end",
+    "consumer": "A.f",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
+  },
+  {
+    "label": "super reaches a method inserted into the chain",
+    "before": "class G; def f = 1; end; class P < G; end; class A < P; end",
+    "after": "class G; def f = 1; end; class P < G; def f = 2; end; class A < P; end",
+    "consumer": "class B < A; def f = super; end; B.new.f",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
+  },
+  {
+    "label": "added constant shadows an outer one",
+    "before": "module D; X = 1; module E; def self.f = X; end; end",
+    "after": "module D; X = 1; module E; X = 2; def self.f = X; end; end",
+    "consumer": "D::E.f",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["transitive_body_changed"]
+  },
+  {
+    "label": "unchanged caller dispatches to an added override",
+    "before": "class P; def f = 1; def g = f; end; class A < P; end",
+    "after": "class P; def f = 1; def g = f; end; class A < P; def f = 2; end",
+    "consumer": "A.new.g",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["transitive_body_changed"]
+  },
+  {
+    "label": "removed override falls back to an identical parent",
+    "before": "class P; def f = 1; end; class C < P; def f = 1; end",
+    "after": "class P; def f = 1; end; class C < P; end",
+    "consumer": "C.new.f",
+    "expected": "SAFE",
+    "expected_kinds": []
   }
 ]
