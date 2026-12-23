@@ -195,12 +195,12 @@
     "expected_kinds": ["removed"]
   },
   {
-    "label": "compatible keyword",
+    "label": "required keyword the call already passes",
     "before": "class A; def self.f(x: 1); 1; end; end",
     "after": "class A; def self.f(x:); 1; end; end",
     "consumer": "A.f(x: 3)",
-    "expected": "BEHAVIORAL",
-    "expected_kinds": ["body_changed"]
+    "expected": "SAFE",
+    "expected_kinds": []
   },
   {
     "label": "required keyword omitted",
@@ -219,12 +219,12 @@
     "expected_kinds": []
   },
   {
-    "label": "new optional",
+    "label": "unused optional parameter added",
     "before": "class A; def self.f(a); 1; end; end",
     "after": "class A; def self.f(a,b=1); 1; end; end",
     "consumer": "A.f(1)",
-    "expected": "BEHAVIORAL",
-    "expected_kinds": ["body_changed"]
+    "expected": "SAFE",
+    "expected_kinds": []
   },
   {
     "label": "extra positional",
@@ -507,12 +507,12 @@
     "expected_kinds": []
   },
   {
-    "label": "method moved to mixin changes ancestry",
+    "label": "method moved to a mixin unchanged",
     "before": "class A; def f; 1; end; end",
     "after": "module M; def f; 1; end; end; class A; include M; end",
     "consumer": "A.new.f",
-    "expected": "BEHAVIORAL",
-    "expected_kinds": ["body_changed"]
+    "expected": "SAFE",
+    "expected_kinds": []
   },
   {
     "label": "visibility restricted self call",
@@ -712,7 +712,7 @@
     "after": "module M; def f; 1; end; end; module N; def f(x); 2; end; end; class A; include N; include M; end",
     "consumer": "A.new.f(1)",
     "expected": "BREAKING",
-    "expected_kinds": ["body_changed", "signature_changed"]
+    "expected_kinds": ["signature_changed"]
   },
   {
     "label": "new init",
@@ -848,7 +848,7 @@
     "after": "module M; def f = 2; end; class A; prepend M; def f = 1; end",
     "consumer": "A.new.f",
     "expected": "BEHAVIORAL",
-    "expected_kinds": ["body_changed", "body_changed"]
+    "expected_kinds": ["body_changed"]
   },
   {
     "label": "extend added in front of an inherited singleton method",
@@ -887,6 +887,110 @@
     "before": "class P; def f = 1; end; class C < P; def f = 1; end",
     "after": "class P; def f = 1; end; class C < P; end",
     "consumer": "C.new.f",
+    "expected": "SAFE",
+    "expected_kinds": []
+  },
+  {
+    "label": "caller and helper both gain an unused optional parameter",
+    "before": "class A; def self.f; g; end; def self.g; 1; end; end",
+    "after": "class A; def self.f(x = 1); g; end; def self.g(y = 1); 1; end; end",
+    "consumer": "A.f",
+    "expected": "SAFE",
+    "expected_kinds": []
+  },
+  {
+    "label": "helper gains a required parameter its caller does not pass",
+    "before": "class A; def self.f; g; end; def self.g; 1; end; end",
+    "after": "class A; def self.f; g; end; def self.g(y); 1; end; end",
+    "consumer": "A.f",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["transitive_body_changed"]
+  },
+  {
+    "label": "helper two calls down gains an unused optional parameter",
+    "before": "class A; def self.f; g; end; def self.g; h; end; def self.h; 1; end; end",
+    "after": "class A; def self.f; g; end; def self.g; h; end; def self.h(z = 1); 1; end; end",
+    "consumer": "A.f",
+    "expected": "SAFE",
+    "expected_kinds": []
+  },
+  {
+    "label": "signature-only helper above a changed helper",
+    "before": "class A; def self.f; g; end; def self.g; h; end; def self.h; 1; end; end",
+    "after": "class A; def self.f; g; end; def self.g(z = 1); h; end; def self.h; 2; end; end",
+    "consumer": "A.f",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["transitive_body_changed"]
+  },
+  {
+    "label": "helper called with a splat gains an optional parameter",
+    "before": "class A; def self.f(*a); g(*a); end; def self.g(x); 1; end; end",
+    "after": "class A; def self.f(*a); g(*a); end; def self.g(x, y = 1); 1; end; end",
+    "consumer": "A.f(1)",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["transitive_body_changed"]
+  },
+  {
+    "label": "alias of a method that gains an unused optional parameter",
+    "before": "class A; def g; 1; end; alias_method :f, :g; end",
+    "after": "class A; def g(y = 1); 1; end; alias_method :f, :g; end",
+    "consumer": "A.new.f",
+    "expected": "SAFE",
+    "expected_kinds": []
+  },
+  {
+    "label": "superclass outside the model replaced",
+    "before": "class A < Foo; end",
+    "after": "class A < Bar; end",
+    "consumer": "A.new.x",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed", "body_changed"]
+  },
+  {
+    "label": "modelled superclass swapped under an unmodelled call",
+    "before": "class P; end; class Q; end; class A < P; end",
+    "after": "class P; end; class Q; end; class A < Q; end",
+    "consumer": "A.new.x",
+    "expected": "SAFE",
+    "expected_kinds": []
+  },
+  {
+    "label": "modelled superclass swapped under an inherited method",
+    "before": "class P; def x = 1; end; class Q; def x = 2; end; class A < P; end",
+    "after": "class P; def x = 1; end; class Q; def x = 2; end; class A < Q; end",
+    "consumer": "A.new.x",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
+  },
+  {
+    "label": "modelled superclass swapped under an inherited initializer",
+    "before": "class P; def initialize(a); end; end; class Q; def initialize(a, b); end; end; class A < P; end",
+    "after": "class P; def initialize(a); end; end; class Q; def initialize(a, b); end; end; class A < Q; end",
+    "consumer": "A.new(1)",
+    "expected": "BREAKING",
+    "expected_kinds": ["signature_changed"]
+  },
+  {
+    "label": "superclass moved outside the model",
+    "before": "class P; end; class A < P; end",
+    "after": "class P; end; class A < Ext; end",
+    "consumer": "A.new.x",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed", "body_changed"]
+  },
+  {
+    "label": "default of a used optional parameter changed",
+    "before": "class A; def self.f(a, b = 1); a + b; end; end",
+    "after": "class A; def self.f(a, b = 2); a + b; end; end",
+    "consumer": "A.f(1)",
+    "expected": "BEHAVIORAL",
+    "expected_kinds": ["body_changed"]
+  },
+  {
+    "label": "default of an unused optional parameter changed",
+    "before": "class A; def self.f(a, b = 1); a; end; end",
+    "after": "class A; def self.f(a, b = 2); a; end; end",
+    "consumer": "A.f(1)",
     "expected": "SAFE",
     "expected_kinds": []
   }

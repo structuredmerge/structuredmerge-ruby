@@ -84,6 +84,11 @@ attribute macros, literal `define_method` and `send`, `Struct.new`,
 from `Const.new`. Inside the dependency it follows the same edges, plus overrides
 in subclasses, to propagate a change to its callers.
 
+A call that resolves to a different symbol after the upgrade (an added override,
+mixin or shadowing constant) is reported with `matched_by: "dispatch"` and the
+symbol it `replaces`. A changed default, or an added parameter, counts only when
+the body mentions that parameter.
+
 It reports UNKNOWN rather than guess when:
 
 - a call on a receiver of unknown type has the name and arity of a changed method;

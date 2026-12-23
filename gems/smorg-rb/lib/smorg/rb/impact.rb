@@ -136,6 +136,7 @@ module Smorg
           stdout.puts("\nAffected call sites:")
           report.affected_calls.each do |a|
             via = a.change.via ? " (via #{a.change.via})" : ""
+            via += " (replaces #{a.change.replaces})" if a.change.replaces
             stdout.puts(
               "  - #{a.call.file}:#{a.call.line} calls #{a.call.name} -> " \
               "#{a.change.kind} on #{a.change.symbol_id}#{via} [#{a.matched_by}]"

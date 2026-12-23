@@ -35,14 +35,20 @@ module Ast
 
       # Arity model of a callable. `to_s` is the canonical signature string.
       CallableSignature = Data.define(
-        :required, :optional, :rest, :required_keywords, :optional_keywords, :keyword_rest
+        :required, :optional, :rest, :required_keywords, :optional_keywords, :keyword_rest, :reject_keywords
       ) do
         def self.arity(required = 0, optional = 0)
           new(required, optional, false, [], [], false)
         end
 
+        # `reject_keywords` is a `**nil` parameter: no keyword is accepted.
+        def initialize(required:, optional:, rest:, required_keywords:, optional_keywords:, keyword_rest:,
+          reject_keywords: false)
+          super
+        end
+
         def accepts?(shape)
-          return false if keyword_rest == :forbidden && shape.keywords.any?
+          return false if reject_keywords && shape.keywords.any?
 
           positional = shape.positional
           keys = shape.keywords
@@ -55,7 +61,7 @@ module Ast
           return false if !rest && positional > required + optional
           return false unless (required_keywords - keys).empty?
 
-          keyword_rest == true || (keys - required_keywords - optional_keywords).empty?
+          keyword_rest || (keys - required_keywords - optional_keywords).empty?
         end
 
         def to_s
@@ -63,7 +69,8 @@ module Ast
           parts << "*" if rest
           parts.concat(required_keywords.sort.map { |key| "#{key}:" })
           parts.concat(optional_keywords.sort.map { |key| "#{key}:?" })
-          parts << ((keyword_rest == :forbidden) ? "**nil" : "**") if keyword_rest
+          parts << "**nil" if reject_keywords
+          parts << "**" if keyword_rest && !reject_keywords
           "(#{parts.join(", ")})"
         end
       end
@@ -118,9 +125,17 @@ module Ast
 
       FileFacts = Data.define(:file, :language, :symbols, :calls, :dynamic_escapes, :parse_errors, :scopes)
 
+      # via: the changed symbol this one reaches, when the change is (also)
+      #   in something it calls.
+      # replaces: the symbol the call resolved to before the upgrade, when it
+      #   now resolves to `symbol_id` instead.
       SymbolChange = Data.define(
-        :symbol_id, :name, :kind, :file, :before_signature, :after_signature, :via
+        :symbol_id, :name, :kind, :file, :before_signature, :after_signature, :via, :replaces
       ) do
+        def initialize(symbol_id:, name:, kind:, file:, before_signature:, after_signature:, via: nil, replaces: nil)
+          super
+        end
+
         def breaking?
           BREAKING_KINDS.include?(kind)
         end
@@ -133,7 +148,8 @@ module Ast
             file: file,
             before_signature: before_signature,
             after_signature: after_signature,
-            via: via
+            via: via,
+            replaces: replaces
           }
         end
       end
@@ -408,11 +424,14 @@ module Ast
             next unless scope.origins.include?(:dependency)
             next if @symbols.key?(scope.id)
 
+            # Only ancestors outside the model: a change among modelled
+            # ancestors shows up as calls resolving to different symbols.
+            outside = lambda do |refs|
+              refs.map { |path, nesting| resolve_const(path, nesting) }.reject { |id| @scopes.key?(id) }
+            end
             ancestry = [
-              scope.superclasses.map { |path, nesting| resolve_const(path, nesting) }.last.to_s,
-              *%i[includes extends prepends].map do |kind|
-                scope.public_send(kind).map { |path, nesting| resolve_const(path, nesting) }.uniq.join(",")
-              end
+              outside.call(scope.superclasses.last(1)).join,
+              *%i[includes extends prepends].map { |kind| outside.call(scope.public_send(kind)).uniq.join(",") }
             ].join(";")
             @symbols[scope.id] = Entry.new(
               SymbolRecord.new(
@@ -531,6 +550,8 @@ module Ast
         # Callee -> callers edges inside the dependency, from both versions so
         # that a caller of a removed method is still reached.
         def build_call_graph
+          @edge_calls = Hash.new { |map, key| map[key] = [] }
+          @aliases = Set.new
           @unknown_calls = Hash.new { |map, key| map[key] = [] }
           reached = []
           [[@before, @old], [@after, @new]].each do |files, world|
@@ -540,7 +561,10 @@ module Ast
 
               world.targets(call).each do |entry|
                 targets[call.owner] << entry.id
-                @callers[entry.id] << call.owner if entry.origin == :dependency && entry.id != call.owner
+                next unless entry.origin == :dependency && entry.id != call.owner
+
+                @callers[entry.id] << call.owner
+                @edge_calls[[entry.id, call.owner]] << call
               end
               if call.dispatch == "method" && call.receiver_kind == "unknown"
                 @unknown_calls[call.owner] << call
@@ -548,7 +572,10 @@ module Ast
             end
             world.dependency_symbols.each_value do |entry|
               target = world.alias_target(entry.record)
-              @callers[target.id] << entry.id if target
+              next unless target
+
+              @callers[target.id] << entry.id
+              @aliases << [target.id, entry.id]
             end
           end
           mark_redirected_callers(*reached)
@@ -578,9 +605,13 @@ module Ast
           queue = @changes.keys
           queue.each do |callee|
             @callers[callee].each do |caller|
+              next if unaffected_caller?(callee, caller)
+
               if (direct = @changes[caller])
                 if %i[signature_changed visibility_restricted].include?(direct.kind) && !direct.via
                   @changes[caller] = direct.with(via: callee)
+                  # Its own callers may have been skipped while it looked signature-only.
+                  queue << caller
                 end
                 next
               end
@@ -595,6 +626,26 @@ module Ast
               )
               queue << caller
             end
+          end
+        end
+
+        # A callee whose only change is a signature every call from this
+        # caller still satisfies does nothing new for the caller.
+        def unaffected_caller?(callee, caller)
+          change = @changes[callee]
+          return false unless change.kind == :signature_changed && change.via.nil?
+
+          before = @old_symbols[callee]&.record
+          after = @new_symbols[callee]&.record
+          return false unless before&.parameters && after&.parameters
+          return false unless before.body_fingerprint == after.body_fingerprint
+
+          calls = @edge_calls[[callee, caller]]
+          # An alias is the same callable: its own diff already shows the signature.
+          return @aliases.include?([callee, caller]) if calls.empty?
+
+          calls.all? do |call|
+            call.arguments && before.parameters.accepts?(call.arguments) && after.parameters.accepts?(call.arguments)
           end
         end
 
@@ -661,7 +712,8 @@ module Ast
           prior = entry && @old_symbols.fetch(entry.id, entry).record
           change = SymbolChange.new(
             symbol_id: target.id, name: target.name, kind: :body_changed, file: target.file,
-            before_signature: prior ? prior.signature : "(?)", after_signature: target.signature, via: entry&.id
+            before_signature: prior ? prior.signature : "(?)", after_signature: target.signature,
+            replaces: entry&.id
           )
           result = if prior.nil?
             added_initializer(call, target, change)
@@ -748,13 +800,8 @@ module Ast
           prior = @old_symbols.fetch(entry.id).record
           case change.kind
           when :removed
-            return change unless METHOD_KINDS.include?(prior.kind)
-
-            moved, = @new.resolve(call)
-            return change unless moved && moved.origin == :dependency
-
-            current = @new_symbols.fetch(moved.id, moved).record
-            compare_arity(call, prior, current, change.with(after_signature: current.signature, via: current.id))
+            # A call that falls back to another dependency symbol is a redirect.
+            change
           when :signature_changed
             compare_arity(call, prior, @new_symbols.fetch(entry.id).record, change)
           when :visibility_restricted
@@ -767,8 +814,8 @@ module Ast
         end
 
         def compare_arity(call, prior, current, change)
-          helper_changed = change.via && %i[signature_changed visibility_restricted].include?(change.kind)
-          same_body = prior.body_fingerprint == current.body_fingerprint && !helper_changed
+          # `via` on a direct change means something it calls changed too.
+          same_body = prior.body_fingerprint == current.body_fingerprint && change.via.nil?
           if prior.signature == current.signature
             return same_body ? nil : change.with(kind: :body_changed)
           end

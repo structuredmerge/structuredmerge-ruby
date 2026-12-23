@@ -623,13 +623,15 @@ module Prism
         def callable_fingerprint(parameters, body)
           return fingerprint(body) unless parameters
 
-          defaults = parameters.optionals.map { |parameter| "=#{fingerprint(parameter.value)}" }
+          references = parameter_names(body)
+          # A default only matters when the body mentions its parameter.
+          used = ->(parameter) { references.include?(parameter.name) }
+          defaults = parameters.optionals.select(&used).map { |parameter| "=#{fingerprint(parameter.value)}" }
           # Keywords bind by name, so their order is not part of the contract.
-          defaults += parameters.keywords.grep(::Prism::OptionalKeywordParameterNode)
+          defaults += parameters.keywords.grep(::Prism::OptionalKeywordParameterNode).select(&used)
             .map { |parameter| "#{parameter.name}=#{fingerprint(parameter.value)}" }.sort
           # Positional parameters bind by position: record where each name the
           # body mentions sits, so swapping two parameters is a change.
-          references = parameter_names(body)
           positional = parameters.requireds + parameters.optionals + [parameters.rest].compact + parameters.posts
           bindings = positional.each_with_index.filter_map do |param, index|
             if param.is_a?(::Prism::MultiTargetNode)
@@ -645,12 +647,6 @@ module Prism
           return Impact::CallableSignature.arity unless parameters
 
           forwarding = parameters.keyword_rest.is_a?(::Prism::ForwardingParameterNode)
-          # `**nil` rejects keywords outright; otherwise whether `**` collects them.
-          keyword_rest = if parameters.keyword_rest.is_a?(::Prism::NoKeywordsParameterNode)
-            :forbidden
-          else
-            forwarding || parameters.keyword_rest.is_a?(::Prism::KeywordRestParameterNode)
-          end
           keywords = parameters.keywords
           Impact::CallableSignature.new(
             required: parameters.requireds.size + parameters.posts.size,
@@ -658,7 +654,8 @@ module Prism
             rest: forwarding || !parameters.rest.nil?,
             required_keywords: keywords.grep(::Prism::RequiredKeywordParameterNode).map { |key| key.name.to_s }.sort,
             optional_keywords: keywords.grep(::Prism::OptionalKeywordParameterNode).map { |key| key.name.to_s }.sort,
-            keyword_rest: keyword_rest
+            keyword_rest: forwarding || parameters.keyword_rest.is_a?(::Prism::KeywordRestParameterNode),
+            reject_keywords: parameters.keyword_rest.is_a?(::Prism::NoKeywordsParameterNode)
           )
         end
 
