@@ -35,7 +35,7 @@ module Ast
 
       # Arity model of a callable. `to_s` is the canonical signature string.
       CallableSignature = Data.define(
-        :required, :optional, :rest, :required_keywords, :optional_keywords, :keyword_rest, :reject_keywords
+        :required, :optional, :rest, :required_keywords, :optional_keywords, :keyword_rest, :reject_keywords, :defaults
       ) do
         def self.arity(required = 0, optional = 0)
           new(required, optional, false, [], [], false)
@@ -43,8 +43,26 @@ module Ast
 
         # `reject_keywords` is a `**nil` parameter: no keyword is accepted.
         def initialize(required:, optional:, rest:, required_keywords:, optional_keywords:, keyword_rest:,
-          reject_keywords: false)
+          reject_keywords: false, defaults: {})
           super
+        end
+
+        # Integer keys are optional positional slots, strings are keyword names.
+        def evaluated_defaults(shape)
+          return defaults unless shape
+
+          supplied = shape.positional
+          supplied += 1 if shape.keywords.any? && required_keywords.empty? && optional_keywords.empty? && !keyword_rest
+          defaults.reject do |key, _|
+            key.is_a?(Integer) ? supplied > required + key : shape.keywords.include?(key)
+          end
+        end
+
+        def captures(shape)
+          return [] unless keyword_rest
+          return required_keywords + optional_keywords unless shape
+
+          shape.keywords - required_keywords - optional_keywords
         end
 
         def accepts?(shape)
@@ -99,8 +117,12 @@ module Ast
       # owner: id of the enclosing method, when there is one.
       CallSite = Data.define(
         :name, :qualifier, :file, :line, :offset, :target, :arguments, :dispatch,
-        :receiver_kind, :receiver_path, :nesting, :owner, :self_scope, :self_singleton, :in_block
+        :receiver_kind, :receiver_path, :nesting, :owner, :self_scope, :self_singleton, :in_block, :bypass_visibility
       ) do
+        def initialize(bypass_visibility: false, **fields)
+          super(**fields, bypass_visibility: bypass_visibility)
+        end
+
         def to_h
           {
             name: name,
@@ -535,7 +557,7 @@ module Ast
               :visibility_restricted
             elsif before.signature != after.signature
               :signature_changed
-            elsif before.body_fingerprint != after.body_fingerprint
+            elsif before.body_fingerprint != after.body_fingerprint || before.parameters&.defaults != after.parameters&.defaults
               :body_changed
             end
             next unless kind
@@ -585,7 +607,6 @@ module Ast
         # mixin or shadowing constant changes what its calls resolve to.
         def mark_redirected_callers(old_targets, new_targets)
           (old_targets.keys | new_targets.keys).sort.each do |owner|
-            next if @changes.key?(owner)
 
             before = @old_symbols[owner]&.record
             after = @new_symbols[owner]&.record
@@ -593,6 +614,12 @@ module Ast
 
             moved = (old_targets[owner] | new_targets[owner]) - (old_targets[owner] & new_targets[owner])
             next if moved.empty?
+            if (direct = @changes[owner])
+              if %i[signature_changed visibility_restricted].include?(direct.kind)
+                @changes[owner] = direct.with(via: moved.min)
+              end
+              next
+            end
 
             @changes[owner] = SymbolChange.new(
               symbol_id: owner, name: before.name, kind: :transitive_body_changed, file: after.file,
@@ -645,7 +672,8 @@ module Ast
           return @aliases.include?([callee, caller]) if calls.empty?
 
           calls.all? do |call|
-            call.arguments && before.parameters.accepts?(call.arguments) && after.parameters.accepts?(call.arguments)
+            call.arguments && before.parameters.accepts?(call.arguments) && after.parameters.accepts?(call.arguments) &&
+              same_bindings?(before, after, call.arguments)
           end
         end
 
@@ -686,6 +714,21 @@ module Ast
           @consumer.flat_map(&:calls).each do |call|
             entry, matched_by, scope = @old.resolve(call)
             current, = @new.resolve(call)
+            # Losing a lookup path is observable even when the declaration survives.
+            if entry&.origin == :dependency && !current && @new_symbols.key?(entry.id)
+              record = entry.record
+              change = SymbolChange.new(symbol_id: entry.id, name: record.name, kind: :removed,
+                file: record.file, before_signature: record.signature, after_signature: nil)
+              @affected << AffectedCall.new(call, change, "dispatch")
+              next
+            end
+            if !entry && scope && %w[is_a? kind_of? ancestors superclass].include?(call.name) &&
+                @old.ancestors(scope) != @new.ancestors(scope) && (record = @old_symbols[scope]&.record)
+              change = SymbolChange.new(symbol_id: scope, name: record.name, kind: :body_changed,
+                file: record.file, before_signature: record.signature, after_signature: record.signature)
+              @affected << AffectedCall.new(call, change, "ancestry")
+              next
+            end
             if current&.origin == :dependency && current.id != entry&.id
               constructed = call.dispatch == "method" && call.name == "new" && @old.dependency_scope?(scope)
               if entry || constructed
@@ -718,7 +761,7 @@ module Ast
           result = if prior.nil?
             added_initializer(call, target, change)
           elsif prior.exported && !target.exported && call.dispatch == "method" &&
-              call.receiver_kind != "self" && target.name != "initialize"
+              !call.bypass_visibility && call.receiver_kind != "self" && target.name != "initialize"
             change.with(kind: :visibility_restricted)
           else
             compare_arity(call, prior, target, change)
@@ -802,10 +845,10 @@ module Ast
           when :removed
             # A call that falls back to another dependency symbol is a redirect.
             change
-          when :signature_changed
+          when :signature_changed, :body_changed
             compare_arity(call, prior, @new_symbols.fetch(entry.id).record, change)
           when :visibility_restricted
-            return change unless call.dispatch == "super" || call.receiver_kind == "self"
+            return change unless call.bypass_visibility || call.dispatch == "super" || call.receiver_kind == "self"
 
             compare_arity(call, prior, @new_symbols.fetch(entry.id).record, change)
           else
@@ -813,9 +856,17 @@ module Ast
           end
         end
 
+        def same_bindings?(prior, current, shape)
+          a = prior.parameters
+          b = current.parameters
+          return true unless a && b
+
+          a.evaluated_defaults(shape) == b.evaluated_defaults(shape) && a.captures(shape) == b.captures(shape)
+        end
+
         def compare_arity(call, prior, current, change)
           # `via` on a direct change means something it calls changed too.
-          same_body = prior.body_fingerprint == current.body_fingerprint && change.via.nil?
+          same_body = prior.body_fingerprint == current.body_fingerprint && change.via.nil? && same_bindings?(prior, current, call.arguments)
           if prior.signature == current.signature
             return same_body ? nil : change.with(kind: :body_changed)
           end

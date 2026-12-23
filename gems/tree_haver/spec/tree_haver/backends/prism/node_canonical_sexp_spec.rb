@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe TreeHaver::Backends::Prism::Node do
+  before { skip "Prism unavailable" unless TreeHaver::Backends::Prism.available? }
+
   def fingerprint(source)
     described_class.new(Prism.parse(source).value, source).canonical_ast_fingerprint
   end

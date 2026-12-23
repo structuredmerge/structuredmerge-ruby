@@ -153,16 +153,7 @@ RSpec.describe Smorg::RB::Impact do
   end
 
   def self.shared_cases
-    File.expand_path("../../fixtures/impact/ruby_cases.json", __dir__)
-  end
-
-  # The Rust CLI asserts the same digest for its copy (crates/smorg-rs/src/impact/ruby_cases.json).
-  # When the cases change, update the file and this value in both repositories.
-  it "keeps the shared cases identical to the Rust copy" do
-    digest = File.binread(self.class.shared_cases).delete("\r").each_byte.reduce(0xcbf29ce484222325) do |hash, byte|
-      ((hash ^ byte) * 0x100000001b3) & 0xffffffffffffffff
-    end
-    expect(format("%016x", digest)).to eq("afc643aa15ae62d6")
+    File.expand_path("../../../../../../fixtures/conformance/impact-v1/ruby_cases.json", __dir__)
   end
 
   JSON.parse(File.read(shared_cases)).each do |fixture|

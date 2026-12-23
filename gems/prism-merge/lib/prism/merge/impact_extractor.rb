@@ -174,7 +174,7 @@ module Prism
           id = method_id(scope, name, singleton)
           copy = ctx.state.module_function && !singleton && scope
           exported = default_visibility(ctx, name, receiver, copy) if exported.nil?
-          parameters = signature_for(node.parameters)
+          parameters = signature_for(node.parameters, node.body)
           record = add_symbol(
             id: id, name: name, kind: singleton ? "singleton_method" : "method", owner: scope.to_s,
             singleton: singleton, parameters: parameters, exported: exported, node: node,
@@ -357,7 +357,7 @@ module Prism
           id = method_id(ctx.scope, name, singleton)
           add_symbol(
             id: id, name: name, kind: singleton ? "singleton_method" : "method", owner: ctx.scope.to_s,
-            singleton: singleton, parameters: block ? signature_for(parameters) : nil,
+            singleton: singleton, parameters: block ? signature_for(parameters, body.body) : nil,
             body_fingerprint: block ? callable_fingerprint(parameters, body.body) : fingerprint(body),
             exported: ctx.state.visibility == :public, node: node
           )
@@ -479,6 +479,7 @@ module Prism
           end
           call = call_site(
             node, ctx, name: name.to_s, qualifier: qualifier(node.receiver), target: target,
+            bypass_visibility: %i[send __send__].include?(node.name),
             arguments: shape(args), dispatch: "method", receiver_kind: kind, receiver_path: path
           )
           @calls << call
@@ -624,12 +625,9 @@ module Prism
           return fingerprint(body) unless parameters
 
           references = parameter_names(body)
-          # A default only matters when the body mentions its parameter.
-          used = ->(parameter) { references.include?(parameter.name) }
-          defaults = parameters.optionals.select(&used).map { |parameter| "=#{fingerprint(parameter.value)}" }
-          # Keywords bind by name, so their order is not part of the contract.
-          defaults += parameters.keywords.grep(::Prism::OptionalKeywordParameterNode).select(&used)
-            .map { |parameter| "#{parameter.name}=#{fingerprint(parameter.value)}" }.sort
+          # Block capture changes a local read into a method call when removed.
+          block = parameters.block&.name
+          bindings_for_block = block && references.include?(block) ? ["&#{block}"] : []
           # Positional parameters bind by position: record where each name the
           # body mentions sits, so swapping two parameters is a change.
           positional = parameters.requireds + parameters.optionals + [parameters.rest].compact + parameters.posts
@@ -640,12 +638,28 @@ module Prism
               "#{index}:#{param.name}"
             end
           end
-          ([fingerprint(body)] + defaults + bindings).join(":")
+          ([fingerprint(body)] + bindings_for_block + bindings).join(":")
         end
 
-        def signature_for(parameters)
+        def signature_for(parameters, body)
           return Impact::CallableSignature.arity unless parameters
 
+          # Only elide unused, inert literals. Other defaults execute even
+          # when the body never reads the binding.
+          references = parameter_names(body) + parameters.compact_child_nodes.flat_map do |param|
+            param.respond_to?(:value) ? parameter_names(param.value) : []
+          end
+          defaults = {}
+          (parameters.optionals + parameters.keywords).each_with_index do |param, index|
+            next unless param.respond_to?(:value)
+
+            value = param.value
+            inert = %i[integer_node float_node true_node false_node nil_node symbol_node string_node].include?(value.type)
+            next if inert && !references.include?(param.name)
+
+            key = param.is_a?(::Prism::OptionalKeywordParameterNode) ? param.name.to_s : index
+            defaults[key] = (inert ? "" : "#{index}:") + fingerprint(value)
+          end
           forwarding = parameters.keyword_rest.is_a?(::Prism::ForwardingParameterNode)
           keywords = parameters.keywords
           Impact::CallableSignature.new(
@@ -655,7 +669,7 @@ module Prism
             required_keywords: keywords.grep(::Prism::RequiredKeywordParameterNode).map { |key| key.name.to_s }.sort,
             optional_keywords: keywords.grep(::Prism::OptionalKeywordParameterNode).map { |key| key.name.to_s }.sort,
             keyword_rest: forwarding || parameters.keyword_rest.is_a?(::Prism::KeywordRestParameterNode),
-            reject_keywords: parameters.keyword_rest.is_a?(::Prism::NoKeywordsParameterNode)
+            defaults: defaults, reject_keywords: parameters.keyword_rest.is_a?(::Prism::NoKeywordsParameterNode)
           )
         end
 
