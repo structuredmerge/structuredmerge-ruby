@@ -170,8 +170,8 @@ module Rbs
           end
         end
 
-        # Fallback to class name
-        node.class.name.split("::").last
+        # Fallback to class name. An anonymous class has none, so use its inspected form.
+        (node.class.name || node.class.to_s).split("::").last
       end
     end
   end

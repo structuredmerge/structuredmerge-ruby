@@ -386,6 +386,21 @@ RSpec.describe Rbs::Merge::FreezeNode, :rbs_parsing do
           )
         end.to raise_error(described_class::InvalidStructureError, /TestableNode/)
       end
+
+      it "names a node of an anonymous class by the class's inspected form" do
+        analysis = Rbs::Merge::FileAnalysis.new("class Foo\nend\n")
+        anonymous_node = Struct.new(:start_line, :end_line).new(1, 3)
+
+        expect do
+          described_class.new(
+            start_line: 2,
+            end_line: 4,
+            analysis: analysis,
+            nodes: [],
+            overlapping_nodes: [anonymous_node]
+          )
+        end.to raise_error(described_class::InvalidStructureError, /#<Class:0x\h+> \(lines 1-3\)/)
+      end
     end
 
     context "with fully contained declaration" do
