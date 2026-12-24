@@ -36,6 +36,8 @@ module Ast
         private_methods singleton_methods instance_method public_instance_method method public_method
       ].freeze
       SCOPE_KINDS = %w[class module].freeze
+      # Unreached scopes named in one uncertainty before the rest are counted.
+      UNREACHED_SHOWN = 5
       # Methods Ruby and its core library call on their own: conversions,
       # comparison, hashing, iteration, copying and serialization.
       PROTOCOL_METHODS = %w[
@@ -229,11 +231,46 @@ module Ast
         end
       end
 
+      # What a finding means for the consumer, most urgent first.
+      #
+      # breaks: a call that will fail or bind differently after the upgrade.
+      # changed: a call whose behaviour may differ.
+      # unchecked: something the model could not follow, so it proves nothing.
+      # ruled_out: a danger the analysis looked for and did not find.
+      LEVELS = %i[breaks changed unchecked ruled_out].freeze
+
+      # The dangers the analysis cannot rule in, only out. Each names what is
+      # known when nothing of the kind was found.
+      CHECKS = {
+        load_time_reached: "No class or file the consumer reaches changed the code it runs at load time",
+        load_time_unreached: "No other class or file changed the code it runs at load time",
+        unresolved_receiver: "No call on a receiver of unknown type could be a call to a changed method",
+        unresolved_arguments: "Every call to a re-signatured method passes arguments the model can count",
+        hidden_reach: "No method the consumer calls hands off to changed code through a call the model cannot follow",
+        dynamic_definition: "No method the consumer calls is generated at load time",
+        dynamic_dispatch: "No dynamic dispatch in the consumer can reach the dependency"
+      }.freeze
+
+      # One line of the report.
+      #
+      # check: the kind of change (`breaks`, `changed`) or the key in CHECKS.
+      # subject: the dependency symbol concerned, when there is one.
+      # sites: consumer locations, `{file:, line:}`.
+      Finding = Data.define(:level, :check, :subject, :message, :sites) do
+        def to_h
+          {level: level.to_s, check: check.to_s, subject: subject, message: message, sites: sites}
+        end
+      end
+
+      # `verdict` is the worst thing found among the calls the model resolved.
+      # `strict_verdict` is UNKNOWN whenever anything could not be checked.
       Report = Data.define(
-        :verdict, :summary, :changed_symbols, :affected_calls, :dynamic_escapes, :parse_errors, :uncertainties
+        :verdict, :summary, :changed_symbols, :affected_calls, :dynamic_escapes, :parse_errors, :uncertainties,
+        :strict_verdict, :findings
       ) do
-        def exit_code
-          EXIT_CODES.fetch(verdict, 3)
+        # @param strict [Boolean] treat anything unchecked as UNKNOWN
+        def exit_code(strict: false)
+          EXIT_CODES.fetch(strict ? strict_verdict : verdict, 3)
         end
 
         def coverage
@@ -243,8 +280,10 @@ module Ast
         def to_h
           {
             verdict: verdict.to_s.upcase,
+            strict_verdict: strict_verdict.to_s.upcase,
             summary: summary,
             coverage: coverage,
+            findings: findings.map(&:to_h),
             uncertainties: uncertainties,
             changed_symbols: changed_symbols.map(&:to_h),
             affected_calls: affected_calls.map(&:to_h),
@@ -698,10 +737,13 @@ module Ast
           @errors = []
           @callers = Hash.new { |map, key| map[key] = Set.new }
           @suspects = {}
+          @checks = {}
+          @comparable = true
         end
 
         def report
-          if comparable?
+          @comparable = comparable?
+          if @comparable
             compare
             note_load_time
             match_consumer_calls
@@ -879,7 +921,7 @@ module Ast
           return hook if was != now || (call.name != "const_defined?" && @changes.key?(hook))
 
           suspect = @suspects[hook]
-          note "#{hook} may reach changed code: #{suspect}" if suspect
+          note("#{hook} may reach changed code: #{suspect}", :hidden_reach) if suspect
           nil
         end
 
@@ -1000,7 +1042,7 @@ module Ast
           end
           unresolved.each do |name, calls|
             first = calls.first
-            note "unresolved receiver for `#{name}`: #{calls.size} call site(s), first at #{first.file}:#{first.line}"
+            note("unresolved receiver for `#{name}`: #{calls.size} call site(s), first at #{first.file}:#{first.line}", :unresolved_receiver)
           end
         end
 
@@ -1042,13 +1084,101 @@ module Ast
         # Class bodies and top-level code run once, when the file loads, and
         # can change state any consumer reads. Their reach is not modelled.
         def note_load_time
+          bodies = [load_time_bodies(@before), load_time_bodies(@after)]
+          reached = reached_scopes
+          unreached = []
           @changes.values.sort_by(&:symbol_id).each do |change|
             id = change.symbol_id
             next unless @old.scope_body(id) || @new.scope_body(id)
             next unless change.via || change.kind == :transitive_body_changed || @old.scope_body(id) != @new.scope_body(id)
 
-            note "load-time code of #{id} changed (#{change.file})"
+            files = load_time_files(id, *bodies)
+            if (id == MAIN) ? files.any? { |file| reached_files(reached).include?(file) } : reached.include?(id)
+              note("load-time code of #{id} changed (#{files.first || change.file})", :load_time_reached)
+            else
+              unreached << id
+            end
           end
+          return if unreached.empty?
+
+          shown = unreached.first(UNREACHED_SHOWN).join(", ")
+          more = (unreached.size > UNREACHED_SHOWN) ? " and #{unreached.size - UNREACHED_SHOWN} more" : ""
+          note("load-time code changed in #{unreached.size} scope(s) the consumer does not reach: #{shown}#{more}", :load_time_unreached)
+        end
+
+        # @return [Hash{String => Hash{String => String}}] scope id => file => fingerprint
+        def load_time_bodies(files)
+          files.each_with_object(Hash.new { |map, key| map[key] = {} }) do |facts, found|
+            (facts.scopes || []).each do |scope|
+              found[scope.id][scope.file] = scope.body_fingerprint if scope.body_fingerprint
+            end
+          end
+        end
+
+        # The files whose load-time code of `id` differs, or every file
+        # holding some when only what it calls changed.
+        def load_time_files(id, before, after)
+          was = before.fetch(id, {})
+          now = after.fetch(id, {})
+          changed = (was.keys | now.keys).reject { |file| was[file] == now[file] }
+          (changed.empty? ? (was.keys | now.keys) : changed).sort
+        end
+
+        # Load-time code is taken to set up its own scope. It concerns the
+        # consumer when the consumer can reach that scope: by naming it, by
+        # inheriting from it, or through the code its calls run.
+        #
+        # @return [Set<String>] scope ids
+        def reached_scopes
+          callees = Hash.new { |map, key| map[key] = Set.new }
+          @callers.each { |callee, callers| callers.each { |caller| callees[caller] << callee } }
+          consumed = Impact.consumed(@consumer)
+          scopes = Set.new
+          queue = []
+          [@old, @new].each do |world|
+            @consumer.flat_map(&:calls).each do |call|
+              named = world.named_scope(call)
+              scopes << named if named
+              _, _, scope = world.resolve(call)
+              scopes << scope if scope
+              queue.concat(world.targets(call).map(&:id))
+              queue.concat(world.protocols(call, consumed).each_value.map(&:id))
+            end
+            @consumer.flat_map { |facts| facts.scopes || [] }.each { |scope| scopes.merge(world.ancestors(scope.id)) }
+          end
+          @reached_symbols = Set.new
+          until queue.empty?
+            id = queue.shift
+            next unless @reached_symbols.add?(id)
+
+            queue.concat(callees[id].to_a)
+          end
+          @reached_symbols.each do |id|
+            record = (@old_symbols[id] || @new_symbols[id])&.record
+            next unless record
+
+            scopes << (SCOPE_KINDS.include?(record.kind) ? id : record.owner)
+          end
+          closed = Set.new
+          scopes.each do |id|
+            [@old, @new].each { |world| closed.merge(world.ancestors(id)) }
+            parts = id.to_s.split("::")
+            parts.each_index { |index| closed << parts[0..index].join("::") }
+          end
+          closed.delete("")
+          closed
+        end
+
+        # Files declaring anything the consumer reaches.
+        def reached_files(scopes)
+          files = Set.new
+          [@before, @after].each do |facts_list|
+            facts_list.each do |facts|
+              files << facts.file if (facts.scopes || []).any? { |scope| scopes.include?(scope.id) } ||
+                facts.symbols.any? { |record| @reached_symbols.include?(record.id) }
+            end
+          end
+          files
         end
 
         # What naming a class observes besides the call itself: the code its
@@ -1107,7 +1237,7 @@ module Ast
           result ||= classify(call, current, own) if own && @old_symbols.key?(current.id)
           @affected << AffectedCall.new(call, result, "dispatch") if result
           suspect = @suspects[current.id]
-          note "#{current.id} may reach changed code: #{suspect}" if suspect && !result
+          note("#{current.id} may reach changed code: #{suspect}", :hidden_reach) if suspect && !result
         end
 
         # The previous method was inherited from outside the model, so its
@@ -1117,7 +1247,7 @@ module Ast
           unless call.arguments && target.parameters
             return change unless call.name == "new"
 
-            note "unresolved arguments for #{target.id} at #{call.file}:#{call.line}"
+            note("unresolved arguments for #{target.id} at #{call.file}:#{call.line}", :unresolved_arguments)
             return
           end
           target.parameters.accepts?(call.arguments) ? change : change.with(kind: :signature_changed)
@@ -1128,7 +1258,7 @@ module Ast
           change &&= classify(call, entry, change)
           @affected << AffectedCall.new(call, change, matched_by) if change
           suspect = @suspects[entry.id]
-          note "#{entry.id} may reach changed code: #{suspect}" if suspect && !@changes.key?(entry.id)
+          note("#{entry.id} may reach changed code: #{suspect}", :hidden_reach) if suspect && !@changes.key?(entry.id)
         end
 
         def match_unresolved(call, scope, unresolved)
@@ -1171,8 +1301,10 @@ module Ast
           return unless generator
 
           escape = (@scope_escapes[:before].fetch(generator, []) + @scope_escapes[:after].fetch(generator, [])).first
-          note "#{generator} defines methods dynamically (#{escape.kind} at #{escape.file}:#{escape.line}); " \
-            "`#{call.name}` at #{call.file}:#{call.line} is not statically resolvable"
+          note(
+            "#{generator} defines methods dynamically (#{escape.kind} at #{escape.file}:#{escape.line}); " \
+            "`#{call.name}` at #{call.file}:#{call.line} is not statically resolvable", :dynamic_definition
+          )
         end
 
         # Narrow a symbol change to what this call site can observe. Returns
@@ -1211,7 +1343,7 @@ module Ast
 
           arguments = call.arguments
           unless arguments && prior.parameters && current.parameters && prior.parameters.accepts?(arguments)
-            note "unresolved arguments for #{prior.id} at #{call.file}:#{call.line}"
+            note("unresolved arguments for #{prior.id} at #{call.file}:#{call.line}", :unresolved_arguments)
             return
           end
           return change.with(kind: :signature_changed) unless current.parameters.accepts?(arguments)
@@ -1241,13 +1373,15 @@ module Ast
               unresolved << escape
               next
             end
-            note "dynamic dispatch (#{escape.kind}) at #{escape.file}:#{escape.line}"
+            note("dynamic dispatch (#{escape.kind}) at #{escape.file}:#{escape.line}", :dynamic_dispatch)
           end
           return if unresolved.empty?
 
           first = unresolved.first
-          note "dynamic dispatch on unresolved receivers: #{unresolved.size} call site(s), " \
-            "first at #{first.file}:#{first.line}"
+          note(
+            "dynamic dispatch on unresolved receivers: #{unresolved.size} call site(s), " \
+            "first at #{first.file}:#{first.line}", :dynamic_dispatch
+          )
         end
 
         def dependency_ancestry?(scope)
@@ -1256,12 +1390,16 @@ module Ast
           end
         end
 
-        def note(message)
-          @uncertainties << message unless @uncertainties.include?(message)
+        def note(message, check)
+          return if @uncertainties.include?(message)
+
+          @uncertainties << message
+          @checks[message] = check
         end
 
         def build_report
-          verdict = if @affected.any? { |hit| hit.change.breaking? }
+          breaking = @affected.any? { |hit| hit.change.breaking? }
+          strict = if breaking
             :breaking
           elsif @uncertainties.any?
             :unknown
@@ -1270,10 +1408,46 @@ module Ast
           else
             :safe
           end
+          verdict = if breaking
+            :breaking
+          elsif !@comparable
+            :unknown
+          elsif @affected.any?
+            :behavioral
+          else
+            :safe
+          end
+          found = findings
+          counts = LEVELS.first(3).map { |level| found.count { |finding| finding.level == level } }
           summary = "#{verdict.to_s.upcase}: #{@affected.size} affected call site(s), " \
             "#{@uncertainties.size} uncertainty reason(s)."
+          summary = "#{summary} #{counts[2]} unchecked." if strict != verdict
           escapes = (@before + @after + @consumer).flat_map(&:dynamic_escapes)
-          Report.new(verdict, summary, @changes.values, @affected, escapes, @errors, @uncertainties)
+          Report.new(verdict, summary, @changes.values, @affected, escapes, @errors, @uncertainties, strict, found)
+        end
+
+        # The report as one list, most urgent first; within a level, the
+        # finding with the most call sites first.
+        def findings
+          found = @affected.group_by { |hit| [hit.change.symbol_id, hit.change.kind] }.map do |(id, kind), hits|
+            sites = hits.map { |hit| {file: hit.call.file, line: hit.call.line} }.uniq.sort_by(&:values)
+            Finding.new(
+              level: hits.first.change.breaking? ? :breaks : :changed, check: kind, subject: id,
+              message: "#{id}: #{kind}", sites: sites
+            )
+          end
+          found.concat(@uncertainties.map do |message|
+            Finding.new(level: :unchecked, check: @checks.fetch(message, :not_comparable), subject: nil, message: message, sites: [])
+          end)
+          if @comparable
+            failed = @checks.values.to_set
+            found.concat(CHECKS.except(*failed).map do |check, message|
+              Finding.new(level: :ruled_out, check: check, subject: nil, message: message, sites: [])
+            end)
+          end
+          found.each_with_index.sort_by do |finding, index|
+            [LEVELS.index(finding.level), -finding.sites.size, finding.subject.to_s, index]
+          end.map(&:first)
         end
       end
 

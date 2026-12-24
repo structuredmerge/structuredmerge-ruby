@@ -91,9 +91,14 @@ RSpec.describe Smorg::RB::Impact do
       consumer_files: {"app.rb" => "Dep.public_send(method_name)\n"}
     ) do |before, after, consumer|
       status, report, _err = run_impact_json(before, after, consumer)
-      expect(status).to eq(3)
-      expect(report["verdict"]).to eq("UNKNOWN")
+      expect(status).to eq(0)
+      expect(report["verdict"]).to eq("SAFE")
+      expect(report["strict_verdict"]).to eq("UNKNOWN")
+      expect(report["findings"].first).to include("level" => "unchecked", "check" => "dynamic_dispatch")
       expect(report["dynamic_escapes"].first["kind"]).to eq("public_send")
+
+      strict_status, = run_impact_json(before, after, consumer, ["--strict"])
+      expect(strict_status).to eq(3)
     end
   end
 
@@ -105,7 +110,7 @@ RSpec.describe Smorg::RB::Impact do
     ) do |before, after, consumer|
       _status, report, _err = run_impact_json(before, after, consumer)
       expect(report.keys).to eq(
-        %w[verdict summary coverage uncertainties changed_symbols affected_calls dynamic_escapes parse_errors]
+        %w[verdict strict_verdict summary coverage findings uncertainties changed_symbols affected_calls dynamic_escapes parse_errors]
       )
       hit = report["affected_calls"].first
       expect(hit["matched_by"]).to eq("direct")
@@ -163,10 +168,22 @@ RSpec.describe Smorg::RB::Impact do
         after_files: {"dep.rb" => fixture.fetch("after")},
         consumer_files: {"consumer.rb" => fixture.fetch("consumer")}
       ) do |before, after, consumer|
-        status, report, err = run_impact_json(before, after, consumer)
+        # The contract is the strict verdict: UNKNOWN whenever anything could not be checked.
+        status, report, err = run_impact_json(before, after, consumer, ["--strict"])
         expect(err).to be_empty
-        expect(report.fetch("verdict")).to eq(fixture.fetch("expected"))
+        expect(report.fetch("strict_verdict")).to eq(fixture.fetch("expected"))
         expect(status).to eq(%w[SAFE BEHAVIORAL BREAKING UNKNOWN].index(fixture.fetch("expected")))
+        # Without --strict, what could not be checked is listed and never decides the verdict.
+        relaxed = report.fetch("verdict")
+        unchecked = report.fetch("findings").select { |finding| finding.fetch("level") == "unchecked" }
+        if relaxed == report.fetch("strict_verdict")
+          expect(unchecked).to be_empty unless %w[BREAKING UNKNOWN].include?(relaxed)
+        else
+          expect(unchecked).not_to be_empty
+          expect(relaxed).to eq(report.fetch("affected_calls").empty? ? "SAFE" : "BEHAVIORAL")
+        end
+        expect(report.fetch("findings").map { |finding| finding.fetch("level") })
+          .to eq(report.fetch("findings").map { |finding| finding.fetch("level") }.sort_by { |level| %w[breaks changed unchecked ruled_out].index(level) })
         expect(report.fetch("affected_calls").size).to eq(fixture["expected_count"]) if fixture["expected_count"]
         if fixture["expected_kinds"]
           kinds = report.fetch("affected_calls").map { |hit| hit.dig("change", "kind") }.sort

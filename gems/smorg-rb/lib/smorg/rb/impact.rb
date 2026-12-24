@@ -45,7 +45,7 @@ module Smorg
           print_text_report(report, stdout: stdout)
         end
 
-        report.exit_code
+        report.exit_code(strict: opts[:strict])
       rescue OptionParser::ParseError, ArgumentError, SystemCallError => e
         stderr.puts("smorg-rb impact: #{e.message}")
         4
@@ -102,14 +102,15 @@ module Smorg
       private_class_method :ruby_file?
 
       def parse_options(argv, stdout:)
-        opts = {format: "text"}
+        opts = {format: "text", strict: false}
         parser = OptionParser.new do |o|
-          o.banner = "Usage: smorg-rb impact --before PATH --after PATH --consumer PATH [--lang ruby] [--json]"
+          o.banner = "Usage: smorg-rb impact --before PATH --after PATH --consumer PATH [--lang ruby] [--json] [--strict]"
           o.on("--before PATH", "--from PATH", "Dependency before-upgrade path") { |v| opts[:before] = v }
           o.on("--after PATH", "--to PATH", "Dependency after-upgrade path") { |v| opts[:after] = v }
           o.on("--consumer PATH", "Consumer codebase path") { |v| opts[:consumer] = v }
           o.on("--format FORMAT", "Output format: text or json") { |v| opts[:format] = v }
           o.on("--json", "Output JSON report") { opts[:format] = "json" }
+          o.on("--strict", "Exit 3 (UNKNOWN) when anything could not be checked") { opts[:strict] = true }
           o.on("--lang LANG", %w[auto ruby], "Language (smorg-rb analyzes Ruby only)")
           o.on("-h", "--help", "Show help") do
             stdout.puts(o)
@@ -128,25 +129,33 @@ module Smorg
       end
       private_class_method :parse_options
 
+      SECTIONS = {
+        breaks: ["🛑", "BREAKS"],
+        changed: ["⚠️", "BEHAVIOR CHANGED"],
+        unchecked: ["❓", "COULD NOT CHECK"],
+        ruled_out: ["✅", "RULED OUT"]
+      }.freeze
+      HEADLINES = {
+        breaking: "🛑 BREAKS", behavioral: "⚠️ BEHAVIOR CHANGED", safe: "✅ NO CHANGES FOUND", unknown: "❓ COULD NOT COMPARE"
+      }.freeze
+      # Call sites listed under one finding before the rest are counted.
+      SITES_SHOWN = 5
+
       def print_text_report(report, stdout:)
         stdout.puts("Verdict: #{report.verdict.to_s.upcase}")
         stdout.puts(report.summary)
-        report.uncertainties.each { |reason| stdout.puts("  - #{reason}") }
-        unless report.affected_calls.empty?
-          stdout.puts("\nAffected call sites:")
-          report.affected_calls.each do |a|
-            via = a.change.via ? " (via #{a.change.via})" : ""
-            via += " (replaces #{a.change.replaces})" if a.change.replaces
-            stdout.puts(
-              "  - #{a.call.file}:#{a.call.line} calls #{a.call.name} -> " \
-              "#{a.change.kind} on #{a.change.symbol_id}#{via} [#{a.matched_by}]"
-            )
-          end
-        end
-        unless report.dynamic_escapes.empty?
-          stdout.puts("\nDynamic escapes:")
-          report.dynamic_escapes.each do |e|
-            stdout.puts("  - #{e.file}:#{e.line} [#{e.kind}] #{e.snippet}")
+        unchecked = report.findings.count { |finding| finding.level == :unchecked }
+        headline = HEADLINES.fetch(report.verdict)
+        headline += ", ❓ #{unchecked} not checked" if unchecked.positive? && report.verdict != :unknown
+        stdout.puts(headline)
+        SECTIONS.each do |level, (mark, title)|
+          found = report.findings.select { |finding| finding.level == level }
+          stdout.puts("\n#{mark} #{title} (#{found.size})")
+          found.each do |finding|
+            stdout.puts("  - #{finding.message}")
+            finding.sites.first(SITES_SHOWN).each { |site| stdout.puts("      #{site[:file]}:#{site[:line]}") }
+            extra = finding.sites.size - SITES_SHOWN
+            stdout.puts("      and #{extra} more") if extra.positive?
           end
         end
       end
