@@ -54,6 +54,16 @@ module Ast
         instance_variable_get instance_variable_set instance_variable_defined? instance_variables
         method public_method methods public_methods
       ].freeze
+      # Methods every object has. A bare call to one is never matched to a
+      # dependency method by name alone.
+      CORE_CALLS = (INERT_QUERIES + %w[
+        raise fail puts print p pp warn require require_relative load format sprintf printf putc gets open
+        loop lambda proc catch throw sleep rand srand exit exit! abort at_exit binding block_given? caller
+        system exec fork spawn trap select test freeze dup clone tap then yield_self itself send __send__
+        public_send inspect to_s hash display instance_exec instance_eval define_method
+        attr_reader attr_writer attr_accessor private public protected
+        Integer Float String Array Hash Rational Complex
+      ]).freeze
       # Hooks Ruby runs when a class is subclassed or a module mixed in.
       HOOK_METHODS = %w[inherited included extended prepended].freeze
       MIXIN_LISTS = {"include" => :includes, "extend" => :extends, "prepend" => :prepends}.freeze
@@ -272,6 +282,9 @@ module Ast
           }
         end
       end
+
+      # How a bare call is matched when only its name ties it to a dependency method.
+      NAME_MATCH = "name"
 
       AffectedCall = Data.define(:call, :change, :matched_by) do
         def to_h
@@ -1248,6 +1261,12 @@ module Ast
             match_implicit(call, consumed) if @affected.size == matched
           end
           unresolved.each do |name, calls|
+            calls.reject! do |call|
+              change = named_change(call)
+              @affected << AffectedCall.new(call, change, NAME_MATCH) if change
+            end
+            next if calls.empty?
+
             first = calls.first
             note("unresolved receiver for `#{name}`: #{calls.size} call site(s), first at #{first.file}:#{first.line}", :unresolved_receiver)
           end
@@ -1489,6 +1508,29 @@ module Ast
           end
         end
 
+        # A bare call inside a block may run with another `self`, as the body
+        # of an RSpec example does. When one dependency method has the name
+        # and the consumer defines none, the call is taken to be that method.
+        # It is a likely match, not a proven one, so it never reads as a break.
+        def named_change(call)
+          return unless call.receiver_kind == "self" && !CORE_CALLS.include?(call.name)
+          return if consumer_names.include?(call.name)
+
+          ids = dependency_names[call.name]
+          @changes[ids.first] if ids&.size == 1
+        end
+
+        def consumer_names
+          @consumer_names ||= @consumer.flat_map(&:symbols).select { |record| METHOD_KINDS.include?(record.kind) }
+            .to_set(&:name)
+        end
+
+        def dependency_names
+          @dependency_names ||= [@old_symbols, @new_symbols].flat_map(&:values).each_with_object({}) do |entry, names|
+            (names[entry.record.name] ||= Set.new) << entry.id if METHOD_KINDS.include?(entry.record.kind)
+          end.transform_values(&:to_a)
+        end
+
         # Whether a call on a receiver of unknown type could be a call to a
         # changed dependency method: the name matches and the old arity accepts it.
         def may_hit_changed?(call)
@@ -1607,7 +1649,7 @@ module Ast
         end
 
         def build_report
-          breaking = @affected.any? { |hit| hit.change.breaking? }
+          breaking = @affected.any? { |hit| hit.change.breaking? && hit.matched_by != NAME_MATCH }
           strict = if breaking
             :breaking
           elsif @uncertainties.any?
@@ -1638,11 +1680,12 @@ module Ast
         # The report as one list, most urgent first; within a level, the
         # finding with the most call sites first.
         def findings
-          found = @affected.group_by { |hit| [hit.change.symbol_id, hit.change.kind] }.map do |(id, kind), hits|
+          groups = @affected.group_by { |hit| [hit.change.symbol_id, hit.change.kind, hit.matched_by == NAME_MATCH] }
+          found = groups.map do |(id, kind, likely), hits|
             sites = hits.map { |hit| {file: hit.call.file, line: hit.call.line} }.uniq.sort_by(&:values)
             Finding.new(
-              level: hits.first.change.breaking? ? :breaks : :changed, check: kind, subject: id,
-              message: "#{id}: #{kind}", sites: sites
+              level: (hits.first.change.breaking? && !likely) ? :breaks : :changed, check: kind, subject: id,
+              message: likely ? "#{id}: #{kind} (likely: matched by name only)" : "#{id}: #{kind}", sites: sites
             )
           end
           found.concat(@uncertainties.map do |message|
