@@ -86,6 +86,8 @@ module Ast
       MIXIN_HOOKS = {includes: "included", extends: "extended", prepends: "prepended"}.freeze
       # Every object answers to methods a dependency adds to these.
       CORE_ROOTS = %w[Object Kernel BasicObject].freeze
+      # The checks a dependency the consumer never touches cannot fail.
+      UNTOUCHED = %i[load_time_unreached requires_changed unresolved_receiver dynamic_dispatch].freeze
       # Core mixins of the classes literals belong to.
       CORE_ANCESTORS = {
         "String" => %w[Comparable], "Symbol" => %w[Comparable], "Integer" => %w[Numeric Comparable],
@@ -272,11 +274,16 @@ module Ast
 
       # dynamic_loads: what loads a file by a name the model cannot read, as
       #   `"<what> at <file>:<line>"`.
+      # global_reads, global_writes: the global variables the file reads and
+      #   assigns, by name.
       FileFacts = Data.define(
         :file, :language, :symbols, :calls, :dynamic_escapes, :parse_errors, :scopes, :mixins, :returns, :ivars, :requires,
-        :autoloads, :dynamic_loads
+        :autoloads, :dynamic_loads, :global_reads, :global_writes
       ) do
-        def initialize(mixins: [], returns: [], ivars: [], requires: [], autoloads: [], dynamic_loads: [], **fields)
+        def initialize(
+          mixins: [], returns: [], ivars: [], requires: [], autoloads: [], dynamic_loads: [], global_reads: [],
+          global_writes: [], **fields
+        )
           super
         end
       end
@@ -976,6 +983,7 @@ module Ast
             note_load_time
             match_consumer_calls
             check_consumer_escapes
+            rule_out_untouched
           end
           fold_reach
           fold_generated
@@ -1367,8 +1375,8 @@ module Ast
         # can change state any consumer reads. Their reach is not modelled.
         def note_load_time
           bodies = [load_time_bodies(@before), load_time_bodies(@after)]
-          reached = reached_scopes
-          loaded = loaded_files(reached)
+          reached = @reached = reached_scopes
+          loaded = @loaded = loaded_files(reached)
           concerned = reached_files(reached, loaded)
           blocker = load_blockers(loaded).min
           required = []
@@ -1400,6 +1408,51 @@ module Ast
             note(message + computed_path(loaded, blocker), :load_time_unreached)
           end
           note_outside_requires(loaded, blocker)
+        end
+
+        # A dependency the consumer neither requires nor names can only reach
+        # it through another library, and what other libraries do with it is
+        # not checked. What is left to doubt is then ruled out, and says so.
+        def rule_out_untouched
+          return unless untouched?
+
+          @uncertainties.select { |message| UNTOUCHED.include?(@checks[message]) }.each do |message|
+            @uncertainties.delete(message)
+            @ruled << ["#{message}; the consumer neither requires nor names this dependency", @checks.delete(message)]
+          end
+        end
+
+        def untouched?
+          # What a file loads, and the globals it uses, are only read for Ruby.
+          return false if (@before + @after + @consumer).any? { |facts| facts.language != "ruby" }
+          return false unless @loaded.empty? && @affected.empty? && @load_changes.empty?
+          return false if @consumer.flat_map(&:dynamic_loads).any? { |load| !load.start_with?("const_get ", "Zeitwerk ") }
+          # A global the dependency assigns reaches whoever reads it.
+          return false if (@before + @after).flat_map(&:global_writes).intersect?(@consumer.flat_map(&:global_reads))
+          # A class Ruby defines is everyone's: reaching it is not reaching
+          # the dependency, unless the dependency changed something there.
+          own = ->(id) { id != MAIN && !core?(id) }
+          return false if @reached.any? { |id| own.call(id) && (@old.dependency_scope?(id) || @new.dependency_scope?(id)) }
+          return false if @reached_symbols.any? { |id| own.call(id) && (@old_symbols[id] || @new_symbols[id])&.origin == :dependency }
+
+          @changes.each_key.none? { |id| shared?(id) }
+        end
+
+        def core?(id)
+          root = id.split(/::|#|\./).first.to_s
+          CORE_CONSTANTS.include?(root) || CORE_ROOTS.include?(root)
+        end
+
+        # Whether a changed symbol lives where code can meet it without
+        # naming the dependency: at top level, or in a class Ruby defines or
+        # the consumer declares.
+        def shared?(id)
+          return false if id == MAIN
+
+          record = (@old_symbols[id] || @new_symbols[id])&.record
+          owner = (record && !SCOPE_KINDS.include?(record.kind)) ? record.owner.to_s : id
+          owner.empty? || owner == MAIN || core?(owner) ||
+            @consumer.any? { |facts| (facts.scopes || []).any? { |scope| scope.id == owner } }
         end
 
         # Code that runs when the consumer loads the dependency, and changed:

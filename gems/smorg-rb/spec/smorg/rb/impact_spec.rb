@@ -229,6 +229,35 @@ RSpec.describe Smorg::RB::Impact do
     expect(load_findings(dep.call(1), dep.call(2), "require \"dep\"\n")).to eq(%w[BEHAVIORAL changed:load_time_required])
   end
 
+  describe "a dependency the consumer neither requires nor names" do
+    let(:dep) { ->(n) { {"dep.rb" => "#{"require \"set\"\n" if n > 1}$dep_loaded = #{n}\nmodule Dep\n  class Widget\n    def size = #{n}\n  end\nend\n"} } }
+    let(:uses) { "def measure(thing)\n  thing.size\nend\nmeasure([]).send(name)\n" }
+
+    def report_for(consumer_source)
+      with_dirs(before_files: dep.call(1), after_files: dep.call(2), consumer_files: {"app.rb" => consumer_source}) do |before, after, consumer|
+        _status, report, err = run_impact_json(before, after, consumer)
+        expect(err).to eq("")
+        report
+      end
+    end
+
+    it "rules out what it could only meet through another library, and says so" do
+      report = report_for(uses)
+      expect(report.fetch("strict_verdict")).to eq("SAFE")
+      ruled = report.fetch("findings").select { |finding| finding.fetch("message").end_with?("; the consumer neither requires nor names this dependency") }
+      expect(ruled.map { |finding| [finding.fetch("level"), finding.fetch("check")] }.sort).to eq([
+        %w[ruled_out dynamic_dispatch], %w[ruled_out load_time_unreached], %w[ruled_out requires_changed], %w[ruled_out unresolved_receiver]
+      ])
+    end
+
+    it "keeps the doubt when the consumer may load or name it" do
+      expect(report_for("Bundler.require\n#{uses}").fetch("strict_verdict")).to eq("UNKNOWN")
+      expect(report_for("require name\n#{uses}").fetch("strict_verdict")).to eq("UNKNOWN")
+      expect(report_for("Dep::Widget\n#{uses}").fetch("strict_verdict")).to eq("UNKNOWN")
+      expect(report_for("$dep_loaded\n#{uses}").fetch("strict_verdict")).to eq("UNKNOWN")
+    end
+  end
+
   describe "load-time code in a file the consumer may not load" do
     let(:extra) { ->(n) { "$dep_extra = #{n}\nmodule Dep\n  module Extra\n  end\nend\n" } }
 
