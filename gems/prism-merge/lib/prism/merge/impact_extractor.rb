@@ -67,8 +67,30 @@ module Prism
         analysis = FileAnalysis.new(source)
         parse_errors = analysis.errors.map(&:message)
         walker = Walker.new(source, file)
-        walker.walk(analysis.parse_result.value) if analysis.valid?
-        walker.facts(parse_errors)
+        return walker.facts(parse_errors) unless analysis.valid?
+
+        walker.walk(analysis.parse_result.value)
+        reads, writes = globals(analysis.parse_result.value)
+        walker.facts(parse_errors).with(global_reads: reads, global_writes: writes)
+      end
+
+      # The global variables a file reads and assigns, each list sorted.
+      #
+      # @param root [Prism::Node]
+      # @return [Array(Array<String>, Array<String>)]
+      def globals(root)
+        reads = Set.new
+        writes = Set.new
+        queue = [root]
+        until queue.empty?
+          node = queue.pop
+          kind = node.class.name.split("::").last
+          if kind.start_with?("GlobalVariable")
+            ((kind == "GlobalVariableReadNode") ? reads : writes) << node.name.to_s
+          end
+          queue.concat(node.compact_child_nodes)
+        end
+        [reads.sort, writes.sort]
       end
 
       # Single-file tree walk. Internal; use {ImpactExtractor.extract}.
@@ -980,6 +1002,9 @@ module Prism
           path = args.last
           note_loader(receiver) if receiver && constant?(receiver)
           if LOADERS.include?(name) && (bare || receiver.slice.delete_prefix("::") == "Kernel")
+            beside = anchored(args.first) if args.size == 1 || (name == :load && args.size == 2)
+            return @requires << Impact::RequireRecord.new(path: beside, relative: true) if beside
+
             literal = REQUIRES.include?(name) && args.size == 1 && path.is_a?(::Prism::StringNode)
             return dynamic_load(name, node) unless literal
 
@@ -998,6 +1023,23 @@ module Prism
           elsif name == :const_get && !(args.first.is_a?(::Prism::SymbolNode) || args.first.is_a?(::Prism::StringNode))
             dynamic_load(name, node)
           end
+        end
+
+        # `"#{__dir__}/lib/version.rb"` names a file beside this one, as
+        # `require_relative` does.
+        #
+        # @return [String, nil] the path after `__dir__/`
+        def anchored(node)
+          return unless node.is_a?(::Prism::InterpolatedStringNode) && node.parts.size > 1
+
+          first, *rest = node.parts
+          dir = first.is_a?(::Prism::EmbeddedStatementsNode) && first.statements&.body
+          return unless dir && dir.size == 1 && dir.first.is_a?(::Prism::CallNode)
+          return unless dir.first.name == :__dir__ && dir.first.receiver.nil? && dir.first.arguments.nil?
+          return unless rest.all?(::Prism::StringNode)
+
+          path = rest.map(&:unescaped).join
+          path.delete_prefix("/") if path.start_with?("/")
         end
 
         # Zeitwerk loads files by the constants they are named for.
