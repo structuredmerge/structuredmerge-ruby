@@ -76,8 +76,8 @@ module Ast
         Fiber Random Math GC ObjectSpace Marshal Encoding OpenStruct Pathname URI Data
         Binding Warning
       ].freeze
-      # Dynamic escapes that dispatch a method by name.
-      SEND_KINDS = %w[send public_send __send__].freeze
+      # Dynamic escapes that dispatch a method by name, or fetch one to call.
+      SEND_KINDS = %w[send public_send __send__ method public_method instance_method public_instance_method].freeze
       # Hooks Ruby runs when a class is subclassed or a module mixed in.
       HOOK_METHODS = %w[inherited included extended prepended].freeze
       MIXIN_LISTS = {"include" => :includes, "extend" => :extends, "prepend" => :prepends}.freeze
@@ -1224,7 +1224,7 @@ module Ast
         # through something the model cannot follow.
         def find_suspects
           @scope_escapes = {before: Hash.new { |m, k| m[k] = [] }, after: Hash.new { |m, k| m[k] = [] }}
-          # `send` can only run a method: with no method changed, directly or
+          # `send` and `method` can only run a method: with no method changed, directly or
           # through what it calls, there is nothing for it to reach.
           methods_changed = @changes.each_key.any? { |id| METHOD_KINDS.include?(@old_symbols.fetch(id).record.kind) }
           {before: @before, after: @after}.each do |role, files|
