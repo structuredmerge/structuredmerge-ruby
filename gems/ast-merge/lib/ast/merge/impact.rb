@@ -168,6 +168,26 @@ module Ast
           keyword_rest || (keys - required_keywords - optional_keywords).empty?
         end
 
+        # Whether every call `other` accepts is accepted here too: true,
+        # false, or nil when that cannot be shown. A method that takes
+        # positional arguments may have been handed keywords as a hash, so
+        # giving it keyword parameters is not shown to be safe.
+        def covers?(other)
+          return false if reject_keywords && !other.reject_keywords
+          return false if required > other.required
+          return false if !rest && (other.rest || required + optional < other.required + other.optional)
+          return false unless (required_keywords - other.required_keywords).empty?
+
+          names = required_keywords + optional_keywords
+          known = other.required_keywords + other.optional_keywords
+          if known.empty? && !other.keyword_rest
+            return true if (names.empty? && !keyword_rest) || (!other.rest && other.required + other.optional == 0)
+
+            return
+          end
+          keyword_rest || (!other.keyword_rest && (known - names).empty?)
+        end
+
         def to_s
           parts = Array.new(required, "_") + Array.new(optional, "_=?")
           parts << "*" if rest
@@ -285,17 +305,23 @@ module Ast
       # constant whose first use loads `path`.
       AutoloadRecord = Data.define(:const, :path)
 
+      # What a comment says about the class, module, method or constant `id`
+      # declared under it: "private" (`@api private`, `@private`, `:nodoc:`)
+      # or "deprecated" (`@deprecated`).
+      TagRecord = Data.define(:id, :tag)
+
       # dynamic_loads: what loads a file by a name the model cannot read, as
       #   `"<what> at <file>:<line>"`.
       # global_reads, global_writes: the global variables the file reads and
       #   assigns, by name.
+      # tags: what comments say about the file's declarations.
       FileFacts = Data.define(
         :file, :language, :symbols, :calls, :dynamic_escapes, :parse_errors, :scopes, :mixins, :returns, :ivars, :requires,
-        :autoloads, :dynamic_loads, :global_reads, :global_writes
+        :autoloads, :dynamic_loads, :global_reads, :global_writes, :tags
       ) do
         def initialize(
           mixins: [], returns: [], ivars: [], requires: [], autoloads: [], dynamic_loads: [], global_reads: [],
-          global_writes: [], **fields
+          global_writes: [], tags: [], **fields
         )
           super
         end
@@ -405,6 +431,29 @@ module Ast
 
       # One version of the dependency overlaid with the consumer: merged
       # scopes, merged symbols, constant resolution and method lookup.
+      # One change to the public API. `kind` is one of API_KINDS, `symbol`
+      # the id of what changed (a file path for the file kinds), `before`
+      # and `after` its signature, value or ancestors where that applies.
+      ApiFact = Data.define(:kind, :symbol, :symbol_kind, :file, :line, :before, :after, :detail) do
+        def to_h
+          {kind: kind, symbol: symbol, symbol_kind: symbol_kind, file: file, line: line, before: before, after: after, detail: detail}
+        end
+      end
+
+      ApiReport = Data.define(:language, :facts, :parse_errors) do
+        def summary
+          return "Not analyzed: #{parse_errors.size} parse error(s)." if parse_errors.any?
+          return "No public API changes." if facts.empty?
+
+          counts = facts.map(&:kind).tally.sort.map { |kind, count| "#{count} #{kind}" }.join(", ")
+          "#{facts.size} public API change(s): #{counts}."
+        end
+
+        def to_h
+          {mode: "api", language: language, summary: summary, facts: facts.map(&:to_h), parse_errors: parse_errors}
+        end
+      end
+
       class World
         Scope = Struct.new(:id, :kind, :origins, :superclasses, :includes, :extends, :prepends, :file, :line, :bodies)
         Entry = Struct.new(:record, :origin) do
@@ -1004,6 +1053,25 @@ module Ast
           build_report
         end
 
+        # @param internal [Array<String>] namespaces that are not public API
+        # @return [ApiReport]
+        def api_report(internal)
+          errors = {before: @before, after: @after}.flat_map do |role, files|
+            files.flat_map { |facts| facts.parse_errors.map { |error| "#{role}/#{facts.file}: #{error}" } }
+          end
+          language = (@before + @after).map(&:language).uniq
+          facts = []
+          if errors.empty?
+            compare
+            @internal = internal
+            @tags = [@before, @after].map do |files|
+              files.flat_map(&:tags).group_by(&:id).transform_values { |records| records.map(&:tag) }
+            end
+            facts = (api_symbol_facts + api_file_facts).sort_by { |fact| [fact.symbol, fact.kind] }
+          end
+          ApiReport.new(language: (language.size == 1) ? language.first : "mixed", facts: facts, parse_errors: errors)
+        end
+
         def compare
           @old = World.new(@before, @consumer)
           @new = World.new(@after, @consumer)
@@ -1380,6 +1448,98 @@ module Ast
           when "self" then call.in_block && @old.resolve(call).first.nil? && @new.resolve(call).first.nil?
           else false
           end
+        end
+
+        def api_symbol_facts
+          facts = []
+          (@old_symbols.keys | @new_symbols.keys).sort.each do |id|
+            before = @old_symbols[id]&.record
+            after = @new_symbols[id]&.record
+            # A class Ruby defines is not the library's to add or remove.
+            next if !(before && after) && SCOPE_KINDS.include?((after || before).kind) && core?(id)
+
+            was = before && api_public?(before, 0)
+            now = after && api_public?(after, 1)
+            fact = lambda do |kind, old = nil, new = nil, detail = nil|
+              record = after || before
+              sort = record.kind
+              sort = METHOD_KINDS[record.singleton ? 1 : 0] if METHOD_KINDS.include?(sort)
+              facts << ApiFact.new(kind: kind, symbol: id, symbol_kind: sort, file: record.file, line: record.line,
+                before: old, after: new, detail: detail)
+            end
+            if was && !now
+              # What a removed or hidden class held went with it.
+              next if api_holder_public?(before, 0) && !api_holder_public?(before, 1)
+
+              fact.call(after ? "visibility_restricted" : "removed", before.signature, after&.signature)
+            elsif now && !was
+              next if api_holder_public?(after, 1) && !api_holder_public?(after, 0)
+
+              fact.call(before ? "visibility_loosened" : "added", before&.signature, after.signature)
+            elsif was && now
+              api_changes(id, before, after, fact)
+            end
+          end
+          facts
+        end
+
+        # Whether the scope that holds this symbol is public in that version.
+        def api_holder_public?(record, side)
+          holder = (side.zero? ? @old_symbols : @new_symbols)[record.owner.to_s]&.record
+          return true if core?(record.owner.to_s)
+
+          !holder.nil? && api_public?(holder, side)
+        end
+
+        def api_changes(id, before, after, fact)
+          fact.call("deprecated") if api_tag?(id, 1, "deprecated") && !api_tag?(id, 0, "deprecated")
+          if SCOPE_KINDS.include?(after.kind)
+            was, now = [@old, @new].map { |world| world.lineage(id) - [id] }
+            fact.call("ancestor_removed", was.join(", "), now.join(", "), (was - now).join(", ")) if (was - now).any?
+            fact.call("ancestor_added", was.join(", "), now.join(", "), (now - was).join(", ")) if (now - was).any?
+            fact.call("load_time_changed") if @old.scope_body(id) != @new.scope_body(id)
+            made = %i[before after].map { |role| @scope_escapes[role].fetch(id, []).map(&:snippet).sort }
+            fact.call("dynamic_definition_changed") if made.first != made.last
+          elsif after.kind == "constant"
+            fact.call("value_changed") if before.body_fingerprint != after.body_fingerprint
+          elsif before.signature != after.signature
+            wider = before.parameters && after.parameters&.covers?(before.parameters)
+            kind = {true => "signature_widened", false => "signature_narrowed"}.fetch(wider, "signature_changed")
+            fact.call(kind, before.signature, after.signature)
+          elsif before.parameters&.defaults != after.parameters&.defaults
+            fact.call("default_changed", before.signature, after.signature)
+          elsif (change = @changes[id])
+            fact.call("body_changed", nil, nil, change.via && "through what it calls")
+          end
+        end
+
+        def api_file_facts
+          was, now = [@before, @after].map { |files| files.map(&:file) }
+          facts = (was - now).map { |file| ["file_removed", file] } + (now - was).map { |file| ["file_added", file] }
+          facts.map do |kind, name|
+            ApiFact.new(kind: kind, symbol: name, symbol_kind: "file", file: name,
+              line: nil, before: nil, after: nil, detail: nil)
+          end
+        end
+
+        # Public: visible in Ruby, and neither it nor a scope around it is
+        # hidden by `private_constant`, tagged private, or named internal.
+        def api_public?(record, side)
+          return false unless record.exported
+
+          symbols = side.zero? ? @old_symbols : @new_symbols
+          names = record.owner.to_s.split("::")
+          around = (1..names.size).map { |count| names.first(count).join("::") } - [MAIN]
+          [record.id, *around].none? do |path|
+            # A comment on a reopened class Ruby defines hides what is added
+            # there, not the class.
+            (api_tag?(path, side, "private") && !(path == record.id && core?(path))) || @internal.any? { |name| path == name || path.start_with?("#{name}::") } ||
+              (path != record.id && symbols[path]&.record&.exported == false)
+          end
+        end
+
+        def api_tag?(id, side, tag)
+          @tags[side].fetch(id, []).include?(tag)
         end
 
         # Operators and conversions nearly every class defines. A call to one
@@ -2091,6 +2251,18 @@ module Ast
       # @return [Array<SymbolChange>]
       def diff_symbol_facts(before, after)
         Analysis.new(before, after, []).compare.changes.values
+      end
+
+      # What changed in the public API between two versions of a library,
+      # as neutral facts. Which fact calls for which version bump is the
+      # caller's policy.
+      #
+      # @param before [Array<FileFacts>]
+      # @param after [Array<FileFacts>]
+      # @param internal [Array<String>] namespaces that are not public API
+      # @return [ApiReport]
+      def api(before:, after:, internal: [])
+        Analysis.new(before, after, []).api_report(internal)
       end
 
       # Analyze the impact of upgrading a dependency (before -> after) on a consumer.

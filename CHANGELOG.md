@@ -34,6 +34,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - smorg-rb impact: wire `--corpus` / `--cache-dir` CLI mode and use `raw_require_paths` when resolving gemspecs on RubyGems 4 (#250)
 - `smorg-rb impact` follows a literal `autoload` to its file when the consumer or a loaded file uses the constant. `autoload` was not read before.
+- `smorg-rb impact --api --before PATH --after PATH [--internal NAMESPACE]...` reports what changed in a Ruby library's public API between two versions, with no consumer. Each fact has a kind: `removed`, `added`, `visibility_restricted`, `visibility_loosened`, `signature_narrowed`, `signature_widened`, `signature_changed` (compatibility cannot be shown), `default_changed`, `value_changed`, `body_changed`, `load_time_changed`, `ancestor_added`, `ancestor_removed`, `deprecated`, `dynamic_definition_changed`, `file_added`, `file_removed`. Public means visible in Ruby and not hidden by `private_constant`, `@api private`, `@private`, `:nodoc:` or `--internal`. The facts are neutral: which kind calls for which version bump is the caller's policy.
 
 ### Changed
 

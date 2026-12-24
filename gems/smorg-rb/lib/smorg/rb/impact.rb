@@ -35,6 +35,7 @@ module Smorg
           return run_lockfile_mode(opts, stdout: stdout)
         end
         return run_corpus_mode(opts, stdout: stdout) if opts[:mode] == :corpus
+        return run_api_mode(opts, stdout: stdout) if opts[:mode] == :api
 
         before_facts = collect_facts(opts[:before])
         after_facts = collect_facts(opts[:after])
@@ -86,6 +87,27 @@ module Smorg
         batch_report.exit_code(strict: opts[:strict])
       end
       private_class_method :run_lockfile_mode
+
+      # What changed in the public API between two versions, with no
+      # consumer. Exit 0, or 3 when a file could not be parsed.
+      def run_api_mode(opts, stdout:)
+        report = Ast::Merge::Impact.api(
+          before: collect_facts(opts[:before]), after: collect_facts(opts[:after]), internal: opts[:internal]
+        )
+        if opts[:format] == "json"
+          stdout.puts(JSON.pretty_generate(report.to_h))
+        else
+          stdout.puts(report.summary)
+          report.parse_errors.each { |error| stdout.puts("  #{error}") }
+          report.facts.each do |fact|
+            where = fact.file ? " (#{[fact.file, fact.line].compact.join(":")})" : ""
+            moved = (fact.before || fact.after) ? "  #{fact.before || "-"} -> #{fact.after || "-"}" : ""
+            stdout.puts("  #{fact.kind.ljust(26)} #{fact.symbol}#{where}#{moved}#{fact.detail && "  [#{fact.detail}]"}")
+          end
+        end
+        report.parse_errors.empty? ? 0 : 3
+      end
+      private_class_method :run_api_mode
 
       def run_corpus_mode(opts, stdout:)
         entries = Corpus.load_manifest(opts[:corpus])
@@ -157,17 +179,20 @@ module Smorg
       private_class_method :ruby_file?
 
       def parse_options(argv, stdout:)
-        opts = {format: "text", strict: false, outdated: false}
+        opts = {format: "text", strict: false, outdated: false, api: false, internal: []}
         parser = OptionParser.new do |o|
           o.banner = <<~BANNER.chomp
             Usage:
               smorg-rb impact --before PATH --after PATH --consumer PATH [--lang ruby] [--json] [--strict]
+              smorg-rb impact --api --before PATH --after PATH [--internal NAMESPACE]... [--json]
               smorg-rb impact --lockfile-before PATH --lockfile-after PATH [--consumer PATH] [--json] [--strict]
               smorg-rb impact --lockfile PATH --outdated [--consumer PATH] [--json] [--strict]
               smorg-rb impact --corpus MANIFEST [--cache-dir DIR] [--json]
           BANNER
           o.on("--before PATH", "--from PATH", "Dependency before-upgrade path") { |v| opts[:before] = v }
           o.on("--after PATH", "--to PATH", "Dependency after-upgrade path") { |v| opts[:after] = v }
+          o.on("--api", "Report public API changes between --before and --after, with no consumer") { opts[:api] = true }
+          o.on("--internal NAMESPACE", "With --api: a namespace that is not public API (repeatable)") { |v| opts[:internal] << v }
           o.on("--lockfile PATH", "Gemfile.lock path (for --outdated mode)") { |v| opts[:lockfile] = v }
           o.on("--lockfile-before PATH", "Base Gemfile.lock path (PR diff mode)") { |v| opts[:lockfile_before] = v }
           o.on("--lockfile-after PATH", "Head Gemfile.lock path (PR diff mode)") { |v| opts[:lockfile_after] = v }
@@ -200,6 +225,7 @@ module Smorg
         has_corpus = !opts[:corpus].nil?
 
         modes = [has_paths, has_lockfile_diff, has_outdated, has_corpus].count(true)
+        raise ArgumentError, "--api requires --before and --after" if opts[:api] && (has_lockfile_diff || has_outdated || has_corpus)
         raise ArgumentError, "cannot combine --before/--after, --lockfile-before/--lockfile-after, --lockfile/--outdated, and --corpus" if modes > 1
 
         if has_corpus
@@ -214,7 +240,16 @@ module Smorg
 
           opts[:lockfile] ||= "Gemfile.lock"
           opts[:mode] = :outdated
+        elsif opts[:api]
+          raise ArgumentError, "--api takes no --consumer" if opts[:consumer]
+
+          %i[before after].each do |key|
+            raise ArgumentError, "missing required --#{key} <path>" unless opts[key]
+          end
+          opts[:mode] = :api
         else
+          raise ArgumentError, "--internal requires --api" if opts[:internal].any?
+
           %i[before after consumer].each do |key|
             raise ArgumentError, "missing required --#{key} <path>" unless opts[key]
           end
