@@ -45,6 +45,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - `smorg-rb impact` reports calls on receivers of unknown type to operators and conversions (`==`, `<<`, `[]`, `to_s` and the like) as one unchecked finding, not one per name.
 - `smorg-rb impact` reports each thing it cannot follow in a dependency once, naming up to three of the consumer's calls that lead to it, where it used to repeat the note for every such call. The note now starts with the dispatch site: `dynamic dispatch (send) at lib/dep.rb:2 may reach changed code: called through Dep.one, Dep.two`.
 - `smorg-rb impact` reports a module that generates methods once for each name called on it, with a count of the call sites, where it used to repeat the note for every call site.
+- The opt-in live run of the `smorg-rb impact` corpus (`SMORG_IMPACT_CORPUS=1`) holds the tally to loose bounds, and with `SMORG_IMPACT_CORPUS_RUST=<smorg binary>` holds the Rust analyzer to the same verdicts and uncertainty categories.
 
 ### Deprecated
 
@@ -61,6 +62,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - `smorg-rb impact` no longer reports a Ruby `method`, `public_method`, `instance_method` or `public_instance_method` lookup as possibly reaching changed code when no method changed.
 
 - smorg-rb impact: the lockfile and corpus modes name each gem file relative to its own require path, as `require` names it, so a consumer's `require` finds the file whatever the gem's require path is (`lib/concurrent-ruby` in concurrent-ruby). This replaces the `lib/` prefix stripping in the ast-merge analyzer, which missed such gems and which the Rust analyzer did not have (#250)
+- `smorg-rb impact` no longer counts the top-level code of a file as reached because the file reopens a namespace the consumer got from a file it requires. A file the consumer is not seen to load now counts only for what no loaded file declares.
 
 ### Security
 

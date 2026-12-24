@@ -1359,6 +1359,7 @@ module Ast
           bodies = [load_time_bodies(@before), load_time_bodies(@after)]
           reached = reached_scopes
           loaded = loaded_files
+          concerned = reached_files(reached, loaded)
           required = []
           unreached = []
           @changes.values.sort_by(&:symbol_id).each do |change|
@@ -1367,8 +1368,7 @@ module Ast
             next unless change.via || change.kind == :transitive_body_changed || @old.scope_body(id) != @new.scope_body(id)
 
             files = load_time_files(id, *bodies)
-            # Top-level code concerns the consumer when its file declares something reached.
-            file = (id == MAIN) ? files.find { |candidate| reached_files(reached).include?(candidate) } : files.first
+            file = (id == MAIN) ? files.find { |candidate| concerned.include?(candidate) } : files.first
             if (id == MAIN) ? file : reached.include?(id)
               note("load-time code of #{id} changed (#{file || change.file})", :load_time_reached)
             elsif (run = files.find { |candidate| loaded.include?(candidate) })
@@ -1508,12 +1508,25 @@ module Ast
         end
 
         # Files declaring anything the consumer reaches.
-        def reached_files(scopes)
+        # Top-level code concerns the consumer when its file declares
+        # something reached. A file the consumer is not seen to load only
+        # counts for what no loaded file declares: reopening a namespace the
+        # consumer got elsewhere does not show the file ran.
+        #
+        # @param scopes [Set<String>] reached scope ids
+        # @param loaded [Set<String>] files the consumer requires
+        # @return [Set<String>] file names
+        def reached_files(scopes, loaded)
+          lists = [@before, @after]
+          elsewhere = lists.flatten.select { |facts| loaded.include?(facts.file) }
+            .flat_map { |facts| (facts.scopes || []).map(&:id) }.to_set
           files = Set.new
-          [@before, @after].each do |facts_list|
+          lists.each do |facts_list|
             facts_list.each do |facts|
-              files << facts.file if (facts.scopes || []).any? { |scope| scope.id != MAIN && scopes.include?(scope.id) } ||
-                facts.symbols.any? { |record| @reached_symbols.include?(record.id) }
+              open = loaded.include?(facts.file)
+              files << facts.file if (facts.scopes || []).any? do |scope|
+                scope.id != MAIN && scopes.include?(scope.id) && (open || !elsewhere.include?(scope.id))
+              end || facts.symbols.any? { |record| @reached_symbols.include?(record.id) }
             end
           end
           files
