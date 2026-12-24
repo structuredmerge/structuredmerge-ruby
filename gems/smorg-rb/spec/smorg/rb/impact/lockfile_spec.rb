@@ -92,6 +92,34 @@ RSpec.describe Smorg::RB::Impact::Lockfile do
     LOCK
   end
 
+  describe "gems the analysis cannot vouch for" do
+    def upgrade(name, after: "1.1.0")
+      described_class::Upgrade.new(name: name, before: "1.0.0", after: after, source_kind: :rubygems, source_uri: nil)
+    end
+
+    it "never puts an unsafe gem name or version in a path or a command" do
+      resolver = ->(*, **) { raise "resolved" }
+      upgrades = [upgrade("../../evil"), upgrade("--config-file=x"), upgrade("a/b"), upgrade("alpha", after: "--source=x")]
+      report = described_class.analyze_upgrades(upgrades, mode: :lockfile_diff, consumer_path: __FILE__, source_resolver: resolver)
+
+      expect(report.verdict).to eq(:unknown)
+      expect(report.results.map(&:note)).to all(include("invalid gem name or version"))
+    end
+
+    it "treats a prebuilt gem as native, though it lists no extensions" do
+      Dir.mktmpdir("smorg-rb-native") do |root|
+        write_tree(root, "lib/alpha.rb" => "")
+        plain = Gem::Specification.new("alpha", "1.0.0")
+        built = Gem::Specification.new("alpha", "1.0.0") { |spec| spec.platform = "x86_64-linux" }
+
+        expect(described_class.native_extension?(plain, root)).to be(false)
+        expect(described_class.native_extension?(built, root)).to be(true)
+        write_tree(root, "lib/alpha/alpha.so" => "")
+        expect(described_class.native_extension?(plain, root)).to be(true)
+      end
+    end
+  end
+
   describe ".diff_lockfiles" do
     it "returns upgrades sorted by gem name with classified sources and skips unchanged gems" do
       Dir.mktmpdir("smorg-rb-lock-diff") do |dir|
