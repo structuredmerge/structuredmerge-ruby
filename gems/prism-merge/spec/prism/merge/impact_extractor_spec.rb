@@ -46,6 +46,19 @@ RSpec.describe Prism::Merge::ImpactExtractor do
     expect(facts.symbols.map(&:id)).to include("Outer#inner")
   end
 
+  it "types described_class and locals that hold a class" do
+    facts = extract("RSpec.describe Dep::Base do\n  context 'built' do\n    it { described_class.make }\n    it { described_class.new.run }\n  end\nend\nklass = Dep::Base\nklass.hold\nsub = Class.new(Dep::Base)\nsub.new.go\nbuilt = Class.new { def own; end }\nbuilt.name\ndescribed_class.stray\n")
+    typed = facts.calls.to_h { |call| [call.name, [call.name, call.receiver_kind, call.receiver_path]] }
+    expect(typed.values_at("make", "run", "hold", "go", "name", "stray")).to eq([
+      ["make", "const", "Dep::Base"],
+      ["run", "new", "Dep::Base"],
+      ["hold", "const", "Dep::Base"],
+      ["go", "new", "Dep::Base"],
+      ["name", "const", "::<class x.rb main 1>"],
+      ["stray", "unknown", nil]
+    ])
+  end
+
   it "records methods with visibility and canonical signatures" do
     found = symbols(<<~RUBY)
       class A

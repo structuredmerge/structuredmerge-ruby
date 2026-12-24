@@ -90,12 +90,16 @@ module Prism
         end
 
         REQUIRES = %i[require require_relative].freeze
+        # Marks a typed local that holds a class, where it otherwise holds an instance of one.
+        CLASS_LOCAL = "class "
+        DESCRIBERS = %i[describe context fdescribe fcontext xdescribe xcontext].freeze
 
         def initialize(source, file)
           @source = source
           @file = file
           @symbols = []
           @built = Hash.new(0)
+          @described = []
           @scopes = []
           @calls = []
           @escapes = []
@@ -164,8 +168,7 @@ module Prism
           when ::Prism::LocalVariableOperatorWriteNode, ::Prism::LocalVariableAndWriteNode,
             ::Prism::LocalVariableTargetNode
             if node.is_a?(::Prism::LocalVariableOperatorWriteNode)
-              type = ctx.locals[node.name]
-              implicit_call(node, ctx, node.binary_operator, type ? ["new", type] : ["unknown", nil], 1)
+              implicit_call(node, ctx, node.binary_operator, local_type(node.name, ctx) || ["unknown", nil], 1)
             end
             ctx.locals.delete(node.name)
             visit_children(node, ctx)
@@ -350,6 +353,7 @@ module Prism
           open_scope(id, kind, superclass, node, ctx, lexical: false) do |inner|
             visit(node.block.body, inner) if node.block.is_a?(::Prism::BlockNode)
           end
+          id
         end
 
         def open_scope(id, kind, superclass, node, ctx, lexical: true)
@@ -433,7 +437,10 @@ module Prism
           late_mixins(node, ctx)
           visit(node.receiver, ctx) unless constant?(node.receiver)
           visit(node.arguments, ctx)
+          subject = described(node)
+          @described.push(subject) if subject
           visit(node.block, ctx)
+          @described.pop if subject
         end
 
         # Class-body macros that declare symbols or ancestry.
@@ -775,13 +782,66 @@ module Prism
         end
 
         def visit_local_write(node, ctx)
-          constant = constructed_constant(node.value)
-          if constant
-            ctx.locals[node.name] = constant
+          value = node.value
+          if ctx.owner.nil? && value.is_a?(::Prism::CallNode) && value.block.is_a?(::Prism::BlockNode) && scope_builder(value)
+            # The local holds the class or module the block is the body of.
+            return ctx.locals[node.name] = "#{CLASS_LOCAL}::#{built_scope(value, nil, ctx)}"
+          end
+
+          type = local_value(value, ctx)
+          if type
+            ctx.locals[node.name] = type
           else
             ctx.locals.delete(node.name)
           end
-          visit(node.value, ctx)
+          visit(value, ctx)
+        end
+
+        # What a local assigned `value` holds: the path of the class it is an
+        # instance of, or `CLASS_LOCAL` and the path of the class it is.
+        def local_value(value, ctx)
+          if scope_builder(value)
+            # A class built without a body answers as its parent does.
+            parent = arguments(value).first
+            return (scope_builder(value) == "class" && constant?(parent)) ? "#{CLASS_LOCAL}#{parent.slice}" : nil
+          end
+          return instance_path(value, ctx) unless (path = class_path(value, ctx))
+
+          "#{CLASS_LOCAL}#{path}"
+        end
+
+        # @return [Array(String, String), nil] the receiver kind and path a typed local stands for
+        def local_type(name, ctx)
+          type = ctx.locals[name] or return
+
+          type.start_with?(CLASS_LOCAL) ? ["const", type.delete_prefix(CLASS_LOCAL)] : ["new", type]
+        end
+
+        # The path of the class or module `node` evaluates to, when known: a
+        # constant, RSpec's `described_class`, or a local holding a class.
+        def class_path(node, ctx)
+          case node
+          when ::Prism::LocalVariableReadNode
+            kind, path = local_type(node.name, ctx)
+            path if kind == "const"
+          when ::Prism::CallNode
+            @described.last if node.name == :described_class && node.receiver.nil? && node.arguments.nil?
+          else constant_text(node)
+          end
+        end
+
+        # The path of the class `node` builds an instance of: `<class>.new`.
+        def instance_path(node, ctx)
+          class_path(node.receiver, ctx) if node.is_a?(::Prism::CallNode) && node.name == :new && node.receiver
+        end
+
+        # RSpec example groups that describe a class: `described_class` is
+        # the argument of the innermost one given a constant.
+        def described(node)
+          return unless DESCRIBERS.include?(node.name) && node.block.is_a?(::Prism::BlockNode)
+          return unless node.receiver.nil? || node.receiver.slice.delete_prefix("::") == "RSpec"
+
+          constant_text(arguments(node).first)
         end
 
         def record_call(node, ctx)
@@ -931,14 +991,13 @@ module Prism
           receiver = receiver.body.body.first if single_parenthesized?(receiver)
           case receiver
           when nil, ::Prism::SelfNode then ["self", nil]
-          when ::Prism::LocalVariableReadNode
-            ctx.locals[receiver.name] ? ["new", ctx.locals[receiver.name]] : ["unknown", nil]
+          when ::Prism::LocalVariableReadNode then local_type(receiver.name, ctx) || ["unknown", nil]
           when ::Prism::InstanceVariableReadNode then ["ivar", receiver.name]
           when *LITERAL_CLASSES.keys then ["literal", "::#{LITERAL_CLASSES.fetch(receiver.class)}"]
           else
-            if constant?(receiver)
-              ["const", receiver.slice]
-            elsif (constant = constructed_constant(receiver))
+            if (path = class_path(receiver, ctx))
+              ["const", path]
+            elsif (constant = instance_path(receiver, ctx))
               ["new", constant]
             else
               ["unknown", nil]

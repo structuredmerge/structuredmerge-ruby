@@ -28,6 +28,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - `smorg-rb impact` reads the block of a Ruby `Class.new` or `Module.new` as the body of a class or module: what it extends, includes and inherits is followed, so a macro called in the block and the methods it defines resolve to the dependency. Outside a method only; inside one the block is read as before.
 
 - smorg-rb impact: add lockfile diff (`--lockfile-before` / `--lockfile-after`) and `bundle outdated` (`--lockfile` / `--outdated`) modes to analyze every gem upgrade in a `Gemfile.lock` (#250)
+- `smorg-rb impact` resolves RSpec's `described_class` to the class its example group describes, and follows a Ruby local that holds a class (`klass = Dep::Base`, `sub = Class.new(Dep::Base)`), so calls on them and on `.new` of them are checked against the dependency where they were only matched by name.
 
 - smorg-rb impact: add pinned 20-gem upgrade corpus manifest (SHA-256 verified) and `Smorg::RB::Impact::Corpus` tally harness (#250)
 
