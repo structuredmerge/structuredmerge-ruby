@@ -23,6 +23,7 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Changed
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
+  - rspec-stubbed_env (>= 1.0.21 -> >= 1.0.22)
   - yard-fence (>= 0.9.13 -> >= 0.9.14)
 
 - [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
