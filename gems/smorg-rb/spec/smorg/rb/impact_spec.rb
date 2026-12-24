@@ -191,8 +191,12 @@ RSpec.describe Smorg::RB::Impact do
           expect(unchecked).to be_empty unless %w[BREAKING UNKNOWN].include?(relaxed)
         else
           expect(unchecked).not_to be_empty
-          expect(relaxed).to eq(report.fetch("affected_calls").empty? ? "SAFE" : "BEHAVIORAL")
+          changed = report.fetch("findings").any? { |finding| finding.fetch("level") == "changed" }
+          expect(relaxed).to eq(changed ? "BEHAVIORAL" : "SAFE")
         end
+        # Load-time code the consumer runs is a change in behaviour, not something unchecked.
+        loads = report.fetch("findings").select { |finding| finding.fetch("level") == "changed" && finding.fetch("sites").empty? }
+        expect(loads.map { |finding| finding.fetch("check") }.sort).to eq(fixture.fetch("expected_load_time", []))
         expect(report.fetch("findings").map { |finding| finding.fetch("level") })
           .to eq(report.fetch("findings").map { |finding| finding.fetch("level") }.sort_by { |level| %w[breaks changed unchecked ruled_out].index(level) })
         expect(report.fetch("affected_calls").size).to eq(fixture["expected_count"]) if fixture["expected_count"]
@@ -206,31 +210,73 @@ RSpec.describe Smorg::RB::Impact do
     end
   end
 
-  it "takes a required file to load the files it requires" do
-    inner = ->(n) { "module Dep\n  class Inner\n    LIST = []\n    LIST << #{n}\n  end\nend\n" }
-    dep = ->(n) { {"dep.rb" => "require \"dep/outer\"\n", "dep/outer.rb" => "require_relative \"inner\"\n", "dep/inner.rb" => inner.call(n)} }
-    with_dirs(before_files: dep.call(1), after_files: dep.call(2), consumer_files: {"app.rb" => "require \"dep\"\n"}) do |before, after, consumer|
-      status, report, err = run_impact_json(before, after, consumer)
-      expect([status, err]).to eq([0, ""])
-      unchecked = report.fetch("findings").select { |finding| finding.fetch("level") == "unchecked" }
-      expect(unchecked.map { |finding| finding.fetch("check") }).to eq(["load_time_required"])
+  # What the load-time checks found: the strict verdict, then `level:check`
+  # for each finding that is not just "nothing of the kind".
+  def load_findings(before_files, after_files, consumer_source)
+    with_dirs(before_files: before_files, after_files: after_files, consumer_files: {"app.rb" => consumer_source}) do |before, after, consumer|
+      _status, report, err = run_impact_json(before, after, consumer)
+      expect(err).to eq("")
+      found = report.fetch("findings").select do |finding|
+        finding.fetch("check").start_with?("load_time", "requires_changed") && !finding.fetch("message").start_with?("No ")
+      end
+      [report.fetch("strict_verdict"), *found.map { |finding| "#{finding.fetch("level")}:#{finding.fetch("check")}" }]
     end
   end
 
-  it "does not take reopening a loaded namespace to show an unloaded file ran" do
-    extra = ->(n) { "$dep_extra = #{n}\nmodule Dep\n  module Extra\n  end\nend\n" }
-    dep = ->(n) { {"dep.rb" => "module Dep\n  def self.hi = 1\nend\n", "dep/extra.rb" => extra.call(n)} }
-    checks = lambda do |consumer_source|
-      with_dirs(before_files: dep.call(1), after_files: dep.call(2), consumer_files: {"app.rb" => consumer_source}) do |before, after, consumer|
-        status, report, err = run_impact_json(before, after, consumer)
-        expect([status, err]).to eq([0, ""])
-        report.fetch("findings").select { |finding| finding.fetch("level") == "unchecked" }.map { |finding| finding.fetch("check") }
+  it "takes a required file to load the files it requires" do
+    inner = ->(n) { "module Dep\n  class Inner\n    LIST = []\n    LIST << #{n}\n  end\nend\n" }
+    dep = ->(n) { {"dep.rb" => "require \"dep/outer\"\n", "dep/outer.rb" => "require_relative \"inner\"\n", "dep/inner.rb" => inner.call(n)} }
+    expect(load_findings(dep.call(1), dep.call(2), "require \"dep\"\n")).to eq(%w[BEHAVIORAL changed:load_time_required])
+  end
+
+  describe "load-time code in a file the consumer may not load" do
+    let(:extra) { ->(n) { "$dep_extra = #{n}\nmodule Dep\n  module Extra\n  end\nend\n" } }
+
+    def dep(root, extra_source)
+      {"dep.rb" => root, "dep/extra.rb" => extra_source}
+    end
+
+    it "rules it out when every load can be read" do
+      root = "module Dep\n  def self.hi = 1\nend\n"
+      found = ->(consumer) { load_findings(dep(root, extra.call(1)), dep(root, extra.call(2)), consumer) }
+      expect(found.call("require \"dep\"\nDep.hi\n")).to eq(%w[SAFE ruled_out:load_time_unreached])
+      # Naming what only the unloaded file declares means it was loaded somehow.
+      expect(found.call("require \"dep\"\nDep::Extra\n")).to eq(%w[BEHAVIORAL changed:load_time_reached])
+      # With no require to go by, declaring the namespace is all there is.
+      expect(found.call("Dep.hi\n")).to eq(%w[BEHAVIORAL changed:load_time_reached])
+      # Bundler requires gems by a name the model does not know.
+      expect(found.call("Bundler.require\nrequire \"dep\"\nDep.hi\n")).to eq(%w[UNKNOWN unchecked:load_time_unreached])
+    end
+
+    it "does not rule it out when a loaded file loads by a computed path" do
+      root = "Dir[\"\#{__dir__}/dep/*.rb\"].each { |file| require file }\nmodule Dep\n  def self.hi = 1\nend\n"
+      with_dirs(before_files: dep(root, extra.call(1)), after_files: dep(root, extra.call(2)), consumer_files: {"app.rb" => "require \"dep\"\nDep.hi\n"}) do |before, after, consumer|
+        _status, report, _err = run_impact_json(before, after, consumer)
+        expect(report.fetch("strict_verdict")).to eq("UNKNOWN")
+        expect(report.fetch("uncertainties")).to eq(
+          ["load-time code changed in 1 scope(s) the consumer does not reach: <main> (dep/extra.rb) (may be loaded by a computed path: require at dep.rb:1)"]
+        )
       end
     end
-    expect(checks.call("require \"dep\"\nDep.hi\n")).to eq(["load_time_unreached"])
-    # Naming what only the unloaded file declares means it was loaded somehow.
-    expect(checks.call("require \"dep\"\nDep::Extra\n")).to eq(["load_time_reached"])
-    # With no require to go by, declaring the namespace is all there is.
-    expect(checks.call("Dep.hi\n")).to eq(["load_time_reached"])
+
+    it "follows an autoload to its file when the constant is used" do
+      root = ->(body) { "module Dep\n  autoload :Extra, \"dep/extra\"\n  def self.hi = 1\n  def self.other = #{body}\nend\n" }
+      found = ->(body, consumer) { load_findings(dep(root.call(body), extra.call(1)), dep(root.call(body), extra.call(2)), consumer) }
+      expect(found.call("1", "require \"dep\"\nDep.hi\n")).to eq(%w[SAFE ruled_out:load_time_unreached])
+      expect(found.call("1", "require \"dep\"\nDep::Extra\n")).to eq(%w[BEHAVIORAL changed:load_time_reached])
+      # A loaded file that writes the constant's name may load it.
+      expect(found.call("Extra", "require \"dep\"\nDep.hi\n")).to eq(%w[BEHAVIORAL changed:load_time_reached])
+      # A constant looked up by a computed name may be any autoloaded one.
+      expect(found.call("const_get(name)", "require \"dep\"\nDep.hi\n")).to eq(%w[UNKNOWN unchecked:load_time_unreached])
+    end
+
+    it "treats a changed outside require the same way" do
+      root = "module Dep\n  def self.hi = 1\nend\n"
+      needs = ->(lib) { "require \"#{lib}\"\nmodule Dep\n  module Extra\n  end\nend\n" }
+      found = load_findings(dep(root, needs.call("set")), dep(root, needs.call("json")), "require \"dep\"\nDep.hi\n")
+      expect(found).to eq(%w[SAFE ruled_out:requires_changed])
+      found = load_findings(dep(root, needs.call("set")), dep(root, needs.call("json")), "require \"dep/extra\"\n")
+      expect(found).to eq(%w[BEHAVIORAL changed:requires_changed])
+    end
   end
 end

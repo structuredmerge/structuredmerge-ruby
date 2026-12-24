@@ -266,10 +266,17 @@ module Ast
       # written; a relative one is resolved against the requiring file.
       RequireRecord = Data.define(:path, :relative)
 
+      # An `autoload` of a literal path. `const` is the full name of the
+      # constant whose first use loads `path`.
+      AutoloadRecord = Data.define(:const, :path)
+
+      # dynamic_loads: what loads a file by a name the model cannot read, as
+      #   `"<what> at <file>:<line>"`.
       FileFacts = Data.define(
-        :file, :language, :symbols, :calls, :dynamic_escapes, :parse_errors, :scopes, :mixins, :returns, :ivars, :requires
+        :file, :language, :symbols, :calls, :dynamic_escapes, :parse_errors, :scopes, :mixins, :returns, :ivars, :requires,
+        :autoloads, :dynamic_loads
       ) do
-        def initialize(mixins: [], returns: [], ivars: [], requires: [], **fields)
+        def initialize(mixins: [], returns: [], ivars: [], requires: [], autoloads: [], dynamic_loads: [], **fields)
           super
         end
       end
@@ -956,6 +963,9 @@ module Ast
           @reach = {}
           @generated = {}
           @checks = {}
+          # Load-time changes the consumer runs, and those it provably does not: `[message, check]`.
+          @load_changes = []
+          @ruled = []
           @comparable = true
         end
 
@@ -1358,33 +1368,68 @@ module Ast
         def note_load_time
           bodies = [load_time_bodies(@before), load_time_bodies(@after)]
           reached = reached_scopes
-          loaded = loaded_files
+          loaded = loaded_files(reached)
           concerned = reached_files(reached, loaded)
+          blocker = load_blockers(loaded).min
           required = []
           unreached = []
           @changes.values.sort_by(&:symbol_id).each do |change|
             id = change.symbol_id
             next unless @old.scope_body(id) || @new.scope_body(id)
-            next unless change.via || change.kind == :transitive_body_changed || @old.scope_body(id) != @new.scope_body(id)
+
+            differs = @old.scope_body(id) != @new.scope_body(id)
+            next unless change.via || change.kind == :transitive_body_changed || differs
 
             files = load_time_files(id, *bodies)
             file = (id == MAIN) ? files.find { |candidate| concerned.include?(candidate) } : files.first
             if (id == MAIN) ? file : reached.include?(id)
-              note("load-time code of #{id} changed (#{file || change.file})", :load_time_reached)
+              what = differs ? "changed" : "runs changed code"
+              load_change("load-time code of #{id} #{what} (#{file || change.file})", :load_time_reached)
             elsif (run = files.find { |candidate| loaded.include?(candidate) })
               required << ((id == MAIN) ? "#{id} (#{run})" : id)
             else
               unreached << ((id == MAIN && files.any?) ? "#{id} (#{files.first})" : id)
             end
           end
-          note_scopes(required, "of files the consumer requires", :load_time_required)
-          note_scopes(unreached, "the consumer does not reach", :load_time_unreached)
-          note_outside_requires
+          message = scopes_message(required, "of files the consumer requires")
+          load_change(message, :load_time_required) if message
+          if loaded.any? && blocker.nil?
+            message = scopes_message(unreached, "of files the consumer does not load")
+            @ruled << [message, :load_time_unreached] if message
+          elsif (message = scopes_message(unreached, "the consumer does not reach"))
+            note(message + computed_path(loaded, blocker), :load_time_unreached)
+          end
+          note_outside_requires(loaded, blocker)
+        end
+
+        # Code that runs when the consumer loads the dependency, and changed:
+        # a change in behaviour, like a changed method the consumer calls.
+        def load_change(message, check)
+          @load_changes << [message, check] unless @load_changes.any? { |known, _| known == message }
+        end
+
+        # What keeps a file from being ruled out as never loaded: something
+        # the consumer runs loads files by a name the model cannot read.
+        #
+        # @param loaded [Set<String>] files the consumer loads
+        # @return [Array<String>]
+        def load_blockers(loaded)
+          lists = [@before, @after].map { |files| files.select { |facts| loaded.include?(facts.file) } }
+          found = @consumer.flat_map(&:dynamic_loads).reject { |load| load.start_with?("const_get ", "Zeitwerk ") }
+          lists.each do |files|
+            lazy = files.any? { |facts| facts.autoloads.any? }
+            found.concat(files.flat_map(&:dynamic_loads).reject { |load| !lazy && load.start_with?("const_get ") })
+          end
+          found
+        end
+
+        def computed_path(loaded, blocker)
+          (loaded.any? && blocker) ? " (may be loaded by a computed path: #{blocker})" : ""
         end
 
         # A file that starts or stops requiring a library outside the
         # dependency changes what is loaded, whatever else it does.
-        def note_outside_requires
+        def note_outside_requires(loaded, blocker)
           was, now = [@before, @after].map { |files| outside_requires(files) }
           (was.keys & now.keys).sort.each do |file|
             added = (now[file] - was[file]).sort
@@ -1394,7 +1439,14 @@ module Ast
             parts = []
             parts << "now requires #{added.map { |path| "`#{path}`" }.join(", ")}" unless added.empty?
             parts << "no longer requires #{dropped.map { |path| "`#{path}`" }.join(", ")}" unless dropped.empty?
-            note("#{file} #{parts.join(" and ")}", :requires_changed)
+            message = "#{file} #{parts.join(" and ")}"
+            if loaded.include?(file)
+              load_change(message, :requires_changed)
+            elsif loaded.any? && blocker.nil?
+              @ruled << ["#{message}; the consumer does not load it", :requires_changed]
+            else
+              note(message + computed_path(loaded, blocker), :requires_changed)
+            end
           end
         end
 
@@ -1407,37 +1459,65 @@ module Ast
           end
         end
 
-        def note_scopes(scopes, where, check)
+        # @return [String, nil]
+        def scopes_message(scopes, where)
           return if scopes.empty?
 
           shown = scopes.first(UNREACHED_SHOWN).join(", ")
           more = (scopes.size > UNREACHED_SHOWN) ? " and #{scopes.size - UNREACHED_SHOWN} more" : ""
-          note("load-time code changed in #{scopes.size} scope(s) #{where}: #{shown}#{more}", check)
+          "load-time code changed in #{scopes.size} scope(s) #{where}: #{shown}#{more}"
         end
 
         # Dependency files the consumer loads: those it requires by a literal
-        # path, and those they require in turn. Requiring a file runs its
+        # path, those they require in turn, and those an `autoload` in one of
+        # them names for a constant that is used. Requiring a file runs its
         # load-time code whether or not the consumer names anything in it.
         #
+        # A constant counts as used when the consumer reaches it, or when the
+        # consumer or a loaded file writes its name anywhere. That errs
+        # towards loading.
+        #
+        # @param reached [Set<String>] scope ids the consumer reaches
         # @return [Set<String>] file names
-        def loaded_files
+        def loaded_files(reached)
           loaded = Set.new
           [@before, @after].each do |files|
             known = files.to_h { |facts| [facts.file, facts] }
             seen = Set.new
+            named = constant_names(@consumer)
+            lazy = []
             queue = @consumer.flat_map(&:requires).reject(&:relative).map { |record| feature(record.path) }
             until queue.empty?
               facts = known[queue.shift]
-              next unless facts && seen.add?(facts.file)
-
-              facts.requires.each do |record|
-                path = record.relative ? File.expand_path(record.path, "/#{File.dirname(facts.file)}")[1..] : record.path
-                queue << feature(path)
+              if facts && seen.add?(facts.file)
+                facts.requires.each do |record|
+                  path = record.relative ? File.expand_path(record.path, "/#{File.dirname(facts.file)}")[1..] : record.path
+                  queue << feature(path)
+                end
+                named.merge(constant_names([facts]))
+                lazy.concat(facts.autoloads)
               end
+              next unless queue.empty?
+
+              used, lazy = lazy.partition { |record| reached.include?(record.const) || named.include?(record.const.split("::").last) }
+              queue.concat(used.map { |record| feature(record.path) })
             end
             loaded.merge(seen)
           end
           loaded
+        end
+
+        # @return [Set<String>] every name written as part of a constant
+        def constant_names(files)
+          files.each_with_object(Set.new) do |facts, names|
+            facts.calls.each do |call|
+              [call.target, call.receiver_path].each { |path| names.merge(path.to_s.split("::")) }
+            end
+            (facts.scopes || []).each do |scope|
+              [scope.superclass, *scope.includes, *scope.extends, *scope.prepends].each { |path| names.merge(path.to_s.split("::")) }
+            end
+            facts.mixins.each { |mixin| names.merge(mixin.path.to_s.split("::")) }
+          end
         end
 
         def feature(path)
@@ -1812,7 +1892,7 @@ module Ast
             :breaking
           elsif @uncertainties.any?
             :unknown
-          elsif @affected.any?
+          elsif @affected.any? || @load_changes.any?
             :behavioral
           else
             :safe
@@ -1821,14 +1901,15 @@ module Ast
             :breaking
           elsif !@comparable
             :unknown
-          elsif @affected.any?
+          elsif @affected.any? || @load_changes.any?
             :behavioral
           else
             :safe
           end
           found = findings
           counts = LEVELS.first(3).map { |level| found.count { |finding| finding.level == level } }
-          summary = "#{verdict.to_s.upcase}: #{@affected.size} affected call site(s), " \
+          loads = @load_changes.empty? ? "" : "#{@load_changes.size} load-time change(s), "
+          summary = "#{verdict.to_s.upcase}: #{@affected.size} affected call site(s), #{loads}" \
             "#{@uncertainties.size} uncertainty reason(s)."
           summary = "#{summary} #{counts[2]} unchecked." if strict != verdict
           escapes = (@before + @after + @consumer).flat_map(&:dynamic_escapes)
@@ -1849,8 +1930,14 @@ module Ast
           found.concat(@uncertainties.map do |message|
             Finding.new(level: :unchecked, check: @checks.fetch(message, :not_comparable), subject: nil, message: message, sites: [])
           end)
+          found.concat(@load_changes.map do |message, check|
+            Finding.new(level: :changed, check: check, subject: nil, message: message, sites: [])
+          end)
           if @comparable
-            failed = @checks.values.to_set
+            found.concat(@ruled.map do |message, check|
+              Finding.new(level: :ruled_out, check: check, subject: nil, message: message, sites: [])
+            end)
+            failed = @checks.values.to_set.merge((@load_changes + @ruled).map(&:last))
             found.concat(CHECKS.except(*failed).map do |check, message|
               Finding.new(level: :ruled_out, check: check, subject: nil, message: message, sites: [])
             end)

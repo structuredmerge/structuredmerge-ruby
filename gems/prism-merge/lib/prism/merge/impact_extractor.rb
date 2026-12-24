@@ -90,6 +90,7 @@ module Prism
         end
 
         REQUIRES = %i[require require_relative].freeze
+        LOADERS = %i[require require_relative load].freeze
         # Marks a typed local that holds a class, where it otherwise holds an instance of one.
         CLASS_LOCAL = "class "
         DESCRIBERS = %i[describe context fdescribe fcontext xdescribe xcontext].freeze
@@ -106,6 +107,8 @@ module Prism
           @mixins = []
           @returns = []
           @requires = []
+          @autoloads = []
+          @dynamic_loads = []
           @ivar_writes = []
           @ivars = Hash.new { |map, key| map[key] = Set.new }
           # The magic comment only counts in the leading comment block.
@@ -142,7 +145,9 @@ module Prism
             mixins: @mixins,
             returns: settled_returns,
             ivars: @ivar_writes,
-            requires: @requires
+            requires: @requires,
+            autoloads: @autoloads,
+            dynamic_loads: @dynamic_loads.uniq
           )
         end
 
@@ -763,6 +768,7 @@ module Prism
           return visit(node.parent, ctx) unless constant?(node)
 
           path = node.slice
+          note_loader(node)
           @calls << call_site(
             node, ctx, name: path.split("::").last, qualifier: nil, target: path.delete_prefix("::"),
             arguments: nil, dispatch: "constant", receiver_kind: "const", receiver_path: path
@@ -847,7 +853,7 @@ module Prism
         def record_call(node, ctx)
           name = node.name
           args = arguments(node)
-          note_require(node, args) if node.receiver.nil? && REQUIRES.include?(name)
+          note_load(node, args, ctx)
           dynamic = nil
           if name == :const_get && constant?(node.receiver) && args.size == 1
             key = literals(args).first
@@ -963,12 +969,44 @@ module Prism
           end
         end
 
-        # Only a literal path is followed: `require "a/#{name}"` names no file.
-        def note_require(node, args)
-          path = args.first
-          return unless args.size == 1 && path.is_a?(::Prism::StringNode)
+        # What a call loads. Only a literal path is followed: `require
+        # "a/#{name}"` names no file, and is recorded as a load the model
+        # cannot follow. So is anything that can load a file by a computed
+        # name: `load`, a computed `autoload`, a computed `const_get`.
+        def note_load(node, args, ctx)
+          name = node.name
+          receiver = node.receiver
+          bare = receiver.nil? || receiver.is_a?(::Prism::SelfNode)
+          path = args.last
+          note_loader(receiver) if receiver && constant?(receiver)
+          if LOADERS.include?(name) && (bare || receiver.slice.delete_prefix("::") == "Kernel")
+            literal = REQUIRES.include?(name) && args.size == 1 && path.is_a?(::Prism::StringNode)
+            return dynamic_load(name, node) unless literal
 
-          @requires << Impact::RequireRecord.new(path: path.unescaped, relative: node.name == :require_relative)
+            @requires << Impact::RequireRecord.new(path: path.unescaped, relative: name == :require_relative)
+          elsif name == :require && receiver.slice.delete_prefix("::") == "Bundler"
+            # It requires each gem by its name, which the model does not know.
+            dynamic_load("Bundler.require", node)
+          elsif name == :autoload
+            const = args.first
+            named = args.size == 2 && path.is_a?(::Prism::StringNode) && (bare || constant?(receiver)) &&
+              (const.is_a?(::Prism::SymbolNode) || const.is_a?(::Prism::StringNode))
+            return dynamic_load(name, node) unless named
+
+            owner = bare ? ctx.scope : receiver.slice.delete_prefix("::")
+            @autoloads << Impact::AutoloadRecord.new(const: [owner, const.unescaped].compact.join("::"), path: path.unescaped)
+          elsif name == :const_get && !(args.first.is_a?(::Prism::SymbolNode) || args.first.is_a?(::Prism::StringNode))
+            dynamic_load(name, node)
+          end
+        end
+
+        # Zeitwerk loads files by the constants they are named for.
+        def note_loader(constant)
+          dynamic_load("Zeitwerk", constant) if constant.slice.delete_prefix("::").split("::").first == "Zeitwerk"
+        end
+
+        def dynamic_load(kind, node)
+          @dynamic_loads << "#{kind} at #{@file}:#{node.location.start_line}"
         end
 
         def call_site(node, ctx, **fields)

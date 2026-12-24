@@ -33,6 +33,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - smorg-rb impact: add pinned 20-gem upgrade corpus manifest (SHA-256 verified) and `Smorg::RB::Impact::Corpus` tally harness (#250)
 
 - smorg-rb impact: wire `--corpus` / `--cache-dir` CLI mode and use `raw_require_paths` when resolving gemspecs on RubyGems 4 (#250)
+- `smorg-rb impact` follows a literal `autoload` to its file when the consumer or a loaded file uses the constant. `autoload` was not read before.
 
 ### Changed
 
@@ -46,6 +47,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - `smorg-rb impact` reports each thing it cannot follow in a dependency once, naming up to three of the consumer's calls that lead to it, where it used to repeat the note for every such call. The note now starts with the dispatch site: `dynamic dispatch (send) at lib/dep.rb:2 may reach changed code: called through Dep.one, Dep.two`.
 - `smorg-rb impact` reports a module that generates methods once for each name called on it, with a count of the call sites, where it used to repeat the note for every call site.
 - The opt-in live run of the `smorg-rb impact` corpus (`SMORG_IMPACT_CORPUS=1`) holds the tally to loose bounds, and with `SMORG_IMPACT_CORPUS_RUST=<smorg binary>` holds the Rust analyzer to the same verdicts and uncertainty categories.
+- `smorg-rb impact` reports load-time code the consumer runs as a change in behaviour, not as something unchecked: a changed class body or top-level statement in a class the consumer reaches or a file it requires now makes the verdict BEHAVIORAL, with and without `--strict`. An upgrade that was SAFE with such a note is now BEHAVIORAL.
+- `smorg-rb impact` rules out a load-time change in a file the consumer does not load, when every load can be read. It stays unchecked when the consumer requires nothing of the dependency by name, calls `Bundler.require`, or loads a file that loads others by a computed name (a computed `require`, `load` or `autoload`, Zeitwerk, or a computed `const_get` beside an `autoload`). On the pinned corpus, `--strict` answers UNKNOWN for 5 of 20 upgrades, down from 16.
 
 ### Deprecated
 
