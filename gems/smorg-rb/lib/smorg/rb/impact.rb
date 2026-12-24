@@ -34,6 +34,7 @@ module Smorg
         if opts[:mode] == :lockfile_diff || opts[:mode] == :outdated
           return run_lockfile_mode(opts, stdout: stdout)
         end
+        return run_corpus_mode(opts, stdout: stdout) if opts[:mode] == :corpus
 
         before_facts = collect_facts(opts[:before])
         after_facts = collect_facts(opts[:after])
@@ -85,6 +86,20 @@ module Smorg
         batch_report.exit_code(strict: opts[:strict])
       end
       private_class_method :run_lockfile_mode
+
+      def run_corpus_mode(opts, stdout:)
+        entries = Corpus.load_manifest(opts[:corpus])
+        tally = Corpus.run(entries, cache_dir: opts[:cache_dir])
+
+        if opts[:format] == "json"
+          stdout.puts(JSON.pretty_generate(tally.to_h))
+        else
+          stdout.puts(tally.to_text)
+        end
+
+        0
+      end
+      private_class_method :run_corpus_mode
 
       def analyze_paths(before:, after:, consumer:)
         Ast::Merge::Impact.analyze(
@@ -152,6 +167,7 @@ module Smorg
               smorg-rb impact --before PATH --after PATH --consumer PATH [--lang ruby] [--json] [--strict]
               smorg-rb impact --lockfile-before PATH --lockfile-after PATH [--consumer PATH] [--json] [--strict]
               smorg-rb impact --lockfile PATH --outdated [--consumer PATH] [--json] [--strict]
+              smorg-rb impact --corpus MANIFEST [--cache-dir DIR] [--json]
           BANNER
           o.on("--before PATH", "--from PATH", "Dependency before-upgrade path") { |v| opts[:before] = v }
           o.on("--after PATH", "--to PATH", "Dependency after-upgrade path") { |v| opts[:after] = v }
@@ -159,6 +175,8 @@ module Smorg
           o.on("--lockfile-before PATH", "Base Gemfile.lock path (PR diff mode)") { |v| opts[:lockfile_before] = v }
           o.on("--lockfile-after PATH", "Head Gemfile.lock path (PR diff mode)") { |v| opts[:lockfile_after] = v }
           o.on("--outdated", "Analyze upgrades reported by `bundle outdated --parseable --filter-strict`") { opts[:outdated] = true }
+          o.on("--corpus MANIFEST", "Run a pinned real-gem upgrade corpus manifest and tally uncertainty categories") { |v| opts[:corpus] = v }
+          o.on("--cache-dir DIR", "Cache directory for downloaded .gem archives in --corpus mode") { |v| opts[:cache_dir] = v }
           o.on("--consumer PATH", "Consumer codebase path (defaults to lockfile directory in lockfile modes)") { |v| opts[:consumer] = v }
           o.on("--format FORMAT", "Output format: text or json") { |v| opts[:format] = v }
           o.on("--json", "Output JSON report") { opts[:format] = "json" }
@@ -182,11 +200,14 @@ module Smorg
         has_paths = !opts[:before].nil? || !opts[:after].nil?
         has_lockfile_diff = !opts[:lockfile_before].nil? || !opts[:lockfile_after].nil?
         has_outdated = opts[:outdated] || !opts[:lockfile].nil?
+        has_corpus = !opts[:corpus].nil?
 
-        modes = [has_paths, has_lockfile_diff, has_outdated].count(true)
-        raise ArgumentError, "cannot combine --before/--after, --lockfile-before/--lockfile-after, and --lockfile/--outdated" if modes > 1
+        modes = [has_paths, has_lockfile_diff, has_outdated, has_corpus].count(true)
+        raise ArgumentError, "cannot combine --before/--after, --lockfile-before/--lockfile-after, --lockfile/--outdated, and --corpus" if modes > 1
 
-        if has_lockfile_diff
+        if has_corpus
+          opts[:mode] = :corpus
+        elsif has_lockfile_diff
           raise ArgumentError, "missing required --lockfile-before <path>" unless opts[:lockfile_before]
           raise ArgumentError, "missing required --lockfile-after <path>" unless opts[:lockfile_after]
 

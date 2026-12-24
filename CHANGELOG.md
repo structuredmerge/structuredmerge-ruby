@@ -32,6 +32,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - smorg-rb impact: add pinned 20-gem upgrade corpus manifest (SHA-256 verified) and `Smorg::RB::Impact::Corpus` tally harness (#250)
 
+- smorg-rb impact: wire `--corpus` / `--cache-dir` CLI mode and use `raw_require_paths` when resolving gemspecs on RubyGems 4 (#250)
+
 ### Changed
 
 - `smorg-rb impact` reports findings in four levels: what breaks, what changed, what could not be checked and what was ruled out. The verdict now comes from the calls the model resolved; what could not be checked is listed and no longer makes the verdict UNKNOWN. `--strict` and the new `strict_verdict` JSON field keep the old rule. The JSON report gains `strict_verdict` and `findings`.
@@ -57,6 +59,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - `smorg-rb impact` no longer reports BREAKING when a dependency stops reopening a class Ruby itself defines (`Date`, `String`, `Regexp` and the like). The methods it added there are still reported as removed.
 - `smorg-rb impact` no longer reports that `send` may reach changed code when no method changed. A release that only bumps a version constant now reads SAFE with `--strict`.
 - `smorg-rb impact` no longer reports a Ruby `method`, `public_method`, `instance_method` or `public_instance_method` lookup as possibly reaching changed code when no method changed.
+
+- ast-merge impact: resolve `lib/`-prefixed gem paths in `loaded_files` and `outside_requires` so internal gem requires are not flagged as outside `requires_changed` and required files are tracked accurately (#250)
 
 ### Security
 

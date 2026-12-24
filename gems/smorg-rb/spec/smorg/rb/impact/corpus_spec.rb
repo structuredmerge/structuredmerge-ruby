@@ -90,6 +90,41 @@ RSpec.describe Smorg::RB::Impact::Corpus do
     end
   end
 
+  describe "CLI integration (--corpus)" do
+    it "runs --corpus in text and --json modes and rejects combining --corpus with other modes" do
+      fake_tally = described_class::Tally.new(
+        total: 1,
+        verdict_counts: {"SAFE" => 1},
+        strict_verdict_counts: {"SAFE" => 1},
+        uncertainty_counts: {},
+        results: [
+          described_class::EntryResult.new(
+            name: "addressable", before: "2.8.6", after: "2.8.7",
+            verdict: :safe, strict_verdict: :safe,
+            affected_calls_count: 0, unchecked_checks: [], elapsed_ms: 12.3
+          )
+        ]
+      )
+      allow(described_class).to receive(:run).and_return(fake_tally)
+
+      out = StringIO.new
+      err = StringIO.new
+      status = Smorg::RB::Impact.run(["--corpus", manifest_path, "--json"], stdout: out, stderr: err)
+      expect([status, err.string]).to eq([0, ""])
+      expect(JSON.parse(out.string)).to include("total" => 1, "verdict_counts" => {"SAFE" => 1})
+
+      text_out = StringIO.new
+      text_status = Smorg::RB::Impact.run(["--corpus", manifest_path], stdout: text_out, stderr: err)
+      expect(text_status).to eq(0)
+      expect(text_out.string).to include("Corpus: 1 gem upgrade pair(s)", "addressable")
+
+      bad_err = StringIO.new
+      bad_status = Smorg::RB::Impact.run(["--corpus", manifest_path, "--outdated"], stdout: StringIO.new, stderr: bad_err)
+      expect(bad_status).to eq(4)
+      expect(bad_err.string).to include("cannot combine")
+    end
+  end
+
   if ENV["SMORG_IMPACT_CORPUS"] == "1"
     describe "live pinned corpus" do
       it "fetches, verifies SHA-256, and analyzes every manifest entry within loose bounds" do
