@@ -64,6 +64,8 @@ module Ast
         attr_reader attr_writer attr_accessor private public protected
         Integer Float String Array Hash Rational Complex
       ]).freeze
+      # Besides operators and `to_*` conversions: see `common_name?`.
+      COMMON_NAMES = %w[inspect hash eql? equal? coerce].freeze
       # Hooks Ruby runs when a class is subclassed or a module mixed in.
       HOOK_METHODS = %w[inherited included extended prepended].freeze
       MIXIN_LISTS = {"include" => :includes, "extend" => :extends, "prepend" => :prepends}.freeze
@@ -246,10 +248,14 @@ module Ast
       # `unknown` for anything else, including an attribute writer.
       IvarRecord = Data.define(:scope, :singleton, :name, :kind, :path, :position, :nesting)
 
+      # A `require` or `require_relative` of a literal path. `path` is as
+      # written; a relative one is resolved against the requiring file.
+      RequireRecord = Data.define(:path, :relative)
+
       FileFacts = Data.define(
-        :file, :language, :symbols, :calls, :dynamic_escapes, :parse_errors, :scopes, :mixins, :returns, :ivars
+        :file, :language, :symbols, :calls, :dynamic_escapes, :parse_errors, :scopes, :mixins, :returns, :ivars, :requires
       ) do
-        def initialize(mixins: [], returns: [], ivars: [], **fields)
+        def initialize(mixins: [], returns: [], ivars: [], requires: [], **fields)
           super
         end
       end
@@ -304,6 +310,7 @@ module Ast
       # known when nothing of the kind was found.
       CHECKS = {
         load_time_reached: "No class or file the consumer reaches changed the code it runs at load time",
+        load_time_required: "No other file the consumer requires changed the code it runs at load time",
         load_time_unreached: "No other class or file changed the code it runs at load time",
         unresolved_receiver: "No call on a receiver of unknown type could be a call to a changed method",
         unresolved_arguments: "Every call to a re-signatured method passes arguments the model can count",
@@ -1260,16 +1267,31 @@ module Ast
             match_call(call, unresolved)
             match_implicit(call, consumed) if @affected.size == matched
           end
-          unresolved.each do |name, calls|
+          unresolved.each_value do |calls|
             calls.reject! do |call|
               change = named_change(call)
               @affected << AffectedCall.new(call, change, NAME_MATCH) if change
             end
-            next if calls.empty?
-
+          end
+          unresolved.reject! { |_name, calls| calls.empty? }
+          common, particular = unresolved.partition { |name, _calls| common_name?(name) }
+          particular.each do |name, calls|
             first = calls.first
             note("unresolved receiver for `#{name}`: #{calls.size} call site(s), first at #{first.file}:#{first.line}", :unresolved_receiver)
           end
+          return if common.empty?
+
+          names = common.first(UNREACHED_SHOWN).map { |name, _calls| "`#{name}`" }.join(", ")
+          more = (common.size > UNREACHED_SHOWN) ? " and #{common.size - UNREACHED_SHOWN} more" : ""
+          first = common.first.last.first
+          note("unresolved receivers for #{common.size} common method name(s) (#{names}#{more}): " \
+            "#{common.sum { |_name, calls| calls.size }} call site(s), first at #{first.file}:#{first.line}", :unresolved_receiver)
+        end
+
+        # Operators and conversions nearly every class defines. A call to one
+        # on a receiver of unknown type says little, so they share one line.
+        def common_name?(name)
+          !name.match?(/\A[a-z_]/i) || name.match?(/\Ato_[a-z]+\z/) || COMMON_NAMES.include?(name)
         end
 
         def match_call(call, unresolved)
@@ -1312,6 +1334,8 @@ module Ast
         def note_load_time
           bodies = [load_time_bodies(@before), load_time_bodies(@after)]
           reached = reached_scopes
+          loaded = loaded_files
+          required = []
           unreached = []
           @changes.values.sort_by(&:symbol_id).each do |change|
             id = change.symbol_id
@@ -1323,15 +1347,51 @@ module Ast
             file = (id == MAIN) ? files.find { |candidate| reached_files(reached).include?(candidate) } : files.first
             if (id == MAIN) ? file : reached.include?(id)
               note("load-time code of #{id} changed (#{file || change.file})", :load_time_reached)
+            elsif (run = files.find { |candidate| loaded.include?(candidate) })
+              required << ((id == MAIN) ? "#{id} (#{run})" : id)
             else
               unreached << ((id == MAIN && files.any?) ? "#{id} (#{files.first})" : id)
             end
           end
-          return if unreached.empty?
+          note_scopes(required, "of files the consumer requires", :load_time_required)
+          note_scopes(unreached, "the consumer does not reach", :load_time_unreached)
+        end
 
-          shown = unreached.first(UNREACHED_SHOWN).join(", ")
-          more = (unreached.size > UNREACHED_SHOWN) ? " and #{unreached.size - UNREACHED_SHOWN} more" : ""
-          note("load-time code changed in #{unreached.size} scope(s) the consumer does not reach: #{shown}#{more}", :load_time_unreached)
+        def note_scopes(scopes, where, check)
+          return if scopes.empty?
+
+          shown = scopes.first(UNREACHED_SHOWN).join(", ")
+          more = (scopes.size > UNREACHED_SHOWN) ? " and #{scopes.size - UNREACHED_SHOWN} more" : ""
+          note("load-time code changed in #{scopes.size} scope(s) #{where}: #{shown}#{more}", check)
+        end
+
+        # Dependency files the consumer loads: those it requires by a literal
+        # path, and those they require in turn. Requiring a file runs its
+        # load-time code whether or not the consumer names anything in it.
+        #
+        # @return [Set<String>] file names
+        def loaded_files
+          loaded = Set.new
+          [@before, @after].each do |files|
+            known = files.to_h { |facts| [facts.file, facts] }
+            seen = Set.new
+            queue = @consumer.flat_map(&:requires).reject(&:relative).map { |record| feature(record.path) }
+            until queue.empty?
+              facts = known[queue.shift]
+              next unless facts && seen.add?(facts.file)
+
+              facts.requires.each do |record|
+                path = record.relative ? File.expand_path(record.path, "/#{File.dirname(facts.file)}")[1..] : record.path
+                queue << feature(path)
+              end
+            end
+            loaded.merge(seen)
+          end
+          loaded
+        end
+
+        def feature(path)
+          path.end_with?(".rb") ? path : "#{path}.rb"
         end
 
         # @return [Hash{String => Hash{String => String}}] scope id => file => fingerprint
