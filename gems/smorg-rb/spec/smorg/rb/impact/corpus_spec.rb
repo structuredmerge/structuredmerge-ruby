@@ -159,15 +159,59 @@ RSpec.describe Smorg::RB::Impact::Corpus do
     end
   end
 
+  # Opt in with SMORG_IMPACT_CORPUS=1: this downloads 40 gems. The bounds are
+  # loose on purpose. They hold the corpus to "mostly decided", not to a
+  # verdict per gem. SMORG_IMPACT_CORPUS_RUST names a `smorg` binary to hold
+  # to the same answers.
   if ENV["SMORG_IMPACT_CORPUS"] == "1"
     describe "live pinned corpus" do
       it "fetches, verifies SHA-256, and analyzes every manifest entry within loose bounds" do
         entries = described_class.load_manifest(manifest_path)
-        tally = described_class.run(entries, cache_dir: ENV["SMORG_IMPACT_CORPUS_CACHE"])
+        Dir.mktmpdir("smorg-rb-corpus-spec") do |dir|
+          cache = ENV["SMORG_IMPACT_CORPUS_CACHE"] || File.join(dir, "cache")
+          FileUtils.mkdir_p(cache)
+          gems = {}
+          resolver = lambda do |name, version, expected_sha256:, **|
+            gems[[name, version]] ||= described_class.fetch_and_verify_gem(
+              name, version, expected_sha256: expected_sha256, cache_dir: cache, workdir: File.join(dir, "#{name}-#{version}")
+            )
+          end
+          tally = described_class.run(entries, source_resolver: resolver)
 
-        expect(tally.total).to eq(entries.size)
-        expect(tally.verdict_counts.values.sum).to eq(entries.size)
-        expect(tally.results.map(&:verdict)).to all(be_in(%i[safe behavioral breaking unknown]))
+          expect(tally.total).to eq(entries.size)
+          expect(tally.verdict_counts.values.sum).to eq(entries.size)
+          expect(tally.uncertainty_counts.keys - Ast::Merge::Impact::CHECKS.keys.map(&:to_s)).to be_empty
+          # Unchecked code never decides the default verdict, so it is always an answer.
+          expect(tally.verdict_counts.fetch("UNKNOWN", 0)).to eq(0)
+          expect(tally.verdict_counts.fetch("SAFE", 0)).to be >= entries.size / 4
+          # Strict mode must not answer UNKNOWN for every gem.
+          expect(tally.strict_verdict_counts.fetch("UNKNOWN", 0)).to be <= entries.size * 9 / 10
+
+          rust = ENV["SMORG_IMPACT_CORPUS_RUST"]
+          next unless rust
+
+          compared = entries.filter_map do |entry|
+            roots = [entry.before, entry.after].map do |version|
+              gem = gems.fetch([entry.name, version])
+              paths = gem.require_paths.map { |rel| File.join(gem.root, rel) }.select { |path| File.directory?(path) }
+              paths.first if paths.size == 1
+            end
+            # The Rust CLI takes one directory a side.
+            next unless roots.all?
+
+            consumer = File.join(dir, "#{entry.name}-consumer")
+            FileUtils.mkdir_p(consumer)
+            File.write(File.join(consumer, "consumer.rb"), entry.consumer)
+            out, err, _status = Open3.capture3(rust, "impact", "--before", roots[0], "--after", roots[1], "--consumer", consumer, "--lang", "ruby", "--json")
+            report = JSON.parse(out, symbolize_names: false)
+            unchecked = report.fetch("findings").select { |finding| finding.fetch("level") == "unchecked" }.map { |finding| finding.fetch("check") }.uniq.sort
+            ruby = tally.results.find { |result| result.name == entry.name }
+            expect([entry.name, report.fetch("verdict"), report.fetch("strict_verdict"), unchecked, err[/panicked.*/]])
+              .to eq([entry.name, ruby.verdict.to_s.upcase, ruby.strict_verdict.to_s.upcase, ruby.unchecked_checks, nil])
+            entry.name
+          end
+          expect(compared.size).to be >= entries.size / 2
+        end
       end
     end
   end
