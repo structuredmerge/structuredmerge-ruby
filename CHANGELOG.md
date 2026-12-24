@@ -59,6 +59,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - `smorg-rb impact` no longer reports that `send` may reach changed code when no method changed. A release that only bumps a version constant now reads SAFE with `--strict`.
 - `smorg-rb impact` no longer reports a Ruby `method`, `public_method`, `instance_method` or `public_instance_method` lookup as possibly reaching changed code when no method changed.
 
+- ast-merge impact: resolve `lib/`-prefixed gem paths in `loaded_files` and `outside_requires` so internal gem requires are not flagged as outside `requires_changed` and required files are tracked accurately (#250)
+
 ### Security
 
 ## [8.0.6] - 2026-12-22

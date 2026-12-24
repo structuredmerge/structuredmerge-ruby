@@ -216,4 +216,24 @@ RSpec.describe Smorg::RB::Impact do
       expect(unchecked.map { |finding| finding.fetch("check") }).to eq(["load_time_required"])
     end
   end
+
+  it "resolves lib/-prefixed gem files for require tracing and does not flag internal requires as outside libraries" do
+    inner = ->(n) { "module Dep\n  class Inner\n    LIST = []\n    LIST << #{n}\n  end\nend\n" }
+    before = {
+      "lib/dep.rb" => "require \"dep/inner\"\nmodule Dep; def self.a = 1; end\n",
+      "lib/dep/inner.rb" => inner.call(1)
+    }
+    after = {
+      "lib/dep.rb" => "require \"dep/inner\"\nrequire \"dep/helper\"\nmodule Dep; def self.a = 1; end\n",
+      "lib/dep/inner.rb" => inner.call(2),
+      "lib/dep/helper.rb" => "module Dep; module Helper; end; end\n"
+    }
+    with_dirs(before_files: before, after_files: after, consumer_files: {"app.rb" => "require \"dep\"\nDep.a\n"}) do |b_dir, a_dir, c_dir|
+      status, report, err = run_impact_json(b_dir, a_dir, c_dir)
+      expect([status, err]).to eq([0, ""])
+      checks = report.fetch("findings").select { |f| f.fetch("level") == "unchecked" }.map { |f| f.fetch("check") }
+      expect(checks).to eq(["load_time_required"])
+      expect(checks).not_to include("requires_changed", "load_time_unreached")
+    end
+  end
 end
