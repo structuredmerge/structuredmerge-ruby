@@ -8,15 +8,6 @@ GIT
       rubocop (>= 1.72.1, < 2.0)
 
 PATH
-  remote: ../citrus-toml-merge
-  specs:
-    citrus-toml-merge (8.0.6)
-      ast-merge (= 8.0.6)
-      toml-merge (= 8.0.6)
-      toml-rb (~> 4.1)
-      version_gem (~> 1.1, >= 1.1.19)
-
-PATH
   remote: ../ast-crispr-markdown-markly
   specs:
     ast-crispr-markdown-markly (8.0.6)
@@ -97,6 +88,15 @@ PATH
     binary-merge (8.0.6)
       ast-merge (= 8.0.6)
       tree_haver (= 8.0.6)
+      version_gem (~> 1.1, >= 1.1.19)
+
+PATH
+  remote: ../citrus-toml-merge
+  specs:
+    citrus-toml-merge (8.0.6)
+      ast-merge (= 8.0.6)
+      toml-merge (= 8.0.6)
+      toml-rb (~> 4.1)
       version_gem (~> 1.1, >= 1.1.19)
 
 PATH
@@ -435,81 +435,82 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     json (3.3.2)
-    kettle-changelog (1.0.30)
+    kettle-changelog (1.0.31)
       ast-crispr-markdown-markly (>= 7.1.1, < 9)
-      kettle-dev (~> 3.1, >= 3.1.50)
-      version_gem (~> 1.1, >= 1.1.17)
-    kettle-deps-floor (0.1.10)
-      kettle-changelog (~> 1.0, >= 1.0.30)
-      kettle-dev (~> 3.1, >= 3.1.50)
-      kettle-ndjson (~> 0.1, >= 0.1.32)
+      kettle-dev (~> 3.1, >= 3.1.51)
+      version_gem (~> 1.1, >= 1.1.19)
+    kettle-deps-floor (0.1.11)
+      kettle-changelog (~> 1.0, >= 1.0.31)
+      kettle-dev (~> 3.1, >= 3.1.51)
+      kettle-ndjson (~> 0.1, >= 0.1.33)
       prism (>= 1.3)
-      version_gem (~> 1.1, >= 1.1.17)
-    kettle-dev (3.1.50)
+      version_gem (~> 1.1, >= 1.1.19)
+    kettle-dev (3.1.51)
       emoji_regex (>= 15.0)
-      kettle-gha-pins (~> 0.3, >= 0.3.28)
-      kettle-ndjson (~> 0.1, >= 0.1.32)
-      kettle-rb (~> 0.1, >= 0.1.29)
-      kettle-test (~> 2.0, >= 2.0.37)
+      kettle-gha-pins (~> 0.3, >= 0.3.29)
+      kettle-ndjson (~> 0.1, >= 0.1.33)
+      kettle-rb (~> 0.1, >= 0.1.30)
+      kettle-test (~> 2.0, >= 2.0.38)
       ruby-progressbar (~> 1.13)
       tty-progressbar (~> 0.18)
-      version_gem (~> 1.1, >= 1.1.17)
-    kettle-drift (1.0.26)
-      version_gem (~> 1.1, >= 1.1.17)
-    kettle-family (1.3.84)
+      version_gem (~> 1.1, >= 1.1.19)
+    kettle-drift (1.0.27)
+      version_gem (~> 1.1, >= 1.1.19)
+    kettle-family (1.3.86)
       ast-crispr (>= 7.1.11, < 9)
       ast-crispr-ruby-prism (>= 7.1.10, < 9)
       ast-crispr-toml (>= 7.1.11, < 9)
+      ast-crispr-yaml-psych (>= 8.0, < 9)
       command_kit (~> 0.6)
       command_kit-completion (~> 0.1)
-      kettle-changelog (~> 1.0, >= 1.0.30)
-      kettle-deps-floor (~> 0.1, >= 0.1.10)
-      kettle-dev (~> 3.1, >= 3.1.50)
-      kettle-gha-pins (~> 0.3, >= 0.3.28)
-      kettle-jem (~> 8.0, >= 8.0.5)
-      kettle-ndjson (~> 0.1, >= 0.1.32)
-      kettle-test (~> 2.0, >= 2.0.37)
+      kettle-changelog (~> 1.0, >= 1.0.31)
+      kettle-deps-floor (~> 0.1, >= 0.1.11)
+      kettle-dev (~> 3.1, >= 3.1.51)
+      kettle-gha-pins (~> 0.3, >= 0.3.29)
+      kettle-jem (>= 7.1.28, < 9)
+      kettle-ndjson (~> 0.1, >= 0.1.33)
+      kettle-test (~> 2.0, >= 2.0.38)
       psych-merge (>= 7.1.4, < 9)
       toml-merge (>= 7.1.11, < 9)
       tsort (~> 0.2)
       tty-screen (~> 0.8)
       unicode-display_width (~> 2.6)
-      version_gem (~> 1.1, >= 1.1.17)
-    kettle-gha-pins (0.3.28)
+      version_gem (~> 1.1, >= 1.1.19)
+    kettle-gha-pins (0.3.29)
       kettle-ndjson (~> 0.1, >= 0.1.23)
       ruby-progressbar (~> 1.13)
       tty-progressbar (~> 0.18)
-      version_gem (~> 1.1, >= 1.1.17)
-    kettle-ndjson (0.1.32)
-      version_gem (~> 1.1, >= 1.1.17)
-    kettle-rb (0.1.29)
-    kettle-soup-cover (3.0.23)
+      version_gem (~> 1.1, >= 1.1.19)
+    kettle-ndjson (0.1.33)
+      version_gem (~> 1.1, >= 1.1.19)
+    kettle-rb (0.1.30)
+    kettle-soup-cover (3.0.24)
       kettle-wash (~> 0.1, >= 0.1.17)
       simplecov (>= 1.0)
       simplecov-cobertura (>= 4.0)
       simplecov-console (~> 0.9, >= 0.9.5)
       simplecov-rcov (~> 0.3, >= 0.3.7)
       simplecov_lcov_formatter (~> 0.9, >= 0.9.0)
-      version_gem (~> 1.1, >= 1.1.17)
-    kettle-sponsors (2.0.7)
+      version_gem (~> 1.1, >= 1.1.19)
+    kettle-sponsors (2.0.8)
       ast-crispr (>= 7.1.22, < 9)
       ast-crispr-markdown-markly (>= 7.1.22, < 9)
-      version_gem (~> 1.1, >= 1.1.17)
-    kettle-test (2.0.37)
+      version_gem (~> 1.1, >= 1.1.19)
+    kettle-test (2.0.38)
       appraisal2 (~> 3.0, >= 3.0.6)
       backports (~> 3.0)
       kettle-ndjson (~> 0.1, >= 0.1.30)
       rspec (~> 3.0)
       rspec-block_is_expected (~> 1.0, >= 1.0.6)
       rspec-pending_for (~> 0.1, >= 0.1.20)
-      rspec-stubbed_env (~> 1.0, >= 1.0.21)
+      rspec-stubbed_env (~> 1.0, >= 1.0.22)
       rspec_junit_formatter (~> 0.6)
       silent_stream (~> 1.0, >= 1.0.12)
       timecop-rspec (~> 1.0, >= 1.0.3)
       turbo_tests2 (>= 4.0.2)
-      version_gem (~> 1.1, >= 1.1.17)
-    kettle-wash (0.1.21)
-      version_gem (~> 1.1, >= 1.1.17)
+      version_gem (~> 1.1, >= 1.1.19)
+    kettle-wash (0.1.22)
+      version_gem (~> 1.1, >= 1.1.19)
     kramdown (2.6.1)
       rexml (>= 3.4.4)
     kramdown-parser-gfm (1.1.0)
@@ -765,9 +766,9 @@ GEM
       delegate (~> 0.1)
       rspec (~> 3.0)
       timecop (>= 0.7, < 1)
-    token-resolver (2.0.25)
+    token-resolver (2.0.26)
       parslet (~> 2.0)
-      version_gem (~> 1.1, >= 1.1.17)
+      version_gem (~> 1.1, >= 1.1.19)
     toml (0.3.0)
       parslet (>= 1.8.0, < 3.0.0)
     toml-rb (4.2.2)
@@ -995,19 +996,19 @@ CHECKSUMS
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   json (3.3.2) sha256=c0bb984ea82012f44b89384d10769b0898030c1068acc5f1cd1b4f2d7ff17759
   json-merge (8.0.6)
-  kettle-changelog (1.0.30) sha256=4a93112384fe925960e1ae7848d8934cc772169b5f9f43e0bb2a6923e24beb25
-  kettle-deps-floor (0.1.10) sha256=8a00b5b5f8718abe11b20a5c7b2c35be7d662eb7209bae01ef70c987e30ea414
-  kettle-dev (3.1.50) sha256=4edbc0f501adab9e7beaa58b3fbc33d4ef94832da18ef44ee56f2590eda592d4
-  kettle-drift (1.0.26) sha256=e170137e0a0ebb4e26dc467c62ac2ff980128c09ac6d7c4c558f5b31160212be
-  kettle-family (1.3.84) sha256=0388f786239493a6290ff7f0a79545cb07a2d45019af5a23621987368e56b65f
-  kettle-gha-pins (0.3.28) sha256=818ae35b02acb0dec62f495c7e29a88723a62c4717461a4a874e87fa4a71aaae
+  kettle-changelog (1.0.31) sha256=9d51da57923b5f337a0cf16bb2d596ce9195712e6203186abd77481e549dff98
+  kettle-deps-floor (0.1.11) sha256=39dca4ea9ecd58c4f2d598750c85815ee560858dc2d09adfff475a4b543e47bb
+  kettle-dev (3.1.51) sha256=6eebc685457d9ff0c80bab4977ed562c206749d6fa8565a3b37f39aa4f7e2ae6
+  kettle-drift (1.0.27) sha256=4814662b3f7246fde0636b9a3f46518bd3f07ad6ffe7dea0e5815059016921d4
+  kettle-family (1.3.86) sha256=430440e3838309e17583b60f1d86b28b4d0e720b810bb6173f421786b34c04ab
+  kettle-gha-pins (0.3.29) sha256=f8d1f9774bae91183e3ffddf48d2725ead26e71ca3f333002d9d7a2f60eb069d
   kettle-jem (8.0.9)
-  kettle-ndjson (0.1.32) sha256=98c5804b90d4e95ee9b138d1d863a1fcdaa6a7c601432ddf458b1688802b9d63
-  kettle-rb (0.1.29) sha256=9494b96bc4b5f0cdb9cf800e27922f5ce072cb81b48a299639c7ad936c49ff54
-  kettle-soup-cover (3.0.23) sha256=d98d9779f2eb8a3a8fc1a4a6b87b4a2454121d6800af233cc54e78fd195c2416
-  kettle-sponsors (2.0.7) sha256=d760788661b07dcc36a223a9ca0f70dde1b316a7273729da568ad386bb3a9b0c
-  kettle-test (2.0.37) sha256=ef404eeffeccc56f6d73baf2fe991d61dde89fb5f2fb106b1194986ba516f25f
-  kettle-wash (0.1.21) sha256=34384d4731c65e5bc8e10477042e8b08d400d569650485415775417404a024cf
+  kettle-ndjson (0.1.33) sha256=f43780b50666fb243c531448ef4838c8a18361430ed1d0ee36c2cafb0aa78c7f
+  kettle-rb (0.1.30) sha256=837572be78b21d0cbcf1a51ed53c34b68d434c73afa16cd3ee330aa0e52a7615
+  kettle-soup-cover (3.0.24) sha256=dbff7958764389f7a90d54f04aec8c7e4e6735493a7ca270e43e8af3c7bac524
+  kettle-sponsors (2.0.8) sha256=f5ef4aef0ef3862ccf0ac4845c109cb51fa4e0b8ed27ae9c2abff4f6c45b0c23
+  kettle-test (2.0.38) sha256=c05331a976119b92722a9d55fd2b46388d9ae62c956aa92a844778bd8f047619
+  kettle-wash (0.1.22) sha256=513bcc1b748cf9c7dd30bc5f161118f1c7372f9eea9891fb8ce0e65209107b4e
   kramdown (2.6.1) sha256=fbef3479b69c875aacb118dde77a40d6cc3a91e2c1d505a4c3f3f9e92d142641
   kramdown-merge (8.0.6)
   kramdown-parser-gfm (1.1.0) sha256=fb39745516427d2988543bf01fc4cf0ab1149476382393e0e9c48592f6581729
@@ -1122,7 +1123,7 @@ CHECKSUMS
   thor (1.5.0) sha256=e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73
   timecop (0.9.12) sha256=f6848df2b1c54a3a4172db519f00c5cccd8e7ca91670f7940217b67f998b6ce7
   timecop-rspec (1.0.4) sha256=1735a6f5802f34894c2a93163b8913f2d857fdd40ee6ffd90fcd9b42e2fe4826
-  token-resolver (2.0.25) sha256=fb8732fa18c0ee413362ade2c822e4346cc5792464af0f6bc34e243b9de6d1d9
+  token-resolver (2.0.26) sha256=0630bdef11ba7186a9965bbd0341f514738e30d2f36d43960e87f7b72b1c2a8f
   toml (0.3.0) sha256=0a91d0f76a9036e84e44f95693b12f58d358c1df3ac8e3b5271f2056ecc6e4b9
   toml-merge (8.0.6)
   toml-rb (4.2.2) sha256=b41cf36117bafab84c72017697ab49fe49a065e2bcfa6dffb704389fb7b0a60a
