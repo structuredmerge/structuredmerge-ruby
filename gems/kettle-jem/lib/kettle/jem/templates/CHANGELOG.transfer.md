@@ -205,3 +205,4 @@ Validate entries after editing with:
   relative to the gemspec directory, so release package contents stay correct
   even when the gemspec is loaded from another working directory.
 - kettle-jem-template-20261204-003 [if ruby.min<2.3] - Replaced safe navigation (`spec&.version`) in `gemfiles/modular/style_local.gemfile` with Ruby 2.0-compatible guard clauses so RuboCop-LTS no longer reports `Lint/Syntax` errors on projects targeting Ruby < 2.3.
+- kettle-jem-template-20261224-001 [if workflow.duel=true] - Removed `gemfiles/modular/duel.gemfile` from the root `Gemfile` (keeping Duel in the `perf` appraisal / `gemfiles/perf.gemfile`) so Dependabot can resolve bundles on gems with `required_ruby_version` below Ruby 3.3.

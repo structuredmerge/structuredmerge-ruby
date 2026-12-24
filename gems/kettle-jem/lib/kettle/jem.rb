@@ -8377,7 +8377,7 @@ module Kettle
           output = preserve_destination_gemfile_source(output, destination_content)
         end
         output = inject_main_gemfile_recording_eval(output, facts)
-        output = inject_main_gemfile_duel_eval(output, facts)
+        output = remove_stale_main_gemfile_duel_eval(output, facts)
         output = inject_main_gemfile_default_test_bundle(output, facts)
         output = remove_stale_main_gemfile_tree_sitter_language_pack(output, template_content)
         output = remove_stale_main_gemfile_direct_sibling_block(output, template_content)
@@ -10238,32 +10238,32 @@ module Kettle
       ensure_trailing_newline(lines.join.gsub(/\n{3,}/, "\n\n"))
     end
 
-    # Duel for local development (`rake duel`), from its modular Gemfile, which
-    # installs nothing below Ruby 3.4. CI loads it from the perf appraisal.
-    def inject_main_gemfile_duel_eval(content, facts)
+    # Duel lives in the perf appraisal (`gemfiles/perf.gemfile`) rather than the
+    # root Gemfile so Dependabot's floor-Ruby version solver does not fail on
+    # gems with `required_ruby_version` below Duel's floor (Ruby 3.3+). Strip
+    # any previously templated `eval_gemfile "gemfiles/modular/duel.gemfile"`
+    # from the root Gemfile when Duel is managed by kettle-jem.
+    def remove_stale_main_gemfile_duel_eval(content, facts)
       return content unless facts.to_h.dig(:ci, :duel)
-      return content if gemfile_eval_paths(content).include?(DUEL_MAIN_GEMFILE_EVAL_PATH)
 
-      lines = content.to_s.lines
-      insert_at = main_gemfile_duel_insertion_index(content)
-      unless insert_at
-        lines << "\n" unless lines.empty? || lines.last.strip.empty?
-        insert_at = lines.length
+      calls = ruby_call_records(content, :eval_gemfile).select do |call|
+        call.receiver.nil? && ruby_string_argument(call).to_s == DUEL_MAIN_GEMFILE_EVAL_PATH
       end
-      lines.insert(insert_at, "# Performance regression guards (Duel requires Ruby 3.4 or later)\n", %(eval_gemfile "#{DUEL_MAIN_GEMFILE_EVAL_PATH}"\n), "\n")
-      ensure_trailing_newline(lines.join.gsub(/\n{3,}/, "\n\n"))
-    end
+      return content if calls.empty?
 
-    # After the optional dependencies, before the extracted standard library
-    # gems.
-    def main_gemfile_duel_insertion_index(content)
-      lines = content.to_s.lines
-      call = ruby_call_records(content, :eval_gemfile).find do |candidate|
-        ruby_string_argument(candidate).to_s == "gemfiles/modular/x_std_libs.gemfile"
+      calls.sort_by { |call| -call.location.start_line }.reduce(content.to_s) do |output, call|
+        lines = output.lines
+        start_line = call.location.start_line
+        while start_line > 1
+          prev = lines[start_line - 2].to_s.strip
+          break unless prev.start_with?("#")
+          break if prev.match?(/:(?:freeze|unfreeze)\b/)
+
+          start_line -= 1
+        end
+        end_line = expand_line_range_through_following_blanks(output, call.location.end_line)
+        replace_source_range_lines(output, start_line, end_line, "")
       end
-      return unless call
-
-      gemfile_eval_comment_start_line(lines, call.location.start_line) - 1
     end
 
     # The root Gemfile is the local-development bundle. Appraisals and CI use
@@ -16330,7 +16330,7 @@ module Kettle
         rescue LoadError
           desc("(stub) duel is unavailable")
           task("duel") do
-            warn("NOTE: duel isn't installed, or is disabled for \#{RUBY_VERSION} in the current environment")
+            warn("NOTE: duel isn't installed, or is disabled for \#{RUBY_VERSION} in the current environment (run with BUNDLE_GEMFILE=gemfiles/perf.gemfile bundle exec rake duel)")
           end
         end
       RAKE
