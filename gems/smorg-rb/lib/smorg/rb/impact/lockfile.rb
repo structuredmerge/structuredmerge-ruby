@@ -21,6 +21,13 @@ module Smorg
           "Git and path sources: out of scope for v1 and reported as UNKNOWN."
         ].freeze
 
+        # What a gem name from a lockfile may look like before it becomes part
+        # of a path or a command line. RubyGems accepts no others.
+        GEM_NAME = /\A[A-Za-z0-9_][A-Za-z0-9_.-]*\z/
+
+        # Compiled code a prebuilt gem ships. Such a gem lists no extensions.
+        COMPILED_FILES = "**/*.{so,bundle,dll,dylib}"
+
         VERDICT_SEVERITY = {
           safe: 0,
           behavioral: 1,
@@ -215,6 +222,10 @@ module Smorg
             )
           end
 
+          unless GEM_NAME.match?(upgrade.name) && [upgrade.before, upgrade.after].all? { |version| Gem::Version.correct?(version) }
+            raise ArgumentError, "invalid gem name or version: #{upgrade.name.inspect}"
+          end
+
           before_gem = resolver.call(upgrade.name, upgrade.before, source_uri: upgrade.source_uri, workdir: File.join(workdir, "#{upgrade.name}-before"))
           after_gem = resolver.call(upgrade.name, upgrade.after, source_uri: upgrade.source_uri, workdir: File.join(workdir, "#{upgrade.name}-after"))
 
@@ -277,7 +288,7 @@ module Smorg
             return MaterializedGem.new(
               root: installed.full_gem_path,
               require_paths: relative_require_paths(installed),
-              native_extension: !installed.extensions.empty?
+              native_extension: native_extension?(installed, installed.full_gem_path)
             )
           end
 
@@ -308,8 +319,16 @@ module Smorg
           MaterializedGem.new(
             root: unpacked_root,
             require_paths: relative_require_paths(spec),
-            native_extension: !spec.extensions.empty?
+            native_extension: native_extension?(spec, unpacked_root)
           )
+        end
+
+        # Whether a gem runs compiled code: it builds an extension when
+        # installed, or was built for one platform and ships the result.
+        def native_extension?(spec, root)
+          return true if !spec.extensions.empty? || spec.platform.to_s != Gem::Platform::RUBY
+
+          relative_require_paths(spec).any? { |path| Dir.glob(File.join(root, path, COMPILED_FILES)).any? }
         end
 
         def relative_require_paths(spec)

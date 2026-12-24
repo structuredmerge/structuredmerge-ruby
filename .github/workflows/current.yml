@@ -737,6 +737,12 @@ jobs:
             end
             abort "RBS validation failed for #{failures.length} gem(s)" unless failures.empty?
           '
+      - name: Check root .kettle/drift.lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          gem install kettle-drift --no-document --source https://gem.coop --source https://rubygems.org
+          kettle-drift --check --template-dir=gems/kettle-jem/lib/kettle/jem/templates
 
   tslp-cold-start:
     name: TSLP cold-start
