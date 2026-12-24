@@ -47,6 +47,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Retry Bundler 4 `Bundler::GemspecError` missing/broken git-gemspec races and hold a shared flock (`LOCK_SH`) on non-mutating Bundler steps and probes
 
+- Stop injecting `gemfiles/modular/duel.gemfile` into root `Gemfile` (and strip previously templated entries), keeping Duel in the `perf` appraisal so Dependabot can resolve bundles on gems with `required_ruby_version` below Ruby 3.3 (#256)
+
 ### Security
 
 ## [8.0.9] - 2026-12-22

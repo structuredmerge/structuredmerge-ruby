@@ -133,8 +133,7 @@ RSpec.describe Kettle::Jem, "Duel performance regression guards" do
       expect_gem_dependency_declared(files.fetch(:"gemfiles/modular/duel.gemfile"), "stackprof")
       expect(files.fetch(:".duel.rb")).to include("c.ruby = :version_file", "c.watch += %w[.github/workflows/perf.yml]\n", "# c.comment = :failures\n", 'c.accept_label = "duel: accept"', "c.push_base = :last_passed")
       expect(files.fetch(:"duel/boot_duel.rb")).to include('duel_process "boot: require example", :code => %(require "example")')
-      expect(files.fetch(:Gemfile).scan(%(eval_gemfile "gemfiles/modular/duel.gemfile")).size).to eq(1)
-      expect(files.fetch(:Gemfile).index("gemfiles/modular/duel.gemfile")).to be < files.fetch(:Gemfile).index("gemfiles/modular/x_std_libs.gemfile")
+      expect(files.fetch(:Gemfile)).not_to include("gemfiles/modular/duel.gemfile")
       expect(appraisals_eval_gemfile_paths(files.fetch(:Appraisals), "perf")).to eq(%w[modular/duel.gemfile modular/x_std_libs.gemfile])
       expect(files.fetch(:Rakefile)).to include(%(require "duel/rake_task"\n  Duel::RakeTask.new\nrescue LoadError))
       expect(files.fetch(:Rakefile).index("### PERFORMANCE TASKS")).to be < files.fetch(:Rakefile).index("### RELEASE TASKS")
@@ -154,6 +153,36 @@ RSpec.describe Kettle::Jem, "Duel performance regression guards" do
       expect(project_files(root, stable_paths)).to eq(files.slice(*stable_paths.map(&:to_sym)))
       expect(readme.scan(described_class::README_DUEL_BADGE).size).to eq(1)
       expect(readme.scan("[⚔️duel]: ").size).to eq(1)
+    end
+  end
+
+  it "removes previously templated gemfiles/modular/duel.gemfile from root Gemfile so Dependabot works on Ruby floors below 3.3" do
+    stale_gemfile = <<~RUBY
+      # frozen_string_literal: true
+
+      source "https://gem.coop"
+
+      gemspec
+
+      # Optional
+      eval_gemfile "gemfiles/modular/optional.gemfile"
+
+      # Performance regression guards (Duel requires Ruby 3.4 or later)
+      eval_gemfile "gemfiles/modular/duel.gemfile"
+
+      ### Std Lib Extracted Gems
+      eval_gemfile "gemfiles/modular/x_std_libs.gemfile"
+    RUBY
+    with_project("strip-stale-root-duel") do |root|
+      duel_project(root, duel: true, files: {"Gemfile" => stale_gemfile})
+
+      described_class.apply_project(root, env: {})
+
+      gemfile = File.read(File.join(root, "Gemfile"))
+      expect(gemfile).not_to include("gemfiles/modular/duel.gemfile")
+      expect(gemfile).not_to include("Performance regression guards")
+      expect(gemfile).to include('eval_gemfile "gemfiles/modular/x_std_libs.gemfile"')
+      expect(appraisals_eval_gemfile_paths(File.read(File.join(root, "Appraisals")), "perf")).to eq(%w[modular/duel.gemfile modular/x_std_libs.gemfile])
     end
   end
 
