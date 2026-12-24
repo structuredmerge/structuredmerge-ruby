@@ -324,6 +324,7 @@ module Ast
         load_time_reached: "No class or file the consumer reaches changed the code it runs at load time",
         load_time_required: "No other file the consumer requires changed the code it runs at load time",
         load_time_unreached: "No other class or file changed the code it runs at load time",
+        requires_changed: "No dependency file changed which outside libraries it requires",
         unresolved_receiver: "No call on a receiver of unknown type could be a call to a changed method",
         unresolved_arguments: "Every call to a re-signatured method passes arguments the model can count",
         hidden_reach: "No method the consumer calls hands off to changed code through a call the model cannot follow",
@@ -1373,6 +1374,32 @@ module Ast
           end
           note_scopes(required, "of files the consumer requires", :load_time_required)
           note_scopes(unreached, "the consumer does not reach", :load_time_unreached)
+          note_outside_requires
+        end
+
+        # A file that starts or stops requiring a library outside the
+        # dependency changes what is loaded, whatever else it does.
+        def note_outside_requires
+          was, now = [@before, @after].map { |files| outside_requires(files) }
+          (was.keys & now.keys).sort.each do |file|
+            added = (now[file] - was[file]).sort
+            dropped = (was[file] - now[file]).sort
+            next if added.empty? && dropped.empty?
+
+            parts = []
+            parts << "now requires #{added.map { |path| "`#{path}`" }.join(", ")}" unless added.empty?
+            parts << "no longer requires #{dropped.map { |path| "`#{path}`" }.join(", ")}" unless dropped.empty?
+            note("#{file} #{parts.join(" and ")}", :requires_changed)
+          end
+        end
+
+        # @return [Hash{String => Set<String>}] file => required paths that name no dependency file
+        def outside_requires(files)
+          known = files.to_set(&:file)
+          files.to_h do |facts|
+            paths = facts.requires.reject(&:relative).map(&:path).reject { |path| known.include?(feature(path)) }
+            [facts.file, paths.to_set]
+          end
         end
 
         def note_scopes(scopes, where, check)
