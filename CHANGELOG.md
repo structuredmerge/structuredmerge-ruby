@@ -34,7 +34,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - smorg-rb impact: wire `--corpus` / `--cache-dir` CLI mode and use `raw_require_paths` when resolving gemspecs on RubyGems 4 (#250)
 - `smorg-rb impact` follows a literal `autoload` to its file when the consumer or a loaded file uses the constant. `autoload` was not read before.
-- `smorg-rb impact --api --before PATH --after PATH [--internal NAMESPACE]...` reports what changed in a Ruby library's public API between two versions, with no consumer. Each fact has a kind: `removed`, `added`, `visibility_restricted`, `visibility_loosened`, `signature_narrowed`, `signature_widened`, `signature_changed` (compatibility cannot be shown), `default_changed`, `value_changed`, `body_changed`, `load_time_changed`, `ancestor_added`, `ancestor_removed`, `deprecated`, `dynamic_definition_changed`, `file_added`, `file_removed`. Public means visible in Ruby and not hidden by `private_constant`, `@api private`, `@private`, `:nodoc:` or `--internal`. The facts are neutral: which kind calls for which version bump is the caller's policy.
+- `smorg-rb impact --api --before PATH --after PATH [--internal NAMESPACE]...` reports what changed in a Ruby library's public API between two versions, with no consumer. Each fact has a kind: `removed`, `added`, `kind_changed` (a class became a module, for one), `visibility_restricted`, `visibility_loosened`, `signature_narrowed`, `signature_widened`, `signature_changed` (compatibility cannot be shown), `default_changed`, `value_changed`, `body_changed`, `load_time_changed`, `ancestor_added`, `ancestor_removed`, `deprecated`, `dynamic_definition_changed`, `file_added`, `file_removed`. Public means visible in Ruby and not hidden by `private_constant`, `@api private`, `@private`, `:nodoc:` or `--internal`. What a class inherits counts as its own, so moving a method to a parent is not a removal, and a change to the arguments of `new` is reported on `#initialize`. The facts are neutral: which kind calls for which version bump is the caller's policy.
 
 ### Changed
 
@@ -59,6 +59,10 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `smorg-rb impact` reports BREAKING for `A.new` when a Ruby dependency turns the class `A` into a module or makes its `new` private. Both read as SAFE.
+- `smorg-rb impact` reports a change in what `protected_method_defined?` and the like answer when a method moves between `private` and `protected`.
+- `smorg-rb impact` reports a prebuilt native gem (`nokogiri` for Linux, for one) as UNKNOWN in the lockfile modes, as it does a gem that builds its extension. It analyzed only the Ruby files.
+- `smorg-rb impact` refuses a gem name or version in a lockfile that is not a valid one, before using it in a path or a `gem fetch` command.
 - `smorg-rb impact` follows the mixins a module applies from its `included`, `extended` or `prepended` hook (`base.extend(ClassMethods)`), the `ClassMethods` of an `ActiveSupport::Concern`, and mixins applied from outside a class body (`Const.extend(Mod)`, `Const.class_eval { extend Mod }`). A change to a method reached only this way was reported as SAFE.
 - `smorg-rb impact` no longer treats `include`, `extend`, `prepend` and `class_eval` on a class as calls that might run its conversion methods.
 - `smorg-rb impact` counts the top-level code of a file as reached only when that file declares something the consumer reaches. It was listed as reached whenever any file was.

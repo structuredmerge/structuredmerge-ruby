@@ -208,7 +208,7 @@ module Smorg
           Lockfile::MaterializedGem.new(
             root: unpacked_root,
             require_paths: Lockfile.relative_require_paths(spec),
-            native_extension: !spec.extensions.empty?
+            native_extension: Lockfile.native_extension?(spec, unpacked_root)
           )
         end
 

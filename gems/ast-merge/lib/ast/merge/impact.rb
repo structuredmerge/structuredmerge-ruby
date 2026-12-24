@@ -429,10 +429,8 @@ module Ast
         end
       end
 
-      # One version of the dependency overlaid with the consumer: merged
-      # scopes, merged symbols, constant resolution and method lookup.
-      # One change to the public API. `kind` is one of API_KINDS, `symbol`
-      # the id of what changed (a file path for the file kinds), `before`
+      # One change to the public API. `kind` names the change, `symbol`
+      # is the id of what changed (a file path for the file kinds), `before`
       # and `after` its signature, value or ancestors where that applies.
       ApiFact = Data.define(:kind, :symbol, :symbol_kind, :file, :line, :before, :after, :detail) do
         def to_h
@@ -454,6 +452,8 @@ module Ast
         end
       end
 
+      # One version of the dependency overlaid with the consumer: merged
+      # scopes, merged symbols, constant resolution and method lookup.
       class World
         Scope = Struct.new(:id, :kind, :origins, :superclasses, :includes, :extends, :prepends, :file, :line, :bodies)
         Entry = Struct.new(:record, :origin) do
@@ -497,6 +497,43 @@ module Ast
           bodies.sort.join("|") if bodies&.any?
         end
 
+        # @return [String, nil] "class" or "module"
+        def scope_kind(id)
+          @scopes[id]&.kind
+        end
+
+        # The record that answers for `id`: its own, or the one its scope
+        # inherits, renamed to `id`. Nil when the scope does not exist. A
+        # class with no `initialize` of its own takes the one of `Object`,
+        # or one of unknown arity when an ancestor is not modelled.
+        #
+        # @return [SymbolRecord, nil]
+        def answering(id)
+          own = dependency_symbols[id]
+          return own.record if own
+
+          at = id.index(/[#.]/)
+          owner = at ? id[0...at] : id.rpartition("::").first
+          return unless @scopes.key?(owner)
+
+          unless at
+            found = dependency_symbols[lookup_const("::#{id}", [])]
+            return found&.record&.with(id: id, owner: owner)
+          end
+          name = id[(at + 1)..]
+          singleton = id[at] == "."
+          found = singleton ? singleton_method(owner, name) : instance_method(owner, name)
+          return dependency_symbols.fetch(found.id, found).record.with(id: id, owner: owner, singleton: singleton) if found
+          return unless id[at..] == "#initialize" && scope_kind(owner) == "class"
+
+          scope = @scopes[owner]
+          parameters = CallableSignature.arity if ancestors(owner).all? { |ancestor| @scopes.key?(ancestor) }
+          SymbolRecord.new(
+            id: id, name: name, kind: "method", owner: owner, singleton: false, signature: parameters ? parameters.to_s : "(?)",
+            parameters: parameters, body_fingerprint: "", exported: false, file: scope.file, line: scope.line, alias_of: nil
+          )
+        end
+
         # Singleton methods from extended modules are inherited by subclasses.
         def lineage(id)
           list = ancestors(id).dup
@@ -516,7 +553,8 @@ module Ast
           @symbols.each_value do |entry|
             record = entry.record
             peer = other.symbol(entry.id)&.record
-            next if peer && record.exported == peer.exported
+            next if peer && record.exported == peer.exported &&
+              record.body_fingerprint.end_with?(PROTECTED) == peer.body_fingerprint.end_with?(PROTECTED)
 
             (changes[record.owner] ||= []) << record
           end
@@ -1064,15 +1102,15 @@ module Ast
           if errors.empty?
             compare
             @internal = internal
-            @tags = [@before, @after].map do |files|
-              files.flat_map(&:tags).group_by(&:id).transform_values { |records| records.map(&:tag) }
-            end
             facts = (api_symbol_facts + api_file_facts).sort_by { |fact| [fact.symbol, fact.kind] }
           end
           ApiReport.new(language: (language.size == 1) ? language.first : "mixed", facts: facts, parse_errors: errors)
         end
 
         def compare
+          @tags = [@before, @after].map do |files|
+            files.flat_map(&:tags).group_by(&:id).transform_values { |records| records.map(&:tag) }
+          end
           @old = World.new(@before, @consumer)
           @new = World.new(@after, @consumer)
           @before = type_chains(@before, [@old])
@@ -1126,7 +1164,8 @@ module Ast
               :visibility_restricted
             elsif before.signature != after.signature
               :signature_changed
-            elsif before.body_fingerprint != after.body_fingerprint || before.parameters&.defaults != after.parameters&.defaults
+            elsif before.body_fingerprint != after.body_fingerprint || before.parameters&.defaults != after.parameters&.defaults ||
+                @old.scope_kind(id) != @new.scope_kind(id)
               :body_changed
             end
             next unless kind
@@ -1452,14 +1491,18 @@ module Ast
 
         def api_symbol_facts
           facts = []
-          (@old_symbols.keys | @new_symbols.keys).sort.each do |id|
-            before = @old_symbols[id]&.record
-            after = @new_symbols[id]&.record
+          # A visibility word can name an inherited method, which has no symbol.
+          named = @tags.flat_map(&:keys).select { |id| id.match?(/[#.]/) }.map { |id| id.sub(/\.new\z/, "#initialize") }
+          (@old_symbols.keys | @new_symbols.keys | named).sort.each do |id|
+            before = @old.answering(id)
+            after = @new.answering(id)
+            next unless before || after
             # A class Ruby defines is not the library's to add or remove.
             next if !(before && after) && SCOPE_KINDS.include?((after || before).kind) && core?(id)
 
             was = before && api_public?(before, 0)
             now = after && api_public?(after, 1)
+            moved = !(@old_symbols.key?(id) && @new_symbols.key?(id))
             fact = lambda do |kind, old = nil, new = nil, detail = nil|
               record = after || before
               sort = record.kind
@@ -1477,7 +1520,7 @@ module Ast
 
               fact.call(before ? "visibility_loosened" : "added", before&.signature, after.signature)
             elsif was && now
-              api_changes(id, before, after, fact)
+              api_changes(id, before, after, fact, moved)
             end
           end
           facts
@@ -1487,12 +1530,18 @@ module Ast
         def api_holder_public?(record, side)
           holder = (side.zero? ? @old_symbols : @new_symbols)[record.owner.to_s]&.record
           return true if core?(record.owner.to_s)
+          return false unless (side.zero? ? @old : @new).scope_kind(record.owner.to_s)
 
           !holder.nil? && api_public?(holder, side)
         end
 
-        def api_changes(id, before, after, fact)
+        # moved: one side of the comparison is inherited.
+        def api_changes(id, before, after, fact, moved)
           fact.call("deprecated") if api_tag?(id, 1, "deprecated") && !api_tag?(id, 0, "deprecated")
+          unless METHOD_KINDS.include?(after.kind)
+            sorts = [@old.scope_kind(id) || before.kind, @new.scope_kind(id) || after.kind]
+            return fact.call("kind_changed", *sorts) if sorts.first != sorts.last
+          end
           if SCOPE_KINDS.include?(after.kind)
             was, now = [@old, @new].map { |world| world.lineage(id) - [id] }
             fact.call("ancestor_removed", was.join(", "), now.join(", "), (was - now).join(", ")) if (was - now).any?
@@ -1508,6 +1557,8 @@ module Ast
             fact.call(kind, before.signature, after.signature)
           elsif before.parameters&.defaults != after.parameters&.defaults
             fact.call("default_changed", before.signature, after.signature)
+          elsif moved
+            fact.call("body_changed") if before.body_fingerprint != after.body_fingerprint
           elsif (change = @changes[id])
             fact.call("body_changed", nil, nil, change.via && "through what it calls")
           end
@@ -1525,7 +1576,7 @@ module Ast
         # Public: visible in Ruby, and neither it nor a scope around it is
         # hidden by `private_constant`, tagged private, or named internal.
         def api_public?(record, side)
-          return false unless record.exported
+          return false unless record.exported || constructor?(record, side)
 
           symbols = side.zero? ? @old_symbols : @new_symbols
           names = record.owner.to_s.split("::")
@@ -1538,6 +1589,19 @@ module Ast
           end
         end
 
+        # `initialize` is private, but its arguments are those of `new`.
+        def constructor?(record, side)
+          world = side.zero? ? @old : @new
+          record.id.end_with?("#initialize") && world.scope_kind(record.owner) == "class" &&
+            !hidden_new?(record.owner, side)
+        end
+
+        # Whether the class makes its own `new` private.
+        def hidden_new?(id, side)
+          declared = (side.zero? ? @old_symbols : @new_symbols)["#{id}.new"]
+          declared ? !declared.record.exported : api_tag?("#{id}.new", side, "private")
+        end
+
         def api_tag?(id, side, tag)
           @tags[side].fetch(id, []).include?(tag)
         end
@@ -1548,7 +1612,32 @@ module Ast
           !name.match?(/\A[a-z_]/i) || name.match?(/\Ato_[a-z]+\z/) || COMMON_NAMES.include?(name)
         end
 
+        # A class that can no longer be constructed: it became a module, or
+        # made `new` private.
+        def lost_constructor(call)
+          return unless call.dispatch == "method" && call.name == "new" && call.receiver_kind == "const"
+
+          scope = @old.named_scope(call)
+          return unless scope && @old.scope_kind(scope) == "class" && @old.dependency_scope?(scope)
+          return if @new.symbol("#{scope}.new")
+
+          kind = if @new.scope_kind(scope) == "module"
+            :removed
+          elsif hidden_new?(scope, 1) && !hidden_new?(scope, 0) && !call.bypass_visibility
+            :visibility_restricted
+          end
+          record = kind && @old.answering("#{scope}#initialize")
+          return unless record
+
+          SymbolChange.new(symbol_id: "#{scope}.new", name: "new", kind: kind, file: record.file,
+            before_signature: record.signature, after_signature: nil)
+        end
+
         def match_call(call, unresolved)
+          if (lost = lost_constructor(call))
+            @affected << AffectedCall.new(call, lost, "constructor")
+            return
+          end
           entry, matched_by, scope = @old.resolve(call)
           current, = @new.resolve(call)
           # Losing a lookup path is observable even when the declaration survives.
