@@ -5,6 +5,7 @@ require "optparse"
 require "pathname"
 require "ast/merge"
 require "prism/merge"
+require_relative "impact/lockfile"
 
 module Smorg
   module RB
@@ -28,6 +29,10 @@ module Smorg
       def run(argv, stdout: $stdout, stderr: $stderr)
         opts = parse_options(argv, stdout: stdout)
         return 0 if opts == :help
+
+        if opts[:mode] == :lockfile_diff || opts[:mode] == :outdated
+          return run_lockfile_mode(opts, stdout: stdout)
+        end
 
         before_facts = collect_facts(opts[:before])
         after_facts = collect_facts(opts[:after])
@@ -56,6 +61,30 @@ module Smorg
         4
       end
 
+      def run_lockfile_mode(opts, stdout:)
+        batch_report = if opts[:mode] == :lockfile_diff
+          Lockfile.analyze_lockfile_diff(
+            before_path: opts[:lockfile_before],
+            after_path: opts[:lockfile_after],
+            consumer_path: opts[:consumer]
+          )
+        else
+          Lockfile.analyze_outdated(
+            lockfile_path: opts[:lockfile],
+            consumer_path: opts[:consumer]
+          )
+        end
+
+        if opts[:format] == "json"
+          stdout.puts(JSON.pretty_generate(batch_report.to_h))
+        else
+          print_lockfile_text_report(batch_report, stdout: stdout)
+        end
+
+        batch_report.exit_code(strict: opts[:strict])
+      end
+      private_class_method :run_lockfile_mode
+
       def analyze_paths(before:, after:, consumer:)
         Ast::Merge::Impact.analyze(
           before: collect_facts(before),
@@ -64,15 +93,28 @@ module Smorg
         )
       end
 
-      def collect_facts(root_path)
-        root = Pathname.new(root_path.to_s)
-        raise ArgumentError, "path does not exist: #{root}" unless root.exist?
+      def collect_facts_for_paths(paths, base_root: nil)
+        base = base_root ? Pathname.new(base_root.to_s) : nil
+        Array(paths).flat_map do |root_path|
+          root = Pathname.new(root_path.to_s)
+          raise ArgumentError, "path does not exist: #{root}" unless root.exist?
 
-        files = collect_ruby_files(root).sort
-        files.map do |file_path|
-          rel = root.file? ? file_path.basename.to_s : file_path.relative_path_from(root).to_s
-          Prism::Merge::ImpactExtractor.extract(file_path.read, file: rel)
+          files = collect_ruby_files(root).sort
+          files.map do |file_path|
+            rel = if base
+              file_path.relative_path_from(base).to_s
+            elsif root.file?
+              file_path.basename.to_s
+            else
+              file_path.relative_path_from(root).to_s
+            end
+            Prism::Merge::ImpactExtractor.extract(file_path.read, file: rel)
+          end
         end
+      end
+
+      def collect_facts(root_path)
+        collect_facts_for_paths([root_path])
       end
       private_class_method :collect_facts
 
@@ -102,12 +144,21 @@ module Smorg
       private_class_method :ruby_file?
 
       def parse_options(argv, stdout:)
-        opts = {format: "text", strict: false}
+        opts = {format: "text", strict: false, outdated: false}
         parser = OptionParser.new do |o|
-          o.banner = "Usage: smorg-rb impact --before PATH --after PATH --consumer PATH [--lang ruby] [--json] [--strict]"
+          o.banner = <<~BANNER.chomp
+            Usage:
+              smorg-rb impact --before PATH --after PATH --consumer PATH [--lang ruby] [--json] [--strict]
+              smorg-rb impact --lockfile-before PATH --lockfile-after PATH [--consumer PATH] [--json] [--strict]
+              smorg-rb impact --lockfile PATH --outdated [--consumer PATH] [--json] [--strict]
+          BANNER
           o.on("--before PATH", "--from PATH", "Dependency before-upgrade path") { |v| opts[:before] = v }
           o.on("--after PATH", "--to PATH", "Dependency after-upgrade path") { |v| opts[:after] = v }
-          o.on("--consumer PATH", "Consumer codebase path") { |v| opts[:consumer] = v }
+          o.on("--lockfile PATH", "Gemfile.lock path (for --outdated mode)") { |v| opts[:lockfile] = v }
+          o.on("--lockfile-before PATH", "Base Gemfile.lock path (PR diff mode)") { |v| opts[:lockfile_before] = v }
+          o.on("--lockfile-after PATH", "Head Gemfile.lock path (PR diff mode)") { |v| opts[:lockfile_after] = v }
+          o.on("--outdated", "Analyze upgrades reported by `bundle outdated --parseable --filter-strict`") { opts[:outdated] = true }
+          o.on("--consumer PATH", "Consumer codebase path (defaults to lockfile directory in lockfile modes)") { |v| opts[:consumer] = v }
           o.on("--format FORMAT", "Output format: text or json") { |v| opts[:format] = v }
           o.on("--json", "Output JSON report") { opts[:format] = "json" }
           o.on("--strict", "Exit 3 (UNKNOWN) when anything could not be checked") { opts[:strict] = true }
@@ -121,13 +172,37 @@ module Smorg
         raise ArgumentError, "unexpected arguments" unless remaining.empty?
         raise ArgumentError, "invalid format" unless %w[text json].include?(opts[:format])
 
-        %i[before after consumer].each do |key|
-          raise ArgumentError, "missing required --#{key} <path>" unless opts[key]
-        end
-
+        validate_mode_options!(opts)
         opts
       end
       private_class_method :parse_options
+
+      def validate_mode_options!(opts)
+        has_paths = !opts[:before].nil? || !opts[:after].nil?
+        has_lockfile_diff = !opts[:lockfile_before].nil? || !opts[:lockfile_after].nil?
+        has_outdated = opts[:outdated] || !opts[:lockfile].nil?
+
+        modes = [has_paths, has_lockfile_diff, has_outdated].count(true)
+        raise ArgumentError, "cannot combine --before/--after, --lockfile-before/--lockfile-after, and --lockfile/--outdated" if modes > 1
+
+        if has_lockfile_diff
+          raise ArgumentError, "missing required --lockfile-before <path>" unless opts[:lockfile_before]
+          raise ArgumentError, "missing required --lockfile-after <path>" unless opts[:lockfile_after]
+
+          opts[:mode] = :lockfile_diff
+        elsif has_outdated
+          raise ArgumentError, "--lockfile requires --outdated (or use --lockfile-before/--lockfile-after)" unless opts[:outdated]
+
+          opts[:lockfile] ||= "Gemfile.lock"
+          opts[:mode] = :outdated
+        else
+          %i[before after consumer].each do |key|
+            raise ArgumentError, "missing required --#{key} <path>" unless opts[key]
+          end
+          opts[:mode] = :paths
+        end
+      end
+      private_class_method :validate_mode_options!
 
       SECTIONS = {
         breaks: ["🛑", "BREAKS"],
@@ -140,6 +215,24 @@ module Smorg
       }.freeze
       # Call sites listed under one finding before the rest are counted.
       SITES_SHOWN = 5
+
+      def print_lockfile_text_report(batch_report, stdout:)
+        stdout.puts("Verdict: #{batch_report.verdict.to_s.upcase}")
+        stdout.puts(batch_report.summary)
+        stdout.puts(HEADLINES.fetch(batch_report.verdict))
+
+        unless batch_report.results.empty?
+          stdout.puts("")
+          batch_report.results.each do |res|
+            detail = res.note || res.report&.summary.to_s
+            stdout.puts(format("  %-10s  %-24s  %s -> %s  %s", res.verdict.to_s.upcase, res.upgrade.name, res.upgrade.before, res.upgrade.after, detail).rstrip)
+          end
+        end
+
+        stdout.puts("\nKnown limits:")
+        batch_report.limits.each { |limit| stdout.puts("  - #{limit}") }
+      end
+      private_class_method :print_lockfile_text_report
 
       def print_text_report(report, stdout:)
         stdout.puts("Verdict: #{report.verdict.to_s.upcase}")
