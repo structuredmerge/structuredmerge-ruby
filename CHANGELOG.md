@@ -26,6 +26,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - `smorg-rb impact` follows `require` and `require_relative` of literal paths: changed load-time code in a file the consumer loads is reported under `load_time_required`, apart from code it does not load.
 - `smorg-rb impact` reports a Ruby dependency file that starts or stops requiring a library outside the dependency, under the new check `requires_changed`.
 
+- smorg-rb impact: add lockfile diff (`--lockfile-before` / `--lockfile-after`) and `bundle outdated` (`--lockfile` / `--outdated`) modes to analyze every gem upgrade in a `Gemfile.lock` (#250)
+
 ### Changed
 
 - `smorg-rb impact` reports findings in four levels: what breaks, what changed, what could not be checked and what was ruled out. The verdict now comes from the calls the model resolved; what could not be checked is listed and no longer makes the verdict UNKNOWN. `--strict` and the new `strict_verdict` JSON field keep the old rule. The JSON report gains `strict_verdict` and `findings`.
