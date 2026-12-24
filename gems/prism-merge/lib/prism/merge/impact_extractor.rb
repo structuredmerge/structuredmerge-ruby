@@ -53,6 +53,7 @@ module Prism
       HOOKS = {include: "included", extend: "extended", prepend: "prepended"}.freeze
       BLOCK_EVALS = %i[class_eval module_eval class_exec module_exec].freeze
       CONCERN = "ActiveSupport::Concern"
+      MAX_CHAIN = 4
       FROZEN_STRINGS = /\A#.*\bfrozen[_-]string[_-]literal\s*:\s*true\b/i
 
       module_function
@@ -80,7 +81,8 @@ module Prism
         # Where the walk currently is. `scope` is the enclosing class or module
         # id, `owner` the enclosing method id.
         Context = Struct.new(
-          :nesting, :scope, :singleton, :owner, :owner_name, :self_singleton, :in_block, :locals, :state, :constant
+          :nesting, :scope, :singleton, :owner, :owner_name, :self_singleton, :in_block, :locals, :state, :constant,
+          :params
         ) do
           def with(**changes)
             self.class.new(**to_h.merge(changes))
@@ -95,6 +97,8 @@ module Prism
           @calls = []
           @escapes = []
           @mixins = []
+          @returns = []
+          @ivar_writes = []
           @ivars = Hash.new { |map, key| map[key] = Set.new }
           # The magic comment only counts in the leading comment block.
           @frozen_strings = source.each_line.take_while { |line| line.strip.empty? || line.lstrip.start_with?("#") }
@@ -127,7 +131,9 @@ module Prism
             dynamic_escapes: @escapes.map { |escape| escape.with(call: escape.call && settle(escape.call)) },
             parse_errors: parse_errors,
             scopes: @scopes,
-            mixins: @mixins
+            mixins: @mixins,
+            returns: settled_returns,
+            ivars: @ivar_writes
           )
         end
 
@@ -208,10 +214,12 @@ module Prism
             visit_children(node, ctx)
           when ::Prism::InstanceVariableWriteNode, ::Prism::InstanceVariableOrWriteNode
             @ivars[[ctx.scope, ctx.self_singleton, node.name]] << (constructed_constant(node.value) || :unknown)
+            note_ivar(node.name, node.value, ctx)
             visit_children(node, ctx)
           when ::Prism::InstanceVariableOperatorWriteNode, ::Prism::InstanceVariableAndWriteNode,
             ::Prism::InstanceVariableTargetNode
             @ivars[[ctx.scope, ctx.self_singleton, node.name]] << :unknown
+            note_ivar(node.name, nil, ctx)
             visit_children(node, ctx)
           when ::Prism::BlockNode, ::Prism::LambdaNode then visit_block(node, ctx)
           when ::Prism::CallOperatorWriteNode, ::Prism::CallOrWriteNode, ::Prism::CallAndWriteNode
@@ -361,9 +369,11 @@ module Prism
           end
           escape("method_missing", node, ctx.with(owner: nil), nil) if name == "method_missing"
           hook_grants(node, scope, ctx) if singleton && scope && HOOKS.value?(name)
+          note_return(id, node.body, ctx.with(scope: scope, self_singleton: singleton))
 
           inner = ctx.with(
-            scope: scope, owner: id, owner_name: name, self_singleton: singleton, in_block: false, locals: {}
+            scope: scope, owner: id, owner_name: name, self_singleton: singleton, in_block: false, locals: {},
+            params: ((name == "initialize" && !singleton) ? stable_parameters(node) : nil)
           )
           visit(node.parameters, inner)
           visit(node.body, inner)
@@ -488,6 +498,11 @@ module Prism
             names = []
             names << [name, 0] unless node.name == :attr_writer
             names << ["#{name}=", 1] unless %i[attr_reader attr].include?(node.name)
+            unless %i[attr_reader attr].include?(node.name)
+              # A writer lets anything be assigned from outside.
+              @ivars[[ctx.scope, ctx.singleton, :"@#{name}"]] << :unknown
+              note_ivar("@#{name}", nil, ctx.with(self_singleton: ctx.singleton))
+            end
             names.each do |method, arity|
               add_symbol(
                 id: method_id(ctx.scope, method, ctx.singleton), name: method, kind: "method",
@@ -641,7 +656,9 @@ module Prism
             body_fingerprint: block ? callable_fingerprint(parameters, body.body) : fingerprint(body),
             exported: ctx.state.visibility == :public, node: node
           )
-          inner = ctx.with(owner: id, owner_name: name, self_singleton: singleton, in_block: false, locals: {})
+          inner = ctx.with(
+            owner: id, owner_name: name, self_singleton: singleton, in_block: false, locals: {}, params: nil
+          )
           visit_children(body, inner) if body
         end
 
@@ -772,6 +789,11 @@ module Prism
             ))
           end
           kind, path = receiver_info(node.receiver, ctx)
+          chain = if kind == "ivar"
+            Impact::ReceiverChain.new(kind: "ivar", path: path.to_s, calls: [])
+          elsif kind == "unknown"
+            receiver_chain(node.receiver, ctx)
+          end
           target = case kind
           when "const" then "#{path.delete_prefix("::")}.#{name}"
           when "new" then "#{path.delete_prefix("::")}##{name}"
@@ -779,7 +801,8 @@ module Prism
           call = call_site(
             node, ctx, name: name.to_s, qualifier: qualifier(node.receiver), target: target,
             bypass_visibility: %i[send __send__].include?(node.name),
-            arguments: shape(args), dispatch: "method", receiver_kind: kind, receiver_path: path
+            arguments: shape(args), dispatch: "method", receiver_kind: kind, receiver_path: path, chain: chain,
+            arg_types: ((name == :new) ? argument_types(args, ctx) : nil)
           )
           member = literals(args.first(1)).first
           @calls.concat(member ? member_calls(call, member) : [call])
@@ -879,6 +902,94 @@ module Prism
               ["unknown", nil]
             end
           end
+        end
+
+        # A method whose body ends in `Const.new(...)`, or in `@x ||= Const.new(...)`
+        # or `@x = Const.new(...)`, and never returns early, returns a new `Const`.
+        def note_return(id, body, ctx)
+          return unless body.is_a?(::Prism::StatementsNode)
+
+          last = body.body.last
+          ivar = last.name if last.is_a?(::Prism::InstanceVariableOrWriteNode) || last.is_a?(::Prism::InstanceVariableWriteNode)
+          path = constructed_constant(ivar ? last.value : last)
+          return if path.nil? || returns_early?(body)
+
+          record = Impact::ReturnRecord.new(symbol: id, path: path, nesting: ctx.nesting)
+          @returns << [record, ivar && [ctx.scope, ctx.self_singleton, ivar]]
+        end
+
+        def returns_early?(node)
+          return true if node.is_a?(::Prism::ReturnNode)
+          return false if node.is_a?(::Prism::DefNode)
+
+          node.compact_child_nodes.any? { |child| returns_early?(child) }
+        end
+
+        # A memoized return holds only when nothing else is assigned to the variable.
+        def settled_returns
+          @returns.filter_map do |record, ivar|
+            record if ivar.nil? || @ivars[ivar].to_a == [record.path]
+          end
+        end
+
+        # Positional parameters of a method, by position, that its body never
+        # assigns: what they hold is what the caller passed.
+        def stable_parameters(node)
+          parameters = node.parameters
+          return {} unless parameters
+
+          positional = parameters.requireds + parameters.optionals
+          names = positional.each_with_index.filter_map do |param, index|
+            [param.name, index] if param.is_a?(::Prism::RequiredParameterNode) || param.is_a?(::Prism::OptionalParameterNode)
+          end.to_h
+          assigned_locals(node.body).each { |name| names.delete(name) }
+          names
+        end
+
+        def assigned_locals(node)
+          return [] unless node
+
+          own = (node.type.start_with?("local_variable_") && !node.is_a?(::Prism::LocalVariableReadNode)) ? [node.name] : []
+          own + node.compact_child_nodes.flat_map { |child| assigned_locals(child) }
+        end
+
+        def note_ivar(name, value, ctx)
+          return unless ctx.scope
+
+          constant = value && constructed_constant(value)
+          position = ctx.params[value.name] if ctx.params && value.is_a?(::Prism::LocalVariableReadNode)
+          @ivar_writes << Impact::IvarRecord.new(
+            scope: ctx.scope, singleton: ctx.self_singleton, name: name.to_s,
+            kind: constant ? "new" : (position ? "param" : "unknown"),
+            path: constant, position: position, nesting: ctx.nesting
+          )
+        end
+
+        # `[kind, path]` of each positional argument of a call to `new`.
+        def argument_types(args, ctx)
+          return unless shape(args)
+
+          args = args[0...-1] if args.last.is_a?(::Prism::KeywordHashNode)
+          args.reject { |arg| arg.is_a?(::Prism::BlockArgumentNode) }.map do |arg|
+            kind, path = receiver_info(arg, ctx)
+            %w[self new].include?(kind) ? [kind, path] : ["unknown", nil]
+          end
+        end
+
+        # The receiver as a chain of calls from something typed:
+        # `client.auth_code` is `auth_code` applied to `client` applied to self.
+        def receiver_chain(receiver, ctx)
+          calls = []
+          node = receiver
+          while node.is_a?(::Prism::CallNode) && calls.size < MAX_CHAIN
+            calls.unshift(node.name.to_s)
+            kind, path = receiver_info(node.receiver, ctx)
+            return Impact::ReceiverChain.new(kind: kind, path: path&.to_s, calls: calls) if %w[self const new ivar].include?(kind)
+
+            node = node.receiver
+            node = node.body.body.first if single_parenthesized?(node)
+          end
+          nil
         end
 
         # An instance variable only ever assigned `Const.new` is typed as that constant.
