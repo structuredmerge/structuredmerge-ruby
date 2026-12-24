@@ -43,6 +43,8 @@ Please file a bug if you notice a violation of semantic versioning.
   - documentation (1)
   - workflows (1)
 
+- Share the major and minor version of the other StructuredMerge gems, starting with 8.1.0. Patch versions may still differ.
+
 ### Deprecated
 
 ### Removed
