@@ -46,14 +46,18 @@ module Ast
         initialize_copy initialize_dup initialize_clone marshal_dump marshal_load encode_with init_with
         deconstruct deconstruct_keys
       ].freeze
-      # Built-in queries that never call back into the receiver.
+      # Built-ins that never call back into the receiver. Mixing in and
+      # `class_eval` run a hook or a block, which are modelled on their own.
       INERT_QUERIES = %w[
+        include extend prepend class_eval module_eval class_exec module_exec
         nil? class frozen? object_id __id__ equal? instance_of? is_a? kind_of? respond_to? singleton_class
         instance_variable_get instance_variable_set instance_variable_defined? instance_variables
         method public_method methods public_methods
       ].freeze
       # Hooks Ruby runs when a class is subclassed or a module mixed in.
       HOOK_METHODS = %w[inherited included extended prepended].freeze
+      MIXIN_LISTS = {"include" => :includes, "extend" => :extends, "prepend" => :prepends}.freeze
+      MIXIN_HOOKS = {includes: "included", extends: "extended", prepends: "prepended"}.freeze
       # Every object answers to methods a dependency adds to these.
       CORE_ROOTS = %w[Object Kernel BasicObject].freeze
       # Core mixins of the classes literals belong to.
@@ -194,7 +198,27 @@ module Ast
         end
       end
 
-      FileFacts = Data.define(:file, :language, :symbols, :calls, :dynamic_escapes, :parse_errors, :scopes)
+      # A mixin applied outside the body of the class or module that receives
+      # it. `target` and `path` are unresolved constant paths, looked up from
+      # `nesting`; `kind` is `include`, `extend` or `prepend`.
+      #
+      # Without `hook`, `target` itself gains the mixin: `Target.extend(Mod)`
+      # or `Target.class_eval { extend Mod }`. With `hook` (`included`,
+      # `extended` or `prepended`), `target` is a module whose hook applies
+      # the mixin to whatever mixes `target` in.
+      MixinRecord = Data.define(:target, :nesting, :kind, :path, :hook) do
+        def initialize(hook: nil, **fields)
+          super
+        end
+      end
+
+      FileFacts = Data.define(
+        :file, :language, :symbols, :calls, :dynamic_escapes, :parse_errors, :scopes, :mixins
+      ) do
+        def initialize(mixins: [], **fields)
+          super
+        end
+      end
 
       # via: the changed symbol this one reaches, when the change is (also)
       #   in something it calls.
@@ -311,6 +335,7 @@ module Ast
           @protocols = {}
           add_facts(dependency, :dependency)
           add_facts(consumer, :consumer)
+          apply_mixins(dependency + consumer)
           add_scope_symbols
         end
 
@@ -655,6 +680,41 @@ module Ast
           scope.includes.concat(record.includes.map { |path| [path, inner] })
           scope.extends.concat(record.extends.map { |path| [path, inner] })
           scope.prepends.concat(record.prepends.map { |path| [path, inner] })
+        end
+
+        # Mixins applied from outside a class body, then the ones a module's
+        # `included`, `extended` or `prepended` hook applies to whatever mixes
+        # the module in. A granted mixin is added last, as Ruby does.
+        def apply_mixins(files)
+          grants = Hash.new { |map, key| map[key] = [] }
+          files.flat_map { |facts| facts.mixins || [] }.each do |record|
+            owner = resolve_const(record.target, record.nesting)
+            list = MIXIN_LISTS.fetch(record.kind)
+            ref = [record.path, record.nesting]
+            if record.hook
+              grants[[owner, record.hook]] << [list, ref]
+            elsif (scope = @scopes[owner]) && !scope[list].include?(ref)
+              scope[list] << ref
+            end
+          end
+          return if grants.empty?
+
+          loop do
+            added = false
+            @scopes.each_value do |scope|
+              MIXIN_HOOKS.each do |list, hook|
+                scope[list].dup.each do |path, nesting|
+                  grants.fetch([resolve_const(path, nesting), hook], []).each do |granted, ref|
+                    next if scope[granted].include?(ref)
+
+                    scope[granted] << ref
+                    added = true
+                  end
+                end
+              end
+            end
+            break unless added
+          end
         end
 
         # Several declarations of one id within a role are merged: any of them
@@ -1093,10 +1153,12 @@ module Ast
             next unless change.via || change.kind == :transitive_body_changed || @old.scope_body(id) != @new.scope_body(id)
 
             files = load_time_files(id, *bodies)
-            if (id == MAIN) ? files.any? { |file| reached_files(reached).include?(file) } : reached.include?(id)
-              note("load-time code of #{id} changed (#{files.first || change.file})", :load_time_reached)
+            # Top-level code concerns the consumer when its file declares something reached.
+            file = (id == MAIN) ? files.find { |candidate| reached_files(reached).include?(candidate) } : files.first
+            if (id == MAIN) ? file : reached.include?(id)
+              note("load-time code of #{id} changed (#{file || change.file})", :load_time_reached)
             else
-              unreached << id
+              unreached << ((id == MAIN && files.any?) ? "#{id} (#{files.first})" : id)
             end
           end
           return if unreached.empty?
@@ -1174,7 +1236,7 @@ module Ast
           files = Set.new
           [@before, @after].each do |facts_list|
             facts_list.each do |facts|
-              files << facts.file if (facts.scopes || []).any? { |scope| scopes.include?(scope.id) } ||
+              files << facts.file if (facts.scopes || []).any? { |scope| scope.id != MAIN && scopes.include?(scope.id) } ||
                 facts.symbols.any? { |record| @reached_symbols.include?(record.id) }
             end
           end
