@@ -37,6 +37,9 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `smorg-rb impact` follows the mixins a module applies from its `included`, `extended` or `prepended` hook (`base.extend(ClassMethods)`), the `ClassMethods` of an `ActiveSupport::Concern`, and mixins applied from outside a class body (`Const.extend(Mod)`, `Const.class_eval { extend Mod }`). A change to a method reached only this way was reported as SAFE.
+- `smorg-rb impact` no longer treats `include`, `extend`, `prepend` and `class_eval` on a class as calls that might run its conversion methods.
+
 ### Security
 
 ## [8.0.6] - 2026-12-22

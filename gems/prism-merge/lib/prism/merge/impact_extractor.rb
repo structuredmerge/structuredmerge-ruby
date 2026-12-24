@@ -51,6 +51,8 @@ module Prism
         ::Prism::ConstantPathOperatorWriteNode
       ].freeze
       HOOKS = {include: "included", extend: "extended", prepend: "prepended"}.freeze
+      BLOCK_EVALS = %i[class_eval module_eval class_exec module_exec].freeze
+      CONCERN = "ActiveSupport::Concern"
       FROZEN_STRINGS = /\A#.*\bfrozen[_-]string[_-]literal\s*:\s*true\b/i
 
       module_function
@@ -92,6 +94,7 @@ module Prism
           @scopes = []
           @calls = []
           @escapes = []
+          @mixins = []
           @ivars = Hash.new { |map, key| map[key] = Set.new }
           # The magic comment only counts in the leading comment block.
           @frozen_strings = source.each_line.take_while { |line| line.strip.empty? || line.lstrip.start_with?("#") }
@@ -123,7 +126,8 @@ module Prism
             calls: @calls.map { |call| settle(call) },
             dynamic_escapes: @escapes.map { |escape| escape.with(call: escape.call && settle(escape.call)) },
             parse_errors: parse_errors,
-            scopes: @scopes
+            scopes: @scopes,
+            mixins: @mixins
           )
         end
 
@@ -315,6 +319,12 @@ module Prism
             nesting: ctx.nesting + [id], scope: id, singleton: false, owner: nil, owner_name: nil,
             self_singleton: true, in_block: false, locals: {}, state: state, constant: nil
           )
+          if state.mixins[:extend].any? { |path| path.delete_prefix("::") == CONCERN }
+            # ActiveSupport::Concern extends ClassMethods onto whatever includes the module.
+            @mixins << Impact::MixinRecord.new(
+              target: "::#{id}", nesting: ctx.nesting + [id], kind: "extend", path: "::#{id}::ClassMethods", hook: "included"
+            )
+          end
           @scopes << Impact::ScopeRecord.new(
             id: id, kind: kind, superclass: superclass, includes: state.mixins[:include],
             extends: state.mixins[:extend], prepends: state.mixins[:prepend], nesting: ctx.nesting,
@@ -350,6 +360,7 @@ module Prism
             )
           end
           escape("method_missing", node, ctx.with(owner: nil), nil) if name == "method_missing"
+          hook_grants(node, scope, ctx) if singleton && scope && HOOKS.value?(name)
 
           inner = ctx.with(
             scope: scope, owner: id, owner_name: name, self_singleton: singleton, in_block: false, locals: {}
@@ -377,6 +388,7 @@ module Prism
           return if node.receiver.nil? && ctx.owner.nil? && ctx.scope && declaration(node, ctx)
 
           record_call(node, ctx)
+          late_mixins(node, ctx)
           visit(node.receiver, ctx) unless constant?(node.receiver)
           visit(node.arguments, ctx)
           visit(node.block, ctx)
@@ -484,6 +496,74 @@ module Prism
               )
             end
           end
+        end
+
+        # Mixins applied to a named class from outside its body:
+        # `Const.extend(Mod)` and `Const.class_eval { extend Mod }`.
+        def late_mixins(node, ctx)
+          return unless constant?(node.receiver)
+
+          # A bare mixin call in a class body is already a declaration there.
+          declared = ctx.scope && ctx.owner.nil?
+          each_mixin(node) do |call, kind, path|
+            @mixins << Impact::MixinRecord.new(target: node.receiver.slice, nesting: ctx.nesting, kind: kind.to_s, path: path)
+            implicit_call(call, ctx, HOOKS.fetch(kind), ["const", path], 1) unless declared && !call.equal?(node)
+          end
+        end
+
+        # What an `included`, `extended` or `prepended` hook mixes into its
+        # argument: `base.extend(ClassMethods)`.
+        def hook_grants(node, scope, ctx)
+          base = node.parameters&.requireds&.first
+          return unless base.is_a?(::Prism::RequiredParameterNode)
+
+          base_read = ->(value) { value.is_a?(::Prism::LocalVariableReadNode) && value.name == base.name }
+          each_call(node.body) do |call|
+            receiver = call.receiver
+            singleton = receiver.is_a?(::Prism::CallNode) && receiver.name == :singleton_class && base_read.call(receiver.receiver)
+            next unless singleton || base_read.call(receiver)
+
+            each_mixin(call, self_path: "::#{scope}") do |_, kind, path|
+              kind = :extend if singleton
+              @mixins << Impact::MixinRecord.new(
+                target: "::#{scope}", nesting: ctx.nesting, kind: kind.to_s, path: path, hook: node.name.to_s
+              )
+            end
+          end
+        end
+
+        # Yields `[call, kind, path]` for each module `node` mixes into its
+        # receiver, directly or through the statements of a `class_eval` block.
+        def each_mixin(node, self_path: nil, &block)
+          name = node.name
+          args = arguments(node)
+          if SEND_METHODS.include?(name)
+            name = literals(args.first(1)).first&.to_sym
+            args = args.drop(1)
+          end
+          if HOOKS.key?(name)
+            args.each do |arg|
+              path = constant?(arg) ? arg.slice : (self_path if arg.is_a?(::Prism::SelfNode))
+              yield node, name, path if path
+            end
+          elsif BLOCK_EVALS.include?(name) && args.empty? && node.block.is_a?(::Prism::BlockNode)
+            body = node.block.body
+            statements = body.is_a?(::Prism::StatementsNode) ? body.body : []
+            statements.each do |statement|
+              next unless statement.is_a?(::Prism::CallNode) && statement.receiver.nil? && HOOKS.key?(statement.name)
+
+              each_mixin(statement, self_path: self_path, &block)
+            end
+          end
+        end
+
+        # Every call in `node`, outside nested definitions.
+        def each_call(node, &block)
+          return unless node
+          return if node.is_a?(::Prism::DefNode) || node.is_a?(::Prism::ClassNode) || node.is_a?(::Prism::ModuleNode)
+
+          yield node if node.is_a?(::Prism::CallNode)
+          node.compact_child_nodes.each { |child| each_call(child, &block) }
         end
 
         def add_mixins(node, args, ctx)
