@@ -66,6 +66,16 @@ module Ast
       ]).freeze
       # Besides operators and `to_*` conversions: see `common_name?`.
       COMMON_NAMES = %w[inspect hash eql? equal? coerce].freeze
+      # Classes and modules Ruby and its standard library define. A dependency
+      # that names one reopens it; it does not own it.
+      CORE_CONSTANTS = %w[
+        Object BasicObject Kernel Module Class Comparable Enumerable Enumerator String Symbol Integer
+        Float Numeric Rational Complex BigDecimal Array Hash Range Struct Set Proc
+        Method UnboundMethod NilClass TrueClass FalseClass Exception StandardError RuntimeError ArgumentError Time Date
+        DateTime Regexp MatchData IO File Dir Process Signal Thread Mutex Queue
+        Fiber Random Math GC ObjectSpace Marshal Encoding OpenStruct Pathname URI Data
+        Binding Warning
+      ].freeze
       # Hooks Ruby runs when a class is subclassed or a module mixed in.
       HOOK_METHODS = %w[inherited included extended prepended].freeze
       MIXIN_LISTS = {"include" => :includes, "extend" => :extends, "prepend" => :prepends}.freeze
@@ -1011,6 +1021,9 @@ module Ast
               :body_changed
             end
             next unless kind
+            # Ruby still defines the class when a dependency stops reopening it.
+            # The methods it added there are symbols of their own.
+            next if kind == :removed && SCOPE_KINDS.include?(before.kind) && CORE_CONSTANTS.include?(id)
 
             @changes[id] = SymbolChange.new(
               symbol_id: id, name: before.name, kind: kind, file: (after || before).file,
