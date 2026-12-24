@@ -21,6 +21,7 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Added
 
 - Add experimental `smorg-rb impact` to identify Ruby calls affected by dependency upgrades, following inheritance, mixins and aliases, and to report each gap in the analysis.
+- `smorg-rb impact` types a receiver through what methods return and what constructors are given. A method whose body ends in `Const.new(...)` (also memoized as `@x ||= Const.new(...)`) returns a `Const`, so `client.auth_code.get_token` resolves when `client` and `auth_code` are such methods. An instance variable set from an `initialize` parameter holds the class every construction passes (`Strategy.new(self)`). Anything that could put another object there (an early `return`, a `rescue`, an attribute writer, a reassigned parameter, a subclass `initialize`, a construction with another or unknown argument) leaves the receiver untyped, as before.
 
 ### Changed
 

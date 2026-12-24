@@ -168,12 +168,24 @@ module Ast
       # dispatch: "method", "constant" or "super".
       # receiver_kind (method dispatch): "const", "new", "self", "literal" or "unknown".
       # owner: id of the enclosing method, when there is one.
+      # The receiver of a call, when it is itself a chain of calls:
+      # `client.auth_code` in `client.auth_code.get_token`. `kind` and `path`
+      # describe what the chain starts from (`self`, `const` or `new`, as in
+      # {CallSite}); `calls` are the methods applied to it, in order.
+      ReceiverChain = Data.define(:kind, :path, :calls)
+
+      # chain: the receiver as a {ReceiverChain}, when its type is not known
+      #   from the call alone. An instance variable is a chain of kind `ivar`
+      #   with its name as `path`.
+      # arg_types: for a call to `new`, `[kind, path]` of each positional
+      #   argument (`self`, `new`, or anything else), nil when not countable.
       CallSite = Data.define(
         :name, :qualifier, :file, :line, :offset, :target, :arguments, :dispatch,
-        :receiver_kind, :receiver_path, :nesting, :owner, :self_scope, :self_singleton, :in_block, :bypass_visibility, :member_name
+        :receiver_kind, :receiver_path, :nesting, :owner, :self_scope, :self_singleton, :in_block, :bypass_visibility,
+        :member_name, :chain, :arg_types
       ) do
-        def initialize(bypass_visibility: false, member_name: nil, **fields)
-          super(**fields, bypass_visibility: bypass_visibility, member_name: member_name)
+        def initialize(bypass_visibility: false, member_name: nil, chain: nil, arg_types: nil, **fields)
+          super(**fields, bypass_visibility: bypass_visibility, member_name: member_name, chain: chain, arg_types: arg_types)
         end
 
         def to_h
@@ -212,10 +224,22 @@ module Ast
         end
       end
 
+      # A method that always returns a new instance of one class: its body
+      # ends in `Const.new(...)`, possibly memoized. `path` is an unresolved
+      # constant path, looked up from `nesting`.
+      ReturnRecord = Data.define(:symbol, :path, :nesting)
+
+      # An assignment to an instance variable of `scope` (`singleton` when it
+      # belongs to the class itself). `kind` is `new` for `Const.new(...)`
+      # (`path`, looked up from `nesting`), `param` for a positional parameter
+      # of `initialize` that the method never reassigns (`position`), and
+      # `unknown` for anything else, including an attribute writer.
+      IvarRecord = Data.define(:scope, :singleton, :name, :kind, :path, :position, :nesting)
+
       FileFacts = Data.define(
-        :file, :language, :symbols, :calls, :dynamic_escapes, :parse_errors, :scopes, :mixins
+        :file, :language, :symbols, :calls, :dynamic_escapes, :parse_errors, :scopes, :mixins, :returns, :ivars
       ) do
-        def initialize(mixins: [], **fields)
+        def initialize(mixins: [], returns: [], ivars: [], **fields)
           super
         end
       end
@@ -333,6 +357,10 @@ module Ast
           @ancestors = {}
           @effective = {}
           @protocols = {}
+          @returns = {}
+          @ivar_writes = {}
+          @ivar_types = {}
+          @constructions = []
           add_facts(dependency, :dependency)
           add_facts(consumer, :consumer)
           apply_mixins(dependency + consumer)
@@ -528,6 +556,37 @@ module Ast
           end
         end
 
+        # The class a chained receiver is an instance of, when every method in
+        # the chain is known to return a new instance of one modelled class.
+        #
+        # @return [String, nil] scope id
+        def chain_type(call)
+          chain = call.chain
+          return unless chain
+
+          scope, singleton = case chain.kind
+          when "const" then [lookup_const(chain.path, call.nesting), true]
+          when "new" then [lookup_const(chain.path, call.nesting), false]
+          when "self" then [call.self_scope, call.self_singleton]
+          when "ivar" then [ivar_type(call.self_scope, call.self_singleton, chain.path), false]
+          end
+          # Outside any class, a bare call is a call to a top-level method.
+          toplevel = chain.kind == "self" && scope.nil?
+          chain.calls.each do |name|
+            entry = if toplevel
+              toplevel(name)
+            elsif scope && @scopes.key?(scope)
+              lookup(scope, name, singleton)
+            end
+            scope = entry && return_type(entry.id)
+            return unless scope
+
+            singleton = false
+            toplevel = false
+          end
+          scope
+        end
+
         # Every dependency symbol a call may dispatch to, including overrides
         # in descendants when the receiver is `self`.
         def targets(call)
@@ -600,6 +659,65 @@ module Ast
 
         private
 
+        # The modelled class every definition of `id` returns a new instance of.
+        def return_type(id)
+          types = @returns.fetch(id, []).map { |path, nesting| lookup_const(path, nesting) }.uniq
+          types.first if types.size == 1 && @scopes.key?(types.first)
+        end
+
+        # The modelled class an instance variable always holds: every
+        # assignment in the class, its ancestors and its descendants gives it
+        # a new instance of that class, or an `initialize` parameter that every
+        # construction fills with one.
+        def ivar_type(scope, singleton, name)
+          return unless scope
+
+          key = [scope, singleton, name]
+          return @ivar_types[key] if @ivar_types.key?(key)
+
+          @ivar_types[key] = nil
+          family = singleton ? [scope] : (ancestors(scope) | descendants(scope))
+          writes = family.flat_map { |id| @ivar_writes.fetch(id, []) }
+            .select { |record| record.name == name && record.singleton == singleton }
+          types = writes.map do |record|
+            case record.kind
+            when "new" then lookup_const(record.path, record.nesting)
+            when "param" then param_type(record)
+            end
+          end.uniq
+          @ivar_types[key] = (types.first if types.size == 1 && types.first && @scopes.key?(types.first))
+        end
+
+        # The class every construction passes for a parameter of `initialize`.
+        # A call to `new` on a receiver the model cannot type counts as a
+        # construction when it passes enough arguments.
+        def param_type(record)
+          initializer = "#{record.scope}#initialize"
+          return unless @symbols.key?(initializer)
+          # A subclass with its own initialize may pass something else to super.
+          return if descendants(record.scope).any? { |id| @symbols.key?("#{id}#initialize") }
+
+          types = @constructions.filter_map do |call|
+            built = if call.receiver_kind == "const"
+              lookup_const(call.receiver_path, call.nesting)
+            elsif call.receiver_kind == "self" && call.self_singleton
+              call.self_scope
+            end
+            if built
+              next unless @scopes.key?(built) && instance_method(built, "initialize")&.id == initializer
+            elsif call.arg_types && call.arg_types.size <= record.position
+              next
+            end
+            kind, path = call.arg_types&.[](record.position)
+            case kind
+            when "self" then [call.self_singleton ? nil : call.self_scope]
+            when "new" then [lookup_const(path, call.nesting)]
+            else [nil]
+            end
+          end.uniq
+          types.first.first if types.size == 1
+        end
+
         def lookup(scope_id, name, singleton, after: nil)
           singleton ? singleton_method(scope_id, name, after: after) : instance_method(scope_id, name, after: after)
         end
@@ -668,6 +786,9 @@ module Ast
           files.each do |facts|
             (facts.scopes || []).each { |scope| add_scope(scope, origin) }
             facts.symbols.each { |record| add_symbol(record, origin) }
+            (facts.returns || []).each { |record| (@returns[record.symbol] ||= []) << [record.path, record.nesting] }
+            (facts.ivars || []).each { |record| (@ivar_writes[record.scope] ||= []) << record }
+            @constructions.concat(facts.calls.select { |call| call.name == "new" && call.dispatch == "method" })
           end
         end
 
@@ -815,6 +936,9 @@ module Ast
         def compare
           @old = World.new(@before, @consumer)
           @new = World.new(@after, @consumer)
+          @before = type_chains(@before, [@old])
+          @after = type_chains(@after, [@new])
+          @consumer = type_chains(@consumer, [@old, @new])
           @old_symbols = @old.dependency_symbols
           @new_symbols = @new.dependency_symbols
           diff
@@ -1090,6 +1214,29 @@ module Ast
               queue << caller
             end
           end
+        end
+
+        # Type the receiver of a chained call, `client.auth_code.x` or
+        # `@client.x`, when every world given agrees on the class it is an
+        # instance of: the dependency's own calls in their version, the
+        # consumer's in both. Each link is a call site of its own, so a link
+        # that changed is still reported.
+        def type_chains(files, worlds)
+          files.map do |facts|
+            next facts if facts.calls.none?(&:chain)
+
+            facts.with(calls: facts.calls.map { |call| typed(call, worlds) })
+          end
+        end
+
+        def typed(call, worlds)
+          return call unless call.chain && call.receiver_kind == "unknown"
+
+          types = worlds.map { |world| world.chain_type(call) }.uniq
+          type = types.first
+          return call unless type && types.size == 1
+
+          call.with(receiver_kind: "new", receiver_path: "::#{type}", target: "#{type}##{call.name}")
         end
 
         def match_consumer_calls
