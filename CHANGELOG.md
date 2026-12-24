@@ -69,6 +69,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - smorg-rb impact: the lockfile and corpus modes name each gem file relative to its own require path, as `require` names it, so a consumer's `require` finds the file whatever the gem's require path is (`lib/concurrent-ruby` in concurrent-ruby). This replaces the `lib/` prefix stripping in the ast-merge analyzer, which missed such gems and which the Rust analyzer did not have (#250)
 - `smorg-rb impact` no longer counts the top-level code of a file as reached because the file reopens a namespace the consumer got from a file it requires. A file the consumer is not seen to load now counts only for what no loaded file declares.
 - `smorg-rb impact` reads a load path anchored at `__dir__` (`load "#{__dir__}/lib/version.rb"`) as a file beside the one that loads it. It counted as a load by a computed name.
+- `smorg-rb impact` no longer answers SAFE when a Ruby dependency changed, added or removed a `method_missing` that may answer a consumer call on a receiver of unknown type. Such calls are now one unchecked finding, UNKNOWN under `--strict`. A changed `respond_to_missing?` does the same for `respond_to?`.
 
 ### Security
 
