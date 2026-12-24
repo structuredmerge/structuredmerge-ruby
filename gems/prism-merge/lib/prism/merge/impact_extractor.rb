@@ -248,10 +248,14 @@ module Prism
 
         # Statements of a class body or file that run at load time and are
         # not declarations the model follows.
+        #
+        # @return [Array<Prism::Node, String>] statements, and markers for
+        #   the shape of the conditionals around them
         def residue(body)
           statements = body.is_a?(::Prism::StatementsNode) ? body.body : [body].compact
           statements.flat_map do |statement|
             case statement
+            when ::Prism::IfNode, ::Prism::UnlessNode then conditional_residue(statement)
             when ::Prism::SingletonClassNode
               statement.expression.is_a?(::Prism::SelfNode) ? residue(statement.body) : [statement]
             when ::Prism::DefNode, ::Prism::ClassNode, ::Prism::ModuleNode, ::Prism::AliasMethodNode,
@@ -265,8 +269,44 @@ module Prism
           end
         end
 
+        # A conditional runs its condition and the statements of the branch
+        # taken. The declarations in a branch are symbols like any other, so
+        # only which branch declares what is load-time code.
+        def conditional_residue(node, keyword = node.is_a?(::Prism::UnlessNode) ? "unless" : "if")
+          found = [node.predicate, "#{keyword}(#{declared(node.statements)})", *residue(node.statements)]
+          following = if node.is_a?(::Prism::UnlessNode)
+            node.else_clause
+          else
+            node.respond_to?(:subsequent) ? node.subsequent : node.consequent
+          end
+          case following
+          when ::Prism::ElseNode
+            found.push("else(#{declared(following.statements)})", *residue(following.statements))
+          when ::Prism::IfNode then found.concat(conditional_residue(following, "elsif"))
+          end
+          found << "end"
+        end
+
+        # The declarations directly in a branch, by what they declare.
+        def declared(body)
+          statements = body.is_a?(::Prism::StatementsNode) ? body.body : [body].compact
+          statements.filter_map do |statement|
+            case statement
+            when ::Prism::DefNode then "def #{statement.receiver&.slice}.#{statement.name}"
+            when ::Prism::ClassNode, ::Prism::ModuleNode then "scope #{statement.constant_path.slice}"
+            when ::Prism::ConstantWriteNode, ::Prism::ConstantOrWriteNode then "const #{statement.name}"
+            when ::Prism::ConstantPathWriteNode then "const #{statement.target.slice}"
+            when ::Prism::AliasMethodNode, ::Prism::UndefNode then statement.slice.split.join(" ")
+            when ::Prism::CallNode
+              statement.slice.split.join(" ") if statement.receiver.nil? && DECLARATIONS.include?(statement.name)
+            end
+          end.join(";")
+        end
+
         def residue_fingerprint(nodes)
-          nodes.empty? ? nil : nodes.map { |node| fingerprint(node) }.join(":")
+          return if nodes.empty?
+
+          nodes.map { |node| node.is_a?(String) ? node : fingerprint(node) }.join(":")
         end
 
         def open_scope(id, kind, superclass, node, ctx)

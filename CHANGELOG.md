@@ -25,6 +25,7 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Changed
 
 - `smorg-rb impact` reports findings in four levels: what breaks, what changed, what could not be checked and what was ruled out. The verdict now comes from the calls the model resolved; what could not be checked is listed and no longer makes the verdict UNKNOWN. `--strict` and the new `strict_verdict` JSON field keep the old rule. The JSON report gains `strict_verdict` and `findings`.
+- `smorg-rb impact` follows methods, classes and constants declared inside class-body and top-level conditionals as declarations. A change to one no longer counts as changed load-time code.
 - `smorg-rb impact` names load-time code only for classes the consumer reaches, counts the rest in one finding, and names the file whose load-time code changed.
 
 - [kc] kettle-jem/template: updated 1 project file since the last release:
