@@ -41,6 +41,7 @@ module Kettle
         TRANSIENT_BUNDLER_ERRORS = [
           "isn't a Gem::Specification (NilClass instead)",
           "undefined method 'content_address' for nil",
+          "was missing or broken. Try running `gem pristine ",
           "Text file busy",
           "Text+file+busy"
         ].freeze
@@ -2285,14 +2286,10 @@ module Kettle
         # with a known transient Bundler race. Returns the last result and how many times the command ran.
         def call_command_with_transient_bundler_retry(command, chdir:, env:, quiet:, command_runner:)
           calls = 0
-          mutating_bundle = bundle_install_mutating_command?(command)
+          lock_mode = bundle_install_mutating_command?(command) ? File::LOCK_EX : File::LOCK_SH
           loop do
             calls += 1
-            result = if mutating_bundle
-              with_bundle_install_lock(env) do
-                command_runner.call(command, chdir: chdir, env: env, quiet: quiet)
-              end
-            else
+            result = with_bundle_install_lock(env, mode: lock_mode) do
               command_runner.call(command, chdir: chdir, env: env, quiet: quiet)
             end
             return [result, calls] if result.fetch(:success) || calls >= TRANSIENT_BUNDLER_RETRY_ATTEMPTS
@@ -2326,11 +2323,11 @@ module Kettle
           File.join(base, "kettle-dev", "bundle-install-#{ruby_abi}.lock")
         end
 
-        def with_bundle_install_lock(env = ENV)
+        def with_bundle_install_lock(env = ENV, mode: File::LOCK_EX)
           lock_path = bundle_install_lock_path(env)
           FileUtils.mkdir_p(File.dirname(lock_path))
           File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |lock|
-            lock.flock(File::LOCK_EX)
+            lock.flock(mode)
             yield
           ensure
             lock&.flock(File::LOCK_UN)
@@ -2348,7 +2345,9 @@ module Kettle
           calls = 0
           loop do
             calls += 1
-            stdout, stderr, status = Open3.capture3(env, *argv, chdir: chdir)
+            stdout, stderr, status = with_bundle_install_lock(env, mode: File::LOCK_SH) do
+              Open3.capture3(env, *argv, chdir: chdir)
+            end
             return [stdout, stderr, status] if status.success? || calls >= TRANSIENT_BUNDLER_RETRY_ATTEMPTS
             return [stdout, stderr, status] unless transient_bundler_failure?(stderr)
 

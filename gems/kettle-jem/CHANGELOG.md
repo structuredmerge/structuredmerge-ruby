@@ -44,6 +44,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - kettle-jem-template-20261223-001 - Ignore Combustion internal application test logs.
 
+- Retry Bundler 4 `Bundler::GemspecError` missing/broken git-gemspec races and hold a shared flock (`LOCK_SH`) on non-mutating Bundler steps and probes
+
 ### Security
 
 ## [8.0.9] - 2026-12-22
