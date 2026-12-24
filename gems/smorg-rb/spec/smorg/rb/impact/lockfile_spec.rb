@@ -227,6 +227,21 @@ RSpec.describe Smorg::RB::Impact::Lockfile do
     end
   end
 
+  describe ".relative_require_paths" do
+    it "prefers raw_require_paths and drops absolute extension directories added by RubyGems 4" do
+      spec = instance_double(
+        Gem::Specification,
+        raw_require_paths: ["lib"],
+        require_paths: ["lib", "/usr/lib/ruby/gems/4.0.0/extensions/x86_64-linux/4.0.0/cgi-0.4.1"]
+      )
+      expect(described_class.relative_require_paths(spec)).to eq(["lib"])
+
+      fallback_spec = instance_double(Gem::Specification, require_paths: ["/abs/ext", "lib"])
+      allow(fallback_spec).to receive(:respond_to?).with(:raw_require_paths).and_return(false)
+      expect(described_class.relative_require_paths(fallback_spec)).to eq(["lib"])
+    end
+  end
+
   describe "CLI integration (Smorg::RB::Impact.run)" do
     it "runs --lockfile-before/--lockfile-after with --json and prints limits in text mode" do
       Dir.mktmpdir("smorg-rb-lock-cli") do |dir|

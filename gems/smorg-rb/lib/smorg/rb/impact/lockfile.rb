@@ -273,7 +273,7 @@ module Smorg
           if installed && File.directory?(installed.full_gem_path)
             return MaterializedGem.new(
               root: installed.full_gem_path,
-              require_paths: installed.require_paths.empty? ? ["lib"] : installed.require_paths,
+              require_paths: relative_require_paths(installed),
               native_extension: !installed.extensions.empty?
             )
           end
@@ -304,9 +304,15 @@ module Smorg
 
           MaterializedGem.new(
             root: unpacked_root,
-            require_paths: spec.require_paths.empty? ? ["lib"] : spec.require_paths,
+            require_paths: relative_require_paths(spec),
             native_extension: !spec.extensions.empty?
           )
+        end
+
+        def relative_require_paths(spec)
+          raw = spec.respond_to?(:raw_require_paths) ? spec.raw_require_paths : spec.require_paths
+          paths = Array(raw).map(&:to_s).reject { |p| p.empty? || Pathname.new(p).absolute? }
+          paths.empty? ? ["lib"] : paths
         end
 
         def classify_source(source)
