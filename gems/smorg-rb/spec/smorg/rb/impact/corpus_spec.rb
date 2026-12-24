@@ -153,9 +153,10 @@ RSpec.describe Smorg::RB::Impact::Corpus do
 
       result = described_class.run([entry], source_resolver: resolver).results.first
 
-      # The changed file is one the consumer requires, and the new require
-      # names a file of the gem, not an outside library.
-      expect(result.unchecked_checks).to eq(["load_time_required"])
+      # The changed file is one the consumer requires, so its load-time code
+      # is a change in behaviour. The new require names a file of the gem,
+      # not an outside library.
+      expect([result.verdict, result.unchecked_checks]).to eq([:behavioral, []])
     end
   end
 

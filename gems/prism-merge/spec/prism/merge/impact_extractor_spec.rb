@@ -46,6 +46,17 @@ RSpec.describe Prism::Merge::ImpactExtractor do
     expect(facts.symbols.map(&:id)).to include("Outer#inner")
   end
 
+  it "records what a file loads, and what it loads by a name it computes" do
+    facts = extract("require \"a/b\"\nrequire_relative \"c\"\nKernel.require \"d\"\nrequire name\nload \"e.rb\"\nBundler.require(:default)\nmodule Dep\n  autoload :One, \"dep/one\"\n  Other.autoload(\"Two\", \"dep/two\")\n  autoload name, \"dep/x\"\n  loader = Zeitwerk::Loader.for_gem\n  const_get(:Fixed)\n  const_get(name)\nend\nautoload :Top, \"top\"\n")
+    expect(facts.requires.map { |record| [record.path, record.relative] }).to eq([["a/b", false], ["c", true], ["d", false]])
+    expect(facts.autoloads.map { |record| [record.const, record.path] })
+      .to eq([["Dep::One", "dep/one"], ["Other::Two", "dep/two"], ["Top", "top"]])
+    expect(facts.dynamic_loads).to eq([
+      "require at x.rb:4", "load at x.rb:5", "Bundler.require at x.rb:6", "autoload at x.rb:10", "Zeitwerk at x.rb:11",
+      "const_get at x.rb:13"
+    ])
+  end
+
   it "types described_class and locals that hold a class" do
     facts = extract("RSpec.describe Dep::Base do\n  context 'built' do\n    it { described_class.make }\n    it { described_class.new.run }\n  end\nend\nklass = Dep::Base\nklass.hold\nsub = Class.new(Dep::Base)\nsub.new.go\nbuilt = Class.new { def own; end }\nbuilt.name\ndescribed_class.stray\n")
     typed = facts.calls.to_h { |call| [call.name, [call.name, call.receiver_kind, call.receiver_path]] }
