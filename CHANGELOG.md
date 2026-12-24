@@ -76,6 +76,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - `smorg-rb impact` reads a load path anchored at `__dir__` (`load "#{__dir__}/lib/version.rb"`) as a file beside the one that loads it. It counted as a load by a computed name.
 - `smorg-rb impact` no longer answers SAFE when a Ruby dependency changed, added or removed a `method_missing` that may answer a consumer call on a receiver of unknown type. Such calls are now one unchecked finding, UNKNOWN under `--strict`. A changed `respond_to_missing?` does the same for `respond_to?`.
 
+- `rbs-merge` names a node of an anonymous class when a freeze block partly overlaps it, so the merge raises `InvalidStructureError`. It raised `NoMethodError`.
+
 ### Security
 
 ## [8.0.6] - 2026-12-22
