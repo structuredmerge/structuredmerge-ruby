@@ -46,6 +46,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - `smorg-rb impact` counts the top-level code of a file as reached only when that file declares something the consumer reaches. It was listed as reached whenever any file was.
 - ruby-merge reads `# :nocov: reason` as a coverage directive, as SimpleCov does. A marker followed by a reason was taken for prose, which left its closing marker unpaired and printed an `unclosed coverage directive` warning.
 - `smorg-rb impact` no longer reports BREAKING when a dependency stops reopening a class Ruby itself defines (`Date`, `String`, `Regexp` and the like). The methods it added there are still reported as removed.
+- `smorg-rb impact` no longer reports that `send` may reach changed code when no method changed. A release that only bumps a version constant now reads SAFE with `--strict`.
 
 ### Security
 
