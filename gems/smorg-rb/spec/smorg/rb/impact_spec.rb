@@ -216,4 +216,21 @@ RSpec.describe Smorg::RB::Impact do
       expect(unchecked.map { |finding| finding.fetch("check") }).to eq(["load_time_required"])
     end
   end
+
+  it "does not take reopening a loaded namespace to show an unloaded file ran" do
+    extra = ->(n) { "$dep_extra = #{n}\nmodule Dep\n  module Extra\n  end\nend\n" }
+    dep = ->(n) { {"dep.rb" => "module Dep\n  def self.hi = 1\nend\n", "dep/extra.rb" => extra.call(n)} }
+    checks = lambda do |consumer_source|
+      with_dirs(before_files: dep.call(1), after_files: dep.call(2), consumer_files: {"app.rb" => consumer_source}) do |before, after, consumer|
+        status, report, err = run_impact_json(before, after, consumer)
+        expect([status, err]).to eq([0, ""])
+        report.fetch("findings").select { |finding| finding.fetch("level") == "unchecked" }.map { |finding| finding.fetch("check") }
+      end
+    end
+    expect(checks.call("require \"dep\"\nDep.hi\n")).to eq(["load_time_unreached"])
+    # Naming what only the unloaded file declares means it was loaded somehow.
+    expect(checks.call("require \"dep\"\nDep::Extra\n")).to eq(["load_time_reached"])
+    # With no require to go by, declaring the namespace is all there is.
+    expect(checks.call("Dep.hi\n")).to eq(["load_time_reached"])
+  end
 end
