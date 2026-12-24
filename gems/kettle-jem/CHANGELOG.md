@@ -28,6 +28,12 @@ Please file a bug if you notice a violation of semantic versioning.
 - [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
   - codecov/codecov-action v7.1.1 (303a32d7a59b442fa8d48b6a1cc6825c09c847a5) -> v7.2.0 (84b928902c8a96b3233d9019a0c1384c2a593d32)
 
+- [kc] kettle-jem/template: updated 6 project files since the last release:
+  - code and tests (1)
+  - dependencies (3)
+  - documentation (1)
+  - workflows (1)
+
 ### Deprecated
 
 ### Removed
@@ -35,6 +41,8 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 - Show warnings in quiet mode, avoid seeding nonexistent kettle-drift conflicts, preserve one copy of dependency conflict documentation, and ignore internal test logs.
+
+- kettle-jem-template-20261223-001 - Ignore Combustion internal application test logs.
 
 ### Security
 
