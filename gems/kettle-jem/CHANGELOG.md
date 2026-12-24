@@ -25,6 +25,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
   - yard-fence (>= 0.9.13 -> >= 0.9.14)
 
+- [kc] kettle-jem-workflow-pins: Update pinned GitHub Actions in kettle-jem templates:
+  - codecov/codecov-action v7.1.1 (303a32d7a59b442fa8d48b6a1cc6825c09c847a5) -> v7.2.0 (84b928902c8a96b3233d9019a0c1384c2a593d32)
+
 ### Deprecated
 
 ### Removed
