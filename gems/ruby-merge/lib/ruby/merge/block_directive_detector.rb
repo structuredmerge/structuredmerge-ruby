@@ -40,8 +40,10 @@ module Ruby
           SIMPLECOV_ENABLE_RE
         end
 
+        # As SimpleCov reads it: the token may be followed by a reason,
+        # `# :nocov: only runs on JRuby`.
         def nocov_re(nocov_token = NOCOV_TOKEN)
-          /\A\s*#\s?#{Regexp.escape(nocov_token)}\s*\z/i
+          /\A\s*#\s*#{Regexp.escape(nocov_token)}(?=\s|\z)/i
         end
       end
 
