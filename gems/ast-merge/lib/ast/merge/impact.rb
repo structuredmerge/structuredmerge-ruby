@@ -88,6 +88,9 @@ module Ast
       CORE_ROOTS = %w[Object Kernel BasicObject].freeze
       # The checks a dependency the consumer never touches cannot fail.
       UNTOUCHED = %i[load_time_unreached requires_changed unresolved_receiver dynamic_dispatch].freeze
+      # The hooks Ruby falls back to for a name no method has, with the call
+      # each answers (nil: any call).
+      FALLBACKS = {"method_missing" => nil, "respond_to_missing?" => "respond_to?"}.freeze
       # Methods Ruby calls itself, by a protocol of the language: a change to
       # one can be met by code that never writes its name.
       IMPLICIT_NAMES = (HOOK_METHODS + %w[
@@ -992,6 +995,7 @@ module Ast
             compare
             note_load_time
             match_consumer_calls
+            note_fallbacks
             check_consumer_escapes
             rule_out_untouched
           end
@@ -1340,6 +1344,44 @@ module Ast
             "#{common.sum { |_name, calls| calls.size }} call site(s), first at #{first.file}:#{first.line}", :unresolved_receiver)
         end
 
+        # A `method_missing` answers names no method has, and a
+        # `respond_to_missing?` answers for them. When one changed, came or
+        # went, a call on a receiver of unknown type may be one it answers.
+        def note_fallbacks
+          @fallbacks = []
+          FALLBACKS.each do |hook, asked|
+            ids = fallback_ids(hook)
+            @fallbacks.concat(ids)
+            calls = ids.empty? ? [] : @consumer.flat_map(&:calls).select { |call| (asked.nil? || call.name == asked) && unanswered?(call) }
+            next if calls.empty?
+
+            more = (ids.size > 1) ? " and #{ids.size - 1} more" : ""
+            first = calls.first
+            note("`#{ids.first}`#{more} changed and may answer #{asked ? "`#{asked}`" : "calls"} on unresolved receivers: " \
+              "#{calls.size} call site(s), first at #{first.file}:#{first.line}", :unresolved_receiver)
+          end
+        end
+
+        def fallback_ids(hook)
+          [@old_symbols, @new_symbols].flat_map(&:values).filter_map do |entry|
+            record = entry.record
+            next unless entry.origin == :dependency && record.name == hook && METHOD_KINDS.include?(record.kind)
+
+            record.id if @changes.key?(record.id) || !(@old_symbols.key?(record.id) && @new_symbols.key?(record.id))
+          end.uniq.sort
+        end
+
+        # Whether nothing the model knows answers this call.
+        def unanswered?(call)
+          return false unless call.dispatch == "method" && !may_hit_changed?(call)
+
+          case call.receiver_kind
+          when "unknown" then true
+          when "self" then call.in_block && @old.resolve(call).first.nil? && @new.resolve(call).first.nil?
+          else false
+          end
+        end
+
         # Operators and conversions nearly every class defines. A call to one
         # on a receiver of unknown type says little, so they share one line.
         def common_name?(name)
@@ -1445,7 +1487,7 @@ module Ast
           return false if @reached.any? { |id| own.call(id) && (@old.dependency_scope?(id) || @new.dependency_scope?(id)) }
           return false if @reached_symbols.any? { |id| own.call(id) && (@old_symbols[id] || @new_symbols[id])&.origin == :dependency }
 
-          met = @changes.each_key.select { |id| shared?(id) }
+          met = (@changes.keys + (@fallbacks || [])).uniq.select { |id| shared?(id) }
           return true if met.empty?
           # A name computed when the program runs may be any of them.
           return false if @consumer.any? { |facts| facts.dynamic_escapes.any? }
