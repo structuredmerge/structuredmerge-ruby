@@ -88,6 +88,16 @@ module Ast
       CORE_ROOTS = %w[Object Kernel BasicObject].freeze
       # The checks a dependency the consumer never touches cannot fail.
       UNTOUCHED = %i[load_time_unreached requires_changed unresolved_receiver dynamic_dispatch].freeze
+      # Methods Ruby calls itself, by a protocol of the language: a change to
+      # one can be met by code that never writes its name.
+      IMPLICIT_NAMES = (HOOK_METHODS + %w[
+        initialize initialize_copy initialize_dup initialize_clone new allocate dup clone freeze
+        each succ call hash eql? equal? coerce inspect write
+        method_missing respond_to? respond_to_missing? const_missing method_added singleton_method_added
+        to_s to_str to_a to_ary to_h to_hash to_proc to_sym to_int to_io to_path to_enum
+        exception message full_message detailed_message backtrace marshal_dump marshal_load _dump _load
+        require require_relative load autoload
+      ]).freeze
       # Core mixins of the classes literals belong to.
       CORE_ANCESTORS = {
         "String" => %w[Comparable], "Symbol" => %w[Comparable], "Integer" => %w[Numeric Comparable],
@@ -1435,7 +1445,22 @@ module Ast
           return false if @reached.any? { |id| own.call(id) && (@old.dependency_scope?(id) || @new.dependency_scope?(id)) }
           return false if @reached_symbols.any? { |id| own.call(id) && (@old_symbols[id] || @new_symbols[id])&.origin == :dependency }
 
-          @changes.each_key.none? { |id| shared?(id) }
+          met = @changes.each_key.select { |id| shared?(id) }
+          return true if met.empty?
+          # A name computed when the program runs may be any of them.
+          return false if @consumer.any? { |facts| facts.dynamic_escapes.any? }
+
+          written = constant_names(@consumer).merge(@consumer.flat_map(&:calls).map(&:name))
+          met.none? do |id|
+            name = (@old_symbols[id] || @new_symbols[id])&.record&.name.to_s
+            name.empty? || implicit?(name) || written.include?(name)
+          end
+        end
+
+        # Whether Ruby calls a method of this name itself, with no call
+        # written: an operator, or a name in a protocol of the language.
+        def implicit?(name)
+          !name.match?(/\A[a-z_]/i) || IMPLICIT_NAMES.include?(name)
         end
 
         def core?(id)
