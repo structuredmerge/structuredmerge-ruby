@@ -23,6 +23,14 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Changed
 
 - [kc] kettle-jem-deps-floor: Update kettle-jem template dependency floors:
+  - kettle-changelog (>= 1.0.30 -> >= 1.0.31)
+  - kettle-dev (>= 3.1.50 -> >= 3.1.51)
+  - kettle-drift (>= 1.0.26 -> >= 1.0.27)
+  - kettle-family (>= 1.3.84 -> >= 1.3.85)
+  - kettle-soup-cover (>= 3.0.23 -> >= 3.0.24)
+  - kettle-sponsors (>= 2.0.7 -> >= 2.0.8)
+  - kettle-test (>= 2.0.37 -> >= 2.0.38)
+  - nomono (>= 1.1.26 -> >= 1.1.27)
   - rspec-stubbed_env (>= 1.0.21 -> >= 1.0.22)
   - yard-fence (>= 0.9.13 -> >= 0.9.14)
 
