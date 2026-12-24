@@ -1153,10 +1153,12 @@ module Ast
             next unless change.via || change.kind == :transitive_body_changed || @old.scope_body(id) != @new.scope_body(id)
 
             files = load_time_files(id, *bodies)
-            if (id == MAIN) ? files.any? { |file| reached_files(reached).include?(file) } : reached.include?(id)
-              note("load-time code of #{id} changed (#{files.first || change.file})", :load_time_reached)
+            # Top-level code concerns the consumer when its file declares something reached.
+            file = (id == MAIN) ? files.find { |candidate| reached_files(reached).include?(candidate) } : files.first
+            if (id == MAIN) ? file : reached.include?(id)
+              note("load-time code of #{id} changed (#{file || change.file})", :load_time_reached)
             else
-              unreached << id
+              unreached << ((id == MAIN && files.any?) ? "#{id} (#{files.first})" : id)
             end
           end
           return if unreached.empty?
@@ -1234,7 +1236,7 @@ module Ast
           files = Set.new
           [@before, @after].each do |facts_list|
             facts_list.each do |facts|
-              files << facts.file if (facts.scopes || []).any? { |scope| scopes.include?(scope.id) } ||
+              files << facts.file if (facts.scopes || []).any? { |scope| scope.id != MAIN && scopes.include?(scope.id) } ||
                 facts.symbols.any? { |record| @reached_symbols.include?(record.id) }
             end
           end
