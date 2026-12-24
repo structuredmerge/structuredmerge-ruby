@@ -54,6 +54,8 @@ module Prism
       BLOCK_EVALS = %i[class_eval module_eval class_exec module_exec].freeze
       CONCERN = "ActiveSupport::Concern"
       MAX_CHAIN = 4
+      TAG_PRIVATE = /@api\s+private\b|@private\b|:nodoc:/
+      TAG_DEPRECATED = /@deprecated\b/
       FROZEN_STRINGS = /\A#.*\bfrozen[_-]string[_-]literal\s*:\s*true\b/i
 
       module_function
@@ -71,7 +73,42 @@ module Prism
 
         walker.walk(analysis.parse_result.value)
         reads, writes = globals(analysis.parse_result.value)
-        walker.facts(parse_errors).with(global_reads: reads, global_writes: writes)
+        facts = walker.facts(parse_errors)
+        facts.with(global_reads: reads, global_writes: writes, tags: tags(analysis.parse_result.comments, source, facts))
+      end
+
+      # What the comments say about each declaration: the comment lines right
+      # above it, and a comment after it on its own line.
+      #
+      # @param comments [Array<Prism::Comment>]
+      # @param source [String]
+      # @param facts [Ast::Merge::Impact::FileFacts]
+      # @return [Array<Ast::Merge::Impact::TagRecord>]
+      def tags(comments, source, facts)
+        lines = source.lines
+        text = {}
+        above = {}
+        comments.each do |comment|
+          location = comment.location
+          next unless location.start_line == location.end_line
+
+          text[location.start_line] = location.slice
+          above[location.start_line] = lines[location.start_line - 1].to_s.lstrip.start_with?("#")
+        end
+        declared = facts.symbols.map { |record| [record.id, record.line] } + (facts.scopes || []).map { |scope| [scope.id, scope.line] }
+        declared.uniq.flat_map do |id, line|
+          said = [text[line]]
+          cursor = line - 1
+          while above[cursor]
+            said << text[cursor]
+            cursor -= 1
+          end
+          said = said.compact.join("\n")
+          found = []
+          found << "private" if said.match?(TAG_PRIVATE)
+          found << "deprecated" if said.match?(TAG_DEPRECATED)
+          found.map { |tag| Ast::Merge::Impact::TagRecord.new(id: id, tag: tag) }
+        end.concat(facts.tags).uniq.sort_by { |record| [record.id, record.tag] }
       end
 
       # The global variables a file reads and assigns, each list sorted.
@@ -131,6 +168,7 @@ module Prism
           @requires = []
           @autoloads = []
           @dynamic_loads = []
+          @hidden = []
           @ivar_writes = []
           @ivars = Hash.new { |map, key| map[key] = Set.new }
           # The magic comment only counts in the leading comment block.
@@ -169,7 +207,8 @@ module Prism
             ivars: @ivar_writes,
             requires: @requires,
             autoloads: @autoloads,
-            dynamic_loads: @dynamic_loads.uniq
+            dynamic_loads: @dynamic_loads.uniq,
+            tags: @hidden.uniq.map { |id| Impact::TagRecord.new(id: id, tag: "private") }
           )
         end
 
@@ -551,7 +590,11 @@ module Prism
 
         def export(id, visibility)
           index = @symbols.rindex { |symbol| symbol.id == id }
-          return unless index
+          unless index
+            # A class or module is not a symbol of its own: keep the word.
+            (visibility == :private) ? @hidden << id : @hidden.delete(id)
+            return
+          end
 
           symbol = @symbols[index]
           @symbols[index] = symbol.with(

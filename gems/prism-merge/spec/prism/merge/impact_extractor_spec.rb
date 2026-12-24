@@ -63,6 +63,11 @@ RSpec.describe Prism::Merge::ImpactExtractor do
     expect(facts.global_reads).to eq(%w[$! $-w $new $old $seen $stderr])
   end
 
+  it "records what comments and private_constant say about declarations" do
+    facts = extract("# Kept apart.\n\n# @api private\nmodule Lib\n  # Sizes things.\n  # @deprecated use {#count}\n  def size; end\n\n  def b; end # :nodoc:\n\n  # @privateer is not a tag\n  def c; end\n  LIMIT = 1 # @private\n  class Inner; end\n  class Shown; end\n  private_constant :Inner, :Shown\n  public_constant :Shown\nend\n")
+    expect(facts.tags.map { |record| [record.id, record.tag] }).to eq([["Lib", "private"], ["Lib#b", "private"], ["Lib#size", "deprecated"], ["Lib::Inner", "private"], ["Lib::LIMIT", "private"]])
+  end
+
   it "types described_class and locals that hold a class" do
     facts = extract("RSpec.describe Dep::Base do\n  context 'built' do\n    it { described_class.make }\n    it { described_class.new.run }\n  end\nend\nklass = Dep::Base\nklass.hold\nsub = Class.new(Dep::Base)\nsub.new.go\nbuilt = Class.new { def own; end }\nbuilt.name\ndescribed_class.stray\n")
     typed = facts.calls.to_h { |call| [call.name, [call.name, call.receiver_kind, call.receiver_path]] }
