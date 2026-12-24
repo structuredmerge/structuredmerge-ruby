@@ -55,6 +55,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - `smorg-rb impact` rules out what a Ruby dependency could only do through another library: when the consumer neither requires nor names it, its load-time changes, changed requires, and name matches on untyped receivers no longer make `--strict` answer UNKNOWN. Each such finding says so. The doubt stays when the consumer calls `Bundler.require` or loads by a computed name, reads a global the dependency assigns, or when the dependency changed something at top level, in a class Ruby defines, or in a class the consumer declares.
 - `smorg-rb impact` rules out more of what an untouched Ruby dependency cannot do: a changed method or constant at top level, in a class Ruby defines, or in a class the consumer declares keeps the doubt only when the consumer could meet it. That is when the consumer writes its name, computes a method name (`send`), or Ruby calls it itself (an operator, `to_s`, `each`, `initialize`, `require` and the like). A dependency that patches `String` with a method the consumer never calls no longer makes `--strict` answer UNKNOWN.
 
+- tree_haver: Require `structuredmerge-core` `~> 0.6` (was `~> 0.5`). Core 0.6.0 is built with updated Rust dependencies that fix published security advisories.
+
 ### Deprecated
 
 ### Removed
