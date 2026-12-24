@@ -8,6 +8,14 @@ GIT
       rubocop (>= 1.72.1, < 2.0)
 
 PATH
+  remote: ../../../core-wt/packages/ruby
+  specs:
+    structuredmerge-core (0.6.0)
+      rb_sys (>= 0.9.130, < 0.10)
+      sorbet-runtime (~> 0.6)
+      version_gem (~> 1.1, >= 1.1.17)
+
+PATH
   remote: ../ast-crispr-markdown-markly
   specs:
     ast-crispr-markdown-markly (8.0.6)
@@ -753,10 +761,6 @@ GEM
     stringio (3.2.3)
     strings-ansi (0.2.0)
     strscan (3.2.1)
-    structuredmerge-core (0.5.0)
-      rb_sys (>= 0.9.130, < 0.10)
-      sorbet-runtime (~> 0.6)
-      version_gem (~> 1.1, >= 1.1.17)
     terminal-table (4.1.0)
       unicode-display_width (>= 1.1.1, < 4)
     thor (1.5.0)
@@ -911,6 +915,7 @@ DEPENDENCIES
   standard (~> 1.57, >= 1.57.0)
   stone_checksums (~> 1.0, >= 1.0.13)
   stringio (>= 3.2.0)
+  structuredmerge-core!
   toml-merge!
   tree_haver!
   turbo_tests2 (~> 4.0, >= 4.0.4)
@@ -1117,7 +1122,7 @@ CHECKSUMS
   stringio (3.2.3) sha256=a1efa290dd9230be713d21ea2108c34683e18b9a3e1a35c0dda62d9cda760be3
   strings-ansi (0.2.0) sha256=90262d760ea4a94cc2ae8d58205277a343409c288cbe7c29416b1826bd511c88
   strscan (3.2.1) sha256=4cc1ca69281dbf5d2c217ae3398757e6e9b85dc454dd123cbe06323d07d58895
-  structuredmerge-core (0.5.0) sha256=1728d65b0202cb89f545c2b58ce12f6e48aaa8d6c4738d1ad9af4333d83ed9ef
+  structuredmerge-core (0.6.0)
   terminal-table (4.1.0) sha256=420b206116f1c8c68719814100ed760c57c61e12ae250f973a904b55f45c3266
   thor (1.5.0) sha256=e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73
   timecop (0.9.12) sha256=f6848df2b1c54a3a4172db519f00c5cccd8e7ca91670f7940217b67f998b6ce7
