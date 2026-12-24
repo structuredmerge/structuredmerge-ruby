@@ -30,6 +30,22 @@ RSpec.describe Prism::Merge::ImpactExtractor do
     expect(facts.scopes.map(&:id)).to contain_exactly("Outer", "Outer::Inner")
   end
 
+  it "reads the block of Class.new and Module.new as a class or module body" do
+    facts = extract("module Outer\n  Named = Class.new(Base) do\n    include Mixin\n    def go; end\n  end\n  Class.new do\n    extend Macros\n    macro :a\n  end\n  Module.new { def help; end }\n  def build\n    Class.new { def inner; end }\n  end\nend\n")
+    scopes = facts.scopes.to_h { |scope| [scope.id, scope] }
+    expect(scopes.keys).to contain_exactly(
+      "Outer", "Outer::Named", "<class x.rb Outer 1>", "<module x.rb Outer 2>"
+    )
+    expect(scopes["Outer::Named"].to_h).to include(kind: "class", superclass: "Base", includes: ["Mixin"], nesting: ["Outer"])
+    expect(scopes["<class x.rb Outer 1>"].to_h).to include(kind: "class", superclass: nil, extends: ["Macros"])
+    expect(scopes["<module x.rb Outer 2>"].kind).to eq("module")
+    expect(facts.symbols.map(&:id)).to include("Outer::Named#go", "<module x.rb Outer 2>#help")
+    macro = facts.calls.find { |call| call.name == "macro" }
+    expect([macro.self_scope, macro.self_singleton, macro.nesting]).to eq(["<class x.rb Outer 1>", true, ["Outer"]])
+    # Inside a method the block is not read as a class body.
+    expect(facts.symbols.map(&:id)).to include("Outer#inner")
+  end
+
   it "records methods with visibility and canonical signatures" do
     found = symbols(<<~RUBY)
       class A
