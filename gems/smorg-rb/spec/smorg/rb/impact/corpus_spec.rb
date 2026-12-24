@@ -1,0 +1,105 @@
+# frozen_string_literal: true
+
+require "digest"
+require "fileutils"
+require "json"
+require "tmpdir"
+
+RSpec.describe Smorg::RB::Impact::Corpus do
+  let(:manifest_path) { File.expand_path("../../../fixtures/impact_corpus.json", __dir__) }
+
+  def write_tree(root, files)
+    files.each do |rel, content|
+      path = File.join(root, rel)
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, content)
+    end
+  end
+
+  describe ".load_manifest" do
+    it "loads the pinned 20-pair real-gem manifest with SHA-256 digests and consumer snippets" do
+      entries = described_class.load_manifest(manifest_path)
+
+      expect(entries.size).to be >= 20
+      entries.each do |entry|
+        expect(entry.name).not_to be_empty
+        expect(entry.before).not_to be_empty
+        expect(entry.after).not_to be_empty
+        expect(entry.before).not_to eq(entry.after)
+        expect(entry.before_sha256).to match(/\A[0-9a-f]{64}\z/)
+        expect(entry.after_sha256).to match(/\A[0-9a-f]{64}\z/)
+        expect(entry.consumer).not_to be_empty
+      end
+    end
+  end
+
+  describe ".fetch_and_verify_gem" do
+    it "rejects a cached gem whose SHA-256 does not match the pinned manifest" do
+      Dir.mktmpdir("smorg-rb-corpus-sha") do |dir|
+        cache = File.join(dir, "cache")
+        FileUtils.mkdir_p(cache)
+        File.write(File.join(cache, "demo-1.0.0.gem"), "corrupted-bytes")
+
+        expect {
+          described_class.fetch_and_verify_gem(
+            "demo", "1.0.0",
+            expected_sha256: "0" * 64,
+            cache_dir: cache,
+            workdir: File.join(dir, "work")
+          )
+        }.to raise_error(ArgumentError, /SHA-256 mismatch for demo-1\.0\.0\.gem/)
+      end
+    end
+  end
+
+  describe ".run and .tally_results" do
+    it "tallies verdicts, strict verdicts, and uncertainty categories across entries" do
+      entries = [
+        described_class::Entry.new(
+          name: "alpha", before: "1.0.0", before_sha256: "a" * 64,
+          after: "1.1.0", after_sha256: "b" * 64,
+          consumer: "Alpha.call(1)\n"
+        ),
+        described_class::Entry.new(
+          name: "beta", before: "1.0.0", before_sha256: "c" * 64,
+          after: "1.1.0", after_sha256: "d" * 64,
+          consumer: "Beta.public_send(m)\n"
+        )
+      ]
+
+      trees = {
+        ["alpha", "1.0.0"] => {"lib/alpha.rb" => "module Alpha; def self.call(x); x + 1; end; end\n"},
+        ["alpha", "1.1.0"] => {"lib/alpha.rb" => "module Alpha; def self.call(x, y:); x + y; end; end\n"},
+        ["beta", "1.0.0"] => {"lib/beta.rb" => "module Beta; def self.foo; 1; end; end\n"},
+        ["beta", "1.1.0"] => {"lib/beta.rb" => "module Beta; def self.foo; 2; end; end\n"}
+      }
+
+      resolver = lambda do |name, version, expected_sha256:, cache_dir:, workdir:|
+        root = File.join(workdir, "#{name}-#{version}")
+        write_tree(root, trees.fetch([name, version]))
+        Smorg::RB::Impact::Lockfile::MaterializedGem.new(root: root, require_paths: ["lib"], native_extension: false)
+      end
+
+      tally = described_class.run(entries, source_resolver: resolver)
+
+      expect(tally.total).to eq(2)
+      expect(tally.verdict_counts).to eq("BREAKING" => 1, "SAFE" => 1)
+      expect(tally.strict_verdict_counts).to eq("BREAKING" => 1, "UNKNOWN" => 1)
+      expect(tally.uncertainty_counts).to eq("dynamic_dispatch" => 1)
+      expect(tally.to_text).to include("Corpus: 2 gem upgrade pair(s)", "dynamic_dispatch: 1", "alpha", "beta")
+    end
+  end
+
+  if ENV["SMORG_IMPACT_CORPUS"] == "1"
+    describe "live pinned corpus" do
+      it "fetches, verifies SHA-256, and analyzes every manifest entry within loose bounds" do
+        entries = described_class.load_manifest(manifest_path)
+        tally = described_class.run(entries, cache_dir: ENV["SMORG_IMPACT_CORPUS_CACHE"])
+
+        expect(tally.total).to eq(entries.size)
+        expect(tally.verdict_counts.values.sum).to eq(entries.size)
+        expect(tally.results.map(&:verdict)).to all(be_in(%i[safe behavioral breaking unknown]))
+      end
+    end
+  end
+end

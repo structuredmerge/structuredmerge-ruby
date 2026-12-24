@@ -1,0 +1,165 @@
+{
+  "schema": "structuredmerge.impact-corpus/v1",
+  "entries": [
+    {
+      "name": "faraday",
+      "before": "2.12.2",
+      "before_sha256": "157339c25c7b8bcb739f5cf1207cb0cefe8fa1c65027266bcbc34c90c84b9ad6",
+      "after": "2.13.1",
+      "after_sha256": "cc531eb5467e7d74d4517630fa96f1a7003647cbf20a9a3e067d098941217b75",
+      "consumer": "require \"faraday\"\nconn = Faraday.new(url: \"https://example.com\")\nconn.get(\"/ping\")\n"
+    },
+    {
+      "name": "rack",
+      "before": "3.1.12",
+      "before_sha256": "00d83055c89273eb13679ab562767b8826955aa6c4371d7d161deb975c50c540",
+      "after": "3.1.16",
+      "after_sha256": "efb5606c351efc56b85b10c3493055d0d35209d23f44792ec4e1183eb0234635",
+      "consumer": "require \"rack\"\nRack::Utils.parse_query(\"a=1&b=2\")\n"
+    },
+    {
+      "name": "connection_pool",
+      "before": "2.4.1",
+      "before_sha256": "0f40cf997091f1f04ff66da67eabd61a9fe0d4928b9a3645228532512fab62f4",
+      "after": "2.5.3",
+      "after_sha256": "cfd74a82b9b094d1ce30c4f1a346da23ee19dc8a062a16a85f58eab1ced4305b",
+      "consumer": "require \"connection_pool\"\npool = ConnectionPool.new(size: 5, timeout: 5) { Object.new }\npool.with { |c| c }\n"
+    },
+    {
+      "name": "addressable",
+      "before": "2.8.6",
+      "before_sha256": "798f6af3556641a7619bad1dce04cdb6eb44b0216a991b0396ea7339276f2b47",
+      "after": "2.8.7",
+      "after_sha256": "462986537cf3735ab5f3c0f557f14155d778f4b43ea4f485a9deb9c8f7c58232",
+      "consumer": "require \"addressable/uri\"\nAddressable::URI.parse(\"https://example.com/a\")\n"
+    },
+    {
+      "name": "thor",
+      "before": "1.3.2",
+      "before_sha256": "eef0293b9e24158ccad7ab383ae83534b7ad4ed99c09f96f1a6b036550abbeda",
+      "after": "1.4.0",
+      "after_sha256": "8763e822ccb0f1d7bee88cde131b19a65606657b847cc7b7b4b82e772bcd8a3d",
+      "consumer": "require \"thor\"\nclass CLI < Thor\n  desc \"hi\", \"say hi\"\n  def hi; end\nend\n"
+    },
+    {
+      "name": "zeitwerk",
+      "before": "2.6.18",
+      "before_sha256": "bd2d213996ff7b3b364cd342a585fbee9797dbc1c0c6d868dc4150cc75739781",
+      "after": "2.7.2",
+      "after_sha256": "842e067cb11eb923d747249badfb5fcdc9652d6f20a1f06453317920fdcd4673",
+      "consumer": "require \"zeitwerk\"\nloader = Zeitwerk::Loader.new\nloader.push_dir(\"lib\")\nloader.setup\n"
+    },
+    {
+      "name": "diff-lcs",
+      "before": "1.5.1",
+      "before_sha256": "273223dfb40685548436d32b4733aa67351769c7dea621da7d9dd4813e63ddfe",
+      "after": "1.6.1",
+      "after_sha256": "12a5a83f3e37a8e2f4427268e305914d5f1879f22b4e73bb1a09f76a3dd86cd4",
+      "consumer": "require \"diff/lcs\"\nDiff::LCS.diff(%w[a b], %w[a c])\n"
+    },
+    {
+      "name": "concurrent-ruby",
+      "before": "1.3.4",
+      "before_sha256": "d4aa926339b0a86b5b5054a0a8c580163e6f5dcbdfd0f4bb916b1a2570731c32",
+      "after": "1.3.5",
+      "after_sha256": "813b3e37aca6df2a21a3b9f1d497f8cbab24a2b94cab325bffe65ee0f6cbebc6",
+      "consumer": "require \"concurrent-ruby\"\nmap = Concurrent::Map.new\nmap[:a] = 1\n"
+    },
+    {
+      "name": "dry-core",
+      "before": "1.0.1",
+      "before_sha256": "f32f4245e0f54e787f3708584ed8f7545aaf8dd99072e36f169312468ec5450d",
+      "after": "1.1.0",
+      "after_sha256": "0903821a9707649a7da545a2cd88e20f3a663ab1c5288abd7f914fa7751ab195",
+      "consumer": "require \"dry/core\"\nDry::Core::Constants::EMPTY_HASH\n"
+    },
+    {
+      "name": "dry-inflector",
+      "before": "1.1.0",
+      "before_sha256": "340fb9b1b69b4355a3071f1d8fd94d97fc69d48c438748da5c13debfe5c06792",
+      "after": "1.2.0",
+      "after_sha256": "22f5d0b50fd57074ae57e2ca17e3b300e57564c218269dcf82ff3e42d3f38f2e",
+      "consumer": "require \"dry/inflector\"\ninflector = Dry::Inflector.new\ninflector.pluralize(\"book\")\n"
+    },
+    {
+      "name": "dry-configurable",
+      "before": "1.2.0",
+      "before_sha256": "3d3b6e2f5b96853f906de62a27307463d39cc4a2d2a1999b8f47fe34b8bee4fa",
+      "after": "1.3.0",
+      "after_sha256": "882d862858567fc1210d2549d4c090f34370fc1bb7c5c1933de3fe792e18afa8",
+      "consumer": "require \"dry/configurable\"\nclass App\n  extend Dry::Configurable\n  setting :name\nend\n"
+    },
+    {
+      "name": "version_gem",
+      "before": "1.1.4",
+      "before_sha256": "c69752c6d6a9446ad21a030661a988ba10ba05c1ad249532332ecc7efa534621",
+      "after": "1.1.9",
+      "after_sha256": "0c1a0962ae543c84a00889bb018d9f14d8f8af6029d26b295d98774e3d2eb9a4",
+      "consumer": "require \"version_gem\"\nmodule MyVer\n  VERSION = \"1.0.0\"\n  extend VersionGem::Basic\nend\n"
+    },
+    {
+      "name": "kramdown",
+      "before": "2.4.0",
+      "before_sha256": "b62e5bcbd6ea20c7a6730ebbb2a107237856e14f29cebf5b10c876cc1a2481c5",
+      "after": "2.5.1",
+      "after_sha256": "87bbb6abd9d3cebe4fc1f33e367c392b4500e6f8fa19dd61c0972cf4afe7368c",
+      "consumer": "require \"kramdown\"\nKramdown::Document.new(\"# hi\").to_html\n"
+    },
+    {
+      "name": "rexml",
+      "before": "3.3.9",
+      "before_sha256": "d71875b85299f341edf47d44df0212e7658cbdf35aeb69cefdb63f57af3137c9",
+      "after": "3.4.1",
+      "after_sha256": "c74527a9a0a04b4ec31dbe0dc4ed6004b960af943d8db42e539edde3a871abca",
+      "consumer": "require \"rexml/document\"\nREXML::Document.new(\"<a/>\")\n"
+    },
+    {
+      "name": "webrick",
+      "before": "1.8.2",
+      "before_sha256": "431746a349199546ff9dd272cae10849c865f938216e41c402a6489248f12f21",
+      "after": "1.9.1",
+      "after_sha256": "b42d3c94f166f3fb73d87e9b359def9b5836c426fc8beacf38f2184a21b2a989",
+      "consumer": "require \"webrick\"\nWEBrick::HTTPStatus.reason_phrase(200)\n"
+    },
+    {
+      "name": "uri",
+      "before": "0.13.1",
+      "before_sha256": "df2d8b13e3e8c8a43432637e2ace4f9de7b42674361b4dd26302b40f7d7fcd1e",
+      "after": "1.0.3",
+      "after_sha256": "e9f2244608eea2f7bc357d954c65c910ce0399ca5e18a7a29207ac22d8767011",
+      "consumer": "require \"uri\"\nURI.parse(\"https://example.com\")\n"
+    },
+    {
+      "name": "cgi",
+      "before": "0.4.1",
+      "before_sha256": "4349e1e2025c9cc73534c52c93cffc0dafc93e0a81edc0830d851a3b2c49a430",
+      "after": "0.4.2",
+      "after_sha256": "a3cb190d46a820ca01a3e28bd5b64e67003ff99d7884b70512448566f35347e6",
+      "consumer": "require \"cgi\"\nCGI.escapeHTML(\"<b>hi</b>\")\n"
+    },
+    {
+      "name": "jwt",
+      "before": "2.9.3",
+      "before_sha256": "55fd07ccdd64c622d36859748f2290fb9c119ce30b482867504e9f12654d6a65",
+      "after": "2.10.1",
+      "after_sha256": "e6424ae1d813f63e761a04d6284e10e7ec531d6f701917fadcd0d9b2deaf1cc5",
+      "consumer": "require \"jwt\"\nJWT.encode({a: 1}, \"secret\", \"HS256\")\n"
+    },
+    {
+      "name": "public_suffix",
+      "before": "6.0.1",
+      "before_sha256": "61d44e1cab5cbbbe5b31068481cf16976dd0dc1b6b07bd95617ef8c5e3e00c6f",
+      "after": "6.0.2",
+      "after_sha256": "bfa7cd5108066f8c9602e0d6d4114999a5df5839a63149d3e8b0f9c1d3558394",
+      "consumer": "require \"public_suffix\"\nPublicSuffix.domain(\"www.example.com\")\n"
+    },
+    {
+      "name": "hashie",
+      "before": "5.0.0",
+      "before_sha256": "9d6c4e51f2a36d4616cbc8a322d619a162d8f42815a792596039fc95595603da",
+      "after": "5.1.0",
+      "after_sha256": "c266471896f323c446ea8207f8ffac985d2718df0a0ba98651a3057096ca3870",
+      "consumer": "require \"hashie\"\nm = Hashie::Mash.new(a: 1)\nm.a\n"
+    }
+  ]
+}

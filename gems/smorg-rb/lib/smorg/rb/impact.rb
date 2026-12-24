@@ -5,6 +5,7 @@ require "optparse"
 require "pathname"
 require "ast/merge"
 require "prism/merge"
+require_relative "impact/corpus"
 require_relative "impact/lockfile"
 
 module Smorg

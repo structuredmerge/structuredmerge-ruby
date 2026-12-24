@@ -29,6 +29,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - smorg-rb impact: add lockfile diff (`--lockfile-before` / `--lockfile-after`) and `bundle outdated` (`--lockfile` / `--outdated`) modes to analyze every gem upgrade in a `Gemfile.lock` (#250)
 
+- smorg-rb impact: add pinned 20-gem upgrade corpus manifest (SHA-256 verified) and `Smorg::RB::Impact::Corpus` tally harness (#250)
+
 ### Changed
 
 - `smorg-rb impact` reports findings in four levels: what breaks, what changed, what could not be checked and what was ruled out. The verdict now comes from the calls the model resolved; what could not be checked is listed and no longer makes the verdict UNKNOWN. `--strict` and the new `strict_verdict` JSON field keep the old rule. The JSON report gains `strict_verdict` and `findings`.
