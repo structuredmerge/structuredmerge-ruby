@@ -95,6 +95,7 @@ module Prism
           @source = source
           @file = file
           @symbols = []
+          @built = Hash.new(0)
           @scopes = []
           @calls = []
           @escapes = []
@@ -325,10 +326,36 @@ module Prism
           nodes.map { |node| node.is_a?(String) ? node : fingerprint(node) }.join(":")
         end
 
-        def open_scope(id, kind, superclass, node, ctx)
+        # @return ["class", "module", nil] what `Class.new` or `Module.new` builds
+        def scope_builder(node)
+          return unless node.is_a?(::Prism::CallNode) && node.name == :new && constant?(node.receiver)
+
+          {"Class" => "class", "Module" => "module"}[node.receiver.slice.delete_prefix("::")]
+        end
+
+        # `Class.new(Parent) { ... }` and `Module.new { ... }`: the block is
+        # the body of a class or module, named `id` when it is assigned to a
+        # constant. The block does not open a lexical scope for constants.
+        def built_scope(node, id, ctx)
+          kind = scope_builder(node)
+          # An anonymous one is told from its siblings by its place in its
+          # scope, which a line number would not keep between two versions.
+          id ||= "<#{kind} #{@file} #{ctx.scope || "main"} #{@built[ctx.scope] += 1}>"
+          parent = arguments(node).first if kind == "class"
+          superclass = parent && (constant_text(parent) || "<dynamic>")
+          record_call(node, ctx)
+          visit(node.arguments, ctx)
+          # Subclassing runs the parent's `inherited` hook.
+          implicit_call(node, ctx.with(scope: id, owner: nil), :inherited, ["const", superclass], 1) if parent && constant?(parent)
+          open_scope(id, kind, superclass, node, ctx, lexical: false) do |inner|
+            visit(node.block.body, inner) if node.block.is_a?(::Prism::BlockNode)
+          end
+        end
+
+        def open_scope(id, kind, superclass, node, ctx, lexical: true)
           state = State.new(:public, false, {include: [], extend: [], prepend: []}, [])
           yield ctx.with(
-            nesting: ctx.nesting + [id], scope: id, singleton: false, owner: nil, owner_name: nil,
+            nesting: lexical ? ctx.nesting + [id] : ctx.nesting, scope: id, singleton: false, owner: nil, owner_name: nil,
             self_singleton: true, in_block: false, locals: {}, state: state, constant: nil
           )
           if state.mixins[:extend].any? { |path| path.delete_prefix("::") == CONCERN }
@@ -400,6 +427,7 @@ module Prism
 
         def visit_call(node, ctx)
           return if node.receiver.nil? && ctx.owner.nil? && ctx.scope && declaration(node, ctx)
+          return built_scope(node, nil, ctx) if ctx.owner.nil? && node.block.is_a?(::Prism::BlockNode) && scope_builder(node)
 
           record_call(node, ctx)
           late_mixins(node, ctx)
@@ -684,6 +712,7 @@ module Prism
             )
             superclass = generated_class(node.value, id, ctx)
             return open_scope(id, "class", superclass, node, ctx) { nil } if superclass
+            return built_scope(node.value, id, ctx) if scope_builder(node.value)
 
             # The value is computed by whatever it calls.
             return visit(node.value, ctx.with(constant: id))

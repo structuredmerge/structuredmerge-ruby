@@ -25,6 +25,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - `smorg-rb impact` matches a bare call inside a block to a dependency method when exactly one has that name and the consumer defines none, as with `skip_for` or `raise_error` in an RSpec example. The finding is marked `likely: matched by name only`, has `matched_by: "name"`, and never reads as BREAKING.
 - `smorg-rb impact` follows `require` and `require_relative` of literal paths: changed load-time code in a file the consumer loads is reported under `load_time_required`, apart from code it does not load.
 - `smorg-rb impact` reports a Ruby dependency file that starts or stops requiring a library outside the dependency, under the new check `requires_changed`.
+- `smorg-rb impact` reads the block of a Ruby `Class.new` or `Module.new` as the body of a class or module: what it extends, includes and inherits is followed, so a macro called in the block and the methods it defines resolve to the dependency. Outside a method only; inside one the block is read as before.
 
 - smorg-rb impact: add lockfile diff (`--lockfile-before` / `--lockfile-after`) and `bundle outdated` (`--lockfile` / `--outdated`) modes to analyze every gem upgrade in a `Gemfile.lock` (#250)
 
@@ -38,6 +39,7 @@ Please file a bug if you notice a violation of semantic versioning.
   - code and tests (1)
 - `smorg-rb impact` reports calls on receivers of unknown type to operators and conversions (`==`, `<<`, `[]`, `to_s` and the like) as one unchecked finding, not one per name.
 - `smorg-rb impact` reports each thing it cannot follow in a dependency once, naming up to three of the consumer's calls that lead to it, where it used to repeat the note for every such call. The note now starts with the dispatch site: `dynamic dispatch (send) at lib/dep.rb:2 may reach changed code: called through Dep.one, Dep.two`.
+- `smorg-rb impact` reports a module that generates methods once for each name called on it, with a count of the call sites, where it used to repeat the note for every call site.
 
 ### Deprecated
 

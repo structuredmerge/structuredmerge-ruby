@@ -954,6 +954,7 @@ module Ast
           @callers = Hash.new { |map, key| map[key] = Set.new }
           @suspects = {}
           @reach = {}
+          @generated = {}
           @checks = {}
           @comparable = true
         end
@@ -967,6 +968,7 @@ module Ast
             check_consumer_escapes
           end
           fold_reach
+          fold_generated
           build_report
         end
 
@@ -1658,10 +1660,12 @@ module Ast
           return unless generator
 
           escape = (@scope_escapes[:before].fetch(generator, []) + @scope_escapes[:after].fetch(generator, [])).first
-          note(
-            "#{generator} defines methods dynamically (#{escape.kind} at #{escape.file}:#{escape.line}); " \
-            "`#{call.name}` at #{call.file}:#{call.line} is not statically resolvable", :dynamic_definition
-          )
+          # One note for each generator and name, however many calls there are.
+          key = "\0#{generator} defines methods dynamically (#{escape.kind} at #{escape.file}:#{escape.line}); `#{call.name}`"
+          note(key, :dynamic_definition)
+          sites = (@generated[key] ||= [])
+          site = "#{call.file}:#{call.line}"
+          sites << site unless sites.include?(site)
         end
 
         # Narrow a symbol change to what this call site can observe. Returns
@@ -1763,6 +1767,19 @@ module Ast
           note(key, :hidden_reach)
           entries = (@reach[key] ||= [])
           entries << id unless entries.include?(id)
+        end
+
+        def fold_generated
+          @generated.each do |key, sites|
+            where = if sites.size == 1
+              "at #{sites.first} is not statically resolvable"
+            else
+              "is not statically resolvable at #{sites.size} call sites, first at #{sites.first}"
+            end
+            message = "#{key.delete_prefix("\0")} #{where}"
+            @uncertainties[@uncertainties.index(key)] = message
+            @checks[message] = @checks.delete(key)
+          end
         end
 
         def fold_reach
