@@ -109,17 +109,14 @@ module Smorg
         )
       end
 
-      def collect_facts_for_paths(paths, base_root: nil)
-        base = base_root ? Pathname.new(base_root.to_s) : nil
+      def collect_facts_for_paths(paths)
         Array(paths).flat_map do |root_path|
           root = Pathname.new(root_path.to_s)
           raise ArgumentError, "path does not exist: #{root}" unless root.exist?
 
           files = collect_ruby_files(root).sort
           files.map do |file_path|
-            rel = if base
-              file_path.relative_path_from(base).to_s
-            elsif root.file?
+            rel = if root.file?
               file_path.basename.to_s
             else
               file_path.relative_path_from(root).to_s

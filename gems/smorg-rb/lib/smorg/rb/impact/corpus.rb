@@ -148,8 +148,8 @@ module Smorg
             workdir: File.join(workdir, "#{entry.name}-#{entry.after}")
           )
 
-          before_facts = collect_require_path_facts(before_gem)
-          after_facts = collect_require_path_facts(after_gem)
+          before_facts = Lockfile.collect_gem_facts(before_gem)
+          after_facts = Lockfile.collect_gem_facts(after_gem)
           consumer_facts = [Prism::Merge::ImpactExtractor.extract(entry.consumer, file: "consumer.rb")]
 
           report = Ast::Merge::Impact.analyze(
@@ -176,15 +176,6 @@ module Smorg
           )
         end
         private_class_method :evaluate_entry
-
-        def collect_require_path_facts(materialized)
-          roots = Array(materialized.require_paths).map do |rel|
-            File.join(materialized.root.to_s, rel.to_s)
-          end.select { |dir| File.exist?(dir) }
-          roots = [materialized.root.to_s] if roots.empty?
-          Impact.collect_facts_for_paths(roots, base_root: materialized.root.to_s)
-        end
-        private_class_method :collect_require_path_facts
 
         def fetch_and_verify_gem(name, version, expected_sha256:, cache_dir:, workdir:, command_runner: method(:default_capture))
           gem_filename = "#{name}-#{version}.gem"

@@ -125,6 +125,40 @@ RSpec.describe Smorg::RB::Impact::Corpus do
     end
   end
 
+  describe "file naming" do
+    # `require "dep"` names `dep.rb` on the gem's require path, wherever in
+    # the gem that path is. concurrent-ruby's is `lib/concurrent-ruby`.
+    it "names gem files from their require path so a consumer's require finds them" do
+      inner = ->(n) { "module Dep\n  class Inner\n    LIST = []\n    LIST << #{n}\n  end\nend\n" }
+      trees = {
+        "1.0.0" => {
+          "lib/dep-ruby/dep.rb" => "require \"dep/inner\"\nmodule Dep; def self.a = 1; end\n",
+          "lib/dep-ruby/dep/inner.rb" => inner.call(1)
+        },
+        "1.1.0" => {
+          "lib/dep-ruby/dep.rb" => "require \"dep/inner\"\nrequire \"dep/helper\"\nmodule Dep; def self.a = 1; end\n",
+          "lib/dep-ruby/dep/inner.rb" => inner.call(2),
+          "lib/dep-ruby/dep/helper.rb" => "module Dep; module Helper; end; end\n"
+        }
+      }
+      resolver = lambda do |name, version, expected_sha256:, cache_dir:, workdir:|
+        root = File.join(workdir, "#{name}-#{version}")
+        write_tree(root, trees.fetch(version))
+        Smorg::RB::Impact::Lockfile::MaterializedGem.new(root: root, require_paths: ["lib/dep-ruby"], native_extension: false)
+      end
+      entry = described_class::Entry.new(
+        name: "dep", before: "1.0.0", before_sha256: "a" * 64, after: "1.1.0", after_sha256: "b" * 64,
+        consumer: "require \"dep\"\nDep.a\n"
+      )
+
+      result = described_class.run([entry], source_resolver: resolver).results.first
+
+      # The changed file is one the consumer requires, and the new require
+      # names a file of the gem, not an outside library.
+      expect(result.unchecked_checks).to eq(["load_time_required"])
+    end
+  end
+
   if ENV["SMORG_IMPACT_CORPUS"] == "1"
     describe "live pinned corpus" do
       it "fetches, verifies SHA-256, and analyzes every manifest entry within loose bounds" do

@@ -1400,9 +1400,9 @@ module Ast
 
         # @return [Hash{String => Set<String>}] file => required paths that name no dependency file
         def outside_requires(files)
-          known = feature_index(files)
+          known = files.to_set(&:file)
           files.to_h do |facts|
-            paths = facts.requires.reject(&:relative).map(&:path).reject { |path| known.key?(feature(path)) }
+            paths = facts.requires.reject(&:relative).map(&:path).reject { |path| known.include?(feature(path)) }
             [facts.file, paths.to_set]
           end
         end
@@ -1423,7 +1423,7 @@ module Ast
         def loaded_files
           loaded = Set.new
           [@before, @after].each do |files|
-            known = feature_index(files)
+            known = files.to_h { |facts| [facts.file, facts] }
             seen = Set.new
             queue = @consumer.flat_map(&:requires).reject(&:relative).map { |record| feature(record.path) }
             until queue.empty?
@@ -1438,19 +1438,6 @@ module Ast
             loaded.merge(seen)
           end
           loaded
-        end
-
-        # Maps dependency files by both their full relative path and, when under
-        # `lib/`, their `$LOAD_PATH` feature path so `require "foo/bar"` matches
-        # `lib/foo/bar.rb`.
-        def feature_index(files)
-          index = {}
-          files.each do |facts|
-            index[facts.file] = facts
-            stripped = facts.file.delete_prefix("lib/")
-            index[stripped] ||= facts unless stripped == facts.file
-          end
-          index
         end
 
         def feature(path)
