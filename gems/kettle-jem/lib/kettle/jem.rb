@@ -71,7 +71,7 @@ module Kettle
     # set in place before Bundler is allowed to evaluate that destination.
     TEMPLATE_MANAGED_DEPENDENCIES = [
       {name: PACKAGE_NAME, requirements: [">= 7.1.28", "< 9"], bootstrap: false},
-      {name: "nomono", requirements: ["~> 1.1", ">= 1.1.27"], bootstrap: true},
+      {name: "nomono", requirements: ["~> 1.1", ">= 1.1.28"], bootstrap: true},
       {name: "kettle-dev", requirements: ["~> 3.1", ">= 3.1.51"], bootstrap: true},
       {
         name: "kettle-changelog",
@@ -17671,7 +17671,7 @@ module Kettle
     end
 
     def nomono_gemfile_declaration
-      %(gem "nomono", "~> 1.1", ">= 1.1.27", require: false # ruby >= 3.2.0)
+      %(gem "nomono", "~> 1.1", ">= 1.1.28", require: false # ruby >= 3.2.0)
     end
 
     def local_gemfile_nomono_bootstrap(_package_name)

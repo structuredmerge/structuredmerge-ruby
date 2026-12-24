@@ -30,7 +30,7 @@ Please file a bug if you notice a violation of semantic versioning.
   - kettle-soup-cover (>= 3.0.23 -> >= 3.0.24)
   - kettle-sponsors (>= 2.0.7 -> >= 2.0.8)
   - kettle-test (>= 2.0.37 -> >= 2.0.38)
-  - nomono (>= 1.1.26 -> >= 1.1.27)
+  - nomono (>= 1.1.26 -> >= 1.1.28)
   - rspec-stubbed_env (>= 1.0.21 -> >= 1.0.22)
   - yard-fence (>= 0.9.13 -> >= 0.9.14)
 
