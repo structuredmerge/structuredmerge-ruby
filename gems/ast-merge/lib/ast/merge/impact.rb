@@ -77,6 +77,8 @@ module Ast
         Binding Warning
       ].freeze
       # Dynamic escapes that dispatch a method by name, or fetch one to call.
+      # How many of the consumer's ways into one hidden reach a note names.
+      REACH_SHOWN = 3
       SEND_KINDS = %w[send public_send __send__ method public_method instance_method public_instance_method].freeze
       # Hooks Ruby runs when a class is subclassed or a module mixed in.
       HOOK_METHODS = %w[inherited included extended prepended].freeze
@@ -951,6 +953,7 @@ module Ast
           @errors = []
           @callers = Hash.new { |map, key| map[key] = Set.new }
           @suspects = {}
+          @reach = {}
           @checks = {}
           @comparable = true
         end
@@ -963,6 +966,7 @@ module Ast
             match_consumer_calls
             check_consumer_escapes
           end
+          fold_reach
           build_report
         end
 
@@ -1140,8 +1144,7 @@ module Ast
           # Whether a constant is defined does not depend on its value.
           return hook if was != now || (call.name != "const_defined?" && @changes.key?(hook))
 
-          suspect = @suspects[hook]
-          note("#{hook} may reach changed code: #{suspect}", :hidden_reach) if suspect
+          note_reach(hook)
           nil
         end
 
@@ -1242,7 +1245,7 @@ module Ast
             call = calls.find { |candidate| may_hit_changed?(candidate) }
             next unless call
 
-            @suspects[owner] ||= "calls `#{call.name}` on an unresolved receiver at #{call.file}:#{call.line}"
+            @suspects[owner] ||= "a call to `#{call.name}` on an unresolved receiver at #{call.file}:#{call.line}"
           end
           queue = @suspects.keys
           queue.each do |callee|
@@ -1569,8 +1572,7 @@ module Ast
           own = @changes[current.id]
           result ||= classify(call, current, own) if own && @old_symbols.key?(current.id)
           @affected << AffectedCall.new(call, result, "dispatch") if result
-          suspect = @suspects[current.id]
-          note("#{current.id} may reach changed code: #{suspect}", :hidden_reach) if suspect && !result
+          note_reach(current.id) unless result
         end
 
         # The previous method was inherited from outside the model, so its
@@ -1590,8 +1592,7 @@ module Ast
           change = @changes[entry.id]
           change &&= classify(call, entry, change)
           @affected << AffectedCall.new(call, change, matched_by) if change
-          suspect = @suspects[entry.id]
-          note("#{entry.id} may reach changed code: #{suspect}", :hidden_reach) if suspect && !@changes.key?(entry.id)
+          note_reach(entry.id) unless @changes.key?(entry.id)
         end
 
         def match_unresolved(call, scope, unresolved)
@@ -1751,6 +1752,28 @@ module Ast
 
           @uncertainties << message
           @checks[message] = check
+        end
+
+        # Note that `id`, which the consumer calls, may reach changed code
+        # through something the model cannot follow. One note for each such
+        # thing, however many of the consumer's calls lead to it.
+        def note_reach(id)
+          suspect = @suspects[id] or return
+          key = "\0#{suspect.split(" (via ", 2).first}"
+          note(key, :hidden_reach)
+          entries = (@reach[key] ||= [])
+          entries << id unless entries.include?(id)
+        end
+
+        def fold_reach
+          @reach.each do |key, entries|
+            more = entries.size - REACH_SHOWN
+            through = entries.first(REACH_SHOWN).join(", ")
+            through += " and #{more} more" if more.positive?
+            message = "#{key.delete_prefix("\0")} may reach changed code: called through #{through}"
+            @uncertainties[@uncertainties.index(key)] = message
+            @checks[message] = @checks.delete(key)
+          end
         end
 
         def build_report

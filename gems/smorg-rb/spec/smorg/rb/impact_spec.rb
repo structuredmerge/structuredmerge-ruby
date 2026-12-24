@@ -126,6 +126,17 @@ RSpec.describe Smorg::RB::Impact do
     end
   end
 
+  it "notes one hidden reach once, however many calls lead to it" do
+    dep = ->(body) { {"lib/dep.rb" => "module Dep\n  def self.run(name) = send(name)\n  def self.a = #{body}\n  def self.one = run(:a)\n  def self.two = run(:a)\n  def self.three = run(:a)\n  def self.four = run(:a)\nend\n"} }
+    consumer = {"app.rb" => "Dep.one\nDep.two\nDep.three\nDep.four\n"}
+    with_dirs(before_files: dep.call(1), after_files: dep.call(2), consumer_files: consumer) do |before, after, app|
+      _status, report, _err = run_impact_json(before, after, app)
+      expect(report["uncertainties"]).to eq(
+        ["dynamic dispatch (send) at lib/dep.rb:2 may reach changed code: called through Dep.one, Dep.two, Dep.three and 1 more"]
+      )
+    end
+  end
+
   it "returns SAFE for an unchanged dependency that uses dynamic dispatch" do
     dep = {"lib/dep.rb" => "module Dep\n  def self.foo(m) = send(m)\n  define_method(:x) { 1 }\nend\n"}
     with_dirs(before_files: dep, after_files: dep, consumer_files: {"app.rb" => "Dep.foo(:x)\n"}) do |before, after, consumer|

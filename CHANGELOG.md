@@ -35,6 +35,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - [kc] kettle-jem/template: updated 1 project file since the last release:
   - code and tests (1)
 - `smorg-rb impact` reports calls on receivers of unknown type to operators and conversions (`==`, `<<`, `[]`, `to_s` and the like) as one unchecked finding, not one per name.
+- `smorg-rb impact` reports each thing it cannot follow in a dependency once, naming up to three of the consumer's calls that lead to it, where it used to repeat the note for every such call. The note now starts with the dispatch site: `dynamic dispatch (send) at lib/dep.rb:2 may reach changed code: called through Dep.one, Dep.two`.
 
 ### Deprecated
 
