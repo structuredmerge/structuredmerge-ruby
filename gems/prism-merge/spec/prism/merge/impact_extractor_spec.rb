@@ -47,14 +47,25 @@ RSpec.describe Prism::Merge::ImpactExtractor do
   end
 
   it "records what a file loads, and what it loads by a name it computes" do
-    facts = extract("require \"a/b\"\nrequire_relative \"c\"\nKernel.require \"d\"\nrequire name\nload \"e.rb\"\nBundler.require(:default)\nmodule Dep\n  autoload :One, \"dep/one\"\n  Other.autoload(\"Two\", \"dep/two\")\n  autoload name, \"dep/x\"\n  loader = Zeitwerk::Loader.for_gem\n  const_get(:Fixed)\n  const_get(name)\nend\nautoload :Top, \"top\"\n")
-    expect(facts.requires.map { |record| [record.path, record.relative] }).to eq([["a/b", false], ["c", true], ["d", false]])
+    facts = extract("require \"a/b\"\nrequire_relative \"c\"\nKernel.require \"d\"\nrequire name\nload \"e.rb\"\nBundler.require(:default)\nmodule Dep\n  autoload :One, \"dep/one\"\n  Other.autoload(\"Two\", \"dep/two\")\n  autoload name, \"dep/x\"\n  loader = Zeitwerk::Loader.for_gem\n  const_get(:Fixed)\n  const_get(name)\nend\nautoload :Top, \"top\"\nKernel.load(\"\#{__dir__}/lib/v.rb\", mod)\nrequire \"\#{__dir__}/\#{name}\"\n")
+    expect(facts.requires.map { |record| [record.path, record.relative] }).to eq([["a/b", false], ["c", true], ["d", false], ["lib/v.rb", true]])
     expect(facts.autoloads.map { |record| [record.const, record.path] })
       .to eq([["Dep::One", "dep/one"], ["Other::Two", "dep/two"], ["Top", "top"]])
     expect(facts.dynamic_loads).to eq([
       "require at x.rb:4", "load at x.rb:5", "Bundler.require at x.rb:6", "autoload at x.rb:10", "Zeitwerk at x.rb:11",
-      "const_get at x.rb:13"
+      "const_get at x.rb:13", "require at x.rb:17"
     ])
+  end
+
+  it "records the global variables a file reads and assigns" do
+    facts = extract("$seen = 1\n$count += 1\n$memo ||= {}\n$first, rest = list\nputs $stderr, $seen, $-w, $!\nalias $new $old\n")
+    expect(facts.global_writes).to eq(%w[$count $first $memo $seen])
+    expect(facts.global_reads).to eq(%w[$! $-w $new $old $seen $stderr])
+  end
+
+  it "records what comments and private_constant say about declarations" do
+    facts = extract("# Kept apart.\n\n# @api private\nmodule Lib\n  # Sizes things.\n  # @deprecated use {#count}\n  def size; end\n\n  def b; end # :nodoc:\n\n  # @privateer is not a tag\n  def c; end\n  LIMIT = 1 # @private\n  class Inner; end\n  class Shown; end\n  private_constant :Inner, :Shown\n  public_constant :Shown\nend\n")
+    expect(facts.tags.map { |record| [record.id, record.tag] }).to eq([["Lib", "private"], ["Lib#b", "private"], ["Lib#size", "deprecated"], ["Lib::Inner", "private"], ["Lib::LIMIT", "private"]])
   end
 
   it "types described_class and locals that hold a class" do

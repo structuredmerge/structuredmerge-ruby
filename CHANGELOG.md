@@ -34,6 +34,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - smorg-rb impact: wire `--corpus` / `--cache-dir` CLI mode and use `raw_require_paths` when resolving gemspecs on RubyGems 4 (#250)
 - `smorg-rb impact` follows a literal `autoload` to its file when the consumer or a loaded file uses the constant. `autoload` was not read before.
+- `smorg-rb impact --api --before PATH --after PATH [--internal NAMESPACE]...` reports what changed in a Ruby library's public API between two versions, with no consumer. Each fact has a kind: `removed`, `added`, `visibility_restricted`, `visibility_loosened`, `signature_narrowed`, `signature_widened`, `signature_changed` (compatibility cannot be shown), `default_changed`, `value_changed`, `body_changed`, `load_time_changed`, `ancestor_added`, `ancestor_removed`, `deprecated`, `dynamic_definition_changed`, `file_added`, `file_removed`. Public means visible in Ruby and not hidden by `private_constant`, `@api private`, `@private`, `:nodoc:` or `--internal`. The facts are neutral: which kind calls for which version bump is the caller's policy.
 
 ### Changed
 
@@ -49,6 +50,8 @@ Please file a bug if you notice a violation of semantic versioning.
 - The opt-in live run of the `smorg-rb impact` corpus (`SMORG_IMPACT_CORPUS=1`) holds the tally to loose bounds, and with `SMORG_IMPACT_CORPUS_RUST=<smorg binary>` holds the Rust analyzer to the same verdicts and uncertainty categories.
 - `smorg-rb impact` reports load-time code the consumer runs as a change in behaviour, not as something unchecked: a changed class body or top-level statement in a class the consumer reaches or a file it requires now makes the verdict BEHAVIORAL, with and without `--strict`. An upgrade that was SAFE with such a note is now BEHAVIORAL.
 - `smorg-rb impact` rules out a load-time change in a file the consumer does not load, when every load can be read. It stays unchecked when the consumer requires nothing of the dependency by name, calls `Bundler.require`, or loads a file that loads others by a computed name (a computed `require`, `load` or `autoload`, Zeitwerk, or a computed `const_get` beside an `autoload`). On the pinned corpus, `--strict` answers UNKNOWN for 5 of 20 upgrades, down from 16.
+- `smorg-rb impact` rules out what a Ruby dependency could only do through another library: when the consumer neither requires nor names it, its load-time changes, changed requires, and name matches on untyped receivers no longer make `--strict` answer UNKNOWN. Each such finding says so. The doubt stays when the consumer calls `Bundler.require` or loads by a computed name, reads a global the dependency assigns, or when the dependency changed something at top level, in a class Ruby defines, or in a class the consumer declares.
+- `smorg-rb impact` rules out more of what an untouched Ruby dependency cannot do: a changed method or constant at top level, in a class Ruby defines, or in a class the consumer declares keeps the doubt only when the consumer could meet it. That is when the consumer writes its name, computes a method name (`send`), or Ruby calls it itself (an operator, `to_s`, `each`, `initialize`, `require` and the like). A dependency that patches `String` with a method the consumer never calls no longer makes `--strict` answer UNKNOWN.
 
 ### Deprecated
 
@@ -66,6 +69,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - smorg-rb impact: the lockfile and corpus modes name each gem file relative to its own require path, as `require` names it, so a consumer's `require` finds the file whatever the gem's require path is (`lib/concurrent-ruby` in concurrent-ruby). This replaces the `lib/` prefix stripping in the ast-merge analyzer, which missed such gems and which the Rust analyzer did not have (#250)
 - `smorg-rb impact` no longer counts the top-level code of a file as reached because the file reopens a namespace the consumer got from a file it requires. A file the consumer is not seen to load now counts only for what no loaded file declares.
+- `smorg-rb impact` reads a load path anchored at `__dir__` (`load "#{__dir__}/lib/version.rb"`) as a file beside the one that loads it. It counted as a load by a computed name.
+- `smorg-rb impact` no longer answers SAFE when a Ruby dependency changed, added or removed a `method_missing` that may answer a consumer call on a receiver of unknown type. Such calls are now one unchecked finding, UNKNOWN under `--strict`. A changed `respond_to_missing?` does the same for `respond_to?`.
 
 ### Security
 

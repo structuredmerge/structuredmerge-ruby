@@ -168,6 +168,78 @@ RSpec.describe Smorg::RB::Impact do
     end
   end
 
+  def run_api(before, after, extra = [])
+    out = StringIO.new
+    err = StringIO.new
+    status = described_class.run(["--api", "--before", before, "--after", after, *extra], stdout: out, stderr: err)
+    [status, out.string, err.string]
+  end
+
+  describe "--api" do
+    JSON.parse(File.read(File.expand_path("../../../../../../fixtures/conformance/impact-v1/api_cases.json", __dir__))).each do |fixture|
+      it "meets the shared API contract for #{fixture.fetch("label")}" do
+        with_dirs(before_files: {"dep.rb" => fixture.fetch("before")}, after_files: {"dep.rb" => fixture.fetch("after")}, consumer_files: {}) do |before, after, _|
+          internal = fixture.fetch("internal", []).flat_map { |name| ["--internal", name] }
+          status, out, err = run_api(before, after, ["--json", *internal])
+          expect(err).to be_empty
+          expect(status).to eq(0)
+          report = JSON.parse(out)
+          expect(report.fetch("mode")).to eq("api")
+          expect(report.fetch("facts").map { |fact| fact.values_at("kind", "symbol") }).to eq(fixture.fetch("expected"))
+        end
+      end
+    end
+
+    it "reports the files a version adds and removes" do
+      with_dirs(
+        before_files: {"lib/dep.rb" => "class Dep\nend\n", "lib/dep/old.rb" => "class Dep\n  OLD = 1\nend\n"},
+        after_files: {"lib/dep.rb" => "class Dep\nend\n", "lib/dep/new.rb" => "class Dep\n  NEW = 1\nend\n"},
+        consumer_files: {}
+      ) do |before, after, _|
+        status, out, = run_api(before, after)
+        expect(status).to eq(0)
+        expect(out.lines.first).to eq("4 public API change(s): 1 added, 1 file_added, 1 file_removed, 1 removed.\n")
+        expect(out).to include("  file_added                 lib/dep/new.rb (lib/dep/new.rb)\n")
+        expect(out).to include("  file_removed               lib/dep/old.rb (lib/dep/old.rb)\n")
+        expect(out).to include("  removed                    Dep::OLD (lib/dep/old.rb:2)")
+      end
+    end
+
+    it "prints a signature change with both signatures" do
+      with_dirs(
+        before_files: {"dep.rb" => "class Dep\n  def size(a)\n    a\n  end\nend\n"},
+        after_files: {"dep.rb" => "class Dep\n  def size(a, b)\n    [a, b]\n  end\nend\n"},
+        consumer_files: {}
+      ) do |before, after, _|
+        _, out, = run_api(before, after)
+        expect(out).to eq("1 public API change(s): 1 signature_narrowed.\n  signature_narrowed         Dep#size (dep.rb:2)  (_) -> (_, _)\n")
+      end
+    end
+
+    it "exits 3 and reports nothing when a version does not parse" do
+      with_dirs(before_files: {"dep.rb" => "class Dep\n"}, after_files: {"dep.rb" => "class Dep\nend\n"}, consumer_files: {}) do |before, after, _|
+        status, out, = run_api(before, after, ["--json"])
+        report = JSON.parse(out)
+        expect(status).to eq(3)
+        expect(report.fetch("facts")).to be_empty
+        expect(report.fetch("parse_errors")).not_to be_empty
+        expect(report.fetch("summary")).to start_with("Not analyzed: ")
+      end
+    end
+
+    it "rejects options that do not go with it" do
+      with_dirs(before_files: {"dep.rb" => "1\n"}, after_files: {"dep.rb" => "1\n"}, consumer_files: {"c.rb" => "1\n"}) do |before, after, consumer|
+        status, _, err = run_api(before, after, ["--consumer", consumer])
+        expect(status).to eq(4)
+        expect(err).to include("--api takes no --consumer")
+        err = StringIO.new
+        status = described_class.run(["--before", before, "--after", after, "--consumer", consumer, "--internal", "Dep"], stdout: StringIO.new, stderr: err)
+        expect(status).to eq(4)
+        expect(err.string).to include("--internal requires --api")
+      end
+    end
+  end
+
   def self.shared_cases
     File.expand_path("../../../../../../fixtures/conformance/impact-v1/ruby_cases.json", __dir__)
   end
@@ -227,6 +299,35 @@ RSpec.describe Smorg::RB::Impact do
     inner = ->(n) { "module Dep\n  class Inner\n    LIST = []\n    LIST << #{n}\n  end\nend\n" }
     dep = ->(n) { {"dep.rb" => "require \"dep/outer\"\n", "dep/outer.rb" => "require_relative \"inner\"\n", "dep/inner.rb" => inner.call(n)} }
     expect(load_findings(dep.call(1), dep.call(2), "require \"dep\"\n")).to eq(%w[BEHAVIORAL changed:load_time_required])
+  end
+
+  describe "a dependency the consumer neither requires nor names" do
+    let(:dep) { ->(n) { {"dep.rb" => "#{"require \"set\"\n" if n > 1}$dep_loaded = #{n}\nmodule Dep\n  class Widget\n    def size = #{n}\n  end\nend\n"} } }
+    let(:uses) { "def measure(thing)\n  thing.size\nend\nmeasure([]).send(name)\n" }
+
+    def report_for(consumer_source)
+      with_dirs(before_files: dep.call(1), after_files: dep.call(2), consumer_files: {"app.rb" => consumer_source}) do |before, after, consumer|
+        _status, report, err = run_impact_json(before, after, consumer)
+        expect(err).to eq("")
+        report
+      end
+    end
+
+    it "rules out what it could only meet through another library, and says so" do
+      report = report_for(uses)
+      expect(report.fetch("strict_verdict")).to eq("SAFE")
+      ruled = report.fetch("findings").select { |finding| finding.fetch("message").end_with?("; the consumer neither requires nor names this dependency") }
+      expect(ruled.map { |finding| [finding.fetch("level"), finding.fetch("check")] }.sort).to eq([
+        %w[ruled_out dynamic_dispatch], %w[ruled_out load_time_unreached], %w[ruled_out requires_changed], %w[ruled_out unresolved_receiver]
+      ])
+    end
+
+    it "keeps the doubt when the consumer may load or name it" do
+      expect(report_for("Bundler.require\n#{uses}").fetch("strict_verdict")).to eq("UNKNOWN")
+      expect(report_for("require name\n#{uses}").fetch("strict_verdict")).to eq("UNKNOWN")
+      expect(report_for("Dep::Widget\n#{uses}").fetch("strict_verdict")).to eq("UNKNOWN")
+      expect(report_for("$dep_loaded\n#{uses}").fetch("strict_verdict")).to eq("UNKNOWN")
+    end
   end
 
   describe "load-time code in a file the consumer may not load" do

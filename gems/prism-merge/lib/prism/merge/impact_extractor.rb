@@ -54,6 +54,8 @@ module Prism
       BLOCK_EVALS = %i[class_eval module_eval class_exec module_exec].freeze
       CONCERN = "ActiveSupport::Concern"
       MAX_CHAIN = 4
+      TAG_PRIVATE = /@api\s+private\b|@private\b|:nodoc:/
+      TAG_DEPRECATED = /@deprecated\b/
       FROZEN_STRINGS = /\A#.*\bfrozen[_-]string[_-]literal\s*:\s*true\b/i
 
       module_function
@@ -67,8 +69,65 @@ module Prism
         analysis = FileAnalysis.new(source)
         parse_errors = analysis.errors.map(&:message)
         walker = Walker.new(source, file)
-        walker.walk(analysis.parse_result.value) if analysis.valid?
-        walker.facts(parse_errors)
+        return walker.facts(parse_errors) unless analysis.valid?
+
+        walker.walk(analysis.parse_result.value)
+        reads, writes = globals(analysis.parse_result.value)
+        facts = walker.facts(parse_errors)
+        facts.with(global_reads: reads, global_writes: writes, tags: tags(analysis.parse_result.comments, source, facts))
+      end
+
+      # What the comments say about each declaration: the comment lines right
+      # above it, and a comment after it on its own line.
+      #
+      # @param comments [Array<Prism::Comment>]
+      # @param source [String]
+      # @param facts [Ast::Merge::Impact::FileFacts]
+      # @return [Array<Ast::Merge::Impact::TagRecord>]
+      def tags(comments, source, facts)
+        lines = source.lines
+        text = {}
+        above = {}
+        comments.each do |comment|
+          location = comment.location
+          next unless location.start_line == location.end_line
+
+          text[location.start_line] = location.slice
+          above[location.start_line] = lines[location.start_line - 1].to_s.lstrip.start_with?("#")
+        end
+        declared = facts.symbols.map { |record| [record.id, record.line] } + (facts.scopes || []).map { |scope| [scope.id, scope.line] }
+        declared.uniq.flat_map do |id, line|
+          said = [text[line]]
+          cursor = line - 1
+          while above[cursor]
+            said << text[cursor]
+            cursor -= 1
+          end
+          said = said.compact.join("\n")
+          found = []
+          found << "private" if said.match?(TAG_PRIVATE)
+          found << "deprecated" if said.match?(TAG_DEPRECATED)
+          found.map { |tag| Ast::Merge::Impact::TagRecord.new(id: id, tag: tag) }
+        end.concat(facts.tags).uniq.sort_by { |record| [record.id, record.tag] }
+      end
+
+      # The global variables a file reads and assigns, each list sorted.
+      #
+      # @param root [Prism::Node]
+      # @return [Array(Array<String>, Array<String>)]
+      def globals(root)
+        reads = Set.new
+        writes = Set.new
+        queue = [root]
+        until queue.empty?
+          node = queue.pop
+          kind = node.class.name.split("::").last
+          if kind.start_with?("GlobalVariable")
+            ((kind == "GlobalVariableReadNode") ? reads : writes) << node.name.to_s
+          end
+          queue.concat(node.compact_child_nodes)
+        end
+        [reads.sort, writes.sort]
       end
 
       # Single-file tree walk. Internal; use {ImpactExtractor.extract}.
@@ -109,6 +168,7 @@ module Prism
           @requires = []
           @autoloads = []
           @dynamic_loads = []
+          @hidden = []
           @ivar_writes = []
           @ivars = Hash.new { |map, key| map[key] = Set.new }
           # The magic comment only counts in the leading comment block.
@@ -147,7 +207,8 @@ module Prism
             ivars: @ivar_writes,
             requires: @requires,
             autoloads: @autoloads,
-            dynamic_loads: @dynamic_loads.uniq
+            dynamic_loads: @dynamic_loads.uniq,
+            tags: @hidden.uniq.map { |id| Impact::TagRecord.new(id: id, tag: "private") }
           )
         end
 
@@ -529,7 +590,11 @@ module Prism
 
         def export(id, visibility)
           index = @symbols.rindex { |symbol| symbol.id == id }
-          return unless index
+          unless index
+            # A class or module is not a symbol of its own: keep the word.
+            (visibility == :private) ? @hidden << id : @hidden.delete(id)
+            return
+          end
 
           symbol = @symbols[index]
           @symbols[index] = symbol.with(
@@ -980,6 +1045,9 @@ module Prism
           path = args.last
           note_loader(receiver) if receiver && constant?(receiver)
           if LOADERS.include?(name) && (bare || receiver.slice.delete_prefix("::") == "Kernel")
+            beside = anchored(args.first) if args.size == 1 || (name == :load && args.size == 2)
+            return @requires << Impact::RequireRecord.new(path: beside, relative: true) if beside
+
             literal = REQUIRES.include?(name) && args.size == 1 && path.is_a?(::Prism::StringNode)
             return dynamic_load(name, node) unless literal
 
@@ -998,6 +1066,23 @@ module Prism
           elsif name == :const_get && !(args.first.is_a?(::Prism::SymbolNode) || args.first.is_a?(::Prism::StringNode))
             dynamic_load(name, node)
           end
+        end
+
+        # `"#{__dir__}/lib/version.rb"` names a file beside this one, as
+        # `require_relative` does.
+        #
+        # @return [String, nil] the path after `__dir__/`
+        def anchored(node)
+          return unless node.is_a?(::Prism::InterpolatedStringNode) && node.parts.size > 1
+
+          first, *rest = node.parts
+          dir = first.is_a?(::Prism::EmbeddedStatementsNode) && first.statements&.body
+          return unless dir && dir.size == 1 && dir.first.is_a?(::Prism::CallNode)
+          return unless dir.first.name == :__dir__ && dir.first.receiver.nil? && dir.first.arguments.nil?
+          return unless rest.all?(::Prism::StringNode)
+
+          path = rest.map(&:unescaped).join
+          path.delete_prefix("/") if path.start_with?("/")
         end
 
         # Zeitwerk loads files by the constants they are named for.

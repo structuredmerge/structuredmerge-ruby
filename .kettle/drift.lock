@@ -1,4 +1,26 @@
 {
+  "# A pull request may pin a fixtures commit that is still in review. Only\n# a push must pin one that is on the fixtures branch.": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        148,
+        358,
+        430,
+        513
+      ]
+    }
+  ],
+  "# a push must pin one that is on the fixtures branch.\n[ \"${GITHUB_EVENT_NAME}\" = \"pull_request\" ] || git -C ../fixtures merge-base --is-ancestor \"${fixtures_revision}\" \"refs/remotes/origin/${fixtures_branch}\"": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        149,
+        359,
+        431,
+        514
+      ]
+    }
+  ],
   "- Use `git diff --no-ext-diff` to compare against Git's built-in diff output.\n- Use `git diff --no-textconv` when a textconv projection obscures the raw file bytes you need to inspect.": [
     {
       "file": "CONTRIBUTING.md",
@@ -23,12 +45,12 @@
       "lines": [
         32,
         135,
-        343,
-        413,
-        494,
-        551,
-        702,
-        744
+        345,
+        417,
+        500,
+        559,
+        710,
+        752
       ]
     }
   ],
@@ -36,8 +58,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        555,
-        746
+        563,
+        754
       ]
     }
   ],
@@ -46,9 +68,9 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         137,
-        345,
-        415,
-        496
+        347,
+        419,
+        502
       ]
     }
   ],
@@ -56,8 +78,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        593,
-        771
+        601,
+        779
       ]
     }
   ],
@@ -65,9 +87,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        160,
-        368,
-        438
+        162,
+        372,
+        444
       ]
     }
   ],
@@ -75,9 +97,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        158,
-        366,
-        436
+        160,
+        370,
+        442
       ]
     }
   ],
@@ -85,8 +107,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        183,
-        391
+        185,
+        395
       ]
     }
   ],
@@ -94,12 +116,12 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        149,
-        357,
-        427,
-        508,
-        575,
-        753
+        151,
+        361,
+        433,
+        516,
+        583,
+        761
       ]
     }
   ],
@@ -107,8 +129,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        223,
-        704
+        225,
+        712
       ]
     }
   ],
@@ -117,8 +139,8 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         130,
-        338,
-        408
+        340,
+        412
       ]
     }
   ],
@@ -126,8 +148,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        546,
-        578
+        554,
+        586
       ]
     }
   ],
@@ -135,8 +157,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        739,
-        756
+        747,
+        764
       ]
     }
   ],
@@ -156,8 +178,8 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         131,
-        339,
-        409
+        341,
+        413
       ]
     }
   ],
@@ -165,9 +187,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        186,
-        394,
-        802
+        188,
+        398,
+        810
       ]
     }
   ],
@@ -175,18 +197,18 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        163,
-        180,
-        371,
-        388,
-        441,
-        458,
-        518,
-        547,
-        579,
-        620,
-        740,
-        757
+        165,
+        182,
+        375,
+        392,
+        447,
+        464,
+        526,
+        555,
+        587,
+        628,
+        748,
+        765
       ]
     }
   ],
@@ -194,9 +216,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        187,
-        395,
-        803
+        189,
+        399,
+        811
       ]
     }
   ],
@@ -205,7 +227,7 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         132,
-        410
+        414
       ]
     }
   ],
@@ -213,12 +235,12 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        548,
-        580,
-        621,
-        741,
-        758,
-        804
+        556,
+        588,
+        629,
+        749,
+        766,
+        812
       ]
     }
   ],
@@ -226,9 +248,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        181,
-        389,
-        459
+        183,
+        393,
+        465
       ]
     }
   ],
@@ -236,8 +258,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        188,
-        396
+        190,
+        400
       ]
     }
   ],
@@ -245,8 +267,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        480,
-        537
+        486,
+        545
       ]
     }
   ],
@@ -259,12 +281,23 @@
       ]
     }
   ],
+  "[ \"${GITHUB_EVENT_NAME}\" = \"pull_request\" ] || git -C ../fixtures merge-base --is-ancestor \"${fixtures_revision}\" \"refs/remotes/origin/${fixtures_branch}\"\n- name: Setup Ruby": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        150,
+        360,
+        432,
+        515
+      ]
+    }
+  ],
   "appraisal-root-gemfile: Appraisal.root.gemfile\npre-bundle-gems: |": [
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        590,
-        768
+        598,
+        776
       ]
     }
   ],
@@ -273,7 +306,7 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         49,
-        626
+        634
       ]
     }
   ],
@@ -281,10 +314,10 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        166,
-        374,
-        444,
-        521
+        168,
+        378,
+        450,
+        529
       ]
     }
   ],
@@ -292,8 +325,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        585,
-        763
+        593,
+        771
       ]
     }
   ],
@@ -301,9 +334,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        154,
-        362,
-        432
+        156,
+        366,
+        438
       ]
     }
   ],
@@ -311,12 +344,12 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        153,
-        361,
-        431,
-        512,
-        584,
-        762
+        155,
+        365,
+        437,
+        520,
+        592,
+        770
       ]
     }
   ],
@@ -333,8 +366,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        610,
-        793
+        618,
+        801
       ]
     }
   ],
@@ -343,8 +376,8 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         127,
-        335,
-        405
+        337,
+        409
       ]
     }
   ],
@@ -353,9 +386,9 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         142,
-        350,
-        420,
-        501
+        352,
+        424,
+        507
       ]
     }
   ],
@@ -364,9 +397,9 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         141,
-        349,
-        419,
-        500
+        351,
+        423,
+        506
       ]
     }
   ],
@@ -375,9 +408,9 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         143,
-        351,
-        421,
-        502
+        353,
+        425,
+        508
       ]
     }
   ],
@@ -385,10 +418,10 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        167,
-        375,
-        445,
-        522
+        169,
+        379,
+        451,
+        530
       ]
     }
   ],
@@ -417,9 +450,9 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         146,
-        354,
-        424,
-        505
+        356,
+        428,
+        511
       ]
     }
   ],
@@ -428,20 +461,9 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         145,
-        353,
-        423,
-        504
-      ]
-    }
-  ],
-  "git -C ../fixtures merge-base --is-ancestor \"${fixtures_revision}\" \"refs/remotes/origin/${fixtures_branch}\"\n- name: Setup Ruby": [
-    {
-      "file": ".github/workflows/current.yml",
-      "lines": [
-        148,
-        356,
-        426,
-        507
+        355,
+        427,
+        510
       ]
     }
   ],
@@ -450,9 +472,9 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         144,
-        352,
-        422,
-        503
+        354,
+        426,
+        509
       ]
     }
   ],
@@ -460,10 +482,10 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        172,
-        380,
-        450,
-        527
+        174,
+        384,
+        456,
+        535
       ]
     }
   ],
@@ -472,9 +494,9 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         124,
-        194,
-        332,
-        402
+        196,
+        334,
+        406
       ]
     }
   ],
@@ -482,9 +504,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        543,
-        699,
-        736
+        551,
+        707,
+        744
       ]
     }
   ],
@@ -492,8 +514,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        586,
-        764
+        594,
+        772
       ]
     }
   ],
@@ -501,8 +523,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        603,
-        781
+        611,
+        789
       ]
     }
   ],
@@ -511,7 +533,7 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         123,
-        401
+        405
       ]
     }
   ],
@@ -519,9 +541,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        542,
-        698,
-        735
+        550,
+        706,
+        743
       ]
     }
   ],
@@ -529,8 +551,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        609,
-        792
+        617,
+        800
       ]
     }
   ],
@@ -538,8 +560,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        592,
-        770
+        600,
+        778
       ]
     }
   ],
@@ -547,9 +569,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        157,
-        365,
-        435
+        159,
+        369,
+        441
       ]
     }
   ],
@@ -557,9 +579,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        214,
-        560,
-        751
+        216,
+        568,
+        759
       ]
     }
   ],
@@ -567,12 +589,12 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        156,
-        364,
-        434,
-        514,
-        591,
-        769
+        158,
+        368,
+        440,
+        522,
+        599,
+        777
       ]
     }
   ],
@@ -589,9 +611,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        213,
-        559,
-        750
+        215,
+        567,
+        758
       ]
     }
   ],
@@ -599,9 +621,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        212,
-        558,
-        749
+        214,
+        566,
+        757
       ]
     }
   ],
@@ -609,8 +631,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        606,
-        789
+        614,
+        797
       ]
     }
   ],
@@ -618,8 +640,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        605,
-        788
+        613,
+        796
       ]
     }
   ],
@@ -627,9 +649,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        152,
-        360,
-        430
+        154,
+        364,
+        436
       ]
     }
   ],
@@ -637,9 +659,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        511,
-        583,
-        761
+        519,
+        591,
+        769
       ]
     }
   ],
@@ -647,8 +669,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        182,
-        390
+        184,
+        394
       ]
     }
   ],
@@ -657,8 +679,8 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         125,
-        333,
-        403
+        335,
+        407
       ]
     }
   ],
@@ -667,9 +689,9 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         140,
-        348,
-        418,
-        499
+        350,
+        422,
+        505
       ]
     }
   ],
@@ -677,11 +699,11 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        232,
-        245,
-        291,
-        599,
-        777
+        234,
+        247,
+        293,
+        607,
+        785
       ]
     }
   ],
@@ -689,8 +711,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        607,
-        790
+        615,
+        798
       ]
     }
   ],
@@ -698,8 +720,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        608,
-        791
+        616,
+        799
       ]
     }
   ],
@@ -708,19 +730,19 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         126,
-        334,
-        404
+        336,
+        408
       ]
     }
   ],
-  "test \"$(git -C ../fixtures rev-parse HEAD)\" = \"${fixtures_revision}\"\ngit -C ../fixtures merge-base --is-ancestor \"${fixtures_revision}\" \"refs/remotes/origin/${fixtures_branch}\"": [
+  "test \"$(git -C ../fixtures rev-parse HEAD)\" = \"${fixtures_revision}\"\n# A pull request may pin a fixtures commit that is still in review. Only": [
     {
       "file": ".github/workflows/current.yml",
       "lines": [
         147,
-        355,
-        425,
-        506
+        357,
+        429,
+        512
       ]
     }
   ],
@@ -728,8 +750,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        600,
-        778
+        608,
+        786
       ]
     }
   ],
@@ -737,8 +759,8 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        611,
-        794
+        619,
+        802
       ]
     }
   ],
@@ -746,9 +768,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        159,
-        367,
-        437
+        161,
+        371,
+        443
       ]
     }
   ],
@@ -757,9 +779,9 @@
       "file": ".github/workflows/current.yml",
       "lines": [
         136,
-        344,
-        414,
-        495
+        346,
+        418,
+        501
       ]
     }
   ],
@@ -767,9 +789,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        155,
-        363,
-        433
+        157,
+        367,
+        439
       ]
     }
   ],
@@ -777,9 +799,9 @@
     {
       "file": ".github/workflows/current.yml",
       "lines": [
-        229,
-        594,
-        772
+        231,
+        602,
+        780
       ]
     }
   ]
