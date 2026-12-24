@@ -189,8 +189,20 @@ RSpec.describe Smorg::RB::Impact do
           kinds = report.fetch("affected_calls").map { |hit| hit.dig("change", "kind") }.sort
           expect(kinds).to eq(fixture["expected_kinds"])
         end
+        expect(unchecked.map { |finding| finding.fetch("check") }.sort).to eq(fixture["expected_unchecked"]) if fixture["expected_unchecked"]
         expect(report.fetch("coverage")).to eq(report.fetch("uncertainties").empty? ? "complete_within_model" : "partial")
       end
+    end
+  end
+
+  it "takes a required file to load the files it requires" do
+    inner = ->(n) { "module Dep\n  class Inner\n    LIST = []\n    LIST << #{n}\n  end\nend\n" }
+    dep = ->(n) { {"dep.rb" => "require \"dep/outer\"\n", "dep/outer.rb" => "require_relative \"inner\"\n", "dep/inner.rb" => inner.call(n)} }
+    with_dirs(before_files: dep.call(1), after_files: dep.call(2), consumer_files: {"app.rb" => "require \"dep\"\n"}) do |before, after, consumer|
+      status, report, err = run_impact_json(before, after, consumer)
+      expect([status, err]).to eq([0, ""])
+      unchecked = report.fetch("findings").select { |finding| finding.fetch("level") == "unchecked" }
+      expect(unchecked.map { |finding| finding.fetch("check") }).to eq(["load_time_required"])
     end
   end
 end

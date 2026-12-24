@@ -23,6 +23,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - Add experimental `smorg-rb impact` to identify Ruby calls affected by dependency upgrades, following inheritance, mixins and aliases, and to report each gap in the analysis.
 - `smorg-rb impact` types a receiver through what methods return and what constructors are given. A method whose body ends in `Const.new(...)` (also memoized as `@x ||= Const.new(...)`) returns a `Const`, so `client.auth_code.get_token` resolves when `client` and `auth_code` are such methods. An instance variable set from an `initialize` parameter holds the class every construction passes (`Strategy.new(self)`). Anything that could put another object there (an early `return`, a `rescue`, an attribute writer, a reassigned parameter, a subclass `initialize`, a construction with another or unknown argument) leaves the receiver untyped, as before.
 - `smorg-rb impact` matches a bare call inside a block to a dependency method when exactly one has that name and the consumer defines none, as with `skip_for` or `raise_error` in an RSpec example. The finding is marked `likely: matched by name only`, has `matched_by: "name"`, and never reads as BREAKING.
+- `smorg-rb impact` follows `require` and `require_relative` of literal paths: changed load-time code in a file the consumer loads is reported under `load_time_required`, apart from code it does not load.
 
 ### Changed
 
@@ -32,6 +33,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - [kc] kettle-jem/template: updated 1 project file since the last release:
   - code and tests (1)
+- `smorg-rb impact` reports calls on receivers of unknown type to operators and conversions (`==`, `<<`, `[]`, `to_s` and the like) as one unchecked finding, not one per name.
 
 ### Deprecated
 

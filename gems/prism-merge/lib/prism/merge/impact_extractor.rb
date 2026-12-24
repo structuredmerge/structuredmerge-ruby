@@ -89,6 +89,8 @@ module Prism
           end
         end
 
+        REQUIRES = %i[require require_relative].freeze
+
         def initialize(source, file)
           @source = source
           @file = file
@@ -98,6 +100,7 @@ module Prism
           @escapes = []
           @mixins = []
           @returns = []
+          @requires = []
           @ivar_writes = []
           @ivars = Hash.new { |map, key| map[key] = Set.new }
           # The magic comment only counts in the leading comment block.
@@ -133,7 +136,8 @@ module Prism
             scopes: @scopes,
             mixins: @mixins,
             returns: settled_returns,
-            ivars: @ivar_writes
+            ivars: @ivar_writes,
+            requires: @requires
           )
         end
 
@@ -754,6 +758,7 @@ module Prism
         def record_call(node, ctx)
           name = node.name
           args = arguments(node)
+          note_require(node, args) if node.receiver.nil? && REQUIRES.include?(name)
           dynamic = nil
           if name == :const_get && constant?(node.receiver) && args.size == 1
             key = literals(args).first
@@ -867,6 +872,14 @@ module Prism
           node.compact_child_nodes.each do |child|
             visit(child, ctx) unless child.equal?(node.receiver) && constant?(child)
           end
+        end
+
+        # Only a literal path is followed: `require "a/#{name}"` names no file.
+        def note_require(node, args)
+          path = args.first
+          return unless args.size == 1 && path.is_a?(::Prism::StringNode)
+
+          @requires << Impact::RequireRecord.new(path: path.unescaped, relative: node.name == :require_relative)
         end
 
         def call_site(node, ctx, **fields)
