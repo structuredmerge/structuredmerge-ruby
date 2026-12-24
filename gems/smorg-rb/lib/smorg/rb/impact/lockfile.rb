@@ -259,14 +259,17 @@ module Smorg
         end
         private_class_method :analyze_single_upgrade
 
+        # Facts for the files a gem puts on `$LOAD_PATH`. Each file is named
+        # relative to its own require path, as `require` names it: a gem whose
+        # require path is `lib/concurrent-ruby` answers `require "concurrent"`
+        # with `concurrent.rb`.
         def collect_gem_facts(materialized)
           roots = Array(materialized.require_paths).map do |rel|
             File.join(materialized.root.to_s, rel.to_s)
           end.select { |dir| File.exist?(dir) }
           roots = [materialized.root.to_s] if roots.empty?
-          Impact.collect_facts_for_paths(roots, base_root: materialized.root.to_s)
+          Impact.collect_facts_for_paths(roots)
         end
-        private_class_method :collect_gem_facts
 
         def resolve_gem_source(name, version, source_uri:, workdir:, command_runner: method(:default_capture))
           installed = Gem::Specification.find_all_by_name(name, "= #{version}").first
