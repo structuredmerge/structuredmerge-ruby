@@ -42,6 +42,7 @@ RSpec.describe Kettle::Jem::Tasks::InstallTask, "transient Bundler races" do
     {
       "an unreadable git gemspec" => "[/gems/bundler/gems/rubocop-packaging-3539ba858d37/rubocop-packaging.gemspec] isn't a Gem::Specification (NilClass instead).",
       "a stub specification with no data" => "stub_specification.rb:184:in 'Gem::StubSpecification#content_address': undefined method 'content_address' for nil (NoMethodError)",
+      "a Bundler 4 missing or broken git gemspec" => "The gemspec for rubocop-packaging-0.6.0 at /gems/bundler/gems/rubocop-packaging-3539ba858d37/rubocop-packaging.gemspec was missing or broken. Try running `gem pristine rubocop-packaging -v 0.6.0` to fix the cached spec. (Bundler::GemspecError)",
       "a concurrent binstub write (ETXTBSY)" => "Errno::ETXTBSY: Text file busy - /gems/bin/kettle-jem",
       "a truncated Bundler bug report URL for ETXTBSY" => "https://github.com/ruby/rubygems/search?q=Text+file+busy+-+%2Fgems%2Fbin%2Fkettle-jem&type=Issues"
     }.each do |description, stderr|
@@ -114,11 +115,13 @@ RSpec.describe Kettle::Jem::Tasks::InstallTask, "transient Bundler races" do
       expect(described_class.bundle_install_mutating_command?(%w[bin/rake appraisal:generate])).to be(false)
     end
 
-    it "acquires the shared bundle install flock for mutating commands" do
-      acquired_exclusively = false
+    it "acquires an exclusive bundle install flock for mutating commands" do
+      blocks_exclusive = false
+      blocks_shared = false
       runner = lambda do |_cmd, chdir:, env:, quiet:|
         File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |probe|
-          acquired_exclusively = !probe.flock(File::LOCK_EX | File::LOCK_NB)
+          blocks_exclusive = !probe.flock(File::LOCK_EX | File::LOCK_NB)
+          blocks_shared = !probe.flock(File::LOCK_SH | File::LOCK_NB)
         end
         {success: true, exitstatus: 0, stdout: "", stderr: ""}
       end
@@ -132,7 +135,33 @@ RSpec.describe Kettle::Jem::Tasks::InstallTask, "transient Bundler races" do
         command_runner: runner
       )
 
-      expect(acquired_exclusively).to be(true)
+      expect(blocks_exclusive).to be(true)
+      expect(blocks_shared).to be(true)
+    end
+
+    it "acquires a shared bundle install flock for read-only commands" do
+      blocks_exclusive = false
+      allows_shared = false
+      runner = lambda do |_cmd, chdir:, env:, quiet:|
+        File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |probe|
+          blocks_exclusive = !probe.flock(File::LOCK_EX | File::LOCK_NB)
+          allows_shared = probe.flock(File::LOCK_SH | File::LOCK_NB) == 0
+          probe.flock(File::LOCK_UN) if allows_shared
+        end
+        {success: true, exitstatus: 0, stdout: "", stderr: ""}
+      end
+
+      described_class.run_command_step(
+        "appraisal_generate",
+        %w[bin/rake appraisal:generate],
+        project_root: project_root,
+        env: {"KETTLE_DEV_BUNDLE_INSTALL_LOCK" => lock_path},
+        quiet: true,
+        command_runner: runner
+      )
+
+      expect(blocks_exclusive).to be(true)
+      expect(allows_shared).to be(true)
     end
   end
 
