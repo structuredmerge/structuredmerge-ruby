@@ -1382,6 +1382,8 @@ module Prism
         return node.slice unless node.class.name.end_with?("WriteNode")
         return node.name if node.respond_to?(:name)
         return node.target.slice if node.respond_to?(:target)
+        # `/(?<year>\d+)/ =~ text` assigns too, but has no receiver of its own.
+        return node.slice unless node.respond_to?(:receiver)
 
         # `a.b ||= 1` has a method name, `a[:b] ||= 1` has arguments.
         [

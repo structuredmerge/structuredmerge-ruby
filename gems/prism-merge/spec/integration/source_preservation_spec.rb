@@ -297,6 +297,11 @@ RSpec.describe Prism::Merge::SmartMerger do
       expect(merge("@a ||= 1\n", "@b ||= 1\n", preference: :template)).to include("@a ||= 1\n", "@b ||= 1\n")
     end
 
+    it "pairs a match that assigns named captures by source" do
+      match = "/(?<year>\\d+)/ =~ text\n"
+      expect(merge("#{match}a 1\n", "x 1\n#{match}")).to eq("x 1\n#{match}a 1\n")
+    end
+
     it "pairs BEGIN and END blocks by source" do
       expect(merge("END { a }\n", "x 1\nEND { a }\n")).to eq("x 1\nEND { a }\n")
     end
