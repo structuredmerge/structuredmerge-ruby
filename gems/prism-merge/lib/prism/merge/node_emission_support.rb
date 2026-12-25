@@ -221,6 +221,12 @@ module Prism
         )
         template_leading = template_leading.merge(comments: filtered_template_leading)
 
+        emit_floating_destination_comments(
+          result: result,
+          template_comments: template_leading[:comments],
+          dest_comments: dest_leading[:comments]
+        )
+
         leading_comments = template_leading[:comments]
         leading_analysis = template_analysis
 
@@ -438,6 +444,7 @@ module Prism
         inline_comment_entries = analysis.send(:owner_inline_comment_entries, node)
 
         if source == :template
+          separate_from_destination_comment(result, decision: decision) if leading_comments.any?
           if leading_comments.empty?
             last_emitted_template_line = result.line_metadata.reverse_each.find do |metadata|
               metadata[:template_line]
@@ -674,6 +681,31 @@ module Prism
         emitted_comments.written(comments, source: source)
       end
 
+      # The destination can have comments above the ones it shares with the template, with
+      # a blank line between. They are not about the statement, so the template's do not
+      # replace them. Without a blank line they are an older version of the template's.
+      def emit_floating_destination_comments(result:, template_comments:, dest_comments:)
+        return if merger.remove_template_missing_nodes
+
+        floating = floating_destination_comments(template_comments, dest_comments)
+        return if floating.empty?
+
+        shared_line = dest_comments[floating.length].location.start_line
+        floating, = filter_emitted_comments(floating, source: :destination)
+        return if floating.empty?
+
+        track_emitted_comments(floating, source: :destination)
+        location = {analysis: merger.dest_analysis, source: :destination, decision: MergeResult::DECISION_KEPT_DEST}
+        merger.send(:emit_leading_comments, result, floating, **location)
+        merger.send(
+          :emit_blank_lines_between,
+          result,
+          last_comment_line: floating.last.location.start_line,
+          next_content_line: shared_line,
+          **location
+        )
+      end
+
       # The destination's trailing comments can be the template's with more after them.
       # An earlier merge writes that. The template's replace their own copy, not the rest.
       # Above a later statement they are its leading comments, and written with it.
@@ -703,6 +735,29 @@ module Prism
         return [] unless normalized_comment_block(dest_comments.first(template_comments.length)) == normalized_comment_block(template_comments)
 
         dest_comments.drop(template_comments.length)
+      end
+
+      def floating_destination_comments(template_comments, dest_comments)
+        count = dest_comments.length - template_comments.length
+        return [] if template_comments.empty? || count < 1
+
+        floating = dest_comments.first(count)
+        shared = dest_comments.drop(count)
+        template_texts = normalized_comment_block(template_comments)
+        return [] unless normalized_comment_block(shared) == template_texts
+        return [] unless shared.first.location.start_line > floating.last.location.start_line + 1
+        # The same block again is a copy an earlier merge made.
+        return [] if normalized_comment_block(floating).each_slice(template_texts.length).all?(template_texts)
+
+        floating
+      end
+
+      # A comment the destination ends with is not about the template's next statement.
+      def separate_from_destination_comment(result, decision:)
+        return unless result.lines.last.to_s.lstrip.start_with?("#")
+        return unless result.line_metadata.last[:dest_line]
+
+        result.add_line("", decision: decision)
       end
 
       # @return [Array] The first comments with this text above a later statement
