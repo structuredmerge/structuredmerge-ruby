@@ -85,9 +85,13 @@ module Prism
           # Phase 2: compute similarity-matched pairs from residual orphans.
           @similarity_pairs = compute_similarity_pairs(template_by_signature, dest_by_signature)
 
+          destination_template_indices = destination_template_index_sequence(
+            template_by_signature: template_by_signature
+          )
+
           # Phase 3: cross-depth search, but only for orphans surviving Phases 1+2.
           @deep_dest_sigs = compute_deep_sigs_for_orphans(
-            template_by_signature, dest_sigs
+            template_by_signature, dest_sigs, destination_template_indices
           )
 
           trailing_groups, _matched_indices = build_dest_iterate_trailing_groups(
@@ -95,9 +99,6 @@ module Prism
             dest_sigs: dest_sigs,
             signature_for: ->(node) { merger.template_analysis.generate_signature(node) },
             add_template_only_nodes: merger.add_template_only_nodes
-          )
-          destination_template_indices = destination_template_index_sequence(
-            template_by_signature: template_by_signature
           )
           destination_signatures = merger.dest_analysis.statements.map do |dest_node|
             merger.dest_analysis.generate_signature(dest_node)
@@ -763,8 +764,10 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
       #
       # @param template_by_signature [Hash] Phase 1 template signature map
       # @param dest_sigs [Set<Array>] Phase 1 destination signatures
+      # @param destination_template_indices [Array<Integer, nil>] The template statement
+      #   each destination statement is matched with
       # @return [Set<Array>] Signatures found at depth > 0 in the dest AST
-      def compute_deep_sigs_for_orphans(template_by_signature, dest_sigs)
+      def compute_deep_sigs_for_orphans(template_by_signature, dest_sigs, destination_template_indices)
         template_sigs = ::Set.new(template_by_signature.keys)
 
         # Remove Phase 1 exact matches
@@ -776,7 +779,10 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
         return ::Set.new if orphan_sigs.empty?
 
         # Only walk the destination AST for remaining orphans
-        collect_deep_signatures(merger.dest_analysis, target_sigs: orphan_sigs)
+        template_nodes = destination_template_indices.map do |index|
+          merger.template_analysis.statements[index] if index
+        end
+        collect_deep_signatures(merger.dest_analysis, template_nodes, target_sigs: orphan_sigs)
       end
 
       # Recursively collect signatures from nested destination AST nodes.
@@ -785,35 +791,21 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
       # looking for signatures that match any of the +target_sigs+. Stops
       # early once all targets are found.
       #
+      # Statements that the merge drops with the node around them are left out. The
+      # template's must be added then, or it would be nowhere in the result.
+      #
       # @param analysis [FileAnalysis] Destination file analysis
+      # @param template_nodes [Array<Prism::Node, nil>] The match of each statement
       # @param target_sigs [Set<Array>, nil] If provided, only collect these
       #   signatures (early termination). If nil, collect all nested sigs.
       # @return [Set<Array>] Signatures found at depth > 0
-      def collect_deep_signatures(analysis, target_sigs: nil)
+      def collect_deep_signatures(analysis, template_nodes, target_sigs: nil)
         sigs = ::Set.new
-        analysis.statements.each do |node|
-          next if replaced_by_template?(node, analysis)
-
-          collect_nested_signatures(node, analysis, sigs, depth: 0, target_sigs: target_sigs)
+        analysis.statements.zip(template_nodes) do |node, template_node|
+          collect_nested_signatures(node, analysis, sigs, depth: 0, target_sigs: target_sigs, template_node: template_node)
           break if target_sigs && (target_sigs - sigs).empty?
         end
         sigs
-      end
-
-      # Whether the template's version of a destination node is written instead of it,
-      # body included. What is nested in it is then not in the output, and must not
-      # hold back a statement the template has at the top level.
-      def replaced_by_template?(dest_node, analysis)
-        signature = analysis.generate_signature(dest_node)
-        return false unless signature
-
-        template_node = merger.template_analysis.statements.find do |candidate|
-          merger.template_analysis.generate_signature(candidate) == signature
-        end
-        return false unless template_node
-        return false unless merger.send(:preference_for_node, template_node, dest_node) == :template
-
-        !merger.send(:should_merge_recursively?, template_node, dest_node)
       end
 
       # Walk a single node's subtree collecting signatures.
@@ -828,8 +820,11 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
       # @param sigs [Set<Array>] Accumulator for found signatures
       # @param depth [Integer] Current recursion depth (0 = top-level)
       # @param target_sigs [Set<Array>, nil] Optional early-termination target
+      # @param template_node [Prism::Node, nil] The template node merged with this one
       # @return [void]
-      def collect_nested_signatures(node, analysis, sigs, depth:, target_sigs: nil)
+      def collect_nested_signatures(node, analysis, sigs, depth:, target_sigs: nil, template_node: nil)
+        return if template_node.nil? && merger.remove_template_missing_nodes
+
         actual = unwrap_node(node)
         if depth.positive?
           sig = analysis.generate_signature(actual)
@@ -839,11 +834,31 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
           end
         end
 
+        return if nested_statements_dropped?(node, template_node)
+
         children = nested_statement_children(actual)
-        children.each do |child|
-          collect_nested_signatures(child, analysis, sigs, depth: depth + 1, target_sigs: target_sigs)
+        children.zip(matching_nested_statements(children, template_node)) do |child, template_child|
+          collect_nested_signatures(child, analysis, sigs, depth: depth + 1, target_sigs: target_sigs, template_node: template_child)
           break if target_sigs && (target_sigs - sigs).empty?
         end
+      end
+
+      # Whether the merge writes the template's node, body included, instead of this one.
+      def nested_statements_dropped?(dest_node, template_node)
+        return false unless template_node
+        return false if merger.send(:should_merge_recursively?, template_node, dest_node)
+
+        merger.send(:preference_for_node, template_node, dest_node) == :template
+      end
+
+      # @return [Array<Prism::Node, nil>] The template statement each child is matched with
+      def matching_nested_statements(children, template_node)
+        return [] unless template_node
+
+        candidates = nested_statement_children(unwrap_node(template_node)).group_by do |child|
+          merger.template_analysis.generate_signature(child)
+        end
+        children.map { |child| candidates[merger.dest_analysis.generate_signature(child)]&.shift }
       end
 
       # Extract the immediate statement children of compound nodes.

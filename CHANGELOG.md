@@ -48,6 +48,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - **prism-merge**: With template preference, a comment of the destination with a blank line below it is kept above a statement both sides have. A comment the destination ends with gets a blank line before the template's next comment.
 
+- **prism-merge**: A template statement is added when the only copy in the destination is dropped with a block deeper down, with the second of two alike blocks, or with a block the template does not have. It was missing from the result until the next merge.
+
 ### Security
 
 ## [8.1.0] - 2026-12-24
