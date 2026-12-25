@@ -379,12 +379,7 @@ It is <strong>on by default</strong> for <code>full</code>-profile gems. To opt 
     </tr>
     <tr>
       <td><code>Appraisals</code></td>
-      <td>A <code>perf</code> appraisal, whose generated <code>gemfiles/perf.gemfile</code> the Perf workflow bundles.</td>
-    </tr>
-    <tr>
-      <td><code>Gemfile</code></td>
-      <td>
-<code>eval_gemfile "gemfiles/modular/duel.gemfile"</code>, for <code>rake duel</code> in local development.</td>
+      <td>A <code>perf</code> appraisal, whose generated <code>gemfiles/perf.gemfile</code> both the Perf workflow and local <code>BUNDLE_GEMFILE=gemfiles/perf.gemfile bundle exec rake duel</code> runs bundle (kept out of root <code>Gemfile</code> so Dependabot can resolve bundles on gems with <code>required_ruby_version</code> below Ruby 3.3).</td>
     </tr>
     <tr>
       <td><code>Rakefile</code></td>
@@ -1271,7 +1266,7 @@ appreciate it if you suggest to your company to become a structuredmerge sponsor
     <tr>
       <td>Source</td>
       <td>
-<a href="https://gitlab.com/structuredmerge/structuredmerge-ruby/-/tree/main/gems/kettle-jem"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/structuredmerge/structuredmerge-ruby/src/branch/main/gems/kettle-jem"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/kettle-jem"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-13.782-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
+<a href="https://gitlab.com/structuredmerge/structuredmerge-ruby/-/tree/main/gems/kettle-jem"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/structuredmerge/structuredmerge-ruby/src/branch/main/gems/kettle-jem"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/kettle-jem"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-13.788-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
 </td>
     </tr>
     <tr>
