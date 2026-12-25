@@ -15,6 +15,7 @@ module Prism
     module Comment
       autoload :Line, "prism/merge/comment/line"
       autoload :RuntimeLine, "prism/merge/comment/runtime_line"
+      autoload :EmbdocLine, "prism/merge/comment/embdoc_line"
       autoload :Block, "prism/merge/comment/block"
       autoload :Parser, "prism/merge/comment/parser"
     end

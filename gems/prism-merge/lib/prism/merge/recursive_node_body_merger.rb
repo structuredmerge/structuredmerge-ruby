@@ -9,6 +9,8 @@ module Prism
         @merger = merger
       end
 
+      # @return [Hash, nil] What was emitted, or nil, with nothing emitted, when a
+      #   body cannot be merged on its own
       def merge(template_node:, dest_node:)
         actual_template = template_node.respond_to?(:unwrap) ? template_node.unwrap : template_node
         actual_dest = dest_node.respond_to?(:unwrap) ? dest_node.unwrap : dest_node
@@ -29,7 +31,7 @@ module Prism
         preferred_var = Ruby::Merge::GemspecSupport.preferred_block_var(template_var, dest_var)
         dest_body = GemspecVarRenamer.rename(dest_body, old_var: dest_var, new_var: preferred_var) if preferred_var
 
-        body_merger = merger.class.new(
+        body_result = merged_body_result(
           template_body,
           dest_body,
           signature_generator: merger.instance_variable_get(:@raw_signature_generator),
@@ -50,11 +52,7 @@ module Prism
           template_gemspec_block_var: Ruby::Merge::GemspecSupport.merged_block_var(template_var, preferred_var),
           dest_gemspec_block_var: Ruby::Merge::GemspecSupport.merged_block_var(dest_var, preferred_var)
         )
-        body_result = if template_body.empty? && dest_body.empty?
-          nil
-        else
-          body_merger.merge_result
-        end
+        return if body_result == :not_mergeable
 
         node_preference = merger.send(:preference_for_node, template_node, dest_node)
         last_emitted_dest_line = nil
@@ -83,6 +81,10 @@ module Prism
             end
           end
         end
+
+        wrapper_comment_support = merger.send(:wrapper_comment_support)
+        template_comments = wrapper_comment_support.merge_doc_examples(template_comments, actual_template, :template)
+        dest_comments = wrapper_comment_support.merge_doc_examples(dest_comments, actual_dest, :destination)
 
         if node_preference == :template && template_comments.empty? && dest_comments.any?
           comment_source = :destination
@@ -115,36 +117,11 @@ module Prism
         # external template trailing comment and again as a nested leading
         # comment when both inputs already contain it.
         emission_support = merger.send(:node_emission_support)
-        last_filtered_comment_line = nil
-        leading_comments, trailing_filtered_line = emission_support.send(
-          :filter_emitted_template_trailing_comments,
-          leading_comments
+        leading_comments, last_filtered_comment_line = emission_support.filter_emitted_comments(
+          leading_comments,
+          source: comment_source
         )
-        if comment_source == :template
-          leading_comments, leading_filtered_line = emission_support.send(
-            :filter_already_emitted_leading_comments,
-            leading_comments
-          )
-          last_filtered_comment_line = leading_filtered_line || trailing_filtered_line
-          emission_support.send(:track_emitted_template_leading_comments, leading_comments)
-        else
-          leading_comments, template_leading_filtered_line = emission_support.send(
-            :filter_emitted_template_leading_comments,
-            leading_comments,
-            last_filtered_line: trailing_filtered_line
-          )
-          # Dedup against destination comments already emitted elsewhere (e.g.
-          # a copy of this comment block emitted as the previous node's
-          # external trailing comment). Mirrors the template branch; without
-          # it a destination-side repeated comment block grows by one copy per
-          # merge (the kettle-jem spec_helper.rb drift amplifier).
-          leading_comments, already_emitted_filtered_line = emission_support.send(
-            :filter_already_emitted_leading_comments,
-            leading_comments
-          )
-          last_filtered_comment_line = already_emitted_filtered_line || template_leading_filtered_line || trailing_filtered_line
-          emission_support.send(:track_emitted_dest_leading_comments, leading_comments)
-        end
+        emission_support.track_emitted_comments(leading_comments, source: comment_source)
 
         prev_comment_line = if comment_source == :template
           [last_skipped_template_line, last_filtered_comment_line].compact.max
@@ -161,6 +138,18 @@ module Prism
           prev_comment_line: prev_comment_line
         )
 
+        if leading_comments.empty? && last_filtered_comment_line
+          emission_support.send(
+            :emit_gap_after_emitted_comments,
+            result: merger.result,
+            last_comment_line: last_filtered_comment_line,
+            node: (comment_source == :template) ? actual_template : actual_dest,
+            analysis: comment_analysis,
+            source: comment_source,
+            decision: decision
+          )
+        end
+
         if comment_source == :destination && leading_comments.any?
           last_emitted_dest_line = leading_comments.last.location.start_line
         end
@@ -170,7 +159,7 @@ module Prism
             :emit_blank_lines_between,
             merger.result,
             last_comment_line: leading_comments.last.location.start_line,
-            next_content_line: source_node.location.start_line,
+            next_content_line: ((comment_source == :template) ? actual_template : actual_dest).location.start_line,
             analysis: comment_analysis,
             source: comment_source,
             decision: decision
@@ -178,7 +167,7 @@ module Prism
           last_emitted_dest_line = emitted_gap_line if comment_source == :destination && emitted_gap_line
         end
 
-        opening_line = source_layout.opening_line_text
+        *header_lines, opening_line = source_layout.opening_line_texts
         # When the opening line comes from dest but the template var is canonical,
         # rename the block parameter in the opening line (e.g. |gem| → |spec|).
         opening_line = Ruby::Merge::GemspecSupport.opening_line_with_preferred_block_var(
@@ -200,12 +189,15 @@ module Prism
           opening_line = "#{opening_line}#{merged_body_lines.shift}"
           merged_body_metadata.shift
         end
-        merger.result.add_line(
-          opening_line.chomp,
-          decision: decision,
-          template_line: (node_preference == :template) ? source_node.location.start_line : nil,
-          dest_line: (node_preference == :destination) ? source_node.location.start_line : nil
-        )
+        [*header_lines, opening_line].each_with_index do |line, index|
+          line_num = source_node.location.start_line + index
+          merger.result.add_line(
+            line.chomp,
+            decision: decision,
+            template_line: (node_preference == :template) ? line_num : nil,
+            dest_line: (node_preference == :destination) ? line_num : nil
+          )
+        end
 
         closing_body_line = nil
         if source_layout.body_ends_on_closing_line? && merged_body_lines.any?
@@ -309,6 +301,16 @@ module Prism
       end
 
       private
+
+      def merged_body_result(template_body, dest_body, **options)
+        return if template_body.empty? && dest_body.empty?
+
+        merger.class.new(template_body, dest_body, **options).merge_result
+      rescue TemplateParseError, DestinationParseError => e
+        raise unless merger.send(:invalid_out_of_context?, e)
+
+        :not_mergeable
+      end
 
       def remap_inner_unresolved_review_state!(body_result:, remapped_result_lines:, template_layout:, dest_layout:,
         parent_node:)

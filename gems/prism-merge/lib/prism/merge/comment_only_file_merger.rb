@@ -214,6 +214,7 @@ module Prism
           retained_owners: retained_owners,
           emitted_gap_keys: emitted_gap_keys
         )
+        separate_from_previous_comment(node, source)
         add_comment_node_to_result(node, source)
         emit_layout_gap_to_result(
           gap: layout_attachment&.trailing_gap,
@@ -222,6 +223,17 @@ module Prism
           retained_owners: retained_owners,
           emitted_gap_keys: emitted_gap_keys
         )
+      end
+
+      # Blocks from different sides have no gap between them to copy. Without one they
+      # would read as a single block, and match neither side on the next merge.
+      def separate_from_previous_comment(node, source)
+        return unless node.is_a?(Ast::Merge::Comment::Block)
+        return if @previous_block_source.nil? || @previous_block_source == source || merger.result.lines.last.to_s.strip.empty?
+
+        merger.result.add_line("", decision: MergeResult::DECISION_APPENDED)
+      ensure
+        @previous_block_source = source
       end
 
       def emit_layout_gap_to_result(gap:, owner:, source:, retained_owners:, emitted_gap_keys:)

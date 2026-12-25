@@ -52,6 +52,11 @@ module Prism
           template_trailing_suffix: template_components[:trailing_suffix],
           dest_trailing_suffix: dest_components[:trailing_suffix]
         )
+      rescue TemplateParseError, DestinationParseError => e
+        raise unless merger.send(:invalid_out_of_context?, e)
+
+        # The clause has `retry`, say. Keep the preferred one whole.
+        nil
       end
     end
   end
