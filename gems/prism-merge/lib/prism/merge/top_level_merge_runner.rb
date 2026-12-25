@@ -110,7 +110,8 @@ module Prism
             end
           end
 
-          merger.dest_analysis.statements.each_with_index do |dest_node, dest_position|
+          destination_statements = destination_comments_replaced? ? [] : merger.dest_analysis.statements
+          destination_statements.each_with_index do |dest_node, dest_position|
             last_output_dest_line = process_dest_node(
               dest_node: dest_node,
               template_by_signature: template_by_signature,
@@ -901,6 +902,22 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
 
       def comment_only_merge?
         merger.comment_only_file?(merger.template_analysis) && merger.comment_only_file?(merger.dest_analysis)
+      end
+
+      # A destination with only comments has them where the template has the comments
+      # after its last statement. As for any comments both have, the preferred ones win.
+      def destination_comments_replaced?
+        return false unless merger.send(:default_preference) == :template
+        return false unless merger.add_template_only_nodes && merger.comment_only_file?(merger.dest_analysis)
+
+        # Frozen comments stay, whatever the preference.
+        return false if merger.freeze_token && merger.dest_content.downcase.include?("#{merger.freeze_token}:freeze".downcase)
+
+        last_statement = merger.template_analysis.statements.last
+        return false if last_statement.nil? || comment_statement?(last_statement)
+
+        merger.send(:wrapper_comment_support)
+          .external_trailing_comments_for(last_statement, analysis: merger.template_analysis).any?
       end
 
       def prepare_comment_augmenters!(template_by_signature:, dest_by_signature:)

@@ -254,22 +254,40 @@ RSpec.describe Prism::Merge::SmartMerger do
     end
   end
 
-  describe "the last comments of the destination with template preference" do
-    it "are kept below the template's on every run" do
-      expect(merge("a 1\n# tail\n", "# mine\n", preference: :template)).to eq("a 1\n# tail\n# mine\n")
-      expect(merge("if c\nend\n# tail\n", "# one\n\n# two\n", preference: :template))
-        .to eq("if c\nend\n# tail\n# one\n\n# two\n")
-      expect(merge("a do\n  b 1\nend\n# tail\n", "a do\n  b 1\nend\n# tail\n# mine\n", preference: :template))
-        .to eq("a do\n  b 1\nend\n# tail\n# mine\n")
+  describe "comments both files have for the same place" do
+    it "are those of the preferred file, whatever they say" do
+      {"# ours\n" => "# mine\n", "# ours\n# too\n" => "# mine\n", "# mine\n" => "# mine\n# more\n"}.each do |ours, mine|
+        ["%sa 1\n", "a 1\n%s", "a do\n  b 1\nend\n%s"].each do |source|
+          template = format(source, ours)
+          destination = format(source, mine)
+          expect(merge(template, destination, preference: :template)).to eq(template)
+          expect(merge(template, destination, preference: :destination)).to eq(destination)
+        end
+      end
     end
 
-    it "stay apart from the comment of an added statement" do
+    it "are those of the preferred file when the destination has only comments" do
+      expect(merge("a 1\n# ours\n", "# mine\n\n# more\n", preference: :template)).to eq("a 1\n# ours\n")
+      expect(merge("a 1\n# ours\n", "# mine\n", preference: :destination)).to eq("a 1\n# ours\n# mine\n")
+    end
+
+    it "are kept when only one file has them" do
+      %i[template destination].each do |preference|
+        expect(merge("a 1\n", "a 1\n# mine\n", preference: preference)).to eq("a 1\n# mine\n")
+        expect(merge("a 1\n", "# mine\n", preference: preference)).to eq("a 1\n# mine\n")
+      end
+    end
+
+    it "never replace a frozen block" do
+      frozen = "# prism-merge:freeze\n# mine\n# prism-merge:unfreeze\n"
+      expect(merge("a 1\n# ours\n", frozen, preference: :template)).to include(frozen)
+    end
+  end
+
+  describe "a comment of the destination above an added statement" do
+    it "stays apart from the comment of that statement" do
       expect(merge("a 1\n# ours\nb 1\n", "a 1\n# mine\n", preference: :template))
         .to eq("a 1\n# mine\n\n# ours\nb 1\n")
-    end
-
-    it "replaces a comment the template changed" do
-      expect(merge("a 1\n# new\n", "a 1\n# old\n# older\n", preference: :template)).to eq("a 1\n# new\n")
     end
   end
 

@@ -324,11 +324,8 @@ module Prism
           analysis: dest_analysis,
           claimed_lines: dest_claimed
         )
-        use_dest_trailing = merger.send(:wrapper_comment_support).keep_dest_trailing_comments?(
-          template_trailing_comments, dest_trailing_comments
-        )
-        trailing_comments = use_dest_trailing ? dest_trailing_comments : template_trailing_comments
-        trailing_analysis = use_dest_trailing ? dest_analysis : template_analysis
+        trailing_comments = template_trailing_comments.any? ? template_trailing_comments : dest_trailing_comments
+        trailing_analysis = template_trailing_comments.any? ? template_analysis : dest_analysis
         trailing_source = trailing_analysis.equal?(template_analysis) ? :template : :destination
         trailing_node = trailing_analysis.equal?(template_analysis) ? template_node : dest_node
 

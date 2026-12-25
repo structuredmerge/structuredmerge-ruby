@@ -113,6 +113,8 @@ merger = Prism::Merge::SmartMerger.new(
   - Project-specific configurations
   - Custom implementations
 
+Comments follow the same preference. When both files have comments in the same place, above or below a matched statement or on its line, the preferred file's comments are used. When only one file has comments there, they are kept.
+
 ### Template-Only Nodes
 
 Control whether to add nodes that only exist in the template:
