@@ -121,6 +121,8 @@ module Prism
         @merge_template_requires = merge_template_requires
         @template_only_placement = normalize_template_only_placement(template_only_placement)
         @dest_prefix_comment_lines = nil
+        template_content, @template_data = DataSection.split(template_content)
+        dest_content, @dest_data = DataSection.split(dest_content)
 
         # Store the raw (unwrapped) signature_generator so that
         # merge_node_body_recursively can pass it to inner SmartMergers
@@ -274,7 +276,12 @@ module Prism
       # @return [MergeResult] The merge result
       def perform_merge
         validate_files!
-        apply_pragma_header(top_level_merge_runner.merge)
+        append_data_section(apply_pragma_header(top_level_merge_runner.merge))
+      end
+
+      # A recursively merged body is parsed without the block or method around it.
+      def build_analysis_options
+        super.merge(partial_script: @current_depth.positive?)
       end
 
       private
@@ -313,6 +320,30 @@ module Prism
         # the assignment round-trip.
         update_result_content(result, pinned.sub(/\n\z/, ""))
         result
+      end
+
+      # Puts `__END__` and the data after it back. Both sides having one is resolved by
+      # preference; one side having it follows the flags for one-sided statements.
+      def append_data_section(result)
+        data = if @template_data && @dest_data
+          (default_preference == :template) ? @template_data : @dest_data
+        elsif @template_data
+          @template_data if add_template_only_nodes
+        elsif @dest_data
+          @dest_data unless remove_template_missing_nodes
+        end
+        return result if data.nil?
+
+        code = result.to_s
+        code = "" if code == "\n"
+        update_result_content(result, "#{code}#{data}".sub(/\n\z/, ""))
+        result
+      end
+
+      # Whether a body failed to parse because of Ruby that is only valid in its
+      # context, such as `retry`, rather than because analyzing it raised.
+      def invalid_out_of_context?(parse_error)
+        Array(parse_error.errors).none? { |error| error.is_a?(Exception) }
       end
 
       def build_pragma_merger

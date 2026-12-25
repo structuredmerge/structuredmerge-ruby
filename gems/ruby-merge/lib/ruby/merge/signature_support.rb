@@ -74,8 +74,8 @@ module Ruby
         [:lambda, parameters_source || ""]
       end
 
-      def execution_block(kind, line_number)
-        [kind, line_number]
+      def execution_block(kind, source)
+        [kind, source]
       end
 
       def parenthesized(first_expression_preview)
@@ -86,8 +86,8 @@ module Ruby
         [:embedded, statements_source || ""]
       end
 
-      def other(class_name, line_number)
-        [:other, class_name, line_number]
+      def other(class_name, identity)
+        [:other, class_name, identity]
       end
 
       def textual_method_signature(receiver_prefix, method_name)

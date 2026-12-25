@@ -17,10 +17,13 @@ module Prism
         actual_dest = unwrap_node(dest_node)
         return false unless canonical_type_of(actual_template) == canonical_type_of(actual_dest)
         return false unless multiline_wrapper?(actual_template) && multiline_wrapper?(actual_dest)
+        return false if heredoc_in_header?(actual_template, merger.template_analysis) ||
+          heredoc_in_header?(actual_dest, merger.dest_analysis)
 
         case canonical_type_of(actual_template)
         when :class, :module, :singleton_class
-          true
+          # With its own rescue or ensure the body is not a list of statements.
+          [actual_template.body, actual_dest.body].compact.all? { |body| body.type.to_s == "statements_node" }
         when :call
           return false unless actual_template.block && actual_dest.block
 
@@ -74,6 +77,10 @@ module Prism
 
       def canonical_type_of(node)
         NodeTypeNormalizer.canonical_type(node.type.to_s, :prism)
+      end
+
+      def heredoc_in_header?(node, analysis)
+        merger.send(:node_body_layout_for, node, analysis).heredoc_in_header?
       end
 
       def multiline_wrapper?(node)

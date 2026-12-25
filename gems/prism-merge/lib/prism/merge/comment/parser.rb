@@ -33,6 +33,7 @@ module Prism
 
           nodes = []
           current_block = []
+          embdoc = false
           # CLASSIFICATION ONLY: tags comment lines so Comment::Line can carry a
           # magic_comment_type for node signatures. Not pragma resolution - see
           # Prism::Merge::PragmaMerger, applied by
@@ -46,7 +47,17 @@ module Prism
             # keep the raw line so merge output can preserve owned trailing spaces.
             stripped = raw.rstrip
 
-            if stripped.empty?
+            if embdoc || stripped.match?(/\A=begin(?=\s|\z)/)
+              # Everything through =end is one comment, blank lines included.
+              nodes << build_block(current_block) if !embdoc && current_block.any?
+              current_block = [] unless embdoc
+              current_block << Line.new(text: raw, line_number: line_number)
+              embdoc = !stripped.match?(/\A=end(?=\s|\z)/)
+              next if embdoc
+
+              nodes << build_block(current_block)
+              current_block = []
+            elsif stripped.empty?
               # Blank line - flush current block and add Empty
               if current_block.any?
                 nodes << build_block(current_block)

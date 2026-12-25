@@ -362,20 +362,33 @@ module Prism
       def paired_doc_surfaces
         template_surfaces = discovered_surfaces_for(merger.template_analysis)
         destination_surfaces = discovered_surfaces_for(merger.dest_analysis)
-        addresses = (template_surfaces.keys + destination_surfaces.keys).uniq.sort
-
-        addresses.map do |address|
+        pairs = (template_surfaces.keys | destination_surfaces.keys).map do |key|
           {
-            template_surface: template_surfaces[address],
-            destination_surface: destination_surfaces[address]
+            template_surface: template_surfaces[key],
+            destination_surface: destination_surfaces[key]
           }
+        end
+
+        pairs.sort_by.with_index do |pair, index|
+          [(pair[:destination_surface] || pair[:template_surface]).address, index]
         end
       end
 
+      # Keyed by what pairs a surface with the other side's: a doc comment goes by its
+      # owner's signature and an @example by its title, each with a count of repeats.
+      # An address will not do. It names owners without arguments, so every
+      # +attr_reader+ shares one, and it places an @example by its line.
       def discovered_surfaces_for(analysis)
         analyzer = analysis.ruby_doc_surface_analyzer
-        analyzer.discover_surfaces.each_with_object({}) do |surface, surfaces|
-          surfaces[surface.address] = surface
+        seen = Hash.new(0)
+        unique = ->(key) { [key, seen[key] += 1] }
+
+        analyzer.discover_doc_comment_surfaces.each_with_object({}) do |surface, surfaces|
+          doc_key = unique.call([:doc, surface.metadata[:owner_signature]])
+          surfaces[doc_key] = surface
+          analyzer.discover_child_surfaces(surface).each do |example|
+            surfaces[unique.call([doc_key, example.metadata[:tag_text]])] = example
+          end
         end
       end
 
@@ -509,7 +522,7 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
             ""
           end
 
-        replacement_text = apply_runtime_doc_children(base_text, operation, session)
+        replacement_text = merge_doc_examples(base_text, operation, selected_source)
 
         Ast::Merge::Runtime::ChildResult.new(
           replacement_text: replacement_text,
@@ -526,74 +539,33 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
             child_operation_ids: session.operations.select do |candidate|
               candidate.surface.parent_address == operation.surface.address
             end.map(&:operation_id),
+            examples_merged: replacement_text != base_text,
             session_policy: session.policy_context
           }
         )
       end
 
-      def apply_runtime_doc_children(base_text, operation, session)
-        lines = base_text.lines(chomp: true)
+      # The doc comment itself follows the preference. Its @example blocks are like
+      # statements: one that only one side has follows the flags for those.
+      #
+      # @param text [String] The preferred side's doc comment
+      # @param operation [Ast::Merge::Runtime::Operation]
+      # @param source [Symbol] The preferred side
+      # @return [String]
+      def merge_doc_examples(text, operation, source)
+        return text unless operation.options[:template_present] && operation.options[:destination_present]
 
-        session.operations
-          .select do |candidate|
-            candidate.surface.parent_address == operation.surface.address &&
-              candidate.result.is_a?(Ast::Merge::Runtime::ChildResult) &&
-              candidate.surface.surface_kind == :yard_example_block
-          end
-          .sort_by do |candidate|
-          -candidate.surface.metadata.fetch(:tag_relative_line,
-            candidate.surface.metadata[:body_relative_span].begin - 1)
-        end
-          .each do |child_operation|
-            lines = apply_runtime_example_child(lines, child_operation)
-          end
+        template_preferred = source == :template
+        other_text = template_preferred ? operation.destination_fragment : operation.template_fragment
+        keep_template_only = merger.add_template_only_nodes
+        keep_destination_only = !merger.remove_template_missing_nodes
 
-        join_runtime_lines(lines)
-      end
-
-      def apply_runtime_example_child(lines, child_operation)
-        tag_relative_line = child_operation.surface.metadata.fetch(:tag_relative_line,
-          child_operation.surface.metadata[:body_relative_span].begin - 1)
-        body_relative_span = child_operation.surface.metadata[:body_relative_span]
-        start_index = [tag_relative_line - 1, 0].max
-        remove_count = body_relative_span ? (body_relative_span.end - tag_relative_line + 1) : 0
-        selected_source = child_operation.result.metadata[:selected_source]
-
-        if selected_source == :none
-          return lines if start_index >= lines.length
-
-          lines.dup.tap { |updated| updated.slice!(start_index, remove_count) }
-        end
-
-        block_lines = [
-          child_operation.result.preserved_boundaries[:tag_header].to_s.sub(/\r?\n\z/, ""),
-          *child_operation.result.replacement_text.lines(chomp: true)
-        ]
-        updated = lines.dup
-
-        if start_index >= updated.length
-          if start_index > updated.length
-            padding_line = runtime_blank_comment_line_for(child_operation.surface)
-            updated.insert(updated.length, *Array.new(start_index - updated.length, padding_line))
-          end
-          updated.insert(updated.length, *block_lines)
-        else
-          updated[start_index, remove_count] = block_lines
-        end
-
-        updated
-      end
-
-      def runtime_blank_comment_line_for(surface)
-        prefix = surface.metadata[:comment_prefix].to_s
-        stripped_prefix = prefix.rstrip
-        stripped_prefix.empty? ? "#" : stripped_prefix
-      end
-
-      def join_runtime_lines(lines)
-        return "" if lines.empty?
-
-        "#{lines.join("\n")}\n"
+        DocExampleMerger.new(
+          text,
+          other_text,
+          keep_own: template_preferred ? keep_template_only : keep_destination_only,
+          add_other: template_preferred ? keep_destination_only : keep_template_only
+        ).merge
       end
 
       def runtime_fragment_source_for(operation)
@@ -951,9 +923,32 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
       end
 
       def template_only_node_allowed?(node)
+        return false if destination_has_comment?(node)
         return true if merger.merge_template_requires
 
         !ruby_require_call?(node)
+      end
+
+      # A template with only comments has them as its statements. In a destination with
+      # code the same comment belongs to a statement, so signatures cannot pair them.
+      def destination_has_comment?(node)
+        if node.is_a?(Ast::Merge::Comment::Empty)
+          # A blank line goes with the comment after it, or the last one.
+          comments = merger.template_analysis.statements.select { |statement| comment_statement?(statement) }
+          node = comments.find { |comment| comment.location.start_line > node.location.start_line } || comments.last
+        end
+        return false unless comment_statement?(node)
+
+        lines = node.slice.lines(chomp: true).map(&:strip)
+        destination_comment_lines.each_cons(lines.length).any? { |candidate| candidate == lines }
+      end
+
+      def comment_statement?(node)
+        node.is_a?(Ast::Merge::Comment::Block) || node.is_a?(Ast::Merge::Comment::Line)
+      end
+
+      def destination_comment_lines
+        @destination_comment_lines ||= merger.dest_analysis.lines.map(&:strip)
       end
 
       def ruby_require_call?(node)
@@ -1193,6 +1188,12 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
 
       def node_offset_range(node)
         location = node.location
+        # Nodes of a file with only comments know their lines, not their offsets.
+        if node.is_a?(Ast::Merge::Comment::Block) || node.is_a?(Ast::Merge::Comment::Line) ||
+            node.is_a?(Ast::Merge::Comment::Empty)
+          return {start_offset: location.start_line, end_offset: location.end_line}
+        end
+
         start_offset = if location.respond_to?(:start_offset)
           location.start_offset
         elsif node.respond_to?(:start_byte)
@@ -1284,6 +1285,14 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
 
       def process_recursive_match(template_node:, dest_node:, last_output_dest_line:)
         recursive_emission = merger.send(:merge_node_body_recursively, template_node, dest_node)
+        unless recursive_emission
+          return process_non_recursive_match(
+            template_node: template_node,
+            dest_node: dest_node,
+            last_output_dest_line: last_output_dest_line
+          )
+        end
+
         output_node = dest_node
         output_analysis = merger.dest_analysis
 
@@ -1485,13 +1494,10 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
       end
 
       def emit_dest_postlude_lines(last_output_dest_line)
-        postlude_gap = merger.dest_analysis.layout_augmenter.postlude_gap
-        if postlude_gap
-          emit_dest_blank_lines(([postlude_gap.start_line, last_output_dest_line + 1].max)..postlude_gap.end_line)
-          return
-        end
-
-        remaining_line_range = (last_output_dest_line + 1)..merger.dest_analysis.lines.length
+        # Only what follows the last line with content. Blank lines above that one were
+        # emitted with their owner, or belong to comments the template's replaced.
+        last_content_line = merger.dest_analysis.lines.rindex { |line| !line.strip.empty? }.to_i + 1
+        remaining_line_range = ([last_output_dest_line, last_content_line].max + 1)..merger.dest_analysis.lines.length
         emit_dest_blank_lines(remaining_line_range)
       end
 

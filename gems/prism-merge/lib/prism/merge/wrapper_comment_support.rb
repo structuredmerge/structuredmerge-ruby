@@ -69,26 +69,49 @@ module Prism
           end
         end
 
-        attachment = comment_attachment_for(node, source: source, analysis: analysis)
-        if attachment&.metadata&.fetch(:runtime_reintegrated, false) && attachment.leading_region
-          runtime_line_numbers = attachment.leading_region.nodes.map { |comment| comment_node_line(comment) }
-          comments = (comments.reject do |comment|
-            runtime_line_numbers.include?(comment.location.start_line)
-          end + attachment.leading_region.nodes)
-            .sort_by { |comment| comment_node_line(comment).to_i }
-        end
+        comments = merge_doc_examples(comments, node, source)
 
         {comments: comments, last_skipped_line: last_skipped_line}
+      end
+
+      # Replaces the lines of a doc comment whose `@example` blocks were merged with
+      # the other side's.
+      #
+      # @param comments [Array] The leading comments of +node+ to emit
+      # @param node [Prism::Node]
+      # @param source [Symbol] The side +comments+ and +node+ come from
+      # @return [Array]
+      def merge_doc_examples(comments, node, source)
+        return comments if comments.empty?
+
+        analysis = (source == :destination) ? merger.dest_analysis : merger.template_analysis
+        operation = runtime_doc_comment_operation_for(node, source: source, analysis: analysis)
+        return comments unless operation&.result&.metadata&.fetch(:examples_merged, false)
+        return comments unless operation.result.metadata[:selected_source] == source
+
+        line_numbers = operation.options[:"#{source}_surface"].metadata[:line_numbers]
+        # Not when part of it was already emitted elsewhere.
+        return comments unless (line_numbers - comments.map { |comment| comment_node_line(comment) }).empty?
+
+        before, rest = comments.partition { |comment| comment_node_line(comment) < line_numbers.first }
+        after = rest.reject { |comment| line_numbers.include?(comment_node_line(comment)) }
+        merged_doc_lines(source).merge(line_numbers)
+        # Added lines have no line of their own; the last one's keeps them in order.
+        merged = operation.result.replacement_text.lines(chomp: true).each_with_index.map do |line, index|
+          Prism::Merge::Comment::RuntimeLine.new(text: line, line_number: line_numbers[index] || line_numbers.last)
+        end
+        before + merged + after
+      end
+
+      # Source lines of doc comments that were replaced as a whole.
+      def merged_doc_lines(source)
+        @merged_doc_lines ||= {template: Set.new, destination: Set.new}
+        @merged_doc_lines.fetch(source)
       end
 
       def comment_attachment_for(node, source:, analysis: nil)
         attachment = cached_comment_augmenter_for(source)&.attachment_for(node)
         attachment ||= analysis.comment_attachment_for(node) if analysis.respond_to?(:comment_attachment_for)
-
-        runtime_attachment = runtime_comment_attachment_for(node, source: source, analysis: analysis,
-          base_attachment: attachment)
-        return runtime_attachment if runtime_attachment
-
         attachment
       end
 
@@ -113,6 +136,7 @@ module Prism
           if prev_comment_line && line_num > prev_comment_line + 1
             ((prev_comment_line + 1)...line_num).each do |blank_line_num|
               next if dest_prefix_comment_lines&.include?(blank_line_num)
+              next if merged_doc_lines(source).include?(blank_line_num)
 
               line = required_source_line(
                 analysis,
@@ -236,6 +260,7 @@ module Prism
       end
 
       def emit_external_trailing_comments(result, comments, source_node:, analysis:, source:, decision:)
+        merger.send(:node_emission_support).track_emitted_comments(comments, source: source, trailing: true)
         previous_line = source_node.location.end_line
         last_emitted_line = nil
 
@@ -260,7 +285,6 @@ module Prism
             result.add_line(line, decision: decision, template_line: line_num)
           else
             result.add_line(line, decision: decision, dest_line: line_num)
-            track_emitted_dest_trailing_comment(comment)
           end
 
           previous_line = line_num
@@ -336,7 +360,8 @@ module Prism
           node_line_range.cover?(ln) || claimed_lines.include?(ln)
         end
 
-        inferred_trailing_comments = if analysis
+        # Where the comments are the statements, none of them trails another.
+        inferred_trailing_comments = if analysis && !node.is_a?(Ast::Merge::AstNode)
           inferred_external_trailing_comments_for(node, analysis, claimed_lines)
         else
           []
@@ -356,19 +381,6 @@ module Prism
       end
 
       private
-
-      # Track an emitted destination trailing comment by text, so a later
-      # leading-comment emission of the same text can be deduplicated. Prism
-      # attaches interstitial comment blocks to the FOLLOWING node as leading
-      # comments even when a copy is also contiguous with the previous node
-      # (and thus emitted as that node's external trailing comment); without
-      # this record the leading emission re-emits the contiguous copy on every
-      # merge (the kettle-jem spec_helper.rb drift amplifier).
-      def track_emitted_dest_trailing_comment(comment)
-        set = merger.instance_variable_get(:@emitted_dest_leading_texts) || Set.new
-        set << comment.slice.strip
-        merger.instance_variable_set(:@emitted_dest_leading_texts, set)
-      end
 
       def inferred_external_trailing_comments_for(node, analysis, claimed_lines)
         return [] unless analysis.respond_to?(:parse_result) && analysis.respond_to?(:line_at)
@@ -402,31 +414,6 @@ module Prism
         next_line.nil? || next_line.strip.empty?
       end
 
-      def runtime_comment_attachment_for(node, source:, analysis:, base_attachment:)
-        return unless base_attachment
-
-        operation = runtime_doc_comment_operation_for(node, source: source, analysis: analysis)
-        return unless operation
-        return unless runtime_reintegration_needed?(operation)
-
-        leading_region = build_runtime_leading_region(operation, base_attachment)
-        return unless leading_region
-
-        Ast::Merge::Comment::Attachment.new(
-          owner: base_attachment.owner,
-          leading_region: leading_region,
-          inline_region: base_attachment.inline_region,
-          trailing_region: base_attachment.trailing_region,
-          orphan_regions: base_attachment.orphan_regions,
-          leading_gap: base_attachment.leading_gap,
-          trailing_gap: base_attachment.trailing_gap,
-          metadata: base_attachment.metadata.merge(
-            runtime_surface_address: operation.surface.address,
-            runtime_reintegrated: true
-          )
-        )
-      end
-
       def runtime_doc_comment_operation_for(node, source:, analysis:)
         return unless analysis && merger.runtime_session
 
@@ -445,54 +432,10 @@ module Prism
         end
       end
 
-      def build_runtime_leading_region(operation, base_attachment)
-        text = operation.result.replacement_text.to_s
-        return if text.empty?
-
-        runtime_line_numbers = runtime_line_numbers_for(operation, base_attachment, line_count: text.lines.count)
-
-        nodes = text.lines(chomp: true).each_with_index.map do |line, index|
-          Prism::Merge::Comment::RuntimeLine.new(text: line, line_number: runtime_line_numbers[index])
-        end
-
-        Ast::Merge::Comment::Region.new(
-          kind: :leading,
-          nodes: nodes,
-          metadata: (base_attachment.leading_region&.metadata || {}).merge(
-            runtime_reintegrated: true,
-            runtime_surface_address: operation.surface.address
-          )
-        )
-      end
-
       def runtime_comment_line(comment, fallback:)
         return fallback unless comment.respond_to?(:runtime_override?) && comment.runtime_override?
 
         comment.slice.to_s.sub(/\r?\n\z/, "")
-      end
-
-      def runtime_reintegration_needed?(operation)
-        Array(operation.result.metadata[:child_operation_ids]).any?
-      end
-
-      def runtime_line_numbers_for(operation, base_attachment, line_count:)
-        base_nodes = Array(base_attachment.leading_region&.nodes)
-        owned_entry_indexes = Array(operation.surface.metadata[:owned_entry_indexes])
-        mapped_line_numbers = owned_entry_indexes.filter_map do |entry_index|
-          comment_node_line(base_nodes[entry_index])
-        end
-
-        mapped_line_numbers = Array(operation.surface.metadata[:line_numbers]) if mapped_line_numbers.empty?
-        return sequential_runtime_line_numbers(base_attachment, operation, line_count) if mapped_line_numbers.empty?
-        return mapped_line_numbers.first(line_count) if line_count <= mapped_line_numbers.count
-
-        last_line = mapped_line_numbers.last
-        mapped_line_numbers + ((last_line + 1)..(last_line + line_count - mapped_line_numbers.count)).to_a
-      end
-
-      def sequential_runtime_line_numbers(base_attachment, operation, line_count)
-        start_line = base_attachment.leading_region&.start_line || operation.surface.span&.begin || 1
-        (start_line...(start_line + line_count)).to_a
       end
 
       def cached_comment_augmenter_for(source)

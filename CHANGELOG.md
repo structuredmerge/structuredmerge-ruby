@@ -28,6 +28,16 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- **prism-merge**: Merging no longer drops source. Kept now: `__END__` and the data after it, class and module bodies with their own `rescue` or `ensure`, comments above the first statement of a `begin` body, comment-only class bodies, `=begin` comments, and separate operator assignments such as `@a ||= 1` and `@b ||= 1`.
+
+- **prism-merge**: Statements documented with the same line, such as `# @return [void]`, each keep it. With template preference only the first one did.
+
+- **prism-merge**: Class and block headers that span several lines are merged into valid Ruby.
+
+- **prism-merge**: Files with `next`, `break`, `redo` or `retry` in a merged body, destructured parameters, or `@example` tags in doc comments no longer raise an error or garble the comment. An `@example` is matched by its title and added or kept like a statement.
+
+- **prism-merge**: Comments after a statement are written once, and those of the destination are no longer replaced by those of the template when the destination is preferred.
+
 ### Security
 
 ## [8.1.0] - 2026-12-24

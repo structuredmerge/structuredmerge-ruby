@@ -203,9 +203,11 @@ module Prism
       # @param source [String] Ruby source code to analyze
       # @param freeze_token [String] Token for freeze block markers (default: "prism-merge")
       # @param signature_generator [Proc, nil] Custom signature generator
+      # @param partial_script [Boolean] Whether the source is a body cut out of a file, where
+      #   `next`, `break`, `redo` and `yield` have no enclosing block or method
       # @param options [Hash] Additional options for forward compatibility
       def initialize(source, freeze_token: DEFAULT_FREEZE_TOKEN, signature_generator: nil, source_label: nil,
-        **_options)
+        partial_script: false, **_options)
         @source = source
         @lines = source.lines
         @freeze_token = freeze_token
@@ -216,10 +218,12 @@ module Prism
         # during bootstrap rather than calling Prism.parse directly.
         # Enable Prism 2's parse-time comment attachment (`attach_comments: true`)
         # so Node#comments and top-level StatementsNode#comments are populated.
+        parse_options = {attach_comments: true}
+        parse_options[:partial_script] = true if partial_script
         @tree = DebugLogger.time("FileAnalysis#parse") do
           TreeHaver.with_backend(Prism::Merge::BACKEND_REFERENCE.id) do
             parser = TreeHaver.parser_for(:ruby, backend_type: :prism)
-            parser.language = TreeHaver::Backends::Prism::Language.ruby(attach_comments: true)
+            parser.language = TreeHaver::Backends::Prism::Language.ruby(**parse_options)
             parser.parse(source)
           end
         end
@@ -615,7 +619,7 @@ module Prism
           @tree.comments
             .reject { |th_comment| claimed_lines.include?(th_comment.location.start_line) }
             .reject { |th_comment| nested_in_top_level_statement?(th_comment.location.start_line) }
-            .map { |th_comment| native_comment_entry_from_tree(th_comment) }
+            .flat_map { |th_comment| native_comment_entries_from_tree(th_comment) }
         end
       end
 
@@ -743,6 +747,28 @@ module Prism
         end
       end
 
+      def native_comment_entries_from_tree(th_comment)
+        return [native_comment_entry_from_tree(th_comment)] unless embdoc?(th_comment.text)
+
+        lines = Prism::Merge::Comment::EmbdocLine.split(th_comment, th_comment.text)
+        trailing = @trailing_comments_by_node.each_value.any? do |comments|
+          comments.any? { |comment| comment.location.start_line == lines.first.line_number }
+        end
+        lines.map { |line| native_comment_entry(line, attached_as: trailing ? :trailing : :leading) }
+      end
+
+      def embdoc?(text)
+        text.start_with?("=begin")
+      end
+
+      def split_embdocs(comments)
+        return comments unless comments.any? { |comment| embdoc?(comment.slice) }
+
+        comments.flat_map do |comment|
+          embdoc?(comment.slice) ? Prism::Merge::Comment::EmbdocLine.split(comment, comment.slice) : [comment]
+        end
+      end
+
       # Build a comment entry hash from a tree_haver comment (normalized, deduplicated).
       #
       # @param th_comment [TreeHaver::Backends::Prism::Comment] Normalized comment from @tree.comments
@@ -775,10 +801,10 @@ module Prism
       # @return [Hash] Comment entry hash
       def native_comment_entry(comment, attached_as:)
         line = comment.location.start_line
-        raw = comment.slice.chomp
+        raw = comment.is_a?(Prism::Merge::Comment::EmbdocLine) ? comment.text : comment.slice.chomp
         {
           line: line,
-          text: comment.slice.sub(/\A\s*#\s?/, ""),
+          text: raw.sub(/\A\s*#\s?/, ""),
           raw: raw,
           separator: inline_comment_separator_for(line, raw),
           full_line: full_line_comment?(comment, attached_as: attached_as),
@@ -831,7 +857,7 @@ module Prism
       end
 
       def full_line_comment?(comment, attached_as:)
-        return true if attached_as == :leading
+        return true if attached_as == :leading || comment.is_a?(Prism::Merge::Comment::EmbdocLine)
 
         line = @lines[comment.location.start_line - 1].to_s
         line.lstrip.start_with?("#")
@@ -884,6 +910,9 @@ module Prism
 
         @trailing_comments_by_node.each_value do |comments|
           comments.sort_by! { |comment| comment.location.start_offset } if comments.length > 1
+        end
+        [@leading_comments_by_node, @trailing_comments_by_node].each do |comments_by_node|
+          comments_by_node.transform_values! { |comments| split_embdocs(comments) }
         end
       end
 
@@ -1060,13 +1089,13 @@ module Prism
       #   - `LambdaNode` → `[:lambda, parameters_source]`
       #
       #   **Special Blocks:**
-      #   - `PreExecutionNode` → `[:pre_execution, line_number]`
-      #   - `PostExecutionNode` → `[:post_execution, line_number]`
+      #   - `PreExecutionNode` → `[:pre_execution, source]`
+      #   - `PostExecutionNode` → `[:post_execution, source]`
       #
       #   **Other:**
       #   - `ParenthesesNode` → `[:parens, first_expression_preview]`
       #   - `EmbeddedStatementsNode` → `[:embedded, statements_source]`
-      #   - Unknown nodes → `[:other, class_name, line_number]`
+      #   - Unknown nodes → `[:other, class_name, assigned_target_or_source]`
       #
       # @example Method definition signature
       #   # def greet(name, greeting: "Hello")
@@ -1143,10 +1172,10 @@ module Prism
               # simplecov:enable
             else
               param_names = []
-              param_names.concat(node.parameters.requireds.map(&:name)) if node.parameters.requireds
+              param_names.concat(node.parameters.requireds.map { |parameter| positional_parameter_name(parameter) }) if node.parameters.requireds
               param_names.concat(node.parameters.optionals.map(&:name)) if node.parameters.optionals
               param_names << node.parameters.rest.name if node.parameters.rest.respond_to?(:name)
-              param_names.concat(node.parameters.posts.map(&:name)) if node.parameters.posts
+              param_names.concat(node.parameters.posts.map { |parameter| positional_parameter_name(parameter) }) if node.parameters.posts
               param_names.concat(node.parameters.keywords.map(&:name)) if node.parameters.keywords
               # keyword_rest can be KeywordRestParameterNode (has name) or ForwardingParameterNode (no name)
               if node.parameters.keyword_rest.respond_to?(:name)
@@ -1308,10 +1337,10 @@ module Prism
         # === Special blocks ===
         when :pre_execution
           # BEGIN { } blocks
-          Ruby::Merge::SignatureSupport.execution_block(:pre_execution, node.location.start_line)
+          Ruby::Merge::SignatureSupport.execution_block(:pre_execution, node.slice)
         when :post_execution
           # END { } blocks
-          Ruby::Merge::SignatureSupport.execution_block(:post_execution, node.location.start_line)
+          Ruby::Merge::SignatureSupport.execution_block(:post_execution, node.slice)
 
         # === Parenthesized expressions ===
         when :parens
@@ -1324,9 +1353,8 @@ module Prism
           Ruby::Merge::SignatureSupport.embedded(node.statements&.slice)
 
         else
-          # Fallback: use class name and line number
-          # Nodes that reach here may not merge well across files
-          Ruby::Merge::SignatureSupport.other(node.class.name, node.location.start_line)
+          # Never the line number: it pairs unrelated nodes and misses moved ones.
+          Ruby::Merge::SignatureSupport.other(node.class.name, other_node_identity(node))
         end
       end
 
@@ -1347,6 +1375,25 @@ module Prism
         else
           first_arg.slice
         end
+      end
+
+      # `@a ||= 1` and `h[:a] += 1` are identified by what they assign, the rest by source.
+      def other_node_identity(node)
+        return node.slice unless node.class.name.end_with?("WriteNode")
+        return node.name if node.respond_to?(:name)
+        return node.target.slice if node.respond_to?(:target)
+
+        # `a.b ||= 1` has a method name, `a[:b] ||= 1` has arguments.
+        [
+          node.receiver&.slice,
+          (node.read_name if node.respond_to?(:read_name)),
+          (node.arguments&.slice if node.respond_to?(:arguments))
+        ]
+      end
+
+      def positional_parameter_name(parameter)
+        # A destructured parameter, `def a((b, c))`, has no name.
+        parameter.respond_to?(:name) ? parameter.name : parameter.slice
       end
 
       # Detect the block parameter name used in `Gem::Specification.new do |X|`.

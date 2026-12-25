@@ -66,7 +66,11 @@ module Prism
         #
         # @return [Array] Signature for matching
         def signature
-          if contains_magic_comment?
+          if children.first&.text.to_s.start_with?("=begin")
+            # Every =begin comment starts alike. Its first line of text tells them apart.
+            text = children[1..-2].to_a.map { |child| child.text.strip }.find { |line| !line.empty? }
+            [:comment_block, "=begin #{text}"[0..120]]
+          elsif contains_magic_comment?
             # Use the first magic comment's signature
             magic_comments.first.signature
           else

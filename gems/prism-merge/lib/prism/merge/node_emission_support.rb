@@ -232,15 +232,20 @@ module Prism
         # Bidirectional dedup: filter out leading comments whose text was
         # already emitted by a preceding dest-only or template-only node.
         if leading_comments.any?
-          leading_comments, last_filtered_leading_line = filter_emitted_template_trailing_comments(leading_comments)
-          if leading_analysis.equal?(dest_analysis)
-            leading_comments, last_filtered_leading_line = filter_emitted_template_leading_comments(
-              leading_comments,
-              last_filtered_line: last_filtered_leading_line
+          leading_comments, last_filtered_leading_line = filter_emitted_comments(
+            leading_comments,
+            source: leading_analysis.equal?(template_analysis) ? :template : :destination
+          )
+          if leading_comments.empty? && last_filtered_leading_line
+            emit_gap_after_emitted_comments(
+              result: result,
+              last_comment_line: last_filtered_leading_line,
+              node: leading_analysis.equal?(template_analysis) ? template_node : dest_node,
+              analysis: leading_analysis,
+              source: leading_analysis.equal?(template_analysis) ? :template : :destination,
+              decision: decision
             )
           end
-
-          leading_comments, last_filtered_leading_line = filter_already_emitted_leading_comments(leading_comments)
         end
 
         if leading_analysis.equal?(template_analysis)
@@ -268,11 +273,10 @@ module Prism
         # Track emitted leading comments for bidirectional dedup so that
         # subsequent unmatched or matched nodes can filter duplicates.
         if leading_comments.any?
-          if leading_analysis.equal?(template_analysis)
-            track_emitted_template_leading_comments(leading_comments)
-          else
-            track_emitted_dest_leading_comments(leading_comments)
-          end
+          track_emitted_comments(
+            leading_comments,
+            source: leading_analysis.equal?(template_analysis) ? :template : :destination
+          )
         end
 
         if leading_analysis.equal?(dest_analysis) && leading_comments.any?
@@ -336,7 +340,6 @@ module Prism
             decision: decision
           )
           last_emitted_dest_line = emitted_dest_line if trailing_analysis.equal?(dest_analysis) && emitted_dest_line
-          track_emitted_template_trailing_comments(trailing_comments) if trailing_analysis.equal?(template_analysis)
         end
 
         orphan_regions, orphan_analysis = selected_orphan_regions_for(
@@ -397,7 +400,6 @@ module Prism
         result_line_span = nil
         leading = merger.send(:filtered_leading_comments_for, node, source)
         leading_comments = leading[:comments]
-        last_filtered_leading_line = nil
 
         if source == :destination
           emitted_dest_lines = result.line_metadata.filter_map { |metadata| metadata[:dest_line] }.to_set
@@ -408,18 +410,9 @@ module Prism
             leading_comments,
             matched_template_node
           )
-          leading_comments, last_filtered_leading_line = filter_emitted_template_trailing_comments(leading_comments)
-          leading_comments, last_filtered_leading_line = filter_emitted_template_leading_comments(
-            leading_comments,
-            last_filtered_line: last_filtered_leading_line
-          )
-          track_emitted_dest_leading_comments(leading_comments)
-        elsif source == :template
-          leading_comments, trailing_filtered_line = filter_emitted_template_trailing_comments(leading_comments)
-          leading_comments, emitted_leading_line = filter_already_emitted_leading_comments(leading_comments)
-          last_filtered_leading_line = emitted_leading_line || trailing_filtered_line
-          track_emitted_template_leading_comments(leading_comments)
         end
+        leading_comments, last_filtered_leading_line = filter_emitted_comments(leading_comments, source: source)
+        track_emitted_comments(leading_comments, source: source)
 
         inline_comment_entries = analysis.send(:owner_inline_comment_entries, node)
 
@@ -462,6 +455,7 @@ module Prism
           if node.location.start_line > last_comment_line + 1
             ((last_comment_line + 1)...node.location.start_line).each do |line_num|
               next if dest_prefix_comment_lines.include?(line_num)
+              next if merger.send(:wrapper_comment_support).merged_doc_lines(source).include?(line_num)
 
               line = required_source_line(
                 analysis,
@@ -505,7 +499,8 @@ module Prism
         trailing_analysis = analysis
         trailing_source = source
         trailing_node = node
-        if source == :destination && matched_template_node
+        # The template's fill in only where the destination has none to lose.
+        if source == :destination && matched_template_node && trailing_comments.empty?
           template_claimed = if merger.template_analysis.respond_to?(:claimed_lines)
             merger.template_analysis.claimed_lines
           else
@@ -560,8 +555,20 @@ module Prism
           end
         end
 
+        track_emitted_comments(trailing_comments, source: trailing_source, trailing: true)
+        previous_trailing_line = effective_end_line(trailing_node)
         trailing_comments.each do |comment|
           line_num = comment.location.start_line
+          merger.send(
+            :emit_blank_lines_between,
+            result,
+            last_comment_line: previous_trailing_line,
+            next_content_line: line_num,
+            analysis: trailing_analysis,
+            source: trailing_source,
+            decision: decision
+          )
+          previous_trailing_line = line_num
 
           line = required_comment_line(
             trailing_analysis,
@@ -571,10 +578,8 @@ module Prism
 
           if trailing_source == :template
             result.add_line(line, decision: decision, template_line: line_num)
-            track_emitted_template_trailing_comments([comment])
           else
             result.add_line(line, decision: decision, dest_line: line_num)
-            track_emitted_dest_leading_comments([comment])
             last_emitted_dest_line = line_num
           end
         end
@@ -597,6 +602,34 @@ module Prism
         end
 
         {last_emitted_dest_line: last_emitted_dest_line, result_line_span: result_line_span}
+      end
+
+      def track_emitted_comments(comments, source:, trailing: false)
+        emitted_comments.track(comments, source: source, trailing: trailing)
+      end
+
+      # Leave out the leading comments that are written already.
+      #
+      # @return [Array(Array, Integer)] The rest, and the line of the last one left out
+      def filter_emitted_comments(comments, source:)
+        written = emitted_comments.written(comments, source: source)
+        return [comments, nil] if written.empty?
+
+        # Not by ==, which takes two comments of the same length for equal.
+        written_ids = written.to_set(&:object_id)
+        filtered = Ast::Merge::Healer.filter_items(
+          comments,
+          mode: merger.corruption_handling,
+          prefix: "[prism-merge]",
+          error_class: Prism::Merge::CorruptionDetectedError,
+          kind: :comment_ownership_overlap,
+          message: "#{source} leading comment block overlaps previously emitted comments"
+        ) { |comment| written_ids.include?(comment.object_id) }
+        kept_ids = filtered.to_set(&:object_id)
+        left_out = comments.reject { |comment| kept_ids.include?(comment.object_id) }
+        # The lines between two comments are copied as they are. Not these.
+        merger.send(:wrapper_comment_support).merged_doc_lines(source).merge(left_out.map { |comment| comment.location.start_line })
+        [filtered, left_out.last&.location&.start_line]
       end
 
       private
@@ -790,6 +823,7 @@ module Prism
       end
 
       def partial_same_line_node?(node, analysis)
+        return false if node.is_a?(Ast::Merge::AstNode)
         return false unless node.location.start_line == node.location.end_line
 
         line_num = node.location.start_line
@@ -874,96 +908,25 @@ module Prism
         )
       end
 
-      def track_emitted_template_trailing_comments(comments)
-        set = merger.instance_variable_get(:@emitted_template_trailing_texts) || Set.new
-        comments.each { |c| set << c.slice.strip }
-        merger.instance_variable_set(:@emitted_template_trailing_texts, set)
+      # A statement's comments can be out already, as the ones after the statement
+      # before it. The blank lines between them and this statement are not.
+      def emit_gap_after_emitted_comments(result:, last_comment_line:, node:, analysis:, source:, decision:)
+        return if result.lines.last.to_s.strip.empty?
+
+        merger.send(
+          :emit_blank_lines_between,
+          result,
+          last_comment_line: last_comment_line,
+          next_content_line: node.location.start_line,
+          analysis: analysis,
+          source: source,
+          decision: decision
+        )
       end
 
-      def filter_emitted_template_trailing_comments(comments)
-        template_trailing_texts = merger.instance_variable_get(:@emitted_template_trailing_texts)
-        return [comments, nil] unless template_trailing_texts&.any?
-
-        last_filtered_line = nil
-        filtered = Ast::Merge::Healer.filter_items(
-          comments,
-          mode: merger.corruption_handling,
-          prefix: "[prism-merge]",
-          error_class: Prism::Merge::CorruptionDetectedError,
-          kind: :comment_ownership_overlap,
-          message: "destination-leading comment block overlaps previously emitted template trailing comment ownership",
-          on_filter: ->(comment) { last_filtered_line = comment.location.start_line }
-        ) { |comment| template_trailing_texts.include?(comment.slice.strip) }
-        [filtered, last_filtered_line]
-      end
-
-      # Track leading comments emitted for template-only nodes so that identical
-      # comment blocks on subsequent destination-frozen nodes can be deduplicated.
-      def track_emitted_template_leading_comments(comments)
-        set = merger.instance_variable_get(:@emitted_template_leading_texts) || Set.new
-        comments.each { |c| set << c.slice.strip }
-        merger.instance_variable_set(:@emitted_template_leading_texts, set)
-      end
-
-      # Remove dest leading comments that were already emitted as leading comments
-      # of a preceding template-only node.
-      #
-      # Filtered comment line numbers are also added to @dest_prefix_comment_lines so
-      # that emit_leading_comments's gap-filler (which emits all lines between retained
-      # comments) skips them instead of re-emitting the comment text.
-      def filter_emitted_template_leading_comments(comments, last_filtered_line: nil)
-        template_leading_texts = merger.instance_variable_get(:@emitted_template_leading_texts)
-        return [comments, last_filtered_line] unless template_leading_texts&.any?
-
-        prefix_lines = merger.instance_variable_get(:@dest_prefix_comment_lines) || Set.new
-
-        filtered = Ast::Merge::Healer.filter_items(
-          comments,
-          mode: merger.corruption_handling,
-          prefix: "[prism-merge]",
-          error_class: Prism::Merge::CorruptionDetectedError,
-          kind: :comment_ownership_overlap,
-          message: "destination-leading comment block overlaps previously emitted template leading comment ownership",
-          on_filter: lambda do |comment|
-            last_filtered_line = comment.location.start_line
-            prefix_lines << last_filtered_line
-          end
-        ) { |comment| template_leading_texts.include?(comment.slice.strip) }
-
-        merger.instance_variable_set(:@dest_prefix_comment_lines, prefix_lines)
-        [filtered, last_filtered_line]
-      end
-
-      # Track leading comments emitted for destination nodes so that identical
-      # comment blocks on subsequent template nodes can be deduplicated.
-      # This is the dest→template direction of bidirectional dedup.
-      def track_emitted_dest_leading_comments(comments)
-        set = merger.instance_variable_get(:@emitted_dest_leading_texts) || Set.new
-        comments.each { |c| set << c.slice.strip }
-        merger.instance_variable_set(:@emitted_dest_leading_texts, set)
-      end
-
-      # Remove leading comments whose text was already emitted by an earlier
-      # node from either source. Prism can attach the same gap-separated
-      # (floating) comment block to different nodes in template and
-      # destination, including when both sides already contain the comment.
-      def filter_already_emitted_leading_comments(comments)
-        emitted_texts = Set.new
-        emitted_texts.merge(merger.instance_variable_get(:@emitted_dest_leading_texts).to_a)
-        emitted_texts.merge(merger.instance_variable_get(:@emitted_template_leading_texts).to_a)
-        return [comments, nil] if emitted_texts.empty?
-
-        last_filtered_line = nil
-        filtered = Ast::Merge::Healer.filter_items(
-          comments,
-          mode: merger.corruption_handling,
-          prefix: "[prism-merge]",
-          error_class: Prism::Merge::CorruptionDetectedError,
-          kind: :comment_ownership_overlap,
-          message: "template-leading comment block overlaps previously emitted leading comment ownership",
-          on_filter: ->(comment) { last_filtered_line = comment.location.start_line }
-        ) { |comment| emitted_texts.include?(comment.slice.strip) }
-        [filtered, last_filtered_line]
+      def emitted_comments
+        merger.instance_variable_get(:@emitted_comments) ||
+          merger.instance_variable_set(:@emitted_comments, EmittedComments.new)
       end
 
       def collapse_matched_template_leading_prefix(dest_comments, matched_template_node)
@@ -985,8 +948,7 @@ module Prism
         filtered = dest_comments
         last_filtered_line = nil
 
-        while filtered.length > template_block.length &&
-            normalized_comment_block(filtered.first(template_block.length)) == template_block
+        while suspicious_duplicate_template_prefix?(filtered, template_block)
           removed = filtered.first(template_block.length)
           last_filtered_line = removed.last.location.start_line
           filtered = filtered.drop(template_block.length)
@@ -996,8 +958,9 @@ module Prism
       end
 
       def suspicious_duplicate_template_prefix?(dest_comments, template_block)
-        dest_comments.length > template_block.length &&
-          normalized_comment_block(dest_comments.first(template_block.length)) == template_block
+        # Only a repeat is a duplicate. A comment that starts with the template's text
+        # and goes on is the destination's own.
+        normalized_comment_block(dest_comments.first(template_block.length * 2)) == template_block * 2
       end
 
       def filter_rehomed_removed_owner_comments(comments, rehomed_orphan_lines:, comment_role:)
