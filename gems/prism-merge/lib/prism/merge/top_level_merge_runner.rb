@@ -145,10 +145,9 @@ module Prism
           end
 
           emit_dest_postlude_lines(last_output_dest_line)
-          normalize_layout_blank_runs(merger.result)
-
           merger.result
         end
+        normalize_layout_blank_runs(merge_result)
 
         complete_runtime_session!(root_operation, merge_result)
         merge_result
@@ -793,10 +792,28 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
       def collect_deep_signatures(analysis, target_sigs: nil)
         sigs = ::Set.new
         analysis.statements.each do |node|
+          next if replaced_by_template?(node, analysis)
+
           collect_nested_signatures(node, analysis, sigs, depth: 0, target_sigs: target_sigs)
           break if target_sigs && (target_sigs - sigs).empty?
         end
         sigs
+      end
+
+      # Whether the template's version of a destination node is written instead of it,
+      # body included. What is nested in it is then not in the output, and must not
+      # hold back a statement the template has at the top level.
+      def replaced_by_template?(dest_node, analysis)
+        signature = analysis.generate_signature(dest_node)
+        return false unless signature
+
+        template_node = merger.template_analysis.statements.find do |candidate|
+          merger.template_analysis.generate_signature(candidate) == signature
+        end
+        return false unless template_node
+        return false unless merger.send(:preference_for_node, template_node, dest_node) == :template
+
+        !merger.send(:should_merge_recursively?, template_node, dest_node)
       end
 
       # Walk a single node's subtree collecting signatures.
@@ -939,7 +956,10 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
         end
         return false unless comment_statement?(node)
 
-        lines = node.slice.lines(chomp: true).map(&:strip)
+        # The pragmas at the top of the block are placed on their own, away from the rest.
+        text = PragmaMerger.strip_pragma_lines(node.slice)
+        text = node.slice if text.strip.empty?
+        lines = text.strip.lines(chomp: true).map(&:strip)
         destination_comment_lines.each_cons(lines.length).any? { |candidate| candidate == lines }
       end
 

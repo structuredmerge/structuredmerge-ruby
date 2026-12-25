@@ -277,6 +277,7 @@ module Prism
             leading_comments,
             source: leading_analysis.equal?(template_analysis) ? :template : :destination
           )
+          claim_replaced_comments(dest_leading[:comments], source: :destination) if leading_analysis.equal?(template_analysis)
         end
 
         if leading_analysis.equal?(dest_analysis) && leading_comments.any?
@@ -340,6 +341,16 @@ module Prism
             decision: decision
           )
           last_emitted_dest_line = emitted_dest_line if trailing_analysis.equal?(dest_analysis) && emitted_dest_line
+        end
+
+        if trailing_source == :template
+          emitted_dest_line = emit_added_trailing_comments(
+            result: result,
+            dest_node: dest_node,
+            template_comments: template_trailing_comments,
+            dest_comments: dest_trailing_comments
+          )
+          last_emitted_dest_line = emitted_dest_line if emitted_dest_line
         end
 
         orphan_regions, orphan_analysis = selected_orphan_regions_for(
@@ -411,8 +422,18 @@ module Prism
             matched_template_node
           )
         end
-        leading_comments, last_filtered_leading_line = filter_emitted_comments(leading_comments, source: source)
+        leading_comments, last_filtered_leading_line = filter_emitted_comments(
+          leading_comments,
+          source: source,
+          leading: leading[:comments]
+        )
         track_emitted_comments(leading_comments, source: source)
+        if source == :destination && matched_template_node
+          claim_replaced_comments(
+            merger.send(:filtered_leading_comments_for, matched_template_node, :template)[:comments],
+            source: :template
+          )
+        end
 
         inline_comment_entries = analysis.send(:owner_inline_comment_entries, node)
 
@@ -449,6 +470,17 @@ module Prism
           decision: decision,
           prev_comment_line: last_filtered_leading_line
         )
+
+        if leading_comments.empty? && last_filtered_leading_line
+          emit_gap_after_emitted_comments(
+            result: result,
+            last_comment_line: last_filtered_leading_line,
+            node: node,
+            analysis: analysis,
+            source: source,
+            decision: decision
+          )
+        end
 
         if leading_comments.any?
           last_comment_line = leading_comments.last.location.start_line
@@ -511,7 +543,11 @@ module Prism
             analysis: merger.template_analysis,
             claimed_lines: template_claimed
           )
-          if template_trailing_comments.any?
+          # The destination can have them already, above a later statement.
+          later_comments = later_destination_comments_like(template_trailing_comments, node)
+          if later_comments.any?
+            emitted_comments.keep(later_comments, source: :destination)
+          elsif template_trailing_comments.any?
             trailing_comments = template_trailing_comments
             trailing_analysis = merger.template_analysis
             trailing_source = :template
@@ -611,8 +647,8 @@ module Prism
       # Leave out the leading comments that are written already.
       #
       # @return [Array(Array, Integer)] The rest, and the line of the last one left out
-      def filter_emitted_comments(comments, source:)
-        written = emitted_comments.written(comments, source: source)
+      def filter_emitted_comments(comments, source:, leading: comments)
+        written = emitted_comments.written(comments, source: source, leading: leading)
         return [comments, nil] if written.empty?
 
         # Not by ==, which takes two comments of the same length for equal.
@@ -632,7 +668,58 @@ module Prism
         [filtered, left_out.last&.location&.start_line]
       end
 
+      # One side's comments were written for a matched pair. The same comments on the
+      # other side are those, not another copy to look for later.
+      def claim_replaced_comments(comments, source:)
+        emitted_comments.written(comments, source: source)
+      end
+
+      # The destination's trailing comments can be the template's with more after them.
+      # An earlier merge writes that. The template's replace their own copy, not the rest.
+      # Above a later statement they are its leading comments, and written with it.
+      #
+      # @return [Integer, nil] The last destination line written
+      def emit_added_trailing_comments(result:, dest_node:, template_comments:, dest_comments:)
+        return unless merger.dest_analysis.statements.last.equal?(dest_node)
+
+        added_comments = comments_added_after(template_comments, dest_comments)
+        return if added_comments.empty?
+
+        merger.send(
+          :emit_external_trailing_comments,
+          result,
+          added_comments,
+          source_node: dest_comments[template_comments.length - 1],
+          analysis: merger.dest_analysis,
+          source: :destination,
+          decision: MergeResult::DECISION_KEPT_DEST
+        )
+      end
+
       private
+
+      def comments_added_after(template_comments, dest_comments)
+        return [] if template_comments.empty?
+        return [] unless normalized_comment_block(dest_comments.first(template_comments.length)) == normalized_comment_block(template_comments)
+
+        dest_comments.drop(template_comments.length)
+      end
+
+      # @return [Array] The first comments with this text above a later statement
+      def later_destination_comments_like(comments, dest_node)
+        return [] if comments.empty?
+
+        analysis = merger.dest_analysis
+        texts = comments.map { |comment| comment.slice.strip }
+        later = analysis.statements.drop_while { |statement| !statement.equal?(dest_node) }.drop(1)
+        later.each do |statement|
+          match = analysis.leading_comments_for(statement).each_cons(texts.length).find do |candidate|
+            candidate.map { |comment| comment.slice.strip } == texts
+          end
+          return match if match
+        end
+        []
+      end
 
       def filter_previous_destination_owned_template_leading_comments(template_node:, dest_node:, template_comments:,
         dest_comments:)
