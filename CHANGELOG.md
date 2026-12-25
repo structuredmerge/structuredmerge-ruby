@@ -38,6 +38,10 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - **prism-merge**: Comments after a statement are written once, and those of the destination are no longer replaced by those of the template when the destination is preferred.
 
+- **prism-merge**: With template preference, comments of the destination below the last comment of the template are no longer deleted by the next merge. A comment of the destination also stays apart from the comment of a statement added below it.
+
+- **prism-merge**: A template statement is added when the destination has it only inside a block that the merge replaces. It was missing from the result until the next merge.
+
 ### Security
 
 ## [8.1.0] - 2026-12-24

@@ -256,8 +256,11 @@ module Prism
           analysis: merger.dest_analysis)
 
         if node_preference == :template
-          trailing_comments = template_trailing_comments.any? ? template_trailing_comments : dest_trailing_comments
-          trailing_analysis = template_trailing_comments.any? ? merger.template_analysis : merger.dest_analysis
+          use_dest_trailing = wrapper_comment_support.keep_dest_trailing_comments?(
+            template_trailing_comments, dest_trailing_comments
+          )
+          trailing_comments = use_dest_trailing ? dest_trailing_comments : template_trailing_comments
+          trailing_analysis = use_dest_trailing ? merger.dest_analysis : merger.template_analysis
         else
           trailing_comments = dest_trailing_comments
           trailing_analysis = merger.dest_analysis

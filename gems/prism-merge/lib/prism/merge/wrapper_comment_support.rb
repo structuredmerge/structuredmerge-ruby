@@ -371,6 +371,17 @@ module Prism
         end
       end
 
+      # Whether a statement taken from the template keeps the destination's trailing
+      # comments: the template has none, or the destination has the same and then more.
+      def keep_dest_trailing_comments?(template_comments, dest_comments)
+        return true if template_comments.empty?
+        return false if merger.remove_template_missing_nodes
+        return false unless dest_comments.length > template_comments.length
+
+        dest_comments.first(template_comments.length).map { |comment| comment.slice.strip } ==
+          template_comments.map { |comment| comment.slice.strip }
+      end
+
       def inline_comment_separator_for(line_text, raw_comment)
         return if line_text.to_s.empty? || raw_comment.to_s.empty?
 

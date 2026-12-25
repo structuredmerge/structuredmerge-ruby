@@ -324,8 +324,11 @@ module Prism
           analysis: dest_analysis,
           claimed_lines: dest_claimed
         )
-        trailing_comments = template_trailing_comments.any? ? template_trailing_comments : dest_trailing_comments
-        trailing_analysis = template_trailing_comments.any? ? template_analysis : dest_analysis
+        use_dest_trailing = merger.send(:wrapper_comment_support).keep_dest_trailing_comments?(
+          template_trailing_comments, dest_trailing_comments
+        )
+        trailing_comments = use_dest_trailing ? dest_trailing_comments : template_trailing_comments
+        trailing_analysis = use_dest_trailing ? dest_analysis : template_analysis
         trailing_source = trailing_analysis.equal?(template_analysis) ? :template : :destination
         trailing_node = trailing_analysis.equal?(template_analysis) ? template_node : dest_node
 
@@ -413,6 +416,7 @@ module Prism
         end
         leading_comments, last_filtered_leading_line = filter_emitted_comments(leading_comments, source: source)
         track_emitted_comments(leading_comments, source: source)
+        separate_from_destination_comment(result) if source == :template && leading_comments.any?
 
         inline_comment_entries = analysis.send(:owner_inline_comment_entries, node)
 
@@ -906,6 +910,15 @@ module Prism
           decision: decision,
           line_numbers: gap.start_line..gap.end_line
         )
+      end
+
+      # Without a blank line, the destination's comment above would become part of the
+      # added statement's own comment, which the template's replaces on the next merge.
+      def separate_from_destination_comment(result)
+        return unless result.line_metadata.last&.fetch(:dest_line, nil)
+        return unless result.lines.last.to_s.strip.start_with?("#", "=end")
+
+        result.add_line("", decision: MergeResult::DECISION_APPENDED)
       end
 
       # A statement's comments can be out already, as the ones after the statement

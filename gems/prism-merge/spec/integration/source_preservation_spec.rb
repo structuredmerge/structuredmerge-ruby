@@ -254,6 +254,46 @@ RSpec.describe Prism::Merge::SmartMerger do
     end
   end
 
+  describe "the last comments of the destination with template preference" do
+    it "are kept below the template's on every run" do
+      expect(merge("a 1\n# tail\n", "# mine\n", preference: :template)).to eq("a 1\n# tail\n# mine\n")
+      expect(merge("if c\nend\n# tail\n", "# one\n\n# two\n", preference: :template))
+        .to eq("if c\nend\n# tail\n# one\n\n# two\n")
+      expect(merge("a do\n  b 1\nend\n# tail\n", "a do\n  b 1\nend\n# tail\n# mine\n", preference: :template))
+        .to eq("a do\n  b 1\nend\n# tail\n# mine\n")
+    end
+
+    it "stay apart from the comment of an added statement" do
+      expect(merge("a 1\n# ours\nb 1\n", "a 1\n# mine\n", preference: :template))
+        .to eq("a 1\n# mine\n\n# ours\nb 1\n")
+    end
+
+    it "replaces a comment the template changed" do
+      expect(merge("a 1\n# new\n", "a 1\n# old\n# older\n", preference: :template)).to eq("a 1\n# new\n")
+    end
+  end
+
+  describe "a template statement the destination has nested" do
+    it "is added when the nested one is dropped" do
+      expect(merge("a do\nend\nX = 1\n", "a do\n  X = 1\nend\n", preference: :template)).to eq("a do\nend\nX = 1\n")
+      expect(merge("if b\nend\nclass B < C\n  c 1\nend\n", "if b\n  class B\n  end\nend\n", preference: :template))
+        .to eq("if b\nend\nclass B < C\n  c 1\nend\n")
+    end
+
+    it "is added when the nested one is dropped further down" do
+      template = "a do\n  y 1\n  if b\n  end\nend\nX = 1\n"
+      expect(merge(template, "a do\n  y 1\n  if b\n    X = 1\n  end\nend\n", preference: :template)).to eq(template)
+    end
+
+    it "is not added when the nested one stays" do
+      nested = "a do\n  y 1\n  X = 1\nend\n"
+      %i[template destination].each do |preference|
+        expect(merge("a do\n  y 1\nend\nX = 1\n", nested, preference: preference)).to eq(nested)
+        expect(merge("z 1\nX = 1\n", "z 1\n#{nested}", preference: preference)).to eq("z 1\n#{nested}")
+      end
+    end
+  end
+
   describe "a template body with only comments" do
     it "is added once" do
       expect(merge("class B\n  # f1\n\n  # g0\nend\n", "class B\n  a 1\nend\n"))
