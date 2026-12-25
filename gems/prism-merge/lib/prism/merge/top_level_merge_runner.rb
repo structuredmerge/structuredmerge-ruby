@@ -821,9 +821,11 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
       # @param depth [Integer] Current recursion depth (0 = top-level)
       # @param target_sigs [Set<Array>, nil] Optional early-termination target
       # @param template_node [Prism::Node, nil] The template node merged with this one
+      # @param kept_whole [Boolean] Whether a node around this one is written as it is
       # @return [void]
-      def collect_nested_signatures(node, analysis, sigs, depth:, target_sigs: nil, template_node: nil)
-        return if template_node.nil? && merger.remove_template_missing_nodes
+      def collect_nested_signatures(node, analysis, sigs, depth:, target_sigs: nil, template_node: nil,
+        kept_whole: false)
+        return if !kept_whole && template_node.nil? && merger.remove_template_missing_nodes
 
         actual = unwrap_node(node)
         if depth.positive?
@@ -834,11 +836,21 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
           end
         end
 
-        return if nested_statements_dropped?(node, template_node)
+        return if !kept_whole && nested_statements_dropped?(node, template_node)
 
+        # Only a body merged statement by statement can lose one of its statements.
+        kept_whole ||= template_node.nil? || !merger.send(:should_merge_recursively?, template_node, node)
         children = nested_statement_children(actual)
         children.zip(matching_nested_statements(children, template_node)) do |child, template_child|
-          collect_nested_signatures(child, analysis, sigs, depth: depth + 1, target_sigs: target_sigs, template_node: template_child)
+          collect_nested_signatures(
+            child,
+            analysis,
+            sigs,
+            depth: depth + 1,
+            target_sigs: target_sigs,
+            template_node: template_child,
+            kept_whole: kept_whole
+          )
           break if target_sigs && (target_sigs - sigs).empty?
         end
       end

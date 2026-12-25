@@ -278,6 +278,14 @@ RSpec.describe Prism::Merge::SmartMerger do
         .to eq("a do\n  y 1\nend\nX = 1\n")
     end
 
+    it "is not added when the destination's block is kept as it is" do
+      options = {preference: :destination, remove_template_missing_nodes: true}
+      conditional = "if c\n  X = 1\nend\n"
+      expect(merge("if c\n  y 1\nend\nX = 1\n", conditional, **options)).to eq(conditional)
+      block = "a do\n  y 1\n  X = 1\nend\n"
+      expect(merge("a do\nend\nX = 1\n", block, **options)).to eq(block)
+    end
+
     it "is not added when the nested one stays" do
       nested = "a do\n  y 1\n  X = 1\nend\n"
       %i[template destination].each do |preference|
