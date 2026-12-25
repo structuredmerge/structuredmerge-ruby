@@ -110,8 +110,7 @@ module Prism
             end
           end
 
-          destination_statements = destination_comments_replaced? ? [] : merger.dest_analysis.statements
-          destination_statements.each_with_index do |dest_node, dest_position|
+          merger.dest_analysis.statements.each_with_index do |dest_node, dest_position|
             last_output_dest_line = process_dest_node(
               dest_node: dest_node,
               template_by_signature: template_by_signature,
@@ -147,10 +146,9 @@ module Prism
           end
 
           emit_dest_postlude_lines(last_output_dest_line)
-          normalize_layout_blank_runs(merger.result)
-
           merger.result
         end
+        normalize_layout_blank_runs(merge_result)
 
         complete_runtime_session!(root_operation, merge_result)
         merge_result
@@ -825,6 +823,8 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
       # @param template_node [Prism::Node, nil] The template node merged with this one
       # @return [void]
       def collect_nested_signatures(node, analysis, sigs, depth:, target_sigs: nil, template_node: nil)
+        return if template_node.nil? && merger.remove_template_missing_nodes
+
         actual = unwrap_node(node)
         if depth.positive?
           sig = analysis.generate_signature(actual)
@@ -843,9 +843,9 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
         end
       end
 
-      # Whether the merge replaces or removes a destination node as a whole.
+      # Whether the merge writes the template's node, body included, instead of this one.
       def nested_statements_dropped?(dest_node, template_node)
-        return merger.remove_template_missing_nodes unless template_node
+        return false unless template_node
         return false if merger.send(:should_merge_recursively?, template_node, dest_node)
 
         merger.send(:preference_for_node, template_node, dest_node) == :template
@@ -902,22 +902,6 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
 
       def comment_only_merge?
         merger.comment_only_file?(merger.template_analysis) && merger.comment_only_file?(merger.dest_analysis)
-      end
-
-      # A destination with only comments has them where the template has the comments
-      # after its last statement. As for any comments both have, the preferred ones win.
-      def destination_comments_replaced?
-        return false unless merger.send(:default_preference) == :template
-        return false unless merger.add_template_only_nodes && merger.comment_only_file?(merger.dest_analysis)
-
-        # Frozen comments stay, whatever the preference.
-        return false if merger.freeze_token && merger.dest_content.downcase.include?("#{merger.freeze_token}:freeze".downcase)
-
-        last_statement = merger.template_analysis.statements.last
-        return false if last_statement.nil? || comment_statement?(last_statement)
-
-        merger.send(:wrapper_comment_support)
-          .external_trailing_comments_for(last_statement, analysis: merger.template_analysis).any?
       end
 
       def prepare_comment_augmenters!(template_by_signature:, dest_by_signature:)
@@ -987,7 +971,10 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
         end
         return false unless comment_statement?(node)
 
-        lines = node.slice.lines(chomp: true).map(&:strip)
+        # The pragmas at the top of the block are placed on their own, away from the rest.
+        text = PragmaMerger.strip_pragma_lines(node.slice)
+        text = node.slice if text.strip.empty?
+        lines = text.strip.lines(chomp: true).map(&:strip)
         destination_comment_lines.each_cons(lines.length).any? { |candidate| candidate == lines }
       end
 

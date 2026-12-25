@@ -319,6 +319,8 @@ module Prism
         # of the file on every merge. Removing exactly one trailing newline makes
         # the assignment round-trip.
         update_result_content(result, pinned.sub(/\n\z/, ""))
+        # Taking a pragma out joins the gaps above and below it.
+        result.normalize_blank_line_runs!(max: 1)
         result
       end
 

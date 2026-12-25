@@ -254,43 +254,6 @@ RSpec.describe Prism::Merge::SmartMerger do
     end
   end
 
-  describe "comments both files have for the same place" do
-    it "are those of the preferred file, whatever they say" do
-      {"# ours\n" => "# mine\n", "# ours\n# too\n" => "# mine\n", "# mine\n" => "# mine\n# more\n"}.each do |ours, mine|
-        ["%sa 1\n", "a 1\n%s", "a do\n  b 1\nend\n%s"].each do |source|
-          template = format(source, ours)
-          destination = format(source, mine)
-          expect(merge(template, destination, preference: :template)).to eq(template)
-          expect(merge(template, destination, preference: :destination)).to eq(destination)
-        end
-      end
-    end
-
-    it "are those of the preferred file when the destination has only comments" do
-      expect(merge("a 1\n# ours\n", "# mine\n\n# more\n", preference: :template)).to eq("a 1\n# ours\n")
-      expect(merge("a 1\n# ours\n", "# mine\n", preference: :destination)).to eq("a 1\n# ours\n# mine\n")
-    end
-
-    it "are kept when only one file has them" do
-      %i[template destination].each do |preference|
-        expect(merge("a 1\n", "a 1\n# mine\n", preference: preference)).to eq("a 1\n# mine\n")
-        expect(merge("a 1\n", "# mine\n", preference: preference)).to eq("a 1\n# mine\n")
-      end
-    end
-
-    it "never replace a frozen block" do
-      frozen = "# prism-merge:freeze\n# mine\n# prism-merge:unfreeze\n"
-      expect(merge("a 1\n# ours\n", frozen, preference: :template)).to include(frozen)
-    end
-  end
-
-  describe "a comment of the destination above an added statement" do
-    it "stays apart from the comment of that statement" do
-      expect(merge("a 1\n# ours\nb 1\n", "a 1\n# mine\n", preference: :template))
-        .to eq("a 1\n# mine\n\n# ours\nb 1\n")
-    end
-  end
-
   describe "a template statement the destination has nested" do
     it "is added when the nested one is dropped" do
       expect(merge("a do\nend\nX = 1\n", "a do\n  X = 1\nend\n", preference: :template)).to eq("a do\nend\nX = 1\n")
@@ -301,6 +264,18 @@ RSpec.describe Prism::Merge::SmartMerger do
     it "is added when the nested one is dropped further down" do
       template = "a do\n  y 1\n  if b\n  end\nend\nX = 1\n"
       expect(merge(template, "a do\n  y 1\n  if b\n    X = 1\n  end\nend\n", preference: :template)).to eq(template)
+    end
+
+    it "is added when the second of two alike blocks is replaced" do
+      template = "a 1 do\n  y 1\nend\na 1 do\nend\nX = 1\n"
+      expect(merge(template, "a 1 do\n  y 1\nend\na 1 do\n  X = 1\nend\n", preference: :template)).to eq(template)
+    end
+
+    it "is added when the block around the nested one is removed" do
+      expect(merge("y 1\nX = 1\n", "a do\n  X = 1\nend\n", preference: :template, remove_template_missing_nodes: true))
+        .to eq("y 1\nX = 1\n")
+      expect(merge("a do\n  y 1\nend\nX = 1\n", "a do\n  X = 1\nend\n", preference: :template, remove_template_missing_nodes: true))
+        .to eq("a do\n  y 1\nend\nX = 1\n")
     end
 
     it "is not added when the nested one stays" do

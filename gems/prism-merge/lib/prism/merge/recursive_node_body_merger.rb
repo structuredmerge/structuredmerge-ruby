@@ -117,11 +117,23 @@ module Prism
         # external template trailing comment and again as a nested leading
         # comment when both inputs already contain it.
         emission_support = merger.send(:node_emission_support)
+        if comment_source == :template
+          emission_support.emit_floating_destination_comments(
+            result: merger.result,
+            template_comments: template_comments,
+            dest_comments: dest_comments
+          )
+        end
         leading_comments, last_filtered_comment_line = emission_support.filter_emitted_comments(
           leading_comments,
           source: comment_source
         )
         emission_support.track_emitted_comments(leading_comments, source: comment_source)
+        if comment_source == :template
+          emission_support.claim_replaced_comments(dest_comments, source: :destination)
+        else
+          emission_support.claim_replaced_comments(template_comments, source: :template)
+        end
 
         prev_comment_line = if comment_source == :template
           [last_skipped_template_line, last_filtered_comment_line].compact.max
@@ -273,7 +285,15 @@ module Prism
             source: trailing_analysis.equal?(merger.template_analysis) ? :template : :destination,
             decision: decision
           )
-          last_emitted_dest_line = emitted_dest_line if trailing_analysis.equal?(merger.dest_analysis)
+          if trailing_analysis.equal?(merger.template_analysis)
+            emitted_dest_line = emission_support.emit_added_trailing_comments(
+              result: merger.result,
+              dest_node: dest_node,
+              template_comments: template_trailing_comments,
+              dest_comments: dest_trailing_comments
+            )
+          end
+          last_emitted_dest_line = emitted_dest_line if emitted_dest_line
           return {last_emitted_dest_line: last_emitted_dest_line}
         end
 

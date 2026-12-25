@@ -165,7 +165,9 @@ module Prism
           node.end_keyword_loc ? node.end_keyword_loc.start_line - 1 : body_statements.last.location.end_line
         when :begin
           clause_start_line = merger.send(:begin_node_clause_start_line, node)
-          clause_start_line ? clause_start_line - 1 : body_statements.last.location.end_line
+          # Comments and blank lines can come after the last statement.
+          body_limit_line = clause_start_line || node.end_keyword_loc&.start_line
+          body_limit_line ? body_limit_line - 1 : body_statements.last.location.end_line
         else
           body_statements.last.location.end_line
         end
