@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [8.1.0] - 2026-12-24
+
+- TAG: [v8.1.0][8.1.0t]
+- COVERAGE: 85.99% -- 54908/63852 lines in 572 files
+- BRANCH COVERAGE: 66.31% -- 19364/29203 branches in 572 files
+- 73.07% documented
+
+### Added
+
 - Add experimental `smorg-rb impact` to identify Ruby calls affected by dependency upgrades, following inheritance, mixins and aliases, and to report each gap in the analysis.
 - `smorg-rb impact` types a receiver through what methods return and what constructors are given. A method whose body ends in `Const.new(...)` (also memoized as `@x ||= Const.new(...)`) returns a `Const`, so `client.auth_code.get_token` resolves when `client` and `auth_code` are such methods. An instance variable set from an `initialize` parameter holds the class every construction passes (`Strategy.new(self)`). Anything that could put another object there (an early `return`, a `rescue`, an attribute writer, a reassigned parameter, a subclass `initialize`, a construction with another or unknown argument) leaves the receiver untyped, as before.
 - `smorg-rb impact` matches a bare call inside a block to a dependency method when exactly one has that name and the consumer defines none, as with `skip_for` or `raise_error` in an RSpec example. The finding is marked `likely: matched by name only`, has `matched_by: "name"`, and never reads as BREAKING.
@@ -57,10 +76,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - tree_haver: Require `structuredmerge-core` `~> 0.6` (was `~> 0.5`). This is the core release the family is now tested with.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - `smorg-rb impact` reports BREAKING for `A.new` when a Ruby dependency turns the class `A` into a module or makes its `new` private. Both read as SAFE.
@@ -81,8 +96,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - `smorg-rb impact` no longer answers SAFE when a Ruby dependency changed, added or removed a `method_missing` that may answer a consumer call on a receiver of unknown type. Such calls are now one unchecked finding, UNKNOWN under `--strict`. A changed `respond_to_missing?` does the same for `respond_to?`.
 
 - `rbs-merge` names a node of an anonymous class when a freeze block partly overlaps it, so the merge raises `InvalidStructureError`. It raised `NoMethodError`.
-
-### Security
 
 ## [8.0.6] - 2026-12-22
 
@@ -1238,7 +1251,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Released the initial StructuredMerge Ruby gem set at version 7.0.0.
 - Published the parser-backed merge gems and kettle-jem templating tool from this monorepo.
 
-[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.6...HEAD
+[Unreleased]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.1.0...HEAD
+[8.1.0]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.6...v8.1.0
+[8.1.0t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.1.0
 [8.0.6]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.5...v8.0.6
 [8.0.6t]: https://github.com/structuredmerge/structuredmerge-ruby/releases/tag/v8.0.6
 [8.0.5]: https://github.com/structuredmerge/structuredmerge-ruby/compare/v8.0.4...v8.0.5
