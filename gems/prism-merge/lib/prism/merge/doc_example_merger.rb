@@ -64,7 +64,7 @@ module Prism
       end
 
       # After the closest earlier block both sides have, else before the closest later
-      # one, else at the end.
+      # one, else after the last block, else at the end.
       def insertion_line(key, own_keys, other_keys)
         position = other_keys.index(key)
         earlier = other_keys.first(position).reverse.find { |candidate| own_keys.include?(candidate) }
@@ -74,7 +74,9 @@ module Prism
         end
 
         later = other_keys.drop(position + 1).find { |candidate| own_keys.include?(candidate) }
-        later ? @blocks[own_keys.index(later)].start : @lines.length
+        return @blocks[own_keys.index(later)].start if later
+
+        @blocks.any? ? @blocks.last.start + @blocks.last.lines.length : @lines.length
       end
 
       def insert(merged, key)

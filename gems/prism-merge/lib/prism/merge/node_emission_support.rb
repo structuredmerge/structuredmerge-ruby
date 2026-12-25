@@ -342,6 +342,27 @@ module Prism
           last_emitted_dest_line = emitted_dest_line if trailing_analysis.equal?(dest_analysis) && emitted_dest_line
         end
 
+        # The destination's can be the template's with more after them. An earlier merge
+        # writes that. The template's replace their own copy, not the rest.
+        # Above a later statement they are its leading comments, and written with it.
+        added_comments = if dest_analysis.statements.last.equal?(dest_node)
+          comments_added_after(template_trailing_comments, dest_trailing_comments)
+        else
+          []
+        end
+        if added_comments.any?
+          emitted_dest_line = merger.send(
+            :emit_external_trailing_comments,
+            result,
+            added_comments,
+            source_node: dest_trailing_comments[template_trailing_comments.length - 1],
+            analysis: dest_analysis,
+            source: :destination,
+            decision: MergeResult::DECISION_KEPT_DEST
+          )
+          last_emitted_dest_line = emitted_dest_line if emitted_dest_line
+        end
+
         orphan_regions, orphan_analysis = selected_orphan_regions_for(
           template_node: template_node,
           dest_node: dest_node,
@@ -511,7 +532,8 @@ module Prism
             analysis: merger.template_analysis,
             claimed_lines: template_claimed
           )
-          if template_trailing_comments.any?
+          # The destination can have them already, above a later statement.
+          if template_trailing_comments.any? && !leads_later_destination_statement?(template_trailing_comments, node)
             trailing_comments = template_trailing_comments
             trailing_analysis = merger.template_analysis
             trailing_source = :template
@@ -633,6 +655,23 @@ module Prism
       end
 
       private
+
+      def comments_added_after(template_comments, dest_comments)
+        return [] if template_comments.empty?
+        return [] unless normalized_comment_block(dest_comments.first(template_comments.length)) == normalized_comment_block(template_comments)
+
+        dest_comments.drop(template_comments.length)
+      end
+
+      def leads_later_destination_statement?(comments, dest_node)
+        analysis = merger.dest_analysis
+        texts = comments.map { |comment| comment.slice.strip }
+        later = analysis.statements.drop_while { |statement| !statement.equal?(dest_node) }.drop(1)
+        later.any? do |statement|
+          leading = analysis.leading_comments_for(statement).map { |comment| comment.slice.strip }
+          leading.each_cons(texts.length).any? { |candidate| candidate == texts }
+        end
+      end
 
       def filter_previous_destination_owned_template_leading_comments(template_node:, dest_node:, template_comments:,
         dest_comments:)
