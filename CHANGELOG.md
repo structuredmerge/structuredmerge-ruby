@@ -38,6 +38,14 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - **prism-merge**: Comments after a statement are written once, and those of the destination are no longer replaced by those of the template when the destination is preferred.
 
+- **prism-merge**: Merging a second time no longer deletes comments, repeats comments, adds statements late, or adds and removes blank lines in the cases of issue 290.
+
+- **prism-merge**: Comments and blank lines after the last statement of a `begin` body are kept.
+
+- **prism-merge**: Comments with the same text above or below different statements of the destination are each kept.
+
+- **prism-merge**: A comment below `# frozen_string_literal: true` in a template with only comments is no longer added again on every merge.
+
 ### Security
 
 ## [8.1.0] - 2026-12-24

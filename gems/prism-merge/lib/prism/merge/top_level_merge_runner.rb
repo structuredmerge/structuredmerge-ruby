@@ -145,10 +145,9 @@ module Prism
           end
 
           emit_dest_postlude_lines(last_output_dest_line)
-          normalize_layout_blank_runs(merger.result)
-
           merger.result
         end
+        normalize_layout_blank_runs(merge_result)
 
         complete_runtime_session!(root_operation, merge_result)
         merge_result
@@ -957,7 +956,10 @@ diagnostic: Ast::Merge::Runtime::Diagnostic.new(
         end
         return false unless comment_statement?(node)
 
-        lines = node.slice.lines(chomp: true).map(&:strip)
+        # The pragmas at the top of the block are placed on their own, away from the rest.
+        text = PragmaMerger.strip_pragma_lines(node.slice)
+        text = node.slice if text.strip.empty?
+        lines = text.strip.lines(chomp: true).map(&:strip)
         destination_comment_lines.each_cons(lines.length).any? { |candidate| candidate == lines }
       end
 
