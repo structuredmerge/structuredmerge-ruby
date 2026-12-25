@@ -36,6 +36,40 @@ RSpec.describe "Prism merges run twice" do
     end
   end
 
+  context "when the destination ends with a comment and the template has another statement" do
+    let(:template) { "a 1\n# e\nb 1\n" }
+    let(:merged) { "a 1\n\n# tail\n\n# e\nb 1\n" }
+
+    it "keeps the comment apart from those of the statement" do
+      expect(merge(template, "a 1\n\n# tail\n", :template)).to eq(merged)
+      expect(merge(template, merged, :template)).to eq(merged)
+    end
+  end
+
+  it "keeps a floating comment above a matched block" do
+    template = "# e\ng0 do\n  a 1\nend\n"
+    destination = "# mine\n\n# e\ng0 do\n  a 1\nend\n"
+
+    expect(merge(template, destination, :template)).to eq(destination)
+  end
+
+  it "replaces an older version of the template's comment" do
+    destination = "# old title\n# e\nb 1\n"
+
+    expect(merge("# e\nb 1\n", destination, :template)).to eq("# e\nb 1\n")
+  end
+
+  it "removes a floating comment when template-missing statements are removed" do
+    merged = Prism::Merge::SmartMerger.new(
+      "# e\nb 1\n",
+      "# mine\n\n# e\nb 1\n",
+      preference: :template,
+      remove_template_missing_nodes: true
+    ).merge.to_s
+
+    expect(merged).to eq("# e\nb 1\n")
+  end
+
   it "does not add a template's only comment again on every run" do
     template = "# frozen_string_literal: true\n# note\n"
     first = merge(template, "a 1\n", :template)

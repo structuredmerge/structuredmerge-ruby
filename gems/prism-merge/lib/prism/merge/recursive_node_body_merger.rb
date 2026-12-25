@@ -117,6 +117,13 @@ module Prism
         # external template trailing comment and again as a nested leading
         # comment when both inputs already contain it.
         emission_support = merger.send(:node_emission_support)
+        if comment_source == :template
+          emission_support.emit_floating_destination_comments(
+            result: merger.result,
+            template_comments: template_comments,
+            dest_comments: dest_comments
+          )
+        end
         leading_comments, last_filtered_comment_line = emission_support.filter_emitted_comments(
           leading_comments,
           source: comment_source

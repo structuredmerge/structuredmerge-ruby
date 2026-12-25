@@ -46,6 +46,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - **prism-merge**: A comment below `# frozen_string_literal: true` in a template with only comments is no longer added again on every merge.
 
+- **prism-merge**: With template preference, a comment of the destination with a blank line below it is kept above a statement both sides have. A comment the destination ends with gets a blank line before the template's next comment.
+
 ### Security
 
 ## [8.1.0] - 2026-12-24
