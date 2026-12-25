@@ -18,14 +18,93 @@ module Go
 
       attr_reader :node, :source, :leading_comments, :trailing_comments
 
-      def initialize(node, source:, leading_comments: [])
+      # +signature+ and +end_node+ are given for the parts of a grouped import, which are
+      # owners in their own right: +signature+ replaces the one derived from the node, and
+      # +end_node+ is where the owner's source ends when that is before the end of +node+.
+      def initialize(node, source:, leading_comments: [], signature: nil, end_node: nil)
         @node = node
         @source = source
         @leading_comments = leading_comments.freeze
         @trailing_comments = []
+        @signature = signature&.freeze
+        @end_node = end_node
+      end
+
+      # The parts of a grouped import that are each an owner: the +import (+ line, every spec,
+      # and the +)+ line. Nil unless +import (+ is on one line and every spec sits on lines it
+      # shares with no other spec and with neither parenthesis; such a declaration stays one
+      # owner.
+      def self.grouped_import_parts(node, source:, ordinal:, leading_comments: [])
+        list = node.children.find { |child| child.type == "import_spec_list" }
+        return unless list
+
+        open = list.children.find { |child| child.type == "(" }
+        close = list.children.reverse.find { |child| child.type == ")" }
+        specs = list.children.select { |child| child.type == "import_spec" }
+        return if open.nil? || close.nil? || specs.empty?
+
+        line = ->(byte) { source.byteslice(0...byte).to_s.count("\n") }
+        return unless line.call(node.start_byte) == line.call(open.start_byte)
+
+        # A comment on the lines directly above a spec leads it, and one after it on its last
+        # line trails it, as for a top-level declaration.
+        parts = []
+        pending = []
+        shared_line = false
+        previous_end = line.call(open.start_byte)
+        list.children.each do |child|
+          case child.type
+          when "comment"
+            if parts.any? && line.call(child.start_byte) == previous_end
+              parts.last.attach_trailing_comment!(child)
+            else
+              pending << child
+            end
+          when "import_spec"
+            cursor = line.call(child.start_byte)
+            leading = pending.reverse.take_while do |comment|
+              (line.call(comment.end_byte - 1) == cursor - 1).tap { cursor = line.call(comment.start_byte) }
+            end.reverse
+            start_line = line.call((leading.first || child).start_byte)
+            break shared_line = true if start_line <= previous_end
+
+            parts << new(child, source: source, leading_comments: leading,
+              signature: [:import, import_member(child, source)])
+            previous_end = line.call(child.end_byte - 1)
+            pending.clear
+          end
+        end
+        return if shared_line || previous_end >= line.call(close.start_byte)
+
+        [
+          new(node, source: source, leading_comments: leading_comments,
+            signature: [:import_block, ordinal, :open], end_node: open),
+          *parts,
+          new(close, source: source, signature: [:import_block, ordinal, :close])
+        ]
+      end
+
+      # The +[alias, path]+ identity of one import spec.
+      def self.import_member(spec, source)
+        text = ->(value) { source.byteslice(value.start_byte...value.end_byte).to_s }
+        literal = spec.children.find do |child|
+          %w[interpreted_string_literal raw_string_literal].include?(child.type)
+        end
+        raise ArgumentError, "import_spec has no import path" unless literal
+
+        alias_node = spec.children.find do |child|
+          %w[package_identifier dot blank_identifier].include?(child.type)
+        end
+        content = literal.children.find do |child|
+          %w[interpreted_string_literal_content raw_string_literal_content].include?(child.type)
+        end
+        path = content ? text.call(content) : text.call(literal).byteslice(1...-1).to_s
+        [alias_node ? text.call(alias_node) : nil, path]
       end
 
       def signature
+        return @signature if @signature
+
         case node.type
         when "package_clause"
           [:package, required_descendant_text(node, "package_identifier")]
@@ -47,6 +126,8 @@ module Go
       end
 
       def grouped?
+        return false if @signature
+
         case node.type
         when "import_declaration"
           !find_descendant(node, ["import_spec_list"]).nil?
@@ -67,12 +148,15 @@ module Go
         trailing_comments << comment
       end
 
-      def end_byte = trailing_comments.last&.end_byte || node.end_byte
+      def end_byte = trailing_comments.last&.end_byte || (@end_node || node).end_byte
       def start_line = line_for_byte(start_byte)
       def end_line = line_for_byte(end_byte.zero? ? 0 : end_byte - 1)
       def source_text = source.byteslice(start_byte...end_byte).to_s
 
       def semantic_tree
+        # The +import (+ owner is the keyword and the parenthesis, not the specs inside.
+        return ["import_block_open", source_text] if @end_node
+
         semantic_node(node)
       end
 
@@ -80,26 +164,10 @@ module Go
 
       def import_signature
         specs = descendants(node, "import_spec")
-        values = specs.map do |spec|
-          literal = required_descendant(spec, "interpreted_string_literal", "raw_string_literal")
-          alias_node = spec.children.find do |child|
-            %w[package_identifier dot blank_identifier].include?(child.type)
-          end
-          [alias_node ? text(alias_node) : nil, import_path(literal)]
-        end
+        values = specs.map { |spec| self.class.import_member(spec, source) }
         return [:import_group, values.sort_by { |value| value.map(&:to_s) }.freeze] if grouped?
 
         [:import, values.fetch(0)]
-      end
-
-      def import_path(literal)
-        content = literal.children.find do |child|
-          %w[interpreted_string_literal_content raw_string_literal_content].include?(child.type)
-        end
-        return text(content) if content
-
-        literal_text = text(literal)
-        literal_text.byteslice(1...-1).to_s
       end
 
       def receiver_type_name

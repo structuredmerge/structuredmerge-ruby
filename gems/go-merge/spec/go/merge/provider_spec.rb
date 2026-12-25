@@ -72,7 +72,7 @@ RSpec.describe Go::Merge::Provider do
     )
   end
 
-  it "analyzes every parenthesized declaration form as one whole owner" do
+  it "analyzes parenthesized type, const and var forms as whole owners and an import block by spec" do
     source = <<~GO
       package demo
       import (
@@ -97,7 +97,10 @@ RSpec.describe Go::Merge::Provider do
     expect(signatures).to eq(
       [
         [:package, "demo"],
-        [:import_group, [[nil, "os"], %w[format fmt]]],
+        [:import_block, 0, :open],
+        [:import, [nil, "os"]],
+        [:import, %w[format fmt]],
+        [:import_block, 0, :close],
         [:type_group, [%w[Left], %w[Right]]],
         [:const_group, [%w[First], %w[Second]]],
         [:var_group, [%w[One Two], ["Three"]]]
@@ -321,7 +324,7 @@ RSpec.describe Go::Merge::Provider do
     expect(result.fetch(:output)).to include("Right = 3\n", "func Ours() {}\n")
   end
 
-  it "replaces an unchanged-membership import group as one whole owner for a one-sided edit" do
+  it "takes a one-sided edit to the comment that leads an import spec" do
     grouped = <<~GO
       package demo
 
@@ -382,7 +385,7 @@ RSpec.describe Go::Merge::Provider do
     end
   end
 
-  it "blocks grouped import path or alias identity changes instead of adding another group" do
+  it "takes a one-sided import path or alias change inside a block" do
     grouped = <<~GO
       package demo
 
@@ -393,23 +396,50 @@ RSpec.describe Go::Merge::Provider do
 
       func Value() { fmt.Println(alias.Value) }
     GO
-    revisions = [
-      grouped.sub("example.com/dependency", "example.com/replacement"),
-      grouped.sub('alias "example.com/dependency"', 'renamed "example.com/dependency"')
-    ]
+    revisions = {
+      grouped.sub("example.com/dependency", "example.com/replacement") => 'alias "example.com/replacement"',
+      grouped.sub('alias "example.com/dependency"', 'renamed "example.com/dependency"') =>
+        'renamed "example.com/dependency"'
+    }
 
-    revisions.each do |theirs|
+    revisions.each do |theirs, import|
       result = provider.merge3(
         base_source: grouped,
         ours_source: "#{grouped}func Ours() {}\n",
         theirs_source: theirs
       )
 
-      expect(result).to include(ok: false)
-      expect(result.fetch(:conflicts)).to contain_exactly(
-        hash_including(category: :unproven_grouped_ownership)
+      expect(result).to include(ok: true)
+      expect(result.fetch(:output)).to eq(
+        "package demo\n\nimport (\n  \"fmt\"\n  #{import}\n)\n\n" \
+          "func Value() { fmt.Println(alias.Value) }\nfunc Ours() {}\n"
       )
-      expect(result.fetch(:conflicted_output).scan("import (\n").length).to eq(3)
+    end
+  end
+
+  it "merges import changes from both sides of a block as the union of the two" do
+    body = "\nfunc main() {\n\tfmt.Println(\"demo\")\n}\n"
+    block = ->(*specs) { "package main\n\nimport (\n#{specs.map { |spec| "\t\"#{spec}\"\n" }.join})\n#{body}" }
+    cases = {
+      "both sides add an import" =>
+        [block.call("fmt"), block.call("fmt", "os"), block.call("fmt", "strings"),
+          block.call("fmt", "os", "strings")],
+      "both sides turn a single import into a block and add to it" =>
+        ["package main\n\nimport \"fmt\"\n#{body}", block.call("fmt", "os"), block.call("fmt", "strings"),
+          block.call("fmt", "os", "strings")],
+      "one side adds an import, the other edits a function" =>
+        [block.call("fmt"), block.call("fmt", "os"), block.call("fmt").sub("demo", "edited"),
+          block.call("fmt", "os").sub("demo", "edited")],
+      "one side removes an import, the other adds one" =>
+        [block.call("fmt", "os"), block.call("fmt"), block.call("fmt", "os", "strings"),
+          block.call("fmt", "strings")]
+    }
+
+    cases.each do |name, (base_source, ours, theirs, expected)|
+      result = provider.merge3(base_source: base_source, ours_source: ours, theirs_source: theirs)
+
+      expect(result).to include(ok: true), "#{name}: #{result.fetch(:conflicts).inspect}"
+      expect(result.fetch(:output)).to eq(expected), name
     end
   end
 
