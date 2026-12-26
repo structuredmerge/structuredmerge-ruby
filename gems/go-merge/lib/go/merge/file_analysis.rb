@@ -29,6 +29,7 @@ module Go
 
         wrappers = []
         pending_comments = []
+        import_blocks = 0
         root_node.children.each do |node|
           if node.type == "comment"
             if trailing_comment?(wrappers.last, node)
@@ -44,7 +45,17 @@ module Go
           end
 
           comments = attached_comments(pending_comments, node)
-          wrappers << NodeWrapper.new(node, source: source, leading_comments: comments)
+          parts = if node.type == "import_declaration"
+            NodeWrapper.grouped_import_parts(
+              node, source: source, ordinal: import_blocks, leading_comments: comments
+            )
+          end
+          if parts
+            import_blocks += 1
+            wrappers.concat(parts)
+          else
+            wrappers << NodeWrapper.new(node, source: source, leading_comments: comments)
+          end
           pending_comments.clear
         end
         validate_package!(wrappers) if @require_package

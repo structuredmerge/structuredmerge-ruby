@@ -9,7 +9,10 @@ module Go
       attr_reader leading_comments: Array[untyped]
       attr_reader trailing_comments: Array[untyped]
 
-      def initialize: (untyped node, source: String, ?leading_comments: Array[untyped]) -> void
+      def self.grouped_import_parts: (untyped node, source: String, ordinal: Integer, ?leading_comments: Array[untyped]) -> Array[NodeWrapper]?
+      def self.import_member: (untyped spec, String source) -> [String?, String]
+
+      def initialize: (untyped node, source: String, ?leading_comments: Array[untyped], ?signature: Array[untyped]?, ?end_node: untyped) -> void
       def signature: () -> Array[untyped]
       def grouped?: () -> bool
       def start_byte: () -> Integer

@@ -22,6 +22,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- **go-merge**: Each spec in an `import ( … )` block is now its own owner, with the signature the same import has outside a block (`[:import, [nil, "os"]]`). The `import (` and `)` lines are the owners `[:import_block, N, :open]` and `[:import_block, N, :close]`. A three-way merge therefore takes the union of the imports both sides added, and an import change in a block no longer blocks the whole file with `unproven_grouped_ownership`. An import theirs added goes next to the imports around it in theirs. This matches the core kernel. A block written on shared lines keeps the single `[:import_group, …]` owner. `var`, `const` and `type` blocks are unchanged.
+
 ### Deprecated
 
 ### Removed

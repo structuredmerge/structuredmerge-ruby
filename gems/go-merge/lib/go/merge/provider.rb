@@ -578,16 +578,49 @@ module Go
       end
 
       def import_insertion_edits(documents, decision)
+        import_placements(documents, decision).map do |placement|
+          anchor = placement.fetch(:anchor)
+          line = (placement.fetch(:side) == :before) ? anchor.start_line : anchor.end_line + 1
+          {start_line: line, end_line: line - 1, owners: placement.fetch(:owners)}
+        end
+      end
+
+      # Where each import theirs added goes in ours, in theirs' order. An addition goes before
+      # the import owner that follows it in theirs when ours keeps that owner, and otherwise
+      # after the nearest package or import owner before it that ours keeps. Additions with the
+      # same place stay together.
+      def import_placements(documents, decision)
         additions = added_theirs_owners(documents, decision).select { |owner| import_owner?(owner) }
         return [] if additions.empty?
 
         ours = documents.fetch(:ours)
-        anchor = ours.owners.reverse.find { |owner| package_or_import_owner?(owner) }
-        [{
-          start_line: anchor.end_line + 1,
-          end_line: anchor.end_line,
-          owners: additions
-        }]
+        kept = ->(owner) { owner && decision.choices[owner.id] && ours.by_id[owner.id] }
+        header = documents.fetch(:theirs).owners.select { |owner| package_or_import_owner?(owner) }
+        fallback = ours.owners.reverse.find { |owner| package_or_import_owner?(owner) && kept.call(owner) }
+        placements = []
+        additions.each do |owner|
+          index = header.index(owner)
+          following = kept.call(header[index + 1])
+          preceding = header.take(index).reverse.lazy.filter_map { |candidate| kept.call(candidate) }.first
+          side, anchor = following ? [:before, following] : [:after, preceding || fallback]
+          next unless anchor
+
+          # Imports ours alone added after the same owner come first.
+          if side == :after
+            ours.owners.drop(ours.owners.index(anchor) + 1).each do |candidate|
+              break unless import_owner?(candidate) && !documents.fetch(:theirs).by_id.key?(candidate.id) &&
+                !documents.fetch(:base).by_id.key?(candidate.id)
+
+              anchor = candidate
+            end
+          end
+
+          line = (side == :before) ? anchor.start_line : anchor.end_line + 1
+          placement = placements.find { |candidate| candidate.fetch(:line) == line }
+          placements << (placement = {line: line, side: side, anchor: anchor, owners: []}) unless placement
+          placement.fetch(:owners) << owner
+        end
+        placements
       end
 
       def append_declaration_additions(fragments, documents, decision)
@@ -650,21 +683,19 @@ module Go
 
       def expected_owners(documents, decision)
         ours = documents.fetch(:ours)
-        expected = ours.owners.filter_map do |owner|
+        placements = import_placements(documents, decision)
+        expected = ours.owners.flat_map do |owner|
           role = decision.choices[owner.id]
-          role && documents.fetch(role).by_id[owner.id]
+          kept = role && documents.fetch(role).by_id[owner.id]
+          placed = placements.select { |placement| placement.fetch(:anchor).equal?(owner) }
+          before, after = placed.partition { |placement| placement.fetch(:side) == :before }
+          [*before.flat_map { |placement| placement.fetch(:owners) }, kept,
+            *after.flat_map { |placement| placement.fetch(:owners) }].compact
         end
-        import_offset = expected.rindex { |owner| package_or_import_owner?(owner) }
         documents.fetch(:theirs).owners.each do |owner|
-          next if ours.by_id.key?(owner.id)
-          next unless decision.choices[owner.id] == :theirs
+          next if ours.by_id.key?(owner.id) || import_owner?(owner)
 
-          if import_owner?(owner)
-            import_offset = import_offset ? import_offset + 1 : 0
-            expected.insert(import_offset, owner)
-          else
-            expected << owner
-          end
+          expected << owner if decision.choices[owner.id] == :theirs
         end
         expected
       end
@@ -674,7 +705,7 @@ module Go
       end
 
       def import_owner?(owner)
-        %i[import import_group].include?(owner.signature.first)
+        %i[import import_group import_block].include?(owner.signature.first)
       end
 
       def package_or_import_owner?(owner)
