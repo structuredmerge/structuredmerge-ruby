@@ -78,6 +78,7 @@ module Prism
     autoload :SmartMerger, "prism/merge/smart_merger"
     autoload :SourceLineLookup, "prism/merge/source_line_lookup"
     autoload :TopLevelMergeRunner, "prism/merge/top_level_merge_runner"
+    autoload :TypedCoreProvider, "prism/merge/typed_core_provider"
     autoload :WrapperCommentSupport, "prism/merge/wrapper_comment_support"
 
     def register_backend!
@@ -105,6 +106,14 @@ module Prism
 
     def register_provider!(replace: false)
       Ast::Merge.register_provider(merge_provider, replace: replace)
+    end
+
+    def typed_core_provider
+      TypedCoreProvider.new
+    end
+
+    def register_typed_core_provider!(replace: false)
+      Ast::Merge.register_provider(typed_core_provider, replace: replace)
     end
 
     def available_ruby_backends

@@ -10,8 +10,21 @@ module Prism
       def merge3: (Ast::Merge::provider_request request) -> Ast::Merge::provider_result
     end
 
+    class TypedCoreProvider
+      def self.available?: () -> bool
+      def provider_id: () -> String
+      def family: () -> String
+      def capabilities: () -> Ast::Merge::provider_capabilities
+      def analyze: (Ast::Merge::provider_request request) -> Ast::Merge::provider_result
+      def diff2: (Ast::Merge::provider_request request) -> Ast::Merge::provider_result
+      def merge2: (Ast::Merge::provider_request request) -> Ast::Merge::provider_result
+      def merge3: (Ast::Merge::provider_request request) -> Ast::Merge::provider_result
+    end
+
     def self.merge_provider: () -> Provider
     def self.register_provider!: (?replace: bool) -> Ast::Merge::_MergeProvider
+    def self.typed_core_provider: () -> TypedCoreProvider
+    def self.register_typed_core_provider!: (?replace: bool) -> Ast::Merge::_MergeProvider
 
     module Version
       VERSION: String
