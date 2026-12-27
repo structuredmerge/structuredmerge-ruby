@@ -60,6 +60,29 @@ result = merger.merge
 File.write("merged.rb", result)
 ```
 
+### Core merge provider
+
+With a `structuredmerge-core` build that exports `register_prism_parser`, register the core provider
+to select Ruby merges through the shared walk:
+
+```ruby
+require "prism/merge"
+
+Prism::Merge.register_typed_core_provider!
+result = Ast::Merge.dispatch_provider(
+  :merge3,
+  provider_id: "rust.ruby",
+  backend: :rust_prism,
+  base_source: "source \"https://rubygems.org\"\n",
+  ours_source: "source \"https://rubygems.org\"\ngem \"rake\"\n",
+  theirs_source: "source \"https://rubygems.org\"\ngem \"rspec\"\n",
+  concurrent_additions: :keep_both
+)
+```
+
+The provider supports `merge2` and `merge3`. It uses core's Ruby statement profile, which has its own
+matching rules. Custom signature callbacks and freeze directives require `Prism::Merge::SmartMerger`.
+
 [ast-merge]: https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/ast-merge
 [tree_haver]: https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/tree_haver
 
