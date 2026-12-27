@@ -11,7 +11,14 @@ RSpec.describe Bash::Merge::RustHostProvider do
     end
   end
 
-  before { skip "compiled typed core is unavailable" unless described_class.available? }
+  before do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+    skip "compiled typed core is unavailable" unless described_class.available?
+  end
 
   let(:request_base) do
     {

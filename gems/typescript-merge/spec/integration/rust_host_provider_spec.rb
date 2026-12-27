@@ -12,6 +12,11 @@ RSpec.describe TypeScript::Merge::RustHostProvider do
   end
 
   before {
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
     skip "compiled typed core is unavailable" unless described_class.available?
     TypeScript::Merge.register_rust_host_provider!(replace: true)
   }

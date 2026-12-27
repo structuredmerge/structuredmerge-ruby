@@ -14,6 +14,11 @@ RSpec.describe Ast::Merge::Git::RustHostProvider do
   end
 
   before {
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
     skip "typed Rust core is unavailable" unless described_class.available?
     Ast::Merge::Git.register_rust_host_provider!(replace: true)
   }
