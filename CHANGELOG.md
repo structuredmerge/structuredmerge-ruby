@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- **prism-merge** exposes the Gemfile dialect and the two-way merge options `preference` and `add_template_only_nodes` through the typed `rust.ruby` provider.
+
 - **prism-merge** adds the opt-in `rust.ruby` provider. It runs two-way and three-way Ruby merges through the core walk using the bundled native Prism parser.
 
 ### Changed

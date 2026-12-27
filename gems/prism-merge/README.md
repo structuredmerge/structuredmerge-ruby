@@ -80,8 +80,11 @@ result = Ast::Merge.dispatch_provider(
 )
 ```
 
-The provider supports `merge2` and `merge3`. It uses core's Ruby statement profile, which has its own
-matching rules. Custom signature callbacks and freeze directives require `Prism::Merge::SmartMerger`.
+The provider supports `merge2` and `merge3` through core's Ruby statement profile. Set
+`dialect: :gemfile` to match Bundler declarations. For `merge2`, set `preference: :template`
+to take template values for differing matched statements, or `add_template_only_nodes: false`
+to keep template-only statements out. These options and the Gemfile dialect require a core build
+that supports them. Custom signature callbacks and freeze directives require `Prism::Merge::SmartMerger`.
 
 [ast-merge]: https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/ast-merge
 [tree_haver]: https://github.com/structuredmerge/structuredmerge-ruby/tree/main/gems/tree_haver
