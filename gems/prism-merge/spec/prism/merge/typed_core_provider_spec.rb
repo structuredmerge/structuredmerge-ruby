@@ -36,6 +36,25 @@ RSpec.describe Prism::Merge::TypedCoreProvider do
       expect(result.fetch(:profile)).to include(core_profile_id: "kernel.ruby.statements.v1")
     end
 
+    it "applies template preference without adding template-only Gemfile declarations" do
+      request = {
+        provider_id: "rust.ruby",
+        backend: :rust_prism,
+        dialect: :gemfile,
+        incoming_source: "source 'https://template.example'\ngem 'rake', '~> 13'\ngem 'rspec'\n",
+        current_source: "source 'https://current.example'\ngem 'rake', '~> 12'\ngem 'json'\n",
+        preference: :template,
+        add_template_only_nodes: false
+      }
+
+      result = Ast::Merge.dispatch_provider(:merge2, request)
+      expect(result).to include(
+        ok: true,
+        output: "source 'https://template.example'\ngem 'rake', '~> 13'\ngem 'json'\n"
+      )
+      expect(result.fetch(:verification)).to include(rust_core: true, output_reparsed: true)
+    end
+
     it "keeps both concurrent Gemfile additions when requested" do
       request = {
         base_source: "source \"https://rubygems.org\"\n",
