@@ -196,14 +196,13 @@ RSpec.describe "Go native comment ownership fixture" do
     expect(rust_category).to eq(native_category), rust.inspect
   end
 
-  it "keeps a grouped import declaration as one comment-owned range in both adapters" do
+  it "keeps comments and boundaries around the individually owned Go import specs" do
     fixture_path = File.expand_path("../../../../../fixtures/go/slice-114-native/grouped-import-owner.json",
       __dir__)
     fixture = JSON.parse(File.read(fixture_path))
     source = fixture.fetch("source")
     expected = fixture.fetch("expected")
-    import_signature = expected.fetch("import_signature")
-    import_signature[0] = import_signature[0].to_sym
+    import_signatures = expected.fetch("import_signature").last.map { |spec| [:import, spec] }
     expected_range = expected.fetch("owner_line_range")
     request = {family: :go, dialect: :go, backend: :rust_tslp, profile_id: :source_preserving, source: source}
 
@@ -213,7 +212,10 @@ RSpec.describe "Go native comment ownership fixture" do
     expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
     expect(native.dig(:analysis, :declarations)).to include(
-      hash_including(signature: import_signature, line_range: expected_range)
+      hash_including(signature: [:import_block, 0, :open], line_range: [3, 4]),
+      hash_including(signature: import_signatures.fetch(0), line_range: [5, 5]),
+      hash_including(signature: import_signatures.fetch(1), line_range: [6, 6]),
+      hash_including(signature: [:import_block, 0, :close], line_range: [7, 7])
     )
     expect(rust.dig(:analysis, :declarations)).to include(
       hash_including(path: expected.fetch("rust_import_path"), line_range: expected_range)
@@ -224,7 +226,7 @@ RSpec.describe "Go native comment ownership fixture" do
     reordered_native = Go::Merge::Provider.new.analyze(reordered_request)
     reordered_rust = Go::Merge::RustHostProvider.new.analyze(reordered_request)
     expect(reordered_native.dig(:analysis, :declarations)).to include(
-      hash_including(signature: import_signature)
+      *import_signatures.map { |signature| hash_including(signature: signature) }
     )
     expect(reordered_rust.dig(:analysis, :declarations)).to include(
       hash_including(path: expected.fetch("rust_import_path"))
