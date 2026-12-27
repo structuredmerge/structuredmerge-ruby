@@ -17,8 +17,11 @@ class TypedCoreWorkflowTest(unittest.TestCase):
 
     def test_producer_builds_kernel_without_alef_fork(self):
         producer = self.workflow["jobs"]["typed-core"]
-        checkout = next(step for step in producer["steps"] if step["name"] == "Checkout kernel HEAD")
+        checkout = next(step for step in producer["steps"] if step["name"] == "Checkout pinned kernel")
         self.assertEqual(checkout["with"]["repository"], "structuredmerge/structuredmerge")
+        self.assertEqual(checkout["with"]["ref"], "${{ steps.kernel-revision.outputs.revision }}")
+        revision = (self.root / ".structuredmerge/core-revision").read_text().strip()
+        self.assertRegex(revision, r"^[0-9a-f]{40}$")
         commands = "\n".join(step.get("run", "") for step in producer["steps"])
         self.assertIn("bundle exec rake compile", commands)
         self.assertIn("--package-only", commands)
