@@ -34,6 +34,9 @@ jobs:
   family-coverage:
     name: "structuredmerge-ruby family aggregate coverage"
     runs-on: ubuntu-latest
+    env:
+      STRUCTUREDMERGE_CORE_DEV: ${{ github.workspace }}/kernel
+      STRUCTUREDMERGE_DEV: ${{ github.workspace }}/gems
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,8 +92,6 @@ jobs:
       - name: Install dependencies
         env:
           K_JEM_TEMPLATING: true
-          STRUCTUREDMERGE_DEV: ${{ github.workspace }}/gems
-          STRUCTUREDMERGE_CORE_DEV: ${{ github.workspace }}/kernel
         run: |
           bundle config set frozen false
           for attempt in 1 2 3; do
@@ -112,8 +113,6 @@ jobs:
           K_SOUP_COV_FORMATTERS: xml,rcov,lcov,tty
           K_SOUP_COV_MULTI_FORMATTERS: true
           KETTLE_FAMILY_BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
-          STRUCTUREDMERGE_DEV: ${{ github.workspace }}/gems
-          STRUCTUREDMERGE_CORE_DEV: ${{ github.workspace }}/kernel
         run: timeout 25m bundle exec kettle-test
       - name: Verify coverage reports
         run: |
