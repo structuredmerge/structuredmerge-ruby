@@ -59,10 +59,38 @@ jobs:
           bundler-cache: false
           pre-bundle-gems: |
             nomono --source https://gem.coop --source https://rubygems.org
+      - name: Read kernel revision
+        id: kernel-revision
+        shell: bash
+        run: |
+          revision="$(cat .structuredmerge/core-revision)"
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Checkout pinned kernel
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: structuredmerge/structuredmerge
+          ref: ${{ steps.kernel-revision.outputs.revision }}
+          path: kernel
+          persist-credentials: false
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+      - name: Build the typed core for aggregate coverage
+        working-directory: kernel/packages/ruby
+        env:
+          CARGO_BUILD_JOBS: "2"
+          CARGO_INCREMENTAL: "0"
+          CARGO_PROFILE_DEV_DEBUG: "0"
+        run: |
+          bundle install --jobs 4 --retry 8
+          bundle exec rake compile
       - name: Install dependencies
         env:
           K_JEM_TEMPLATING: true
           STRUCTUREDMERGE_DEV: ${{ github.workspace }}/gems
+          STRUCTUREDMERGE_CORE_DEV: ${{ github.workspace }}/kernel
         run: |
           bundle config set frozen false
           for attempt in 1 2 3; do
@@ -85,6 +113,7 @@ jobs:
           K_SOUP_COV_MULTI_FORMATTERS: true
           KETTLE_FAMILY_BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
           STRUCTUREDMERGE_DEV: ${{ github.workspace }}/gems
+          STRUCTUREDMERGE_CORE_DEV: ${{ github.workspace }}/kernel
         run: timeout 25m bundle exec kettle-test
       - name: Verify coverage reports
         run: |
