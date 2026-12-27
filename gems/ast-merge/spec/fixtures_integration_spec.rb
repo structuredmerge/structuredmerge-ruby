@@ -43,11 +43,10 @@ RSpec.describe Ast::Merge do
   end
 
   def merge_ruby_fixture(template_content, destination_content)
-    Prism::Merge.merge_ruby(
-      template_content,
-      destination_content,
-      "ruby",
-      template_only_placement: :destination_tail
+    Prism::Merge.typed_core_provider.merge2(
+      dialect: :ruby,
+      incoming_source: template_content,
+      current_source: destination_content
     )
   end
 

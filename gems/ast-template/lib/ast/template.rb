@@ -245,18 +245,21 @@ module Ast
           end
         end
         if include_family.call("ruby")
-          begin
+          provider = begin
             require "prism-merge"
-            registry["ruby"] = lambda do |entry|
-              Prism::Merge.merge_ruby(entry[:prepared_template_content], entry[:destination_content], "ruby")
-            end
+            Prism::Merge.typed_core_provider
           rescue LoadError
             begin
               require "ruby-merge"
-              registry["ruby"] = lambda do |entry|
-                Ruby::Merge.merge_ruby(entry[:prepared_template_content], entry[:destination_content], "ruby")
-              end
+              Ruby::Merge::TypedCoreProvider.new
             rescue LoadError
+              nil
+            end
+          end
+          if provider
+            registry["ruby"] = lambda do |entry|
+              provider.merge2(dialect: :ruby, incoming_source: entry.fetch(:prepared_template_content),
+                current_source: entry.fetch(:destination_content))
             end
           end
         end
