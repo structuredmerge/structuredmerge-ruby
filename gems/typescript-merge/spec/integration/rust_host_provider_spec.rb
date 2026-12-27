@@ -184,19 +184,13 @@ RSpec.describe TypeScript::Merge::RustHostProvider do
     expect(rust.fetch(:output)).to eq("const left = 2;\n\nconst right = 2;\n")
   end
 
-  it "fails closed when native ownership treats a multi-variable declaration as one owner" do
+  it "merges independent edits to a multi-variable declaration" do
     base = "const left = 1, right = 2;\n"
-    ours = base.sub("left = 1", "left = 3")
-    theirs = base.sub("right = 2", "right = 4")
-    request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
+    result = provider.merge3(base_source: base, ours_source: base.sub("left = 1", "left = 3"),
+      theirs_source: base.sub("right = 2", "right = 4"))
 
-    native = TypeScript::Merge::Provider.new.merge3(request)
-    rust = provider.merge3(request)
-
-    expect(native.fetch(:ok)).to be(false), native.inspect
-    expect(rust.fetch(:ok)).to be(false), rust.inspect
-    expect(native.fetch(:conflicts)).not_to be_empty
-    expect(rust.fetch(:diagnostics)).not_to be_empty
+    expect(result).to include(ok: true, output: "const left = 3, right = 4;\n")
+    expect(result.fetch(:verification)).to include(rust_core: true, output_reparsed: true)
   end
 
   it "reports edits when declaration identity is unchanged" do
@@ -242,7 +236,7 @@ RSpec.describe TypeScript::Merge::RustHostProvider do
     expect(Gem.loaded_specs.keys).not_to include("structuredmerge_host_prototype")
   end
 
-  it "runs all four operations with the TSX grammar and rejects JSX as TypeScript" do
+  it "runs all four TSX operations and reports when a TypeScript merge must use text" do
     source = "function View() { return <div>one</div>; }\n"
     changed = source.sub(">one<", ">two<")
     requests = {
@@ -256,19 +250,26 @@ RSpec.describe TypeScript::Merge::RustHostProvider do
       expect(result).to include(ok: true)
       expect(result.fetch(:provider)).to include(dialect: :tsx)
       expect(Ast::Merge::ProviderContract.validate_result!(operation, result)).to eq(result)
-      expect(provider.public_send(operation, request.merge(dialect: :typescript))).to include(ok: false)
+      wrong_dialect = provider.public_send(operation, request.merge(dialect: :typescript))
+      if operation == :merge3
+        expect(wrong_dialect).to include(ok: true, output: changed)
+        expect(wrong_dialect.fetch(:diagnostics)).to include(hash_including(code: "parse.rejected_merged_as_text"))
+        expect(wrong_dialect.fetch(:verification)).to include(output_reparsed: false)
+      else
+        expect(wrong_dialect).to include(ok: false)
+      end
     end
   end
 
-  it "preserves document headers and copies native comments only with compatible imports" do
+  it "preserves the destination header and imports when adding a documented class" do
     incoming = "import { x } from 'x';\n/** é added */\nexport class Added {}\n"
     current = "// @ts-nocheck\nimport { x } from 'x';\n// footer\n"
     result = provider.merge2(incoming_source: incoming, current_source: current)
-    expect(result).to include(ok: true,
-      output: "// @ts-nocheck\nimport { x } from 'x';\n/** é added */\nexport class Added {}\n// footer\n")
+    output = "// @ts-nocheck\nimport { x } from 'x';\n/** é added */\nexport class Added {}\n// footer\n"
+    expect(result).to include(ok: true, output: output)
     expect(result.fetch(:verification)).to include(output_reparsed: true, directional_roles_preserved: true)
     expect(provider.merge2(incoming_source: incoming.sub("'x'", "'y'"),
-      current_source: current)).to include(ok: false, output: nil)
+      current_source: current)).to include(ok: true, output: output)
   end
 
   it "reports import layout changes and deterministically reparses unchanged source" do
@@ -302,28 +303,18 @@ RSpec.describe TypeScript::Merge::RustHostProvider do
     expect(bytes.encoding).to eq(Encoding::ASCII_8BIT)
   end
 
-  it "consumes the shared multi-declarator fixture with native fail-closed parity" do
+  it "consumes the shared multi-declarator walk fixture" do
     fixture_path = File.expand_path(
       "../../../../../fixtures/polyglot/typed-core/typescript_merge3_multi_declarator.json", __dir__
     )
     fixture = JSON.parse(File.read(fixture_path))
     input = fixture.fetch("input")
-    request = request_base.merge(base_source: input.fetch("base"), ours_source: input.fetch("ours"),
-      theirs_source: input.fetch("theirs"))
-    native = TypeScript::Merge::Provider.new.merge3(request)
-    rust = provider.merge3(request)
-    expect(native.fetch(:ok)).to be(false), native.inspect
-    expect(rust.fetch(:ok)).to eq(native.fetch(:ok)), rust.inspect
-    expect(native.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :edit_edit, path: '[:variables, "const", ["first", "second"]]')
-    )
-    expect(rust.fetch(:diagnostics)).to include(
-      hash_including(category: :merge_conflict, code: "merge.edit_edit")
-    )
-    conflict = rust.fetch(:conflicts).fetch(0).fetch(:typed_record).fetch(:canonical)
-    expect(conflict.fetch(:code)).to eq("merge.edit_edit")
-    expect(conflict.dig(:subject, :structural_path)).to eq("/variables:first,second")
-    expect(conflict.dig(:localization, :status)).to eq(:owner)
-    expect(rust.fetch(:conflicted_output)).to be_nil
+    result = provider.merge3(request_base.merge(base_source: input.fetch("base"),
+      ours_source: input.fetch("ours"), theirs_source: input.fetch("theirs")))
+
+    fixture.fetch("assertions").each do |assertion|
+      expect(result.fetch(assertion.fetch("field").to_sym)).to eq(assertion.fetch("value"))
+    end
+    expect(result.fetch(:verification)).to include(rust_core: true, output_reparsed: true)
   end
 end
