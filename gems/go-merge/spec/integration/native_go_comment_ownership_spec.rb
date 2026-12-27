@@ -3,7 +3,14 @@
 require "spec_helper"
 
 RSpec.describe "Go native comment ownership fixture" do
-  before { skip "compiled typed core is unavailable" unless Go::Merge::RustHostProvider.available? }
+  before do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+    skip "compiled typed core is unavailable" unless Go::Merge::RustHostProvider.available?
+  end
 
   it "keeps a same-line comment with its declaration in Ruby and Rust host analysis" do
     fixture_path = File.expand_path("../../../../../fixtures/go/slice-114-native/trailing-comment-ownership.json",
@@ -257,6 +264,14 @@ RSpec.describe "Go native comment ownership fixture" do
 end
 
 RSpec.describe "Go comment directive ownership fixture" do
+  before do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+  end
+
   it "keeps a go:embed directive attached to its variable in Ruby and Rust host analysis" do
     skip "compiled typed core is unavailable" unless Go::Merge::RustHostProvider.available?
     fixture_path = File.expand_path("../../../../../fixtures/go/slice-114-native/comment-directive-ownership.json",
@@ -282,6 +297,14 @@ RSpec.describe "Go comment directive ownership fixture" do
 end
 
 RSpec.describe "Go build constraint comment ownership fixture" do
+  before do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+  end
+
   it "keeps build constraints at document scope and package docs with their declaration" do
     fixture_path = File.expand_path(
       "../../../../../fixtures/go/slice-114-native/build-constraint-comment-ownership.json",
