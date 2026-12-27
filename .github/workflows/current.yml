@@ -208,11 +208,18 @@ jobs:
         with:
           path: native-ruby
           persist-credentials: false
-      - name: Checkout kernel HEAD
+      - name: Read kernel revision
+        id: kernel-revision
+        shell: bash
+        run: |
+          revision="$(cat native-ruby/.structuredmerge/core-revision)"
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Checkout pinned kernel
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: structuredmerge/structuredmerge
-          ref: main
+          ref: ${{ steps.kernel-revision.outputs.revision }}
           path: kernel
           persist-credentials: false
       - name: Record kernel revision

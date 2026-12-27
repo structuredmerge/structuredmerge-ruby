@@ -74,7 +74,7 @@ module Json
           request,
           output: output,
           changes: [],
-          render_report: {strategy: :json_smart_merger, synthesis: :family_emission},
+          render_report: {strategy: :core_walk, synthesis: :family_emission},
           verification: {output_reparsed: true, semantic_value: verified}
         )
       rescue Json::Merge::ParseError => e

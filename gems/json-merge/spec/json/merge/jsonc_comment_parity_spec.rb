@@ -2,8 +2,13 @@
 
 require "spec_helper"
 
-RSpec.describe "JSONC comment preservation across native and Rust providers" do
+RSpec.describe "JSONC comment preservation through the core walk" do
   it "keeps an existing member's trailing comment when another member is appended" do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
     skip "compiled Rust host unavailable" unless Json::Merge::RustHostProvider.available?
 
     fixture_ids = %w[jsonc_inline_comment_member_append jsonc_block_comment_member_append
@@ -17,26 +22,10 @@ RSpec.describe "JSONC comment preservation across native and Rust providers" do
       incoming = fixture.dig("input", "incoming")
       current = fixture.dig("input", "current")
       expected = fixture.dig("expected", "output")
-      native_expected = fixture.dig("ruby_native_expected", "output") || expected
-
-      native = Json::Merge::Provider.new.merge2(
-        incoming_source: incoming,
-        current_source: current,
-        dialect: :jsonc,
-        backend: "kreuzberg-language-pack"
-      )
-      rust = Json::Merge::RustHostProvider.new.merge2(
-        incoming_source: incoming,
-        current_source: current,
-        dialect: :jsonc
-      )
-
-      expect(native).to include(ok: true)
-      expect(rust).to include(ok: native.fetch(:ok))
-      expect(native.fetch(:output)).to eq(native_expected), fixture_path
-      expect(rust.fetch(:output)).to eq(expected)
+      merged = Json::Merge.merge_json(incoming, current, :jsonc)
+      expect(merged).to include(ok: true, output: expected), fixture_path
       kept = fixture_path.include?("block_comment") ? "/* keep inline */" : "// keep inline"
-      expect(rust.fetch(:output)).to include(kept)
+      expect(merged.fetch(:output)).to include(kept)
     end
   end
 end
