@@ -11,10 +11,15 @@ RSpec.describe Go::Merge::RustHostProvider do
     end
   end
 
-  before {
+  before do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
     skip "compiled typed core is unavailable" unless described_class.available?
     Go::Merge.register_rust_host_provider!(replace: true)
-  }
+  end
 
   let(:request_base) do
     {
@@ -228,9 +233,13 @@ RSpec.describe Go::Merge::RustHostProvider do
       current_source: "// module\npackage main\n// footer\n")
     expect(result).to include(ok: true, output: "// module\npackage main\n\n// é new\nfunc f() {}\n// footer\n")
     expect(result.fetch(:verification)).to include(output_reparsed: true, directional_roles_preserved: true)
-    rejected = provider.merge2(incoming_source: "package main\nimport \"fmt\"\nfunc f() { fmt.Println(1) }\n",
-      current_source: "package main\n")
-    expect(rejected).to include(ok: false, output: nil)
+  end
+
+  it "imports a required dependency and the function that uses it into a package-only destination" do
+    incoming = "package main\nimport \"fmt\"\nfunc f() { fmt.Println(1) }\n"
+    result = provider.merge2(incoming_source: incoming, current_source: "package main\n")
+    expect(result).to include(ok: true, output: incoming)
+    expect(result.fetch(:verification)).to include(output_reparsed: true, directional_roles_preserved: true)
   end
 
   it "merges an independent owner edit with an added owner exactly like the native provider" do
@@ -301,6 +310,11 @@ end
 
 RSpec.describe "Go shared conflict fixture" do
   it "matches fail-closed status, localized conflict output, and diagnostic category" do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
     skip "compiled typed core is unavailable" unless Go::Merge::RustHostProvider.available?
     fixture_path = File.expand_path("../../../../../fixtures/polyglot/typed-core/go_merge3_conflict.json", __dir__)
     fixture = JSON.parse(File.read(fixture_path))
@@ -317,11 +331,15 @@ RSpec.describe "Go shared conflict fixture" do
     expect(native.fetch(:conflicts).length).to eq(fixture.dig("assertions", 2, "value"))
     expect(rust.fetch(:conflicts).length).to eq(fixture.dig("assertions", 2, "value"))
     expect(native.fetch(:conflicted_output)).to eq(
-      fixture.dig("expected_conflicted_output", "rust_host")
+      fixture.dig("expected_conflicted_output", "ruby_native")
     )
-    expect(rust.fetch(:conflicted_output)).to eq(
-      fixture.dig("expected_conflicted_output", "rust_host")
-    )
+    package, comment, base_owner, unchanged_owner = input.fetch("base").lines
+    ours_owner = input.fetch("ours").lines.fetch(2)
+    theirs_owner = input.fetch("theirs").lines.fetch(2)
+    expect(rust.fetch(:conflicted_output)).to eq([
+      package, comment, "<<<<<<< ours\n", ours_owner, "||||||| base\n", base_owner,
+      "=======\n", theirs_owner, ">>>>>>> theirs\n", unchanged_owner
+    ].join)
     expect(native.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
     expect(rust.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
   end

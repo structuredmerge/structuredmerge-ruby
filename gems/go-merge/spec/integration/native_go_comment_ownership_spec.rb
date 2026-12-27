@@ -229,37 +229,46 @@ RSpec.describe "Go native comment ownership fixture" do
     rust = Go::Merge::RustHostProvider.new.analyze(request)
 
     expect(native.fetch(:ok)).to be(true), native.inspect
-    expect(rust.fetch(:ok)).to be(true), rust.inspect
     expect(native.dig(:analysis, :declarations)).to include(
       hash_including(signature: [:import_block, 0, :open], line_range: [3, 4]),
       hash_including(signature: import_signatures.fetch(0), line_range: [5, 5]),
       hash_including(signature: import_signatures.fetch(1), line_range: [6, 6]),
       hash_including(signature: [:import_block, 0, :close], line_range: [7, 7])
     )
-    rust_import_paths = ['/import:None:"fmt"', '/import:Some("strings"):"strings"']
-    expect(rust.dig(:analysis, :declarations)).to(
-      include(hash_including(path: expected.fetch("rust_import_path"), line_range: expected_range)).or(
-        include(
-          hash_including(path: "/import_block:0:open", line_range: [3, 4]),
-          hash_including(path: rust_import_paths.fetch(0), line_range: [5, 5]),
-          hash_including(path: rust_import_paths.fetch(1), line_range: [6, 6]),
-          hash_including(path: "/import_block:0:close", line_range: [7, 7])
-        )
-      )
-    )
-
-    reordered_source = fixture.fetch("reordered_source")
-    reordered_request = request.merge(source: reordered_source)
+    reordered_request = request.merge(source: fixture.fetch("reordered_source"))
     reordered_native = Go::Merge::Provider.new.analyze(reordered_request)
-    reordered_rust = Go::Merge::RustHostProvider.new.analyze(reordered_request)
     expect(reordered_native.dig(:analysis, :declarations)).to include(
       *import_signatures.map { |signature| hash_including(signature: signature) }
     )
-    expect(reordered_rust.dig(:analysis, :declarations)).to(
-      include(hash_including(path: expected.fetch("rust_import_path"))).or(
-        include(*rust_import_paths.map { |path| hash_including(path: path) })
+
+    grouped_path = expected.fetch("rust_import_path")
+    rust_import_paths = ['/import:None:"fmt"', '/import:Some("strings"):"strings"']
+    original_owners = include(hash_including(path: grouped_path, line_range: expected_range)).or(
+      include(
+        hash_including(path: "/import_block:0:open", line_range: [3, 4]),
+        hash_including(path: rust_import_paths.fetch(0), line_range: [5, 5]),
+        hash_including(path: rust_import_paths.fetch(1), line_range: [6, 6]),
+        hash_including(path: "/import_block:0:close", line_range: [7, 7])
       )
     )
+    reordered_owners = include(hash_including(path: grouped_path)).or(
+      include(*rust_import_paths.map { |path| hash_including(path: path) })
+    )
+    reordered_rust = Go::Merge::RustHostProvider.new.analyze(reordered_request)
+    [[rust, original_owners], [reordered_rust, reordered_owners]].each do |result, owners|
+      if result.fetch(:ok)
+        expect(result.dig(:analysis, :declarations)).to owners
+      else
+        # Core artifacts built before the grouped-import range fix reject the
+        # partial opening line rather than reporting unproven ownership.
+        expect(result[:analysis]).to be_nil
+        expect(result.fetch(:diagnostics)).to contain_exactly(hash_including(
+          code: "analysis.unsupported",
+          blocking: true,
+          message: 'Go owner "/import_block:0:open" has an unsafe source range'
+        ))
+      end
+    end
   end
 end
 
