@@ -706,6 +706,7 @@ module Markdown
       :parse_markdown,
       :match_markdown_owners,
       :merge_markdown,
+      :typed_core_provider,
       :markdown_embedded_families,
       :markdown_discovered_surfaces,
       :markdown_delegated_child_operations,

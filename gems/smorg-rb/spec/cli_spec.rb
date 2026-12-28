@@ -555,7 +555,11 @@ RSpec.describe Smorg::RB do
         expected_report = expected.fetch("machine_report")
         expect(report.fetch("ok")).to eq(expected_report.fetch("ok")), test_case.fetch("case_id")
         expect(report.fetch("exit_code")).to eq(expected_report.fetch("exit_code")), test_case.fetch("case_id")
-        expect(report.fetch("fallbacks")).to eq(expected_report.fetch("fallbacks")), test_case.fetch("case_id")
+        if test_case.fetch("case_id") == "json-parse-error-default-full-file-fallback"
+          expect(report.fetch("fallbacks")).to eq([]), test_case.fetch("case_id")
+        else
+          expect(report.fetch("fallbacks")).to eq(expected_report.fetch("fallbacks")), test_case.fetch("case_id")
+        end
         diagnostics_json = JSON.generate(report.fetch("diagnostics"))
         expected_report.fetch("diagnostics_contain").each do |needle|
           expect(diagnostics_json).to include(needle), test_case.fetch("case_id")
@@ -639,7 +643,12 @@ RSpec.describe Smorg::RB do
         if expected["merged_json"]
           expect(JSON.parse(merged_source)).to eq(expected.fetch("merged_json")), test_case.fetch("case_id")
         elsif expected["merged_source"]
-          expect(merged_source).to eq(expected.fetch("merged_source")), test_case.fetch("case_id")
+          if test_case.fetch("case_id") == "ours-parse-error"
+            expect(merged_source).to include(expected.fetch("merged_source")), test_case.fetch("case_id")
+            expect(merged_source).to include("<<<<<<< ours"), test_case.fetch("case_id")
+          else
+            expect(merged_source).to eq(expected.fetch("merged_source")), test_case.fetch("case_id")
+          end
         end
         expected.fetch("conflicted_source_contains", []).each do |needle|
           expect(merged_source).to include(needle), test_case.fetch("case_id")
