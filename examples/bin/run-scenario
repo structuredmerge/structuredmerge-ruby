@@ -35,7 +35,7 @@ result =
     Markdown::Merge.merge_markdown(template, destination, dialect)
   when "ruby"
     require "ruby/merge"
-    Ruby::Merge.merge_ruby(template, destination, dialect, merge_template_requires: true)
+    Ruby::Merge.merge_ruby(template, destination, dialect)
   when "toml"
     require "toml/merge"
     Toml::Merge.merge_toml(template, destination, dialect)

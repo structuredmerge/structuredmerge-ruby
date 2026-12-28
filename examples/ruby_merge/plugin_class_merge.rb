@@ -28,8 +28,7 @@ RUBY
 result = Ruby::Merge.merge_ruby(
   template,
   destination,
-  "ruby",
-  merge_template_requires: true
+  "ruby"
 )
 abort result.fetch(:diagnostics).inspect unless result.fetch(:ok)
 
