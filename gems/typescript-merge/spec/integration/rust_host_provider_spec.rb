@@ -72,46 +72,38 @@ RSpec.describe TypeScript::Merge::RustHostProvider do
     expect(result.fetch(:ok)).to be(true), result.inspect
   end
 
-  it "preserves native merge3 output for independent function edits" do
+  it "merges independent function edits" do
     request = request_base.merge(
       base_source: base_source,
       ours_source: ours_source,
       theirs_source: theirs_source
     )
 
-    native = TypeScript::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
+    expect(rust.fetch(:output)).to eq(base_source.gsub("return 1", "return 2"))
   end
 
-  it "records the intentional current-preferred difference from native merge2" do
+  it "keeps the current side in merge2" do
     request = request_base.merge(incoming_source: ours_source, current_source: base_source)
-    native = TypeScript::Merge::Provider.new.merge2(request)
     rust = provider.merge2(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(native.fetch(:output)).to eq(ours_source)
     expect(rust.fetch(:output)).to eq(base_source)
     expect(rust.fetch(:verification)).to include(directional_roles_preserved: true, output_reparsed: true)
   end
 
-  it "preserves native comment and layout ownership for independent edits" do
+  it "preserves comment and layout ownership for independent edits" do
     base = "// left documentation\nfunction left(): number { return 1; }\n\n// right documentation\nfunction right(): number { return 1; }\n"
     ours = base.sub("function left(): number { return 1; }", "function left(): number { return 2; }")
     theirs = base.sub("function right(): number { return 1; }", "function right(): number { return 2; }")
     request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    native = TypeScript::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
-    expect(rust.fetch(:output)).to include("// left documentation", "// right documentation")
+    expect(rust.fetch(:output)).to eq(base.gsub("return 1;", "return 2;"))
   end
 
   it "supports the advertised TSX dialect through the typed core" do
@@ -126,7 +118,7 @@ RSpec.describe TypeScript::Merge::RustHostProvider do
     )
   end
 
-  it "preserves native output for independent TSX edits" do
+  it "merges independent TSX edits" do
     base = <<~TSX
       interface Props { value: string }
       function left(props: Props) { return <div>{props.value}</div>; }
@@ -141,15 +133,13 @@ RSpec.describe TypeScript::Merge::RustHostProvider do
       theirs_source: theirs
     )
 
-    native = TypeScript::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
+    expect(rust.fetch(:output)).to eq(ours.sub("return <span />;", "return <strong />;"))
   end
 
-  it "preserves native output for imports and declaration membership" do
+  it "merges independent edits beside imports and an interface" do
     base = <<~TS
       import { value } from './shared';
 
@@ -165,27 +155,21 @@ RSpec.describe TypeScript::Merge::RustHostProvider do
       theirs_source: theirs
     )
 
-    native = TypeScript::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
-    expect(rust.fetch(:output)).to include("import { value } from './shared';", "interface Props")
+    expect(rust.fetch(:output)).to eq(ours.sub("return value;", "return value.trim();"))
   end
 
-  it "preserves native output for independent single-variable edits" do
+  it "merges independent single-variable edits" do
     base = "const left = 1;\n\nconst right = 1;\n"
     ours = base.sub("const left = 1", "const left = 2")
     theirs = base.sub("const right = 1", "const right = 2")
     request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    native = TypeScript::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
     expect(rust.fetch(:output)).to eq("const left = 2;\n\nconst right = 2;\n")
   end
 
@@ -289,6 +273,16 @@ RSpec.describe TypeScript::Merge::RustHostProvider do
     expect(JSON.generate(result)).to eq(JSON.generate(provider.merge3(request)))
   end
 
+  it "honours the marker width and side labels" do
+    result = provider.merge3(base_source: "const a = 1;\n", ours_source: "const a = 2;\n", theirs_source: "const a = 3;\n",
+      conflict_marker_size: 9, labels: {base: "old", ours: "mine", theirs: "yours"})
+
+    expect(result).to include(ok: false, output: nil)
+    expect(result.fetch(:conflicted_output).lines.grep(/\A[<|=>]/).map(&:chomp)).to eq(
+      ["<<<<<<<<< mine", "||||||||| old", "=========", ">>>>>>>>> yours"]
+    )
+  end
+
   it "rejects unsupported selectors, syntax and framing without mutating caller bytes" do
     expect(provider.analyze(source: base_source, dialect: :javascript)).to include(ok: false)
     expect(provider.analyze(source: base_source, comments: true)).to include(ok: false)
@@ -296,12 +290,6 @@ RSpec.describe TypeScript::Merge::RustHostProvider do
     request = {base_source: base_source, ours_source: base_source, theirs_source: base_source}
     expect(provider.merge3(request.merge(path_name: "file.ts", labels: {},
       conflict_marker_size: "7"))).to include(ok: true)
-    expect(provider.merge3(request.merge(conflict_marker_size: 8))).to include(
-      ok: false, diagnostics: include(hash_including(category: :unsupported_capability))
-    )
-    expect(provider.merge3(request.merge(labels: {ours: "custom"}))).to include(
-      ok: false, diagnostics: include(hash_including(category: :unsupported_capability))
-    )
     expect(provider.analyze(source: "\xFF".b)).to include(ok: false)
     bytes = base_source.b
     expect(provider.analyze(source: bytes)).to include(ok: true)

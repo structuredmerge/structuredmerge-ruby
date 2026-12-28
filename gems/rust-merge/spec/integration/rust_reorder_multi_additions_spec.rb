@@ -3,7 +3,7 @@
 require "spec_helper"
 
 RSpec.describe "Rust reorder merge with multiple interior additions" do
-  it "compares native output and both explicit Rust host backends" do
+  it "merges by the shared contract with both parsers" do
     skip "compiled native syn registration is unavailable" unless
       StructuredmergeCore.respond_to?(:register_rust_syn_parser)
 
@@ -18,10 +18,6 @@ RSpec.describe "Rust reorder merge with multiple interior additions" do
       ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs")
     }
-
-    native = Rust::Merge::Provider.new.merge3(request)
-    expect(native.fetch(:ok)).to be(true), native.inspect
-    expect(native.fetch(:output)).to eq(fixture.dig("ruby_native_expected", "output"))
 
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.two-interior-additions")
     %i[rust_tslp rust_syn].each do |backend|

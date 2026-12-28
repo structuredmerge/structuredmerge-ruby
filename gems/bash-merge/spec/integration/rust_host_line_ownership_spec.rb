@@ -28,19 +28,8 @@ RSpec.describe "Bash Rust line ownership parity" do
       current_source: input.fetch("current")
     }
 
-    native = Bash::Merge::SmartMerger.new(
-      input.fetch("incoming"),
-      input.fetch("current"),
-      add_template_only_nodes: true
-    ).merge
-    ruby_provider = Bash::Merge::Provider.new.merge2(
-      incoming_source: input.fetch("incoming"),
-      current_source: input.fetch("current")
-    )
     rust = provider.merge2(request)
 
-    expect(native).to eq(expected)
-    expect(ruby_provider).to include(ok: true, output: expected)
     expect(rust).to include(ok: true, output: expected)
   end
 
@@ -62,11 +51,8 @@ RSpec.describe "Bash Rust line ownership parity" do
       theirs_source: input.fetch("theirs")
     }
 
-    native = Bash::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to eq(expected.fetch("ruby_native_ok"))
-    expect(native.dig(:diagnostics, 0, :category).to_s).to eq(expected.fetch("ruby_native_category"))
     expect(rust).to include(ok: true, output: expected.fetch("output"))
   end
 
@@ -88,12 +74,8 @@ RSpec.describe "Bash Rust line ownership parity" do
       theirs_source: input.fetch("theirs")
     }
 
-    native = Bash::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to eq(false)
-    expect(native.dig(:diagnostics, 0, :category).to_s)
-      .to eq(fixture.dig("ruby_native_expected", "diagnostic_category"))
     expect(rust).to include(ok: true, output: expected.fetch("output"))
   end
 
@@ -111,11 +93,9 @@ RSpec.describe "Bash Rust line ownership parity" do
       profile_id: :source_preserving
     }.merge(input)
 
-    native = Bash::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
     expected = fixture.dig("expected", "output")
 
-    expect(native).to include(ok: true, output: expected)
     expect(rust).to include(ok: true, output: expected)
   end
 
@@ -138,11 +118,9 @@ RSpec.describe "Bash Rust line ownership parity" do
         profile_id: :source_preserving
       }.merge(input)
 
-      native = Bash::Merge::Provider.new.merge3(request)
       rust = provider.merge3(request)
       expected = fixture.dig("expected", "output")
 
-      expect(native).to include(ok: true, output: expected), fixture_id
       expect(rust).to include(ok: true, output: expected), fixture_id
     end
   end
@@ -161,11 +139,9 @@ RSpec.describe "Bash Rust line ownership parity" do
       profile_id: :source_preserving
     }.merge(input)
 
-    native = Bash::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
     expected = fixture.dig("expected", "output")
 
-    expect(native).to include(ok: true, output: expected)
     expect(rust).to include(ok: true, output: expected)
   end
 end
