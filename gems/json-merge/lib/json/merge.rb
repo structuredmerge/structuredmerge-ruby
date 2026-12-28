@@ -165,45 +165,25 @@ module Json
 
     def merge_json(template_source, destination_source, dialect, backend: nil)
       dialect = normalize_json_dialect(dialect)
-      requested = requested_json_backend_id(backend)
-      unless json_backend_available_for_analysis?(requested, dialect: dialect)
+      requested = backend.to_s
+      unless requested.empty? || [TREE_SITTER_BACKEND.id, "rust_tslp"].include?(requested)
         return unsupported_feature_result("Unsupported JSON backend #{requested}.")
       end
 
-      template_result = parse_json(template_source, dialect, backend: requested)
-      return {ok: false, diagnostics: template_result[:diagnostics]} unless template_result[:ok]
-
-      destination_result = parse_json(destination_source, dialect, backend: requested)
-      if destination_result[:ok]
-        return {
-          ok: true,
-          diagnostics: [],
-          output: TreeHaver.with_backend(requested) do
-            merge_json_sources(template_source, destination_source, dialect: dialect)
-          end,
-          policies: [DESTINATION_WINS_ARRAY_POLICY]
-        }
+      result = rust_host_provider.merge2(incoming_source: template_source, current_source: destination_source,
+        dialect: dialect, backend: :rust_tslp)
+      unless result.fetch(:ok)
+        diagnostics = result.fetch(:diagnostics).map do |diagnostic|
+          current = diagnostic.dig(:typed_record, :canonical, :source_refs)&.any? { |ref| ref[:role] == :current }
+          category = diagnostic.fetch(:category).to_s
+          category = "destination_parse_error" if category == "parse_error" && current
+          {severity: diagnostic.fetch(:severity).to_s, category: category, message: diagnostic.fetch(:message)}
+        end
+        return {ok: false, diagnostics: diagnostics}
       end
 
-      {
-        ok: false,
-        diagnostics: destination_result[:diagnostics].map do |diagnostic|
-          (diagnostic[:category] == "parse_error") ? diagnostic.merge(category: "destination_parse_error") : diagnostic
-        end
-      }
+      {ok: true, output: result.fetch(:output), diagnostics: [], policies: [DESTINATION_WINS_ARRAY_POLICY]}
     end
-
-    def merge_json_sources(template_source, destination_source, dialect:)
-      SmartMerger.new(
-        template_source,
-        destination_source,
-        dialect: dialect,
-        add_template_only_nodes: true,
-        merge_arrays: false,
-        preserve_atomic_formatting: true
-      ).merge_result.to_json
-    end
-    private_class_method :merge_json_sources
 
     def json_value_for_source(source, dialect: "json", backend: nil)
       dialect = normalize_json_dialect(dialect)

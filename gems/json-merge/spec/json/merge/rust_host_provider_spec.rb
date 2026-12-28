@@ -125,7 +125,7 @@ RSpec.describe Json::Merge::RustHostProvider do
     expect(provider.analyze(source: "\xFF".b, dialect: :json)).to include(ok: false)
   end
 
-  it "preserves native semantic results across the JSON-family dialects" do
+  it "merges independent edits across the JSON-family dialects" do
     skip_for(
       engine: "ruby",
       versions: "head",
@@ -141,9 +141,9 @@ RSpec.describe Json::Merge::RustHostProvider do
         theirs: "{\"stable\": true, \"theirs\": 2}\n"
       },
       jsonc: {
-        base: "// base\n{\n  \"stable\": true,\n}\n",
-        ours: "// ours\n{\n  \"stable\": true,\n  \"ours\": 1,\n}\n",
-        theirs: "// theirs\n{\n  \"stable\": true,\n  \"theirs\": 2,\n}\n"
+        base: "// config\n{\n  \"stable\": true,\n}\n",
+        ours: "// config\n{\n  \"stable\": true,\n  \"ours\": 1,\n}\n",
+        theirs: "// config\n{\n  \"stable\": true,\n  \"theirs\": 2,\n}\n"
       },
       json5: {
         base: "{\n  stable: true,\n}\n",

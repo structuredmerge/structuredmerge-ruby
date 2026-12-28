@@ -282,12 +282,9 @@ RSpec.describe Json::Merge do
     expect(result[:output]).to eq(<<~JSON)
       {
         "array": ["destination"],
-        "object": {
-          "template": true,
-          "destination": true
-        },
-        "destination_only": {"compact": true},
-        "template_only": {"compact": true}
+        "object": {"template": true,"destination": true},
+        "template_only": {"compact": true},
+        "destination_only": {"compact": true}
       }
     JSON
   end
