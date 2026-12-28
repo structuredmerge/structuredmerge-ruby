@@ -8,7 +8,7 @@ module Rust
   module Merge
     PACKAGE_NAME = "rust-merge"
     TREE_SITTER_BACKEND = TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND
-    DESTINATION_WINS_ARRAY_POLICY = {surface: "array", name: "destination_wins_array"}.freeze
+    DESTINATION_PREFERRED_ARRAY_POLICY = {surface: "array", name: "destination_preferred_array"}.freeze
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
 
     module_function
@@ -37,7 +37,7 @@ module Rust
     end
 
     def rust_feature_profile
-      {family: "rust", supported_dialects: ["rust"], supported_policies: [DESTINATION_WINS_ARRAY_POLICY]}
+      {family: "rust", supported_dialects: ["rust"], supported_policies: [DESTINATION_PREFERRED_ARRAY_POLICY]}
     end
 
     def available_rust_backends
@@ -112,30 +112,20 @@ module Rust
     end
 
     def merge_rust(template_source, destination_source, dialect)
-      template = parse_rust(template_source, dialect)
-      return {ok: false, diagnostics: template[:diagnostics], policies: []} unless template[:ok]
-
-      destination = parse_rust(destination_source, dialect)
-      unless destination[:ok]
-        return {
-          ok: false,
-          diagnostics: destination[:diagnostics].map do |diagnostic|
-            (diagnostic[:category] == "parse_error") ? diagnostic.merge(category: "destination_parse_error") : diagnostic
-          end,
-          policies: []
-        }
+      result = merge_provider.merge2(incoming_source: template_source, current_source: destination_source,
+        dialect: dialect)
+      if result.fetch(:ok)
+        return {ok: true, diagnostics: [], output: result.fetch(:output),
+                policies: [DESTINATION_PREFERRED_ARRAY_POLICY]}
       end
 
-      destination_declarations = destination.dig(:analysis, :declarations).to_h { |item| [item[:path], item] }
-      merged_declaration_texts = destination.dig(:analysis, :declarations).map { |item| item[:text] } +
-        template.dig(:analysis, :declarations).reject do |item|
-          destination_declarations[item[:path]]
-        end.map { |item| item[:text] }
-      import_block = destination.dig(:analysis, :imports).map { |item| item[:text] }.join
-      declaration_block = merged_declaration_texts.join("\n").rstrip
-      sections = [import_block.rstrip, declaration_block].reject(&:empty?)
-      {ok: true, diagnostics: [], output: "#{sections.join("\n\n").rstrip}\n",
-       policies: [DESTINATION_WINS_ARRAY_POLICY]}
+      diagnostics = result.fetch(:diagnostics).map do |diagnostic|
+        category = diagnostic.fetch(:category).to_s
+        rejected_current = diagnostic.dig(:typed_record, :canonical, :source_refs)&.any? { |ref| ref[:role] == :current }
+        category = "destination_parse_error" if category == "parse_error" && rejected_current
+        {severity: diagnostic.fetch(:severity).to_s, category: category, message: diagnostic.fetch(:message)}
+      end
+      {ok: false, diagnostics: diagnostics, policies: []}
     end
 
     # Owner paths are namespace-specific, matching the syn-backed typed core, so a type and a
@@ -161,8 +151,7 @@ module Rust
           imports << {
             path: "/imports/#{imports.length}",
             owner_kind: "import",
-            match_key: normalize_rust_import_path(import_source),
-            text: import_text(source, node)
+            match_key: normalize_rust_import_path(import_source)
           }
         when "function_item", "struct_item", "enum_item", "trait_item", "impl_item", "const_item", "static_item",
              "type_item", "mod_item"
@@ -172,8 +161,7 @@ module Rust
           declarations << {
             path: "/#{RUST_OWNER_NAMESPACES.fetch(node.type)}:#{name}",
             owner_kind: "declaration",
-            match_key: name,
-            text: declaration_text(source, node)
+            match_key: name
           }
         end
       end
@@ -246,8 +234,6 @@ module Rust
     end
     private_class_method :owner_views
 
-    def import_text(source, span) = "#{slice_span(source, span)}\n"
-    def declaration_text(source, span) = "#{line_anchored_slice(source, span)}\n"
     def slice_span(source, span) = source.byteslice(span.start_byte...span.end_byte).to_s.strip
 
     def line_anchored_slice(source, span)
@@ -256,7 +242,7 @@ module Rust
       line_start = line_start ? line_start + 1 : 0
       source.byteslice(line_start...span.end_byte).to_s.strip
     end
-    private_class_method :import_text, :declaration_text, :slice_span, :line_anchored_slice
+    private_class_method :slice_span, :line_anchored_slice
   end
 end
 

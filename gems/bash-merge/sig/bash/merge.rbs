@@ -9,7 +9,10 @@ module Bash
       def heredoc?: () -> bool
     end
 
-    class Provider
+    class RustHostProvider < Ast::Merge::TypedCoreProvider
+    end
+
+    class Provider < RustHostProvider
       def provider_id: () -> String
       def family: () -> String
       def capabilities: () -> Hash[Symbol, untyped]

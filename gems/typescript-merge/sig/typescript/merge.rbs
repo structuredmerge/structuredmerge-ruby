@@ -11,8 +11,6 @@ module TypeScript
 
       def initialize: (untyped node, source: String, ?leading_comments: Array[untyped]) -> void
       def signature: () -> Array[untyped]
-      def membership_signature: () -> Array[untyped]
-      def grouped?: () -> bool
       def start_byte: () -> Integer
       def end_byte: () -> Integer
       def start_line: () -> Integer
@@ -33,7 +31,10 @@ module TypeScript
       def initialize: (String source, ?dialect: Symbol) -> void
     end
 
-    class Provider
+    class RustHostProvider < Ast::Merge::TypedCoreProvider
+    end
+
+    class Provider < RustHostProvider
       def provider_id: () -> String
       def family: () -> String
       def capabilities: () -> Hash[Symbol, untyped]
