@@ -36,7 +36,7 @@ module Psych
   # @see ConflictResolver Resolves content conflicts
   module Merge
     PACKAGE_NAME = "psych-merge"
-    DESTINATION_WINS_ARRAY_POLICY = {
+    DESTINATION_PREFERRED_ARRAY_POLICY = {
       surface: "array",
       name: "destination_preferred_array"
     }.freeze
@@ -118,7 +118,7 @@ module Psych
         {
           family: "yaml",
           supported_dialects: ["yaml"],
-          supported_policies: [DESTINATION_WINS_ARRAY_POLICY]
+          supported_policies: [DESTINATION_PREFERRED_ARRAY_POLICY]
         }
       end
 
@@ -169,15 +169,20 @@ module Psych
         Yaml::Merge.match_yaml_owners(template, destination)
       end
 
+      # Merges a template into a destination through the core walk.
+      #
+      # The walk always prefers the destination and adds what it lacks, comments
+      # included. An explicit policy that asks for anything else, and a
+      # destination with no document to walk, still need SmartMerger.
       def merge_yaml(
         template_source,
         destination_source,
         dialect,
         backend: nil,
-        comment_merge_policy: :preserve_destination,
+        comment_merge_policy: nil,
         preference: :destination,
         add_template_only_nodes: true,
-        add_template_only_sequence_items: false,
+        add_template_only_sequence_items: nil,
         **_options
       )
         requested = backend.to_s.empty? ? BACKEND_REFERENCE.id : backend.to_s
@@ -186,21 +191,27 @@ module Psych
         end
         return unsupported_feature_merge_result("Unsupported YAML dialect #{dialect}.") unless dialect == "yaml"
 
+        core_policy = comment_merge_policy.nil? && preference.to_sym == :destination &&
+          add_template_only_nodes && add_template_only_sequence_items.nil?
+        if core_policy && destination_source.match?(/^[ \t]*[^#\s]/)
+          return Yaml::Merge.merge_yaml(template_source, destination_source, dialect)
+        end
+
         output = SmartMerger.new(
           template_source,
           destination_source,
           preference: preference,
           add_template_only_nodes: add_template_only_nodes,
-          add_template_only_sequence_items: add_template_only_sequence_items,
+          add_template_only_sequence_items: add_template_only_sequence_items || false,
           recursive: true,
-          comment_merge_policy: comment_merge_policy
+          comment_merge_policy: comment_merge_policy || :preserve_destination
         ).merge
 
         {
           ok: true,
           diagnostics: [],
           output: output,
-          policies: [DESTINATION_WINS_ARRAY_POLICY]
+          policies: [DESTINATION_PREFERRED_ARRAY_POLICY]
         }
       rescue TemplateParseError => e
         {ok: false, diagnostics: [diagnostic("error", "template_parse_error", e.message)], policies: []}

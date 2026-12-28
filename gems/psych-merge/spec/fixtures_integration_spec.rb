@@ -1,6 +1,16 @@
 # frozen_string_literal: true
 
 RSpec.describe Psych::Merge do
+  # Merges go through the core walk, which reads tree-sitter YAML.
+  before do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by " \
+        "tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+  end
+
   def fixtures_root
     Pathname(__dir__).join("..", "..", "..", "..", "fixtures").expand_path
   end
@@ -152,7 +162,7 @@ RSpec.describe Psych::Merge do
     expect(result[:output]).to include("license: See license file")
   end
 
-  it "keeps matched destination YAML nodes from inheriting template comments by default" do
+  it "keeps matched destination YAML nodes from inheriting template comments on request" do
     template = <<~YAML
       # project configuration
       templates:
@@ -164,13 +174,51 @@ RSpec.describe Psych::Merge do
         root: template
     YAML
 
-    result = ::Psych::Merge.merge_yaml(template, destination, "yaml")
+    result = ::Psych::Merge.merge_yaml(
+      template, destination, "yaml", comment_merge_policy: :preserve_destination
+    )
 
     expect(result[:ok]).to be(true)
     expect(result[:output]).not_to include("# project configuration")
     expect(result[:output]).not_to include("# Template root directory.")
     expect(result[:output]).to include("templates:")
     expect(result[:output]).to include("  root: template")
+  end
+
+  it "routes default merges through the core walk" do
+    expect(::Psych::Merge::SmartMerger).not_to receive(:new)
+
+    result = ::Psych::Merge.merge_yaml(
+      "# doc\na: 1\nl:\n  - x\n  - y\n", "a: 1\nl:\n  - x\nmine: 2\n", "yaml",
+      preference: :destination, add_template_only_nodes: true, freeze_token: "kettle-jem"
+    )
+
+    expect(result).to include(ok: true, diagnostics: [], output: "# doc\na: 1\nl:\n  - x\n  - y\nmine: 2\n")
+  end
+
+  it "still honors the policies the core walk lacks" do
+    template = "a: 1\nb: 2\n"
+    destination = "a: 9\n"
+
+    expect(::Psych::Merge.merge_yaml(template, destination, "yaml", preference: :template)[:output]).to eq(
+      "a: 1\nb: 2\n"
+    )
+    expect(::Psych::Merge.merge_yaml(template, destination, "yaml", add_template_only_nodes: false)[:output]).to eq(
+      "a: 9\n"
+    )
+  end
+
+  it "fills a destination that holds no document" do
+    expect(::Psych::Merge.merge_yaml("a: 1\n", "", "yaml")).to include(ok: true, output: "a: 1\n")
+    expect(::Psych::Merge.merge_yaml("a: 1\n", "# mine\n", "yaml")).to include(ok: true, output: "# mine\na: 1\n")
+  end
+
+  it "names the side the parser rejects" do
+    bad_template = ::Psych::Merge.merge_yaml("a: [\n", "a: 1\n", "yaml")
+    bad_destination = ::Psych::Merge.merge_yaml("a: 1\n", "a: [\n", "yaml")
+
+    expect(bad_template[:diagnostics].map { |diagnostic| diagnostic[:category] }).to eq(["parse_error"])
+    expect(bad_destination[:diagnostics].map { |diagnostic| diagnostic[:category] }).to eq(["destination_parse_error"])
   end
 
   it "restores template YAML comments for matched keys when template fallback mode is selected" do
@@ -216,12 +264,6 @@ RSpec.describe Psych::Merge do
   end
 
   it "rejects unsupported provider backend overrides" do
-    skip_for(
-      engine: "ruby",
-      versions: "head",
-      reason: "Ruby head is permanently unsupported by " \
-        "tree_sitter_language_pack's released-ABI-only native gem policy"
-    )
     result = ::Psych::Merge.parse_yaml("root: value\n", "yaml", backend: "kreuzberg-language-pack")
     expect(result[:ok]).to be(false)
     expect(result[:diagnostics]).to eq(

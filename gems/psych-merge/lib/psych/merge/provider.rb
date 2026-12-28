@@ -3,7 +3,8 @@
 module Psych
   # Psych-backed YAML provider integration.
   module Merge
-    # Native Psych projection for the shared YAML source-preserving provider.
+    # Native Psych analysis for the shared YAML source-preserving provider.
+    # Merges are inherited and go through the core walk.
     # rubocop:disable Metrics/AbcSize, Metrics/ClassLength, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/ParameterLists, Metrics/PerceivedComplexity -- native AST validation and projection remain one adapter boundary
     class Provider < ::Yaml::Merge::SourcePreservingProvider
       PROVIDER_ID = "ruby.yaml.psych"
@@ -28,13 +29,12 @@ module Psych
         end
         issues.concat(node_issues(root)) if root
 
-        entries = root.is_a?(::Psych::Nodes::Mapping) ? mapping_entries(analysis, source, role) : []
+        entries = root.is_a?(::Psych::Nodes::Mapping) ? mapping_entries(analysis, role) : []
         duplicate = entries.group_by(&:key).find { |_key, matches| matches.length > 1 }
         issues << issue(:duplicate_key, "Duplicate YAML key #{duplicate.first}", key: duplicate.first) if duplicate
 
         Document.new(
           role: role,
-          source: source,
           analysis: analysis,
           entries: entries.freeze,
           by_key: entries.to_h { |entry| [entry.key, entry] }.freeze,
@@ -42,9 +42,9 @@ module Psych
           document_attributes: document ? ast_attributes(document) : {}
         )
       rescue ::Psych::SyntaxError, Psych::Merge::ParseError => e
-        invalid_document(role, source, :parse_error, e.message)
+        invalid_document(role, :parse_error, e.message)
       rescue => e
-        invalid_document(role, source, :structural_error, e.message)
+        invalid_document(role, :structural_error, e.message)
       end
 
       def analysis_extensions(document)
@@ -104,38 +104,36 @@ module Psych
         end
       end
 
-      def mapping_entries(analysis, source, role)
+      def mapping_entries(analysis, role)
         analysis.root_mapping_entries.filter_map.with_index do |(key, value), index|
           next unless key && value
 
           unless key.node.is_a?(::Psych::Nodes::Scalar)
-            next invalid_top_level_entry(analysis, key, value, source, role, index)
+            next invalid_top_level_entry(analysis, key, value, role, index)
           end
 
-          build_entry(analysis, key, value, source, role, index)
+          build_entry(analysis, key, value, role, index)
         end
       end
 
-      def invalid_top_level_entry(analysis, key, value, source, role, index)
-        entry = build_entry(analysis, key, value, source, role, index)
-        Entry.new(**entry.to_h.merge(key: "<complex-key-#{index}>", ownership_provable: false))
+      def invalid_top_level_entry(analysis, key, value, role, index)
+        entry = build_entry(analysis, key, value, role, index)
+        Entry.new(**entry.to_h.merge(key: "<complex-key-#{index}>"))
       end
 
-      def build_entry(analysis, key, value, source, role, index)
-        lines = source.lines
-        mapping = MappingEntry.new(key: key, value: value, lines: lines, comment_tracker: analysis.comment_tracker)
+      def build_entry(analysis, key, value, role, index)
+        mapping = MappingEntry.new(
+          key: key, value: value, lines: analysis.lines, comment_tracker: analysis.comment_tracker
+        )
         key_line = key.start_line || 1
         value_end = [value.end_line || key.end_line || key_line, key_line].max
-        leading_start = owned_leading_start(analysis, mapping, index, key_line)
         Entry.new(
           key: key.node.value.to_s,
-          start_line: leading_start,
+          start_line: owned_leading_start(analysis, mapping, index, key_line),
           end_line: value_end,
-          fragment: source_lines(source, leading_start, value_end),
           semantic: NativeProjection.semantic(value.node),
           attributes: NativeProjection.attribute_tree(value.node),
-          role: role,
-          ownership_provable: ownership_provable?(analysis, mapping, index, key_line, leading_start)
+          role: role
         )
       end
 
@@ -147,14 +145,6 @@ module Psych
         return key_line if region.metadata[:floating]
 
         region.start_line
-      end
-
-      def ownership_provable?(analysis, mapping, index, key_line, leading_start)
-        return true if leading_start == key_line
-        return false if index.zero?
-
-        region = analysis.comment_attachment_for(mapping)&.leading_region
-        region && !region.metadata[:floating] && region.start_line == leading_start
       end
 
       def semantic_key(node)
