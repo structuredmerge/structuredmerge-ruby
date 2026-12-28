@@ -169,7 +169,7 @@ RSpec.describe Psych::Merge::Provider do
         ours_source: documents.sub("a: 1", "a: 2"),
         theirs_source: documents.sub("b: 1", "b: 2")
       )
-    ).to include(ok: true, output: documents.gsub("1", "2"))
+    ).to include(ok: true, output: documents.tr("1", "2"))
     expect(
       provider.merge3(
         base_source: "# heading\nalpha: base\nbeta: base\n",
