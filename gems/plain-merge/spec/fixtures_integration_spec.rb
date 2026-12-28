@@ -161,23 +161,51 @@ RSpec.describe "Plain::Merge provider conformance" do
 
   it_behaves_like "Ast::Merge::ProviderConformance"
 
-  it "reports a whole-document conflict when both sides differ from base" do
+  it "adds template lines the destination lacks and keeps its bytes" do
+    merged = Plain::Merge.merge_text("Title\n\none\n\ntwo\n\nthree\n", "Title  \n\none\n\nthree\n")
+
+    expect(merged).to eq(ok: true, diagnostics: [], output: "Title  \n\none\n\ntwo\n\nthree\n")
+  end
+
+  it "merges independent line edits from both sides" do
     result = provider.merge3(
-      base_source: "base\n",
-      ours_source: "ours\n",
-      theirs_source: "theirs\n",
+      base_source: "one\ntwo\nthree\n",
+      ours_source: "ONE\ntwo\nthree\n",
+      theirs_source: "one\ntwo\nTHREE\n"
+    )
+
+    expect(result).to include(ok: true, output: "ONE\ntwo\nTHREE\n")
+    expect(result.fetch(:provider)).to include(provider_id: "ruby.text", backend: :"plain-line")
+    expect(result.fetch(:profile)).to include(profile_id: :coarse_document)
+    expect(result.fetch(:verification)).to include(base_participated: true, rust_core: true)
+  end
+
+  it "conflicts only on the lines both sides changed, with Git's marker width and labels" do
+    result = provider.merge3(
+      base_source: "top\nbase\n",
+      ours_source: "top\nours\n",
+      theirs_source: "top\ntheirs\n",
       dialect: :text,
-      profile_id: :coarse_document
+      profile_id: :coarse_document,
+      path_name: "notes.txt",
+      conflict_marker_size: "9",
+      labels: {ours: "HEAD", theirs: "topic"}
     )
 
     expect(result).to include(ok: false, operation: :merge3)
-    expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :edit_edit, path: "")
+    expect(result.fetch(:conflicts).map { |conflict| conflict.dig(:typed_record, :canonical, :code) }).to eq(
+      ["merge.edit_edit"]
     )
-    expect(result.fetch(:conflicted_output)).to include(
-      "<<<<<<< ours\nours\n||||||| base\nbase\n=======\ntheirs\n>>>>>>> theirs\n"
+    expect(result.fetch(:conflicted_output)).to eq(
+      "top\n#{"<" * 9} HEAD\nours\n#{"|" * 9} base\nbase\n#{"=" * 9}\ntheirs\n#{">" * 9} topic\n"
     )
-    expect(result.dig(:verification, :base_participated)).to be(true)
+  end
+
+  it "refuses options the walk cannot honor" do
+    result = provider.merge2(current_source: "a\n", incoming_source: "b\n", preference: :template)
+
+    expect(result).to include(ok: false)
+    expect(result.fetch(:diagnostics)).to contain_exactly(hash_including(category: :unsupported_capability))
   end
 end
 # rubocop:enable Metrics/BlockLength
