@@ -15,6 +15,7 @@ module Plain
     }.freeze
 
     autoload :Provider, "plain/merge/provider"
+    autoload :TypedCoreProvider, "plain/merge/typed_core_provider"
 
     module_function
 
@@ -28,6 +29,10 @@ module Plain
 
     def merge_provider
       @merge_provider ||= Provider.new
+    end
+
+    def typed_core_provider
+      TypedCoreProvider.new
     end
 
     def register_provider!(replace: false)
@@ -161,24 +166,15 @@ module Plain
       }
     end
 
+    # Merges template lines into the destination through the core walk.
     def merge_text(template_source, destination_source)
-      template = analyze_text(template_source)
-      destination = analyze_text(destination_source)
-      matches = match_text_blocks(template_source, destination_source)
-      matched_template = matches[:matched].each_with_object({}) { |match, memo| memo[match[:template_index]] = true }
-      merged_blocks = destination[:blocks].map { |block| block[:normalized] }
-
-      template[:blocks].each_with_index do |block, index|
-        next if matched_template[index]
-
-        merged_blocks << block[:normalized]
+      result = typed_core_provider.merge2(incoming_source: template_source, current_source: destination_source)
+      diagnostics = result.fetch(:diagnostics).map do |diagnostic|
+        {severity: diagnostic.fetch(:severity).to_s, category: diagnostic.fetch(:category).to_s,
+         message: diagnostic.fetch(:message)}
       end
 
-      {
-        ok: true,
-        diagnostics: [],
-        output: merged_blocks.join("\n\n")
-      }
+      {ok: result.fetch(:ok), diagnostics: diagnostics, output: result[:output]}
     end
 
     def refined_text_similarity(template_block, destination_block, template_total, destination_total,
