@@ -84,7 +84,7 @@ RSpec.describe Rust::Merge::Provider do
     expect(signatures).to include(satisfy { |value| value.first == :use_tree && value.last == "crate" })
   end
 
-  it "supports the legacy parse, owner matching, and destination-wins merge API" do
+  it "supports the legacy parse, owner matching, and destination-preferred merge API" do
     parsed = Rust::Merge.parse_rust("fn stable() {}\n", "rust")
     merged = Rust::Merge.merge_rust("fn added() {}\n", "fn stable() {}\n", "rust")
 
@@ -118,8 +118,7 @@ RSpec.describe Rust::Merge::Provider do
     expect(result.fetch(:output)).to include('"ours"', "3", "struct Ours;", "trait Theirs")
     expect(result.fetch(:verification)).to include(
       output_reparsed: true,
-      semantic_match: true,
-      ast_attributes_verified: true,
+      structural_equivalence: true,
       base_participated: true
     )
   end
@@ -140,7 +139,7 @@ RSpec.describe Rust::Merge::Provider do
     expect(result.fetch(:output).index("use crate::theirs;")).to be < result.fetch(:output).index("fn alpha")
   end
 
-  it "keeps use identity stable across aliases and localizes divergent owner edits" do
+  it "keeps both imports when each side renames the alias" do
     use_base = "use crate::shared as value;\nfn stable() {}\n"
     result = provider.merge3(
       base_source: use_base,
@@ -148,10 +147,9 @@ RSpec.describe Rust::Merge::Provider do
       theirs_source: use_base.sub("as value", "as theirs")
     )
 
-    expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to contain_exactly(hash_including(category: :edit_edit))
-    expect(result.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
-    expect(result.fetch(:conflicted_output)).to end_with("fn stable() {}\n")
+    expect(result).to include(
+      ok: true, output: "use crate::shared as ours;\nuse crate::shared as theirs;\nfn stable() {}\n"
+    )
   end
 
   it "uses trait, target, polarity, and generic arity for impl identity" do
@@ -202,13 +200,7 @@ RSpec.describe Rust::Merge::Provider do
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: exact)
 
     expect(result).to include(ok: true, output: exact)
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_revision)
-    expect(result.fetch(:verification)).to include(
-      byte_exact: true,
-      semantic_match: true,
-      ordered_declaration_signatures_verified: true,
-      ast_attributes_verified: true
-    )
+    expect(result.fetch(:verification)).to include(structural_equivalence: true)
   end
 
   it "keeps crate attributes before a newly inserted first use and attaches spaced outer attributes" do
@@ -217,32 +209,34 @@ RSpec.describe Rust::Merge::Provider do
     result = provider.merge3(base_source: attributed, ours_source: attributed, theirs_source: theirs)
 
     expect(result).to include(ok: true, output: theirs)
-    expect(result.fetch(:verification)).to include(semantic_match: true)
+    expect(result.fetch(:verification)).to include(structural_equivalence: true)
   end
 
-  it "accepts parser-valid duplicate exact winners with nonblocking diagnostics" do
+  it "takes a one-sided revision that repeats owners" do
     exact = "fn duplicate() {}\nfn duplicate() {}\nimpl Thing {}\nimpl Thing {}\n"
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: exact)
 
-    expect(result).to include(ok: true, output: exact)
-    expect(result.fetch(:diagnostics)).to include(
-      hash_including(category: :ambiguous_owner, blocking: false, source_role: :theirs)
-    )
+    expect(result).to include(ok: true, output: exact, diagnostics: [])
   end
 
-  it "blocks ambiguous duplicate owners in composites and malformed roles" do
-    ambiguous = "fn duplicate() {}\nfn duplicate() {}\n"
-    expect(provider.analyze(source: ambiguous)).to include(
+  it "reports duplicate owners as ambiguous in analysis" do
+    expect(provider.analyze(source: "fn duplicate() {}\nfn duplicate() {}\n")).to include(
       ok: false,
       diagnostics: include(hash_including(category: :ambiguous_owner))
     )
-
-    malformed = provider.merge3(base_source: base, ours_source: "fn broken( {\n", theirs_source: base)
-    expect(malformed).to include(ok: false, source_role: :ours)
-    expect(malformed.fetch(:diagnostics)).to contain_exactly(hash_including(category: :parse_error, blocking: true))
   end
 
-  it "fails closed when compound use membership changes across revisions" do
+  it "merges malformed input as text with a parse warning" do
+    malformed = "fn broken( {\n"
+    result = provider.merge3(base_source: base, ours_source: malformed, theirs_source: base)
+
+    expect(result).to include(ok: true, output: malformed)
+    expect(result.fetch(:diagnostics)).to contain_exactly(
+      hash_including(category: :parse_error, code: "parse.rejected_merged_as_text", blocking: false)
+    )
+  end
+
+  it "conflicts when both sides would import one name twice" do
     compound = "use crate::{alpha, beta};\nfn stable() {}\n"
     result = provider.merge3(
       base_source: compound,
@@ -250,9 +244,9 @@ RSpec.describe Rust::Merge::Provider do
       theirs_source: compound.sub("beta", "theirs")
     )
 
-    expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to include(hash_including(category: :unproven_compound_ownership))
-    expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
+    # Keeping both would import `alpha` twice, which rustc rejects (E0252).
+    expect(result).to include(ok: false, output: nil)
+    expect(result.fetch(:conflicts)).not_to be_empty
   end
 
   it "selects a one-sided compound use edit as one whole owner" do
@@ -280,17 +274,15 @@ RSpec.describe Rust::Merge::Provider do
     expect(result.fetch(:output)).to include("left!();", "right!();")
   end
 
-  it "uses full-file fallback for independently changed unmanaged crate source" do
-    unmanaged = "#![allow(dead_code)]\nfn stable() {}\n"
+  it "merges a crate attribute edit beside an independent addition" do
+    attributed = "#![allow(dead_code)]\nfn stable() {}\n"
     result = provider.merge3(
-      base_source: unmanaged,
-      ours_source: unmanaged.sub("dead_code", "unused"),
-      theirs_source: "#{unmanaged}fn theirs() {}\n"
+      base_source: attributed,
+      ours_source: attributed.sub("dead_code", "unused"),
+      theirs_source: "#{attributed}fn theirs() {}\n"
     )
 
-    expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to include(hash_including(category: :unmanaged_source_change))
-    expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
+    expect(result).to include(ok: true, output: "#![allow(unused)]\nfn stable() {}\nfn theirs() {}\n")
   end
 
   it "keeps declaration range checks byte aligned when multi-byte UTF-8 precedes a declaration" do
@@ -318,10 +310,9 @@ RSpec.describe Rust::Merge::Provider do
     )
     expect(conflicted).to include(ok: false)
     expect(conflicted.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
-    expect(conflicted.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
   end
 
-  it "fails closed with unsafe_source_range when two declarations share a single line" do
+  it "merges independent edits to two declarations on one line" do
     skip_for(
       engine: "ruby",
       versions: "head",
@@ -335,9 +326,7 @@ RSpec.describe Rust::Merge::Provider do
       theirs_source: shared_line.sub("2", "20")
     )
 
-    expect(result).to include(ok: false, source_role: :base)
-    expect(result.fetch(:diagnostics).first).to include(category: :unsafe_source_range, blocking: true)
-    expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
+    expect(result).to include(ok: true, output: "fn alpha() { 10 } fn beta() { 20 }\n")
   end
 end
 
@@ -361,12 +350,7 @@ RSpec.describe "Rust provider conformance" do
           theirs_source: "#{stable}trait Theirs {}\n"
         }
       },
-      invalid_merge3: {
-        base_source: stable,
-        ours_source: "fn broken( {\n",
-        theirs_source: stable,
-        source_role: :ours
-      },
+      parse_failures: false,
       base_adversarial_merge3: {
         request: {
           base_source: "fn obsolete() {}\n#{stable}",

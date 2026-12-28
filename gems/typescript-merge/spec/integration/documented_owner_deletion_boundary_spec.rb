@@ -15,20 +15,9 @@ RSpec.describe "TypeScript documented owner deletion" do
 
   before { skip "compiled Rust host unavailable" unless TypeScript::Merge::RustHostProvider.available? }
 
-  it "fails closed in the native Ruby provider" do
-    expected = fixture.fetch("ruby_native_expected")
-    result = TypeScript::Merge::Provider.new.merge3(request)
-
-    expect(result.fetch(:ok)).to be(false), result.inspect
-    expect(result[:output]).to be_nil
-    expect(result.fetch(:diagnostics).first.fetch(:category).to_s).to eq(expected.fetch("diagnostic_category"))
-  end
-
-  it "merges cleanly in the Rust host by deleting the JSDoc with its owner" do
-    expected = fixture.fetch("rust_host_expected")
+  it "deletes the JSDoc with its owner beside an independent edit" do
     result = TypeScript::Merge::RustHostProvider.new.merge3(request)
 
-    expect(result.fetch(:ok)).to be(true), result.inspect
-    expect(result.fetch(:output)).to eq(expected.fetch("output"))
+    expect(result).to include(ok: true, output: fixture.dig("rust_host_expected", "output"), conflicts: [])
   end
 end

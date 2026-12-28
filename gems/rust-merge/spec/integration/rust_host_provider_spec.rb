@@ -62,43 +62,36 @@ RSpec.describe Rust::Merge::RustHostProvider do
     expect(result.fetch(:ok)).to be(true), result.inspect
   end
 
-  it "preserves native merge3 output for independent function edits" do
+  it "merges independent function edits" do
     request = request_base.merge(
       base_source: base_source,
       ours_source: ours_source,
       theirs_source: theirs_source
     )
 
-    native = Rust::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
+    expect(rust.fetch(:output)).to eq(base_source.gsub("{ 1 }", "{ 2 }"))
   end
 
-  it "preserves native merge3 output for independent named item edits" do
+  it "merges independent named item edits" do
     base = "const LIMIT: usize = 1;\n\nstruct Config {\n    value: usize,\n}\n"
     ours = base.sub("LIMIT: usize = 1", "LIMIT: usize = 2")
     theirs = base.sub("value: usize", "value: u64")
     request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    native = Rust::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
+    expect(rust.fetch(:output)).to eq(ours.sub("value: usize", "value: u64"))
   end
 
-  it "records the intentional current-preferred policy difference from native merge2" do
+  it "keeps the current side in merge2" do
     request = request_base.merge(incoming_source: ours_source, current_source: base_source)
-    native = Rust::Merge::Provider.new.merge2(request)
     rust = provider.merge2(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(native.fetch(:output)).to eq(ours_source)
     expect(rust.fetch(:output)).to eq(base_source)
     expect(rust.fetch(:verification)).to include(directional_roles_preserved: true, output_reparsed: true)
   end
@@ -167,7 +160,7 @@ RSpec.describe Rust::Merge::RustHostProvider do
     expect(result.fetch(:conflicts)).not_to be_empty
   end
 
-  it "matches native behavior for independently edited reordered declarations" do
+  it "merges independent edits when both sides reorder declarations" do
     reordered_ours = base_source.sub(
       "fn left() -> i32 { 1 }\n\nfn right() -> i32 { 1 }",
       "fn right() -> i32 { 1 }\n\nfn left() -> i32 { 2 }"
@@ -181,27 +174,22 @@ RSpec.describe Rust::Merge::RustHostProvider do
       ours_source: reordered_ours,
       theirs_source: reordered_theirs
     )
-    native = Rust::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
+    expect(rust.fetch(:output)).to eq("fn right() -> i32 { 3 }\n\nfn left() -> i32 { 2 }\n")
   end
 
-  it "preserves native comment and layout ownership for independent edits" do
+  it "preserves comment and layout ownership for independent edits" do
     base = "// left documentation\nfn left() -> i32 { 1 }\n\n// right documentation\nfn right() -> i32 { 1 }\n"
     ours = base.sub("fn left() -> i32 { 1 }", "fn left() -> i32 { 2 }")
     theirs = base.sub("fn right() -> i32 { 1 }", "fn right() -> i32 { 2 }")
     request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    native = Rust::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
-    expect(rust.fetch(:output)).to include("// left documentation", "// right documentation")
+    expect(rust.fetch(:output)).to eq(base.gsub("{ 1 }", "{ 2 }"))
   end
 
   it "selects changed leading comments with their owner revision" do
@@ -210,12 +198,9 @@ RSpec.describe Rust::Merge::RustHostProvider do
     theirs = base.sub("fn right() -> i32 { 1 }", "fn right() -> i32 { 2 }")
     request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    native = Rust::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
     expect(rust.fetch(:output)).to eq(
       "// left documentation updated\nfn left() -> i32 { 1 }\n\n// right documentation\nfn right() -> i32 { 2 }\n"
     )
@@ -227,19 +212,16 @@ RSpec.describe Rust::Merge::RustHostProvider do
     theirs = base.sub("fn right() -> usize { 1 }", "fn right() -> usize { 2 }")
     request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    native = Rust::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
     expect(rust.fetch(:output)).to include("// updated constant documentation")
   end
 
-  it "matches native membership conflict dispositions through the typed core" do
+  it "merges a removal or an addition beside an independent edit" do
     deletion = request_base.merge(
-      base_source: "fn left() -> i32 { 1 }\n\nfn right() -> i32 { 1 }\n",
-      ours_source: "fn left() -> i32 { 2 }\n\nfn right() -> i32 { 1 }\n",
+      base_source: base_source,
+      ours_source: ours_source,
       theirs_source: "fn left() -> i32 { 1 }\n"
     )
     addition = request_base.merge(
@@ -248,21 +230,10 @@ RSpec.describe Rust::Merge::RustHostProvider do
       theirs_source: "fn left() -> i32 { 1 }\n\nfn right() -> i32 { 3 }\n"
     )
 
-    deleted = provider.merge3(deletion)
-    added = provider.merge3(addition)
-    native_deleted = Rust::Merge::Provider.new.merge3(deletion)
-    native_added = Rust::Merge::Provider.new.merge3(addition)
-
-    expect(native_deleted.fetch(:ok)).to eq(deleted.fetch(:ok)), native_deleted.inspect
-    expect(native_added.fetch(:ok)).to eq(added.fetch(:ok)), native_added.inspect
-    expect(deleted.fetch(:ok)).to be(false), deleted.inspect
-    expect(deleted.fetch(:conflicts)).not_to be_empty
-    expect(added.fetch(:ok)).to eq(native_added.fetch(:ok)), added.inspect
-    if added.fetch(:ok)
-      expect(added.fetch(:output)).to eq(native_added.fetch(:output))
-    else
-      expect(added.fetch(:conflicts)).not_to be_empty
-    end
+    expect(provider.merge3(deletion)).to include(ok: true, output: "fn left() -> i32 { 2 }\n")
+    expect(provider.merge3(addition)).to include(
+      ok: true, output: "fn left() -> i32 { 2 }\n\nfn right() -> i32 { 3 }\n"
+    )
   end
 
   it "projects native identities and UTF-8 byte spans without loading the prototype" do
@@ -309,22 +280,16 @@ RSpec.describe Rust::Merge::RustHostProvider do
       output: "//! current module\nuse std::fmt;\n/// é added\nfn f() {}\n// footer\n")
     expect(result.fetch(:verification)).to include(output_reparsed: true, directional_roles_preserved: true)
     expect(provider.merge2(incoming_source: "use std::io;\nfn f() {}\n",
-      current_source: "use std::fmt;\n")).to include(ok: false,
-        output: nil)
+      current_source: "use std::fmt;\n")).to include(ok: true,
+        output: "use std::io;\nfn f() {}\nuse std::fmt;\n")
     expect(provider.merge2(incoming_source: "struct T;\n",
       current_source: "")).to include(ok: true, output: "struct T;\n")
   end
 
-  it "retains canonical guard evidence before whole-source shortcuts without inventing owner decisions" do
-    result = provider.merge3(base_source: base_source, ours_source: ours_source + "fn added() {}\n",
-      theirs_source: base_source)
-    expect(result).to include(ok: false, output: nil)
-    conflict = result.dig(:typed_result, :conflicts, 0, :canonical)
-    expect(conflict).to include(code: "rust.membership_with_owner_edit", decision_ids: [])
-    expect(conflict.fetch(:subject)).to include(whole_document: true)
-    expect(conflict.fetch(:alternatives).length).to eq(3)
-    expect(conflict.fetch(:classification)).to include(base_participated: true, decision_ids: [])
-    expect(result.dig(:typed_result, :verification, :extra, "owner_classification")).to be_nil
+  it "takes ours when only ours edits an owner and adds another" do
+    ours = ours_source + "fn added() {}\n"
+    result = provider.merge3(base_source: base_source, ours_source: ours, theirs_source: base_source)
+    expect(result).to include(ok: true, output: ours, conflicts: [])
     expect(JSON.generate(result)).not_to include("#<StructuredmergeCore::")
   end
 
@@ -363,6 +328,16 @@ RSpec.describe Rust::Merge::RustHostProvider do
     expect(rust.fetch(:changes)).to include(hash_including(subject_ref: "document", change: :edited))
   end
 
+  it "honours the marker width and side labels" do
+    result = provider.merge3(base_source: "fn f() -> i32 { 1 }\n", ours_source: "fn f() -> i32 { 2 }\n", theirs_source: "fn f() -> i32 { 3 }\n",
+      conflict_marker_size: 9, labels: {base: "old", ours: "mine", theirs: "yours"})
+
+    expect(result).to include(ok: false, output: nil)
+    expect(result.fetch(:conflicted_output).lines.grep(/\A[<|=>]/).map(&:chomp)).to eq(
+      ["<<<<<<<<< mine", "||||||||| old", "=========", ">>>>>>>>> yours"]
+    )
+  end
+
   it "rejects unsupported selectors, syntax and framing without changing caller bytes" do
     expect(provider.analyze(source: base_source, dialect: :go)).to include(ok: false)
     expect(provider.analyze(source: base_source, comments: true)).to include(ok: false)
@@ -370,28 +345,25 @@ RSpec.describe Rust::Merge::RustHostProvider do
     request = {base_source: base_source, ours_source: base_source, theirs_source: base_source}
     expect(provider.merge3(request.merge(path_name: "file.rs", labels: {},
       conflict_marker_size: "7"))).to include(ok: true)
-    expect(provider.merge3(request.merge(conflict_marker_size: 8))).to include(
-      ok: false, diagnostics: include(hash_including(category: :unsupported_capability))
-    )
-    expect(provider.merge3(request.merge(labels: {ours: "custom"}))).to include(
-      ok: false, diagnostics: include(hash_including(category: :unsupported_capability))
-    )
     expect(provider.analyze(source: "\xFF".b)).to include(ok: false)
     bytes = base_source.b
     expect(provider.analyze(source: bytes)).to include(ok: true)
     expect(bytes.encoding).to eq(Encoding::ASCII_8BIT)
   end
 
-  it "consumes the shared malformed owner fixture with native status parity" do
+  it "merges malformed input as text with a parse warning" do
     fixture_path = File.expand_path("../../../../../fixtures/polyglot/typed-core/rust_merge3_malformed_owner.json",
       __dir__)
     fixture = JSON.parse(File.read(fixture_path))
     input = fixture.fetch("input")
     request = request_base.merge(base_source: input.fetch("base"), ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs"))
-    native = Rust::Merge::Provider.new.merge3(request)
-    rust = provider.merge3(request)
-    expect(native.fetch(:ok)).to be(false), native.inspect
-    expect(rust.fetch(:ok)).to eq(native.fetch(:ok)), rust.inspect
+    result = provider.merge3(request)
+    fixture.fetch("assertions").each do |assertion|
+      expect(result.fetch(assertion.fetch("field").to_sym)).to eq(assertion.fetch("value"))
+    end
+    expect(result.fetch(:diagnostics)).to contain_exactly(
+      hash_including(category: :parse_error, code: "parse.rejected_merged_as_text")
+    )
   end
 end

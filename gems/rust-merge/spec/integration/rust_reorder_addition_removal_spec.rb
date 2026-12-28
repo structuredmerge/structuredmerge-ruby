@@ -3,7 +3,7 @@
 require "spec_helper"
 
 RSpec.describe "Rust reorder, addition, and removal merge" do
-  it "compares Ruby native and both explicit Rust host backends" do
+  it "merges by the shared contract with both parsers" do
     skip "compiled native syn registration is unavailable" unless
       StructuredmergeCore.respond_to?(:register_rust_syn_parser)
 
@@ -19,11 +19,6 @@ RSpec.describe "Rust reorder, addition, and removal merge" do
       theirs_source: input.fetch("theirs")
     }
 
-    native = Rust::Merge::Provider.new.merge3(request)
-    native_expected = fixture.fetch("ruby_native_expected")
-    expect(native.fetch(:ok)).to eq(native_expected.fetch("outcome") == "clean"), native.inspect
-    expect(native.dig(:diagnostics, 0, :category).to_s).to eq(native_expected.fetch("diagnostic_category"))
-
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.reorder-addition-removal")
     %i[rust_syn rust_tslp].each do |backend|
       result = Rust::Merge::RustHostProvider.new.merge3(
@@ -38,7 +33,7 @@ RSpec.describe "Rust reorder, addition, and removal merge" do
     end
   end
 
-  it "matches native syn, Ruby native, and both Rust host backends for two removals" do
+  it "merges two removals with both parsers" do
     skip "compiled native syn registration is unavailable" unless
       StructuredmergeCore.respond_to?(:register_rust_syn_parser)
 
@@ -54,11 +49,6 @@ RSpec.describe "Rust reorder, addition, and removal merge" do
       theirs_source: input.fetch("theirs")
     }
 
-    native = Rust::Merge::Provider.new.merge3(request)
-    native_expected = fixture.fetch("ruby_native_expected")
-    expect(native.fetch(:ok)).to eq(true), native.inspect
-    expect(native.fetch(:output)).to eq(native_expected.fetch("output"))
-
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.reorder-addition-two-removals")
     %i[rust_syn rust_tslp].each do |backend|
       result = Rust::Merge::RustHostProvider.new.merge3(
@@ -73,7 +63,7 @@ RSpec.describe "Rust reorder, addition, and removal merge" do
     end
   end
 
-  it "uses syn root-doc facts while comparing Ruby native and both Rust hosts" do
+  it "keeps root docs with both parsers" do
     skip "compiled native syn registration is unavailable" unless
       StructuredmergeCore.respond_to?(:register_rust_syn_parser)
 
@@ -89,12 +79,6 @@ RSpec.describe "Rust reorder, addition, and removal merge" do
       theirs_source: input.fetch("theirs")
     }
 
-    native = Rust::Merge::Provider.new.merge3(request)
-    native_expected = fixture.fetch("ruby_native_expected")
-    expect(native.fetch(:ok)).to eq(false), native.inspect
-    expect(native.dig(:conflicts, 0, :category).to_s).to eq(native_expected.fetch("conflict_category"))
-    expect(native.dig(:diagnostics, 0, :category).to_s).to eq(native_expected.fetch("diagnostic_category"))
-
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.root-doc-reorder-removal")
     %i[rust_syn rust_tslp].each do |backend|
       result = Rust::Merge::RustHostProvider.new.merge3(
@@ -109,7 +93,7 @@ RSpec.describe "Rust reorder, addition, and removal merge" do
     end
   end
 
-  it "preserves CRLF bytes and Unicode identifiers across native and Rust host providers" do
+  it "preserves CRLF bytes and Unicode identifiers with both parsers" do
     skip "compiled native syn registration is unavailable" unless
       StructuredmergeCore.respond_to?(:register_rust_syn_parser)
 
@@ -124,10 +108,6 @@ RSpec.describe "Rust reorder, addition, and removal merge" do
       ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs")
     }
-
-    native = Rust::Merge::Provider.new.merge3(request)
-    expect(native.fetch(:ok)).to be(true), native.inspect
-    expect(native.fetch(:output)).to eq(fixture.dig("expected", "output"))
 
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.crlf-unicode")
     %i[rust_syn rust_tslp].each do |backend|

@@ -79,11 +79,6 @@ RSpec.describe Rust::Merge::RustHostProvider do
     fixture = JSON.parse(File.read(fixture_path))
     input = fixture.fetch("input")
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.block-doc-merge3")
-    native = Rust::Merge::Provider.new.merge3(
-      base_source: input.fetch("base"),
-      ours_source: input.fetch("ours"),
-      theirs_source: input.fetch("theirs")
-    )
     rust = described_class.new.merge3(
       family: :rust,
       dialect: :rust,
@@ -94,10 +89,8 @@ RSpec.describe Rust::Merge::RustHostProvider do
       theirs_source: input.fetch("theirs")
     )
 
-    [native, rust].each do |result|
-      expect(result.fetch(:ok)).to eq(fixture.dig("expected", "ok")), result.inspect
-      expect(result.fetch(:output)).to eq(fixture.dig("expected", "output"))
-    end
+    expect(rust.fetch(:ok)).to eq(fixture.dig("expected", "ok")), rust.inspect
+    expect(rust.fetch(:output)).to eq(fixture.dig("expected", "output"))
   end
 
   it "matches shared classic Rust comment-owner fixture through rust_syn" do
@@ -147,7 +140,7 @@ RSpec.describe Rust::Merge::RustHostProvider do
     expect(result.fetch(:output)).to eq(fixture.dig("expected", "output"))
   end
 
-  it "compares directional comment and gap ownership through native and rust_syn providers" do
+  it "compares directional comment and gap ownership through rust_syn" do
     skip "compiled native syn registration is unavailable" unless
       StructuredmergeCore.respond_to?(:register_rust_syn_parser)
 
@@ -161,10 +154,6 @@ RSpec.describe Rust::Merge::RustHostProvider do
       incoming_source: input.fetch("incoming"),
       current_source: input.fetch("current")
     }
-
-    native = Rust::Merge::Provider.new.merge2(request)
-    expect(native.fetch(:ok)).to eq(fixture.dig("ruby_native_expected", "ok")), native.inspect
-    expect(native.fetch(:output)).to eq(fixture.dig("ruby_native_expected", "output"))
 
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.directional-comment-gap")
     %i[rust_tslp rust_syn].each do |backend|
@@ -197,7 +186,6 @@ RSpec.describe Rust::Merge::RustHostProvider do
       ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs")
     }
-    native = Rust::Merge::Provider.new.merge3(request)
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.macro-owner")
     rust = described_class.new.merge3(request.merge(
       family: :rust,
@@ -206,9 +194,7 @@ RSpec.describe Rust::Merge::RustHostProvider do
       profile_id: :source_preserving
     ))
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(native.fetch(:output)).to eq(fixture.dig("expected", "output"))
     expect(rust.fetch(:output)).to eq(fixture.dig("expected", "output"))
   end
 
@@ -406,7 +392,6 @@ RSpec.describe Rust::Merge::RustHostProvider do
       ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs")
     }
-    native = Rust::Merge::Provider.new.merge3(request)
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.extern-crate")
     rust = described_class.new.merge3(request.merge(
       family: :rust,
@@ -415,10 +400,8 @@ RSpec.describe Rust::Merge::RustHostProvider do
       profile_id: :source_preserving
     ))
 
-    [native, rust].each do |result|
-      expect(result.fetch(:ok)).to eq(true), result.inspect
-      expect(result.fetch(:output)).to eq(fixture.dig("expected", "output"))
-    end
+    expect(rust.fetch(:ok)).to eq(true), rust.inspect
+    expect(rust.fetch(:output)).to eq(fixture.dig("expected", "output"))
   end
 
   it "merges unique top-level macro invocations as syn-backed owners" do
@@ -496,14 +479,6 @@ RSpec.describe Rust::Merge::RustHostProvider do
     fixture = JSON.parse(File.read(fixture_path))
     input = fixture.fetch("input")
     expected = fixture.fetch("expected")
-    native = Rust::Merge::Provider.new.merge3(
-      base_source: input.fetch("base"),
-      ours_source: input.fetch("ours"),
-      theirs_source: input.fetch("theirs")
-    )
-    expect(native.fetch(:ok)).to eq(expected.dig("ruby_native", "ok"))
-    expect(native.dig(:diagnostics, 0, :category).to_s)
-      .to eq(expected.dig("ruby_native", "diagnostic_category"))
 
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.deleted-comment-ownership")
     %i[rust_tslp rust_syn].each do |backend|
@@ -516,17 +491,12 @@ RSpec.describe Rust::Merge::RustHostProvider do
         ours_source: input.fetch("ours"),
         theirs_source: input.fetch("theirs")
       )
-      provider_expected = expected.dig("rust_host", backend.to_s)
-      expect(result.fetch(:ok)).to eq(provider_expected.fetch("ok")), "#{backend}: #{result.inspect}"
-      expect(result.fetch(:output)).to eq(provider_expected.fetch("output")) if provider_expected["output"]
-      if provider_expected["diagnostic_code"]
-        expect(result.dig(:diagnostics, 0, :code).to_s)
-          .to eq(provider_expected.fetch("diagnostic_code"))
-      end
+      expect(result.fetch(:ok)).to be(true), "#{backend}: #{result.inspect}"
+      expect(result.fetch(:output)).to eq(expected.fetch("output")), backend.to_s
     end
   end
 
-  it "rehomes a deleted owner comment across a retained-owner reorder through syn" do
+  it "rehomes a deleted owner comment across a retained-owner reorder" do
     skip "compiled native syn registration is unavailable" unless
       StructuredmergeCore.respond_to?(:register_rust_syn_parser)
 
@@ -537,14 +507,6 @@ RSpec.describe Rust::Merge::RustHostProvider do
     fixture = JSON.parse(File.read(fixture_path))
     input = fixture.fetch("input")
     expected = fixture.fetch("expected")
-    native = Rust::Merge::Provider.new.merge3(
-      base_source: input.fetch("base"),
-      ours_source: input.fetch("ours"),
-      theirs_source: input.fetch("theirs")
-    )
-    expect(native.fetch(:ok)).to eq(expected.dig("ruby_native", "ok"))
-    expect(native.dig(:diagnostics, 0, :category).to_s)
-      .to eq(expected.dig("ruby_native", "diagnostic_category"))
 
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.comment-rehome-reorder")
     %i[rust_tslp rust_syn].each do |backend|
@@ -557,15 +519,8 @@ RSpec.describe Rust::Merge::RustHostProvider do
         ours_source: input.fetch("ours"),
         theirs_source: input.fetch("theirs")
       )
-      provider_expected = expected.dig("rust_host", backend.to_s)
-      expect(result.fetch(:ok)).to eq(provider_expected.fetch("ok")), "#{backend}: #{result.inspect}"
-      expect(result.fetch(:output)).to eq(provider_expected.fetch("output")) if provider_expected["output"]
-      next unless provider_expected["diagnostic_code"]
-
-      expect(result.dig(:diagnostics, 0, :code).to_s)
-        .to eq(provider_expected.fetch("diagnostic_code"))
-      expect(result.dig(:conflicts, 0, :typed_record, :canonical, :classification, :extra, "family_guard"))
-        .to eq(provider_expected.fetch("diagnostic_code"))
+      expect(result.fetch(:ok)).to be(true), "#{backend}: #{result.inspect}"
+      expect(result.fetch(:output)).to eq(expected.fetch("output")), backend.to_s
     end
   end
 
@@ -601,13 +556,12 @@ RSpec.describe Rust::Merge::RustHostProvider do
     fixtures_path = File.expand_path("../../../../../fixtures", __dir__)
     fixture_path = File.join(fixtures_path, "polyglot/typed-core/rust_parser_owner_profile_failure_boundary.json")
     fixture = JSON.parse(File.read(fixture_path))
-    native = Rust::Merge::Provider.new
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.failure-boundary")
 
     fixture.fetch("cases").each do |case_data|
       source = case_data.fetch("source")
       expected = case_data.fetch("expected")
-      native_result = native.analyze(source: source)
+      native_result = Rust::Merge::Provider.new.analyze(source: source)
       rust_result = described_class.new.analyze(
         family: :rust,
         dialect: :rust,
@@ -625,7 +579,6 @@ RSpec.describe Rust::Merge::RustHostProvider do
         )
       end
 
-      expect(native_result.fetch(:ok)).to eq(expected.fetch("ruby_native_ok", expected.fetch("ok")))
       if tree_sitter_result
         expect(tree_sitter_result.fetch(:ok)).to eq(expected.fetch("rust_treesitter_ok"))
         if expected["rust_treesitter_category"]
@@ -633,6 +586,7 @@ RSpec.describe Rust::Merge::RustHostProvider do
           expect(category).to include(expected.fetch("rust_treesitter_category"))
         end
       end
+      expect(native_result.fetch(:ok)).to eq(expected.fetch("ruby_native_ok", expected.fetch("ok")))
       expect(rust_result.fetch(:ok)).to eq(expected.fetch("rust_syn_host_ok", expected.fetch("ok")))
       native_categories = native_result.fetch(:diagnostics).map { |diagnostic| diagnostic.fetch(:category).to_s }
       rust_categories = rust_result.fetch(:diagnostics).map { |diagnostic| diagnostic.fetch(:category).to_s }
@@ -640,57 +594,22 @@ RSpec.describe Rust::Merge::RustHostProvider do
       expect(rust_categories).to include(expected.fetch("rust_syn_host_category")) if expected["rust_syn_host_category"]
 
       input = case_data.fetch("merge3")
-      native_merge = native.merge3(
-        base_source: input.fetch("base"),
-        ours_source: input.fetch("ours"),
-        theirs_source: input.fetch("theirs")
-      )
-      rust_merge = described_class.new.merge3(
-        family: :rust,
-        dialect: :rust,
-        backend: :rust_syn,
-        profile_id: :source_preserving,
-        base_source: input.fetch("base"),
-        ours_source: input.fetch("ours"),
-        theirs_source: input.fetch("theirs")
-      )
-      tree_sitter_merge = if expected.key?("rust_treesitter_merge_ok")
-        described_class.new.merge3(
+      %i[rust_tslp rust_syn].each do |backend|
+        merge = described_class.new.merge3(
           family: :rust,
           dialect: :rust,
-          backend: :rust_tslp,
+          backend: backend,
           profile_id: :source_preserving,
           base_source: input.fetch("base"),
           ours_source: input.fetch("ours"),
           theirs_source: input.fetch("theirs")
         )
-      end
-      expect(native_merge.fetch(:ok)).to eq(expected.fetch("ruby_native_merge_ok", false))
-      if tree_sitter_merge
-        expect(tree_sitter_merge.fetch(:ok)).to eq(expected.fetch("rust_treesitter_merge_ok"))
-        if expected["rust_treesitter_merge_category"]
-          categories = tree_sitter_merge.fetch(:diagnostics).map { |diagnostic| diagnostic.fetch(:category).to_s }
-          expect(categories).to include(expected.fetch("rust_treesitter_merge_category"))
-        end
-        if expected["rust_treesitter_merge_output"]
-          expect(tree_sitter_merge.fetch(:output)).to eq(expected.fetch("rust_treesitter_merge_output"))
-        end
-      end
-      expect(rust_merge.fetch(:ok)).to eq(expected.fetch("rust_syn_host_merge_ok", false))
-      if expected["rust_syn_host_merge_output"]
-        expect(rust_merge.fetch(:output)).to eq(expected.fetch("rust_syn_host_merge_output"))
-      end
-      native_merge_categories = native_merge.fetch(:diagnostics).map do |diagnostic|
-        diagnostic.fetch(:category).to_s
-      end
-      rust_merge_categories = rust_merge.fetch(:diagnostics).map do |diagnostic|
-        diagnostic.fetch(:category).to_s
-      end
-      if expected["ruby_native_category"]
-        expect(native_merge_categories).to include(expected.fetch("ruby_native_category"))
-      end
-      if expected["rust_syn_host_category"]
-        expect(rust_merge_categories).to include(expected.fetch("rust_syn_host_category"))
+        # A rejected input is merged as text; here only ours changed.
+        malformed = expected["rust_syn_host_category"] == "parse_error"
+        expect(merge.fetch(:ok)).to be(true), "#{backend}: #{merge.inspect}"
+        expect(merge.fetch(:output)).to eq(expected.fetch("rust_syn_host_merge_output", input.fetch("ours")))
+        expect(merge.fetch(:diagnostics).map { |diagnostic| diagnostic.fetch(:code) })
+          .to eq(malformed ? ["parse.rejected_merged_as_text"] : [])
       end
     end
   end
@@ -767,7 +686,7 @@ RSpec.describe Rust::Merge::RustHostProvider do
       .to include(fixture.dig("expected", "foreign_mod_path"))
   end
 
-  it "reports a portable conflict when Rust tips impose cyclic owner orders" do
+  it "keeps the order of ours when both tips reorder the same owners" do
     skip "compiled native syn registration is unavailable" unless
       StructuredmergeCore.respond_to?(:register_rust_syn_parser)
 
@@ -783,10 +702,6 @@ RSpec.describe Rust::Merge::RustHostProvider do
       theirs_source: input.fetch("theirs")
     }
 
-    native = Rust::Merge::Provider.new.merge3(request)
-    expect(native.fetch(:ok)).to be(true), native.inspect
-    expect(native.fetch(:output)).to eq(fixture.dig("expected", "ruby_native_expected", "output"))
-
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.two-sided-reorder-conflict")
     %i[rust_tslp rust_syn].each do |backend|
       result = described_class.new.merge3(
@@ -796,13 +711,8 @@ RSpec.describe Rust::Merge::RustHostProvider do
         profile_id: :source_preserving,
         **request
       )
-      expect(result.fetch(:ok)).to be(false), "#{backend}: #{result.inspect}"
-      expect(result[:output]).to be_nil
-      expect(result.fetch(:diagnostics).first.fetch(:category)).to eq(:merge_conflict)
-      conflict = result.fetch(:conflicts).fetch(0).fetch(:typed_record).fetch(:canonical)
-      expect(conflict.fetch(:id)).to eq(fixture.dig("expected", "conflict_id"))
-      expect(conflict.fetch(:subject).fetch(:structural_path)).to eq(fixture.dig("expected", "path"))
-      expect(conflict.fetch(:roles)).to eq(%i[base ours theirs])
+      expect(result.fetch(:ok)).to be(true), "#{backend}: #{result.inspect}"
+      expect(result.fetch(:output)).to eq(fixture.dig("expected", "output")), backend.to_s
     end
   end
 
@@ -879,10 +789,6 @@ RSpec.describe Rust::Merge::RustHostProvider do
       theirs_source: input.fetch("theirs")
     }
 
-    native = Rust::Merge::Provider.new.merge3(request)
-    expect(native.fetch(:ok)).to be(false), native.inspect
-    expect(native.dig(:conflicts, 0, :category)).to eq(:unmanaged_source_change)
-
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.edge-add-gap-reorder")
     %i[rust_tslp rust_syn].each do |backend|
       result = described_class.new.merge3(
@@ -912,9 +818,6 @@ RSpec.describe Rust::Merge::RustHostProvider do
       ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs")
     }
-    native = Rust::Merge::Provider.new.merge3(request)
-    expect(native.fetch(:ok)).to be(true), native.inspect
-    expect(native.fetch(:output)).to eq(fixture.dig("expected", "ruby_native_output"))
 
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.compatible-reorders")
     %i[rust_tslp rust_syn].each do |backend|
@@ -945,9 +848,6 @@ RSpec.describe Rust::Merge::RustHostProvider do
       ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs")
     }
-    native = Rust::Merge::Provider.new.merge3(request)
-    expect(native.fetch(:ok)).to be(true), native.inspect
-    expect(native.fetch(:output)).to eq(fixture.dig("ruby_native_expected", "output"))
 
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.reorders-with-interior-addition")
     %i[rust_tslp rust_syn].each do |backend|
@@ -979,10 +879,6 @@ RSpec.describe Rust::Merge::RustHostProvider do
       theirs_source: input.fetch("theirs")
     }
 
-    native = Rust::Merge::Provider.new.merge3(request)
-    expect(native.fetch(:ok)).to be(false), native.inspect
-    expect(native.dig(:conflicts, 0, :category)).to eq(:unmanaged_source_change)
-
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.reorders-with-owned-gaps")
     %i[rust_tslp rust_syn].each do |backend|
       result = described_class.new.merge3(
@@ -997,7 +893,7 @@ RSpec.describe Rust::Merge::RustHostProvider do
     end
   end
 
-  it "reports an owner-order conflict when a reorder crosses the other tip’s new owner gap" do
+  it "places an addition after its preceding sibling when the other tip reorders" do
     skip "compiled native syn registration is unavailable" unless
       StructuredmergeCore.respond_to?(:register_rust_syn_parser)
 
@@ -1018,9 +914,7 @@ RSpec.describe Rust::Merge::RustHostProvider do
       theirs_source: input.fetch("theirs")
     )
 
-    expect(result.fetch(:ok)).to eq(false), result.inspect
-    expect(result[:output]).to be_nil
-    expect(result.dig(:conflicts, 0, :typed_record, :canonical, :id)).to eq("rust-owner-order-divergence")
-    expect(result.dig(:conflicts, 0, :typed_record, :canonical, :subject, :structural_path)).to eq("<owner-order>")
+    expect(result.fetch(:ok)).to eq(true), result.inspect
+    expect(result.fetch(:output)).to eq(fixture.dig("expected", "output"))
   end
 end

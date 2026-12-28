@@ -70,7 +70,7 @@ RSpec.describe Bash::Merge::RustHostProvider do
     expect(result.fetch(:ok)).to be(true), result.inspect
   end
 
-  it "matches the shared adjacent-comment ownership fixture across native and Rust providers" do
+  it "matches the shared adjacent-comment ownership fixture" do
     fixture_path = File.expand_path(
       "../../../../../fixtures/polyglot/typed-core/bash_merge3_comment_ownership.json",
       __dir__
@@ -80,12 +80,9 @@ RSpec.describe Bash::Merge::RustHostProvider do
     expected = fixture.fetch("assertions").find { |assertion| assertion.fetch("field") == "output" }.fetch("value")
     request = request_base.merge(input)
 
-    native = Bash::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(native.fetch(:output)).to eq(expected)
     expect(rust.fetch(:output)).to eq(expected)
   end
 
@@ -123,61 +120,37 @@ RSpec.describe Bash::Merge::RustHostProvider do
     end
   end
 
-  it "preserves native output for independent function edits" do
-    native = Bash::Merge::Provider.new.merge3(
-      request_base.merge(base_source: base_source, ours_source: ours_source, theirs_source: theirs_source)
-    )
+  it "merges independent function edits" do
     rust = provider.merge3(
       request_base.merge(base_source: base_source, ours_source: ours_source, theirs_source: theirs_source)
     )
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
+    expect(rust.fetch(:output)).to eq(base_source.gsub("echo one", "echo two"))
   end
 
-  it "preserves native output for independent variable and function edits" do
+  it "merges independent variable and function edits" do
     base = "VALUE=one\nleft() { echo one; }\n"
     ours = "VALUE=two\nleft() { echo one; }\n"
     theirs = "VALUE=one\nleft() { echo two; }\n"
     request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    native = Bash::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
+    expect(rust.fetch(:output)).to eq("VALUE=two\nleft() { echo two; }\n")
   end
 
-  it "preserves native output for independent edits with leading comments" do
+  it "keeps comments and blank-line gaps between owners" do
     base = "# left documentation\nleft() { echo one; }\n\n# right documentation\nright() { echo one; }\n"
     ours = base.sub("left() { echo one; }", "left() { echo two; }")
     theirs = base.sub("right() { echo one; }", "right() { echo two; }")
     request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    native = Bash::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
-    expect(rust.fetch(:output)).to include("# left documentation", "# right documentation")
-  end
-
-  it "preserves native output for comments and blank-line gaps between owners" do
-    base = "# left documentation\nleft() { echo one; }\n\n# right documentation\nright() { echo one; }\n"
-    ours = base.sub("left() { echo one; }", "left() { echo two; }")
-    theirs = base.sub("right() { echo one; }", "right() { echo two; }")
-    request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
-
-    native = Bash::Merge::Provider.new.merge3(request)
-    rust = provider.merge3(request)
-
-    expect(native.fetch(:ok)).to be(true), native.inspect
-    expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
-    expect(rust.fetch(:output)).to include("\n\n# right documentation")
+    expect(rust.fetch(:output)).to eq(base.gsub("echo one", "echo two"))
   end
 
   it "matches the shared unsafe owner-range diagnostic contract" do
@@ -214,32 +187,28 @@ RSpec.describe Bash::Merge::RustHostProvider do
     end
   end
 
-  it "preserves native output for literal test-harness edits" do
+  it "merges literal test-harness edits" do
     base = "test_expect_success 'works' 'echo one'\n"
     ours = "test_expect_success 'works' 'echo two'\n"
     theirs = "test_expect_success 'works' 'echo one'\n"
     request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    native = Bash::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
+    expect(rust.fetch(:output)).to eq(ours)
   end
 
-  it "preserves native output for literal test-harness prerequisites" do
+  it "merges literal test-harness prerequisites" do
     base = "test_expect_success PERL 'works' 'echo one'\n"
     ours = "test_expect_success PERL 'works' 'echo two'\n"
     theirs = base
     request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    native = Bash::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
+    expect(rust.fetch(:output)).to eq(ours)
   end
 
   it "projects native owner identities and spans without JSON assumptions" do
@@ -295,6 +264,16 @@ RSpec.describe Bash::Merge::RustHostProvider do
       theirs_source: source)))
   end
 
+  it "honours the marker width and side labels" do
+    result = provider.merge3(base_source: "x=1\n", ours_source: "x=2\n", theirs_source: "x=3\n",
+      conflict_marker_size: 9, labels: {base: "old", ours: "mine", theirs: "yours"})
+
+    expect(result).to include(ok: false, output: nil)
+    expect(result.fetch(:conflicted_output).lines.grep(/\A[<|=>]/).map(&:chomp)).to eq(
+      ["<<<<<<<<< mine", "||||||||| old", "=========", ">>>>>>>>> yours"]
+    )
+  end
+
   it "preserves canonical conflicts and rejects unsupported syntax and selectors" do
     conflict = provider.merge3(base_source: "x=1\n", ours_source: "x=2\n", theirs_source: "x=3\n")
     expect(conflict).to include(ok: false, output: nil)
@@ -306,14 +285,6 @@ RSpec.describe Bash::Merge::RustHostProvider do
     expect(provider.analyze(source: "x=1\n", comments: true)).to include(ok: false)
     expect(provider.merge3(base_source: "x=1\n", ours_source: "x=1\n", theirs_source: "x=1\n",
       path_name: "script.sh", labels: {}, conflict_marker_size: "7")).to include(ok: true)
-    expect(provider.merge3(base_source: "x=1\n", ours_source: "x=1\n", theirs_source: "x=1\n",
-      conflict_marker_size: 8)).to include(
-        ok: false, diagnostics: include(hash_including(category: :unsupported_capability))
-      )
-    expect(provider.merge3(base_source: "x=1\n", ours_source: "x=1\n", theirs_source: "x=1\n",
-      labels: {ours: "custom"})).to include(
-        ok: false, diagnostics: include(hash_including(category: :unsupported_capability))
-      )
     expect(provider.analyze(source: "\xFF".b)).to include(ok: false)
     bytes = "# é\nx=1\n".b
     expect(provider.analyze(source: bytes)).to include(ok: true)

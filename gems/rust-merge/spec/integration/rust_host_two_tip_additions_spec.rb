@@ -14,7 +14,7 @@ RSpec.describe Rust::Merge::RustHostProvider do
 
   before { skip "compiled typed core is unavailable" unless described_class.available? }
 
-  it "matches native output for independent additions from both tips" do
+  it "keeps independent additions from both tips" do
     path = File.expand_path("../../../../../fixtures/polyglot/typed-core/rust_merge3_two_tip_additions.json", __dir__)
     fixture = JSON.parse(File.read(path))
     input = fixture.fetch("input")
@@ -28,13 +28,10 @@ RSpec.describe Rust::Merge::RustHostProvider do
       theirs_source: input.fetch("theirs")
     }
 
-    native = Rust::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
     expected = fixture.fetch("expected")
 
-    expect(native.fetch(:ok)).to eq(expected.fetch("ok")), native.inspect
     expect(rust.fetch(:ok)).to eq(expected.fetch("ok")), rust.inspect
-    expect(native.fetch(:output)).to eq(expected.fetch("output"))
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
+    expect(rust.fetch(:output)).to eq(expected.fetch("output"))
   end
 end
