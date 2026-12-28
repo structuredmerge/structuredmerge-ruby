@@ -172,7 +172,6 @@ RSpec.describe Rbs::Merge::Provider do
   end
 
   it "keeps both additions when ours has no final newline" do
-    pending "core ad35571 conflicts on them"
     stable = "class Stable\nend\n"
     result = provider.merge3(
       base_source: stable,
@@ -224,7 +223,6 @@ RSpec.describe Rbs::Merge::Provider do
   end
 
   it "accepts an empty exact revision as deletion of every declaration" do
-    pending "core ad35571 cannot prove an empty output"
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: "")
 
     expect(result).to include(ok: true, output: "")
@@ -294,8 +292,6 @@ RSpec.describe Rbs::Merge::Provider do
   end
 
   it "rejects a class without its end" do
-    pending "core ad35571 accepts it"
-
     expect(provider.merge2(incoming_source: base, current_source: "class Broken\n")).to include(ok: false)
   end
 
