@@ -63,6 +63,18 @@ RSpec.describe Toml::Merge do
     expect(merge_result[:output]).not_to include('tags = ["template"]')
     expect(merge_result[:output]).not_to include('version = "0.1.0"')
     expect(merge_result[:output]).to eq(merge_fixture.dig(:expected, :output))
+    expect(merge_result[:policies]).to eq([{surface: "array", name: "destination_preferred_array"}])
+  end
+
+  it "reports which TOML source failed to parse" do
+    broken = "broken = [\n"
+
+    expect(described_class.merge_toml(broken, "a = 1\n", "toml")).to include(
+      ok: false, diagnostics: [include(severity: "error", category: "parse_error")], policies: []
+    )
+    expect(described_class.merge_toml("a = 1\n", broken, "toml")).to include(
+      ok: false, diagnostics: [include(severity: "error", category: "destination_parse_error")], policies: []
+    )
   end
 
   it "keeps the shared family feature fixture stable while exposing the substrate backend feature profile" do

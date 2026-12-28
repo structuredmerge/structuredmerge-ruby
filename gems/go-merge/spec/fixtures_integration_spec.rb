@@ -5,6 +5,14 @@ RSpec.describe Go::Merge do
   def read_json(path) = Ast::Merge.normalize_value(JSON.parse(path.read))
   def json_ready(value) = Ast::Merge.json_ready(value)
 
+  before do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+  end
+
   it "conforms to the Go source-family fixtures" do
     feature = read_json(fixtures_root.join("diagnostics", "slice-109-go-family-feature-profile",
       "go-feature-profile.json"))
@@ -27,6 +35,7 @@ RSpec.describe Go::Merge do
     merge = described_class.merge_go(merge_fixture[:template], merge_fixture[:destination], "go")
     expect(merge[:ok]).to eq(merge_fixture.dig(:expected, :ok))
     expect(merge[:output]).to eq(merge_fixture.dig(:expected, :output))
+    expect(merge[:policies]).to eq([{surface: "array", name: "destination_preferred_array"}])
 
     backends_fixture = read_json(fixtures_root.join("diagnostics", "slice-113-go-family-backends", "go-backends.json"))
     expect(described_class.available_go_backends.map(&:to_h)).to eq([{id: "kreuzberg-language-pack",
@@ -74,6 +83,40 @@ RSpec.describe Go::Merge do
     )
     expect(Ast::Merge.conformance_fixture_path(canonical_manifest, "go", "merge")).to eq(
       %w[go slice-112-merge module-merge.json]
+    )
+  end
+
+  it "merges complete Go files with the destination winning shared declarations" do
+    result = described_class.merge_go(
+      "package main\n\nfunc shared() int { return 1 }\n\nfunc added() {}\n",
+      "// Package docs.\npackage main\n\nfunc shared() int { return 2 }\n",
+      "go"
+    )
+
+    expect(result).to eq(
+      ok: true, diagnostics: [], policies: [{surface: "array", name: "destination_preferred_array"}],
+      output: "// Package docs.\npackage main\n\nfunc shared() int { return 2 }\n\nfunc added() {}\n"
+    )
+  end
+
+  it "keeps the destination bytes around a Go snippet" do
+    destination = "\uFEFF// package docs, not a clause\r\n\r\nfunc keep() {}\r\n"
+
+    expect(described_class.merge_go("func keep() {}\n", destination, "go")).to include(ok: true, output: destination)
+  end
+
+  it "reports which Go source failed to parse" do
+    broken = "package main\nfunc {"
+    valid = "package main\n"
+
+    expect(described_class.merge_go(broken, valid, "go")).to include(
+      ok: false, diagnostics: [include(severity: "error", category: "parse_error")], policies: []
+    )
+    expect(described_class.merge_go(valid, broken, "go")).to include(
+      ok: false, diagnostics: [include(severity: "error", category: "destination_parse_error")], policies: []
+    )
+    expect(described_class.merge_go(valid, valid, "gomod")).to include(
+      ok: false, diagnostics: [include(category: "unsupported_feature")]
     )
   end
 

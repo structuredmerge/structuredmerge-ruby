@@ -79,32 +79,13 @@ module Parslet
         return unsupported_feature_result("Unsupported TOML dialect #{dialect}.") unless dialect == "toml"
 
         template_parse = parse_toml(template_source, dialect, backend: BACKEND.id)
-        return provider_parse_failure(:template_parse_error, template_parse) unless template_parse[:ok]
+        return provider_parse_failure(:parse_error, template_parse) unless template_parse[:ok]
 
         destination_parse = parse_toml(destination_source, dialect, backend: BACKEND.id)
         return provider_parse_failure(:destination_parse_error, destination_parse) unless destination_parse[:ok]
 
-        output = SmartMerger.new(
-          template_source,
-          destination_source,
-          preference: :destination,
-          add_template_only_nodes: true
-        ).merge_result.to_toml
-
-        {
-          ok: true,
-          diagnostics: [],
-          output: output,
-          policies: [::Toml::Merge::DESTINATION_WINS_ARRAY_POLICY]
-        }
-      rescue ::Toml::Merge::TemplateParseError => e
-        {ok: false, diagnostics: [{severity: "error", category: "template_parse_error", message: e.message}],
-         policies: []}
-      rescue ::Toml::Merge::DestinationParseError => e
-        {ok: false, diagnostics: [{severity: "error", category: "destination_parse_error", message: e.message}],
-         policies: []}
-      rescue => e
-        {ok: false, diagnostics: [{severity: "error", category: "merge_error", message: e.message}], policies: []}
+        ::Toml::Merge.merge_toml(template_source, destination_source, dialect,
+          backend: ::Toml::Merge::TREE_SITTER_BACKEND_REFERENCE.id)
       end
 
       def unsupported_feature_result(message)
