@@ -212,7 +212,12 @@ module Markdown
         return unsupported_feature_result("Unsupported Markdown backend #{resolved_backend}.")
       end
 
-      result = typed_core_provider.merge2(incoming_source: template_source, current_source: destination_source)
+      markdown_merge_result(
+        typed_core_provider.merge2(incoming_source: template_source, current_source: destination_source)
+      )
+    end
+
+    def markdown_merge_result(result)
       diagnostics = result.fetch(:diagnostics).map do |diagnostic|
         {severity: diagnostic.fetch(:severity).to_s, category: diagnostic.fetch(:category).to_s,
          message: diagnostic.fetch(:message)}
@@ -624,6 +629,7 @@ module Markdown
       :parse_markdown,
       :match_markdown_owners,
       :merge_markdown,
+      :markdown_merge_result,
       :markdown_embedded_families,
       :markdown_discovered_surfaces,
       :markdown_delegated_child_operations,

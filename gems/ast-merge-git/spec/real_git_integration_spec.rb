@@ -445,7 +445,7 @@ RSpec.describe "ast-merge-git executable" do
     expect(repository.join(path).binread).to eq("#{base}fn ours() {}\nfn theirs() {}\n")
   end
 
-  it "runs the exact Bash selector where baseline text merge conflicts" do
+  it "runs the exact Bash selector and conflicts where both sides add at one place" do
     skip_for(
       engine: "ruby",
       versions: "head",
@@ -477,8 +477,11 @@ RSpec.describe "ast-merge-git executable" do
 
     expect(baseline_status.exitstatus).to eq(1)
     expect(baseline_output).to include("<<<<<<< baseline-ours.json")
-    expect(status.exitstatus).to eq(0), stderr
-    expect(repository.join(path).binread).to eq("#{base}ours() { :; }\ntheirs() { :; }\n")
+    # Order matters in a shell script, so the walk cannot choose one.
+    expect(status.exitstatus).to eq(1), stderr
+    expect(repository.join(path).binread).to eq(
+      "#{base}<<<<<<< ours\nours() { :; }\n||||||| base\n=======\ntheirs() { :; }\n>>>>>>> theirs\n"
+    )
   end
 
   it "runs the exact TypeScript selector where baseline text merge conflicts" do
