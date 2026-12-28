@@ -31,23 +31,20 @@ module Ruby
     extend self
     include Ast::Merge::SourceRegionReportSupport
 
+    autoload :CoreMerge, "ruby/merge/core_merge"
     autoload :TypedCoreProvider, "ruby/merge/typed_core_provider"
 
     PACKAGE_NAME = "ruby-merge"
     TREE_SITTER_BACKEND = TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND
-    DESTINATION_WINS_ARRAY_POLICY = {surface: "array", name: "destination_wins_array"}.freeze
+    DESTINATION_PREFERRED_ARRAY_POLICY = {surface: "array", name: "destination_preferred_array"}.freeze
     DEFAULT_METHOD_MOVE_POLICY = "destination_order"
+    # The core walk parses with its own tree-sitter runtime, whichever of these is named.
+    CORE_BACKENDS = [TREE_SITTER_BACKEND.id, "tslp", "rust_tslp"].freeze
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
     TslpSpan = Struct.new(:start_row, :start_col, :end_row, :end_col, keyword_init: true)
     TslpStructureItem = Struct.new(:kind, :name, :span, keyword_init: true)
     TslpImportItem = Struct.new(:source, :span, keyword_init: true)
     TslpProcessAnalysis = Struct.new(:structure, :imports, keyword_init: true)
-    PERCENT_ARRAY_DELIMITER_PAIRS = {
-      "[" => "]",
-      "(" => ")",
-      "{" => "}",
-      "<" => ">"
-    }.freeze
     REQUIRE_PATTERN = /^\s*require(?:_relative)?\s+["']([^"']+)["']/
     CLASS_PATTERN = /^\s*class\s+([A-Z]\w*(?:::\w+)*)/
     MODULE_PATTERN = /^\s*module\s+([A-Z]\w*(?:::\w+)*)/
@@ -56,8 +53,6 @@ module Ruby
       ((?:self\.)?)
       ([a-zA-Z_]\w*[!?=]?|\[\]=?|\+@|-@|\*\*|<<|>>|<=>|===|==|=~|!~|!=|[+\-*/%&|^<>]=?|[!~`])
     }x
-    CONSTANT_ASSIGNMENT_PATTERN = /^(\s*)([A-Z]\w*)\s*=/
-    CONSTANT_HASH_ASSIGNMENT_PATTERN = /^(\s*)([A-Z]\w*)\s*=\s*\{/
 
     def register_backend!
       BACKEND_REGISTRY.mutex.synchronize do
@@ -76,19 +71,12 @@ module Ruby
       {
         family: "ruby",
         supported_dialects: ["ruby"],
-        supported_policies: [DESTINATION_WINS_ARRAY_POLICY]
+        supported_policies: [DESTINATION_PREFERRED_ARRAY_POLICY]
       }
     end
 
     def available_ruby_backends
       ruby_backend_available_for_analysis?(TREE_SITTER_BACKEND.id) ? [TREE_SITTER_BACKEND] : []
-    end
-
-    def ruby_tslp_capability_profile
-      {
-        import_records: TreeHaver::BackendRegistry.tag_available?(:tslp_ruby_import_records),
-        top_level_call_records: TreeHaver::BackendRegistry.tag_available?(:tslp_ruby_top_level_call_records)
-      }
     end
 
     def ruby_backend_feature_profile(backend: nil)
@@ -238,109 +226,24 @@ module Ruby
       ).to_h
     end
 
-    def merge_ruby(template_source, destination_source, dialect, backend: nil, merge_template_requires: false,
-      method_move_policy: DEFAULT_METHOD_MOVE_POLICY)
-      template = parse_ruby(template_source, dialect, backend: backend)
-      return template unless template[:ok]
+    # Merge a template into a destination by the core walk. The destination is
+    # preferred, keeps its order, and gains what only the template has,
+    # +require+ calls included.
+    def merge_ruby(template_source, destination_source, dialect, backend: nil)
+      return unsupported_feature_result("Unsupported Ruby dialect #{dialect}.") unless dialect == "ruby"
 
-      method_move_policy = normalize_method_move_policy(method_move_policy)
-
-      destination = parse_ruby(destination_source, dialect, backend: backend)
-      unless destination[:ok]
-        return {
-          ok: false,
-          diagnostics: destination[:diagnostics].map do |diagnostic|
-            (diagnostic[:category] == "parse_error") ? diagnostic.merge(category: "destination_parse_error") : diagnostic
-          end,
-          policies: []
-        }
+      requested = backend.to_s
+      unless requested.empty? || CORE_BACKENDS.include?(requested)
+        return unsupported_feature_result("Unsupported Ruby backend #{requested}.")
       end
 
-      destination_context = ruby_tslp_merge_context(destination.fetch(:analysis), role: "destination")
-      return destination_context unless destination_context[:ok]
+      result = typed_core_provider.merge2(incoming_source: template_source, current_source: destination_source,
+        dialect: :ruby)
+      CoreMerge.merge2_result(result, policies: [DESTINATION_PREFERRED_ARRAY_POLICY])
+    end
 
-      template_context = ruby_tslp_merge_context(template.fetch(:analysis), role: "template")
-      return template_context unless template_context[:ok]
-
-      destination_requires = destination_context.fetch(:requires)
-      template_requires = template_context.fetch(:requires)
-      destination_declarations = destination_context.fetch(:declarations)
-      template_declarations = template_context.fetch(:declarations)
-      template_declarations_by_key = template_declarations.to_h { |entry| [entry[:merge_key], entry] }
-      intra_owner_merges = ruby_intra_owner_merge_plan(template_declarations, destination_declarations)
-      namespace_conflicts = ruby_namespace_form_conflicts(template_declarations, destination_declarations)
-      namespace_equivalence_available = TreeHaver::BackendRegistry.tag_available?(
-        :tslp_ruby_namespace_form_equivalence
-      )
-      unless namespace_conflicts.empty? || namespace_equivalence_available
-        conflicts = namespace_conflicts.join(", ")
-        return unsupported_feature_result(
-          "ruby-merge cannot reconcile equivalent Ruby namespace declaration forms with the active TSLP records: " \
-          "#{conflicts}. Use a native Ruby provider for native Ruby merging, or report missing Ruby namespace " \
-          "ownership records to tree-sitter-language-pack."
-        )
-      end
-      if !namespace_conflicts.empty? && TreeHaver::BackendRegistry.tag_available?(:tslp_ruby_namespace_form_equivalence)
-        template_declarations += qualified_nested_declaration_entries(template_declarations)
-        template_declarations_by_key = template_declarations.to_h { |entry| [entry[:merge_key], entry] }
-      end
-      destination_paths = destination_declarations.to_h { |entry| [entry[:merge_key], true] }
-      sections = []
-      preamble = destination_context.fetch(:preamble)
-      sections << {text: preamble} unless preamble.empty?
-      requires = if merge_template_requires
-        merge_ruby_requires(destination_requires,
-          template_requires)
-      else
-        destination_requires
-      end
-      require_block = requires.map { |entry| entry[:text] }.join("\n").strip
-      sections << ruby_top_level_section(require_block, requires) unless require_block.empty?
-      sections.concat(
-        destination_declarations.map do |entry|
-          ruby_top_level_section(
-            merge_ruby_declaration_entry(template_declarations_by_key[entry[:merge_key]], entry)[:text],
-            [entry]
-          )
-        end
-      )
-      sections.concat(
-        template_declarations.reject do |entry|
-          destination_paths[entry[:merge_key]] ||
-            namespace_wrapper_matched?(entry, template_declarations, destination_paths)
-        end.map { |entry| {text: entry[:text]} }
-      )
-      destination_footer = destination_context.fetch(:footer)
-      sections << {text: destination_footer} unless destination_footer.empty?
-
-      output = emit_ruby_top_level_sections(destination_source, sections)
-      matching_reports = [ruby_method_move_detection(template_source, destination_source, dialect)]
-      moved_method_count = matching_reports.sum do |report|
-        Array(report[:matches]).count { |entry| entry[:moved] }
-      end
-
-      {
-        ok: true,
-        diagnostics: [],
-        output: output,
-        policies: [DESTINATION_WINS_ARRAY_POLICY],
-        matching_reports: matching_reports,
-        merge_planning: {
-          method_move_policy: method_move_policy,
-          method_move_detection: {
-            matching_id: "ruby-tslp-method-move-detection",
-            moved_method_count: moved_method_count,
-            preserves_destination_order: method_move_policy == DEFAULT_METHOD_MOVE_POLICY,
-            suppresses_duplicate_moved_methods: method_move_policy == DEFAULT_METHOD_MOVE_POLICY,
-            override_scope: "per_file_recipe"
-          },
-          intra_owner_merges: {
-            strategy: "destination_wins_scoped_owner_body",
-            merge_count: intra_owner_merges.length,
-            merges: intra_owner_merges
-          }
-        }
-      }
+    def typed_core_provider
+      @typed_core_provider ||= TypedCoreProvider.new
     end
 
     def ruby_discovered_surfaces(analysis)
@@ -1145,7 +1048,7 @@ module Ruby
         ok: true,
         diagnostics: [],
         output: "#{lines.join("\n").sub(/\n+\z/, "")}\n",
-        policies: [DESTINATION_WINS_ARRAY_POLICY]
+        policies: [DESTINATION_PREFERRED_ARRAY_POLICY]
       }
     end
 
@@ -1350,28 +1253,6 @@ module Ruby
       }
     end
 
-    def collect_ruby_preamble(source)
-      lines = normalize_source(source).split("\n")
-      preamble = []
-      lines.each do |line|
-        break unless line.strip.empty? || comment_line?(line)
-
-        preamble << line.rstrip
-      end
-      preamble.join("\n").strip
-    end
-
-    def ruby_file_footer_text(source)
-      regions = ruby_source_regions(source).fetch(:regions)
-      footer = regions.reverse.find do |region|
-        region[:region_kind] == "interstitial" && region[:position] == "file_footer"
-      end
-      content = footer.to_h.fetch(:content, "").strip
-      return "" if content.empty?
-
-      (content.lines.any? { |line| !line.strip.empty? && !comment_line?(line) }) ? "" : content
-    end
-
     def collect_parse_errors(node)
       raise TreeHaver::NotAvailable, "Ruby parse returned no root node" unless node
       return unless node.respond_to?(:has_error?) && node.has_error?
@@ -1567,71 +1448,6 @@ module Ruby
       end
     end
 
-    def merge_ruby_requires(destination_requires, template_requires)
-      destination_paths = destination_requires.to_h { |entry| [entry[:path], true] }
-      destination_requires + template_requires.reject { |entry| destination_paths[entry[:path]] }
-    end
-
-    def ruby_tslp_merge_context(analysis, role:)
-      source = analysis.fetch(:source)
-      process_analysis = analysis[:tree_haver_process_analysis]
-      unsupported_lines = ruby_tslp_unsupported_top_level_lines(source, process_analysis)
-      unless unsupported_lines.empty?
-        return unsupported_feature_result(
-          "ruby-merge can only merge TSLP-record-backed top-level Ruby declarations and imports; #{role} has " \
-          "unsupported top-level content on line(s) #{unsupported_lines.join(", ")}. Use a native Ruby provider " \
-          "for native Ruby merging, or report missing Ruby process records to tree-sitter-language-pack."
-        )
-      end
-
-      {
-        ok: true,
-        source: source,
-        preamble: ruby_tslp_file_preamble_text(source, process_analysis),
-        requires: ruby_process_import_entries(source, process_analysis),
-        declarations: collect_ruby_declaration_entries(source, process_analysis: process_analysis),
-        footer: ruby_tslp_file_footer_text(source, process_analysis)
-      }
-    end
-
-    def ruby_tslp_unsupported_top_level_lines(source, process_analysis)
-      lines = normalize_source(source).split("\n", -1)
-      claimed = ruby_tslp_claimed_line_indexes(lines, process_analysis)
-      lines.each_index.filter_map do |index|
-        next if claimed.include?(index)
-
-        line = lines[index]
-        next if line.strip.empty? || comment_line?(line)
-
-        index + 1
-      end
-    end
-
-    def ruby_tslp_claimed_line_indexes(lines, process_analysis)
-      claimed = Set.new
-      ruby_top_level_process_structure_items(process_analysis).each do |item|
-        start_index = attached_comment_start_index(lines, item.span.start_row)
-        (start_index..item.span.end_row).each { |line_index| claimed.add(line_index) }
-      end
-      Array(process_analysis&.imports).each do |item|
-        (item.span.start_row..item.span.end_row).each { |line_index| claimed.add(line_index) }
-      end
-      claimed
-    end
-
-    def ruby_process_import_entries(source, process_analysis)
-      lines = normalize_source(source).split("\n")
-      Array(process_analysis&.imports).map do |item|
-        text = lines[item.span.start_row..item.span.end_row].to_a.join("\n").rstrip
-        {
-          path: "/requires/#{item.source}",
-          text: text,
-          start_index: item.span.start_row,
-          end_index: item.span.end_row
-        }
-      end
-    end
-
     def ruby_analysis_require_owners(source, process_analysis)
       imports = Array(process_analysis&.imports)
       unless imports.empty?
@@ -1675,32 +1491,6 @@ module Ruby
       return false if process_analysis
 
       REQUIRE_PATTERN.match?(line)
-    end
-
-    def ruby_tslp_file_footer_text(source, process_analysis)
-      lines = normalize_source(source).split("\n")
-      claimed = ruby_tslp_claimed_line_indexes(lines, process_analysis)
-      footer_indexes = []
-      (lines.length - 1).downto(0) do |index|
-        break if claimed.include?(index)
-        break unless lines[index].strip.empty? || comment_line?(lines[index])
-
-        footer_indexes.unshift(index)
-      end
-      lines.values_at(*footer_indexes).join("\n").strip
-    end
-
-    def ruby_tslp_file_preamble_text(source, process_analysis)
-      lines = normalize_source(source).split("\n")
-      claimed = ruby_tslp_claimed_line_indexes(lines, process_analysis)
-      preamble_indexes = []
-      lines.each_index do |index|
-        break if claimed.include?(index)
-        break unless lines[index].strip.empty? || comment_line?(lines[index])
-
-        preamble_indexes << index
-      end
-      lines.values_at(*preamble_indexes).join("\n").strip
     end
 
     def collect_ruby_declaration_entries(source, process_analysis: nil)
@@ -1830,44 +1620,6 @@ module Ruby
       end
     end
 
-    def ruby_top_level_section(text, entries)
-      positioned_entries = entries.select do |entry|
-        entry[:start_index].is_a?(Integer) && entry[:end_index].is_a?(Integer)
-      end
-      return {text: text} if positioned_entries.empty?
-
-      {
-        text: text,
-        start_index: positioned_entries.map { |entry| entry[:start_index] }.min,
-        end_index: positioned_entries.map { |entry| entry[:end_index] }.max
-      }
-    end
-
-    def emit_ruby_top_level_sections(destination_source, sections)
-      lines = normalize_source(destination_source).split("\n", -1)
-      emitted = sections.reject { |section| section[:text].to_s.strip.empty? }
-      previous = nil
-      output = +""
-
-      emitted.each do |section|
-        output << ruby_top_level_section_separator(lines, previous, section) if previous
-        output << section.fetch(:text).strip
-        previous = section
-      end
-
-      "#{output.strip}\n"
-    end
-
-    def ruby_top_level_section_separator(lines, previous, current)
-      return "\n\n" unless previous[:end_index].is_a?(Integer) && current[:start_index].is_a?(Integer)
-      return "\n\n" unless current[:start_index] > previous[:end_index]
-
-      gap = lines[(previous[:end_index] + 1)...current[:start_index]].to_a
-      return "\n\n" if gap.empty?
-
-      "\n#{gap.join("\n")}\n"
-    end
-
     def ruby_top_level_process_structure_items(process_analysis)
       items = Array(process_analysis&.structure).select do |item|
         ruby_process_structure_kind(item) && !item.name.to_s.empty?
@@ -1918,59 +1670,6 @@ module Ruby
       index = declaration_index.to_i
       index -= 1 while index.positive? && comment_line?(lines[index - 1])
       index
-    end
-
-    def merge_ruby_declaration_entry(template_entry, destination_entry)
-      return destination_entry unless template_entry
-
-      merged_text = merge_declaration_hash_constants(template_entry[:text], destination_entry[:text])
-      merged_text = merge_declaration_body_constants(template_entry[:text], merged_text)
-      merged_text = merge_declaration_body_methods(template_entry[:text], merged_text)
-      merged_text = merge_nested_body_declarations(template_entry[:text], merged_text)
-      destination_entry.merge(
-        text: merged_text
-      )
-    end
-
-    def ruby_intra_owner_merge_plan(template_entries, destination_entries)
-      template_by_key = template_entries.to_h { |entry| [entry[:merge_key], entry] }
-      destination_entries.flat_map do |destination_entry|
-        template_entry = template_by_key[destination_entry[:merge_key]]
-        next [] unless template_entry
-        next [] unless %w[class module].include?(destination_entry[:kind])
-
-        template_methods = direct_body_method_entries(template_entry[:text]).to_h { |entry| [entry[:signature], entry] }
-        direct_body_method_entries(destination_entry[:text]).filter_map do |destination_method|
-          template_method = template_methods[destination_method[:signature]]
-          next unless template_method
-          next if template_method[:body_text] == destination_method[:body_text]
-
-          {
-            owner_path: destination_entry[:path],
-            owner_kind: destination_entry[:kind],
-            owner_name: destination_entry[:name],
-            child_group: "methods",
-            child_signature: destination_method[:signature],
-            child_path: "#{destination_entry[:path]}/methods/#{destination_method[:signature]}",
-            decision: "destination_wins",
-            scope: "owner_body"
-          }
-        end
-      end
-    end
-
-    def ruby_namespace_form_conflicts(template_entries, destination_entries)
-      destination_names = destination_entries.to_h do |entry|
-        ["#{entry[:kind]}:#{entry[:name]}", true]
-      end
-      template_entries.flat_map do |entry|
-        direct_body_declaration_entries(entry[:text]).filter_map do |nested_entry|
-          compact_key = "#{nested_entry[:kind]}:#{entry[:name]}::#{nested_entry[:name]}"
-          next unless destination_names[compact_key]
-
-          "#{entry[:name]}::#{nested_entry[:name]}"
-        end
-      end.uniq
     end
 
     def source_owner_identity_entry(kind:, name:, parent_scope:, address:, content:)
@@ -2072,230 +1771,12 @@ module Ruby
       end
     end
 
-    def qualified_nested_declaration_entries(entries)
-      entries.flat_map do |entry|
-        direct_body_declaration_entries(entry[:text]).map do |nested_entry|
-          root_name = entry[:name]
-          nested_name = nested_entry[:name]
-          qualified_name = nested_name.include?("::") ? nested_name : "#{root_name}::#{nested_name}"
-          nested_entry.merge(
-            name: qualified_name,
-            path: "/declarations/#{qualified_name}",
-            merge_key: "#{nested_entry[:kind]}:#{qualified_name}",
-            text: normalize_declaration_text_indent(nested_entry[:text]),
-            namespace_root_merge_key: entry[:merge_key]
-          )
-        end
-      end
-    end
-
-    def normalize_declaration_text_indent(text)
-      lines = text.to_s.split("\n")
-      base_indent = lines.first.to_s[/\A\s*/].to_s
-      return text if base_indent.empty?
-
-      lines.map do |line|
-        line.start_with?(base_indent) ? line[base_indent.length..].to_s : line
-      end.join("\n")
-    end
-
-    def namespace_wrapper_matched?(entry, candidates, matched)
-      children = candidates.select { |candidate| candidate[:namespace_root_merge_key] == entry[:merge_key] }
-      return false if children.empty?
-      unless direct_body_method_entries(entry[:text]).empty? && direct_body_constant_entries(entry[:text]).empty?
-        return false
-      end
-
-      children.all? { |child| matched[child[:merge_key]] }
-    end
-
-    def merge_declaration_hash_constants(template_text, destination_text)
-      template_blocks = constant_hash_blocks(template_text).to_h { |block| [block[:constant], block] }
-      destination_blocks = constant_hash_blocks(destination_text)
-      return destination_text if template_blocks.empty? || destination_blocks.empty?
-
-      output = destination_text.dup
-      destination_blocks.reverse_each do |destination_block|
-        template_block = template_blocks[destination_block[:constant]]
-        next unless template_block
-
-        template_hash = RubyHashLiteralProjector.new(template_block[:hash_source]).call
-        destination_hash = RubyHashLiteralProjector.new(destination_block[:hash_source]).call
-        merged_hash = merge_ruby_hash_literals(template_hash, destination_hash)
-        rendered = "#{destination_block[:prefix]}#{render_ruby_hash_literal(merged_hash,
-          destination_block[:base_indent])}"
-        output[destination_block[:range]] = rendered
-      rescue ArgumentError
-        next
-      end
-      output
-    end
-
-    def merge_declaration_body_constants(template_text, destination_text)
-      template_constants = direct_body_constant_entries(template_text)
-      destination_constants = direct_body_constant_entries(destination_text)
-      return destination_text if template_constants.empty?
-
-      merged_text = merge_matched_array_constants(template_constants, destination_constants, destination_text)
-      destination_names = destination_constants.map { |entry| entry[:name] }.to_h { |name| [name, true] }
-      missing_constants = template_constants.reject { |entry| destination_names[entry[:name]] }
-      return merged_text if missing_constants.empty?
-
-      insert_declaration_body_blocks(merged_text, missing_constants.map do |entry|
-        entry[:text]
-      end, placement: :after_opening)
-    end
-
-    def merge_matched_array_constants(template_constants, destination_constants, destination_text)
-      template_by_name = template_constants.to_h { |entry| [entry[:name], entry] }
-      output = destination_text.dup
-      destination_constants.reverse_each do |destination_entry|
-        template_entry = template_by_name[destination_entry[:name]]
-        next unless template_entry
-
-        merged_text = merge_array_constant_text(template_entry[:text], destination_entry[:text])
-        next unless merged_text
-
-        output[destination_entry[:range]] = merged_text
-      end
-      output
-    end
-
-    def merge_array_constant_text(template_text, destination_text)
-      template_match = template_text.match(/\A(\s*[A-Z]\w*\s*=\s*)\[(.*)\]\z/)
-      destination_match = destination_text.match(/\A(\s*[A-Z]\w*\s*=\s*)\[(.*)\]\z/)
-      unless template_match && destination_match
-        return merge_percent_array_constant_text(template_text, destination_text) ||
-            merge_multiline_array_constant_text(template_text, destination_text)
-      end
-
-      destination_elements = split_ruby_array_elements(destination_match[2])
-      template_elements = split_ruby_array_elements(template_match[2])
-      destination_keys = destination_elements.map do |element|
-        normalize_array_element_key(element)
-      end.to_h { |key| [key, true] }
-      appended = template_elements.reject { |element| destination_keys[normalize_array_element_key(element)] }
-      return destination_text if appended.empty?
-
-      "#{destination_match[1]}[#{(destination_elements + appended).join(", ")}]"
-    end
-
-    def merge_percent_array_constant_text(template_text, destination_text)
-      template_match = parse_percent_array_constant_text(template_text)
-      destination_match = parse_percent_array_constant_text(destination_text)
-      return unless template_match && destination_match
-
-      destination_elements = destination_match[:body].split(/\s+/).reject(&:empty?)
-      template_elements = template_match[:body].split(/\s+/).reject(&:empty?)
-      destination_keys = destination_elements.to_h { |element| [element, true] }
-      appended = template_elements.reject { |element| destination_keys[element] }
-      return destination_text if appended.empty?
-
-      "#{destination_match[:prefix]}#{(destination_elements + appended).join(" ")}#{destination_match[:closing]}"
-    end
-
-    def parse_percent_array_constant_text(text)
-      match = text.match(/\A(?<head>\s*[A-Z]\w*\s*=\s*%[wWiI])(?<opening>[^\s[:alnum:]])(?<content>.*)\z/)
-      return unless match
-
-      closing = PERCENT_ARRAY_DELIMITER_PAIRS.fetch(match[:opening], match[:opening])
-      content = match[:content]
-      return unless content.end_with?(closing)
-
-      {
-        prefix: "#{match[:head]}#{match[:opening]}",
-        body: content[0...-closing.length],
-        closing: closing
-      }
-    end
-
-    def merge_multiline_array_constant_text(template_text, destination_text)
-      template_match = template_text.match(/\A(\s*[A-Z]\w*\s*=\s*\[\n)(.*)(\n\s*\])\z/m)
-      destination_match = destination_text.match(/\A(\s*[A-Z]\w*\s*=\s*\[\n)(.*)(\n\s*\])\z/m)
-      return unless template_match && destination_match
-
-      destination_elements = multiline_array_elements(destination_match[2])
-      template_elements = multiline_array_elements(template_match[2])
-      destination_keys = destination_elements.map do |element|
-        normalize_array_element_key(element[:value])
-      end.to_h { |key| [key, true] }
-      appended = template_elements.reject { |element| destination_keys[normalize_array_element_key(element[:value])] }
-      return destination_text if appended.empty?
-
-      insertion_prefix = destination_elements.last&.dig(:indent) || template_elements.first&.dig(:indent) || "  "
-      body = append_multiline_array_elements(destination_match[2], appended, insertion_prefix)
-      "#{destination_match[1]}#{body}#{destination_match[3]}"
-    end
-
-    def merge_declaration_body_methods(template_text, destination_text)
-      template_methods = direct_body_method_entries(template_text)
-      destination_methods = direct_body_method_entries(destination_text)
-      return destination_text if template_methods.empty?
-
-      destination_method_signatures = destination_methods.map do |entry|
-        entry[:signature]
-      end.to_h { |signature| [signature, true] }
-      missing_methods = template_methods.reject { |entry| destination_method_signatures[entry[:signature]] }
-      return destination_text if missing_methods.empty?
-
-      public_methods, visibility_methods = missing_methods.partition { |entry| entry[:visibility] == "public" }
-      merged_text = destination_text
-      unless public_methods.empty?
-        merged_text = insert_declaration_body_blocks(
-          merged_text,
-          public_methods.map { |entry| entry[:body_text] },
-          before_visibility: !direct_visibility_section_present?(merged_text, "public")
-        )
-      end
-      visibility_methods.group_by { |entry| entry[:visibility] }.each do |visibility, entries|
-        blocks = if direct_visibility_section_present?(merged_text, visibility)
-          merged_text = insert_declaration_body_blocks(merged_text, entries.map do |entry|
-            entry[:body_text]
-          end, before_visibility: false)
-          next
-        else
-          entries.map { |entry| entry[:text] }
-        end
-        merged_text = insert_declaration_body_blocks(merged_text, blocks)
-      end
-      merged_text
-    end
-
-    def merge_nested_body_declarations(template_text, destination_text)
-      template_entries = direct_body_declaration_entries(template_text)
-      destination_entries = direct_body_declaration_entries(destination_text)
-      return destination_text if template_entries.empty? || destination_entries.empty?
-
-      template_by_path = template_entries.to_h { |entry| [entry[:merge_key], entry] }
-      output = destination_text.dup
-      destination_entries.reverse_each do |destination_entry|
-        template_entry = template_by_path[destination_entry[:merge_key]]
-        next unless template_entry
-
-        output[destination_entry[:range]] = merge_ruby_declaration_entry(template_entry, destination_entry)[:text]
-      end
-
-      destination_paths = destination_entries.map { |entry| entry[:merge_key] }.to_h { |path| [path, true] }
-      missing_entries = template_entries.reject { |entry| destination_paths[entry[:merge_key]] }
-      return output if missing_entries.empty?
-
-      insert_declaration_body_blocks(output, missing_entries.map { |entry| entry[:text] })
-    end
-
     def unsupported_feature_result(message)
       {
         ok: false,
         diagnostics: [{severity: "error", category: "unsupported_feature", message: message}],
         policies: []
       }
-    end
-
-    def normalize_method_move_policy(policy)
-      normalized = policy.to_s.strip
-      normalized = DEFAULT_METHOD_MOVE_POLICY if normalized.empty?
-      return normalized if normalized == DEFAULT_METHOD_MOVE_POLICY
-
-      raise ArgumentError, "Unsupported Ruby method move policy #{policy.inspect}"
     end
 
     private
@@ -2453,266 +1934,6 @@ module Ruby
       )
     end
 
-    def compact_region(region)
-      region.reject { |_key, value| value.nil? }
-    end
-
-    RubyHashNode = Struct.new(:pairs, :inline, :trailing_comma, keyword_init: true)
-    RubyHashPair = Struct.new(:key, :key_source, :delimiter, :value, keyword_init: true)
-    RubyScalarNode = Struct.new(:source, keyword_init: true)
-
-    # Projects Ruby hash literals into source-preserving merge nodes.
-    class RubyHashLiteralProjector
-      def initialize(source)
-        @source = source.to_s
-      end
-
-      def call
-        tree = TreeHaver.parser_for(:ruby, backend_type: :tree_sitter).parse(source)
-        root = if tree.respond_to?(:parse_result)
-          tree.parse_result.value
-        else
-          tree.root_node
-        end
-        hash_node = root_hash_node(root)
-        raise ArgumentError, "expected Ruby hash literal" unless hash_node?(hash_node)
-
-        project_hash_node(hash_node)
-      end
-
-      private
-
-      attr_reader :source
-
-      def root_hash_node(root)
-        return root if hash_node?(root)
-        return root.statements&.body&.first if root.respond_to?(:statements)
-
-        child_nodes(root).find { |child| hash_node?(child) }
-      end
-
-      def hash_node?(node)
-        %w[hash hash_node].include?(node&.type.to_s)
-      end
-
-      def project_hash_node(node)
-        pairs = hash_pair_nodes(node).map do |assoc|
-          key_node, value_node = hash_pair_key_value_nodes(assoc)
-          key = project_hash_key(key_node, hash_pair_operator(assoc))
-          RubyHashPair.new(
-            key: key.fetch(:key),
-            key_source: key.fetch(:key_source),
-            delimiter: key.fetch(:delimiter),
-            value: project_hash_value(value_node)
-          )
-        end
-        RubyHashNode.new(
-          pairs: pairs,
-          inline: !node_source(node).include?("\n"),
-          trailing_comma: trailing_comma?(node)
-        )
-      end
-
-      def project_hash_value(node)
-        return project_hash_node(node) if hash_node?(node)
-
-        RubyScalarNode.new(source: node_source(node).rstrip)
-      end
-
-      def project_hash_key(key_node, operator)
-        delimiter = (operator.to_s == "=>") ? "=>" : ":"
-        if delimiter == ":"
-          {
-            key: hash_key_value(key_node),
-            key_source: node_source(key_node).delete_suffix(":"),
-            delimiter: delimiter
-          }
-        elsif %w[symbol_node simple_symbol].include?(key_node.type.to_s) && node_source(key_node).start_with?(":")
-          {
-            key: hash_key_value(key_node),
-            key_source: node_source(key_node),
-            delimiter: delimiter
-          }
-        elsif %w[string_node string].include?(key_node.type.to_s)
-          {
-            key: hash_key_value(key_node),
-            key_source: node_source(key_node),
-            delimiter: delimiter
-          }
-        else
-          {
-            key: hash_key_value(key_node),
-            key_source: node_source(key_node),
-            delimiter: delimiter
-          }
-        end
-      end
-
-      def hash_pair_nodes(node)
-        return Array(node.elements) if node.respond_to?(:elements)
-
-        child_nodes(node).select { |child| child.type.to_s == "pair" }
-      end
-
-      def hash_pair_key_value_nodes(pair)
-        return [pair.key, pair.value] if pair.respond_to?(:key) && pair.respond_to?(:value)
-
-        named = child_nodes(pair).reject { |child| punctuation_node?(child) }
-        [named.first, named.last]
-      end
-
-      def hash_pair_operator(pair)
-        return pair.operator if pair.respond_to?(:operator)
-
-        all_child_nodes(pair).find { |child| %w[: =>].include?(child.type.to_s) }&.type
-      end
-
-      def hash_key_value(node)
-        return node.unescaped.to_s if node.respond_to?(:unescaped)
-
-        text = node_source(node)
-        return text.delete_prefix(":") if text.start_with?(":")
-        return text[1...-1] if node.type.to_s == "string" && text.match?(/\A(["']).*\1\z/m)
-
-        text
-      end
-
-      def trailing_comma?(node)
-        if node.respond_to?(:elements) && node.respond_to?(:closing_loc)
-          return trailing_comma_between?(last_child_end: Array(node.elements).last.location.end_offset,
-            closing_start: node.closing_loc.start_offset)
-        end
-
-        last_pair = hash_pair_nodes(node).last
-        closing = all_child_nodes(node).reverse.find { |child| child.type.to_s == "}" }
-        return false unless last_pair && closing
-
-        trailing_comma_between?(last_child_end: node_end_offset(last_pair), closing_start: node_start_offset(closing))
-      end
-
-      def trailing_comma_between?(last_child_end:, closing_start:)
-        source.byteslice(last_child_end...closing_start).to_s.include?(",")
-      end
-
-      def child_nodes(node)
-        if node.respond_to?(:compact_child_nodes)
-          node.compact_child_nodes
-        elsif node.respond_to?(:named_children)
-          node.named_children
-        elsif node.respond_to?(:children)
-          node.children
-        else
-          []
-        end
-      end
-
-      def all_child_nodes(node)
-        if node.respond_to?(:compact_child_nodes)
-          node.compact_child_nodes
-        elsif node.respond_to?(:children)
-          node.children
-        else
-          child_nodes(node)
-        end
-      end
-
-      def punctuation_node?(node)
-        %w[{ } : => ,].include?(node.type.to_s)
-      end
-
-      def node_source(node)
-        return node.slice.to_s if node.respond_to?(:slice)
-        return node.text.to_s if node.respond_to?(:text)
-
-        source.byteslice(node_start_offset(node)...node_end_offset(node)).to_s
-      end
-
-      def node_start_offset(node)
-        return node.location.start_offset if node.respond_to?(:location)
-        return node.start_byte if node.respond_to?(:start_byte)
-
-        raise ArgumentError, "Ruby hash node does not expose a start offset"
-      end
-
-      def node_end_offset(node)
-        return node.location.end_offset if node.respond_to?(:location)
-        return node.end_byte if node.respond_to?(:end_byte)
-
-        raise ArgumentError, "Ruby hash node does not expose an end offset"
-      end
-    end
-
-    def constant_hash_blocks(text)
-      lines = text.to_s.split("\n", -1)
-      line_start_offsets = []
-      offset = 0
-      lines.each do |line|
-        line_start_offsets << offset
-        offset += line.length + 1
-      end
-
-      blocks = []
-      index = 0
-      while index < lines.length
-        line = lines[index]
-        match = CONSTANT_HASH_ASSIGNMENT_PATTERN.match(line)
-        unless match
-          index += 1
-          next
-        end
-
-        start_line = index
-        finish_line = hash_assignment_finish_line(lines, start_line)
-        if finish_line
-          block_source = lines[start_line..finish_line].join("\n")
-          hash_offset = block_source.index("{")
-          start_offset = line_start_offsets[start_line]
-          finish_offset = line_start_offsets[finish_line] + lines[finish_line].length
-          blocks << {
-            constant: match[2],
-            prefix: block_source[0...hash_offset],
-            hash_source: block_source[hash_offset..],
-            base_indent: match[1].length,
-            range: (start_offset...finish_offset)
-          }
-          index = finish_line + 1
-        else
-          index += 1
-        end
-      end
-      blocks
-    end
-
-    def hash_assignment_finish_line(lines, start_line)
-      depth = 0
-      in_string = nil
-      escape = false
-      start_line.upto(lines.length - 1) do |line_index|
-        lines[line_index].each_char do |char|
-          if in_string
-            if escape
-              escape = false
-            elsif char == "\\"
-              escape = true
-            elsif char == in_string
-              in_string = nil
-            end
-            next
-          end
-
-          if ['"', "'"].include?(char)
-            in_string = char
-          elsif char == "{"
-            depth += 1
-          elsif char == "}"
-            depth -= 1
-            return line_index if depth.zero?
-          end
-        end
-      end
-      nil
-    end
-
     def direct_body_method_entries(text)
       lines = text.to_s.split("\n")
       return [] if lines.length < 3
@@ -2778,295 +1999,10 @@ module Ruby
       entries
     end
 
-    def direct_body_constant_entries(text)
-      lines = text.to_s.split("\n")
-      return [] if lines.length < 3
-
-      line_start_offsets = []
-      offset = 0
-      lines.each do |line|
-        line_start_offsets << offset
-        offset += line.length + 1
-      end
-
-      entries = []
-      index = 1
-      while index < lines.length - 1
-        stripped = lines[index].strip
-        if stripped.empty? || comment_line?(lines[index])
-          index += 1
-          next
-        end
-
-        nested_declaration = declaration_for_line(lines[index])
-        if nested_declaration && %w[class module].include?(nested_declaration[:kind])
-          index = ruby_block_finish_index(lines, index) + 1
-          next
-        end
-
-        match = CONSTANT_ASSIGNMENT_PATTERN.match(lines[index])
-        unless match
-          index += 1
-          next
-        end
-
-        finish_index = constant_assignment_finish_index(lines, index)
-        entries << {
-          name: match[2],
-          text: lines[index..finish_index].join("\n").rstrip,
-          range: (line_start_offsets[index]...(line_start_offsets[finish_index] + lines[finish_index].length))
-        }
-        index = finish_index + 1
-      end
-      entries
-    end
-
-    def split_ruby_array_elements(source)
-      elements = []
-      start_index = 0
-      string_quote = nil
-      escape = false
-      source.each_char.with_index do |char, index|
-        if string_quote
-          if escape
-            escape = false
-          elsif char == "\\"
-            escape = true
-          elsif char == string_quote
-            string_quote = nil
-          end
-          next
-        end
-
-        if ['"', "'"].include?(char)
-          string_quote = char
-        elsif char == ","
-          elements << source[start_index...index].strip
-          start_index = index + 1
-        end
-      end
-      elements << source[start_index..].to_s.strip
-      elements.reject(&:empty?)
-    end
-
-    def normalize_array_element_key(element)
-      element.to_s.strip
-    end
-
-    def multiline_array_elements(source)
-      source.to_s.lines.filter_map do |line|
-        stripped = line.strip
-        next if stripped.empty? || stripped.start_with?("#")
-
-        {
-          indent: line[/\A\s*/],
-          value: stripped.sub(/,\z/, "")
-        }
-      end
-    end
-
-    def append_multiline_array_elements(destination_body, appended, insertion_prefix)
-      body_lines = destination_body.to_s.lines.map(&:chomp)
-      element_indexes = body_lines.each_index.select do |index|
-        stripped = body_lines[index].strip
-        !stripped.empty? && !stripped.start_with?("#")
-      end
-      trailing_comma = element_indexes.empty? || body_lines[element_indexes.last].strip.end_with?(",")
-
-      if trailing_comma
-        insertion_lines = appended.map { |element| "#{insertion_prefix}#{element[:value]}," }
-        return "#{destination_body.rstrip}\n#{insertion_lines.join("\n")}"
-      end
-
-      body_lines[element_indexes.last] = "#{body_lines[element_indexes.last]},"
-      insertion_lines = appended.each_with_index.map do |element, index|
-        suffix = (index == appended.length - 1) ? "" : ","
-        "#{insertion_prefix}#{element[:value]}#{suffix}"
-      end
-      "#{body_lines.join("\n").rstrip}\n#{insertion_lines.join("\n")}"
-    end
-
-    def constant_assignment_finish_index(lines, index)
-      return hash_assignment_finish_line(lines, index) || index if lines[index].include?("{")
-      return array_assignment_finish_line(lines, index) || index if lines[index].include?("[")
-
-      index
-    end
-
-    def array_assignment_finish_line(lines, start_line)
-      depth = 0
-      in_string = nil
-      escape = false
-      start_line.upto(lines.length - 1) do |line_index|
-        lines[line_index].each_char do |char|
-          if in_string
-            if escape
-              escape = false
-            elsif char == "\\"
-              escape = true
-            elsif char == in_string
-              in_string = nil
-            end
-            next
-          end
-
-          if ['"', "'"].include?(char)
-            in_string = char
-          elsif char == "["
-            depth += 1
-          elsif char == "]"
-            depth -= 1
-            return line_index if depth.zero?
-          end
-        end
-      end
-      nil
-    end
-
     def visibility_section_start_index(index, consumed)
       return if consumed
 
       index
-    end
-
-    def direct_body_declaration_entries(text)
-      lines = text.to_s.split("\n")
-      return [] if lines.length < 3
-
-      line_start_offsets = []
-      offset = 0
-      lines.each do |line|
-        line_start_offsets << offset
-        offset += line.length + 1
-      end
-
-      entries = []
-      index = 1
-      while index < lines.length - 1
-        declaration = declaration_for_line(lines[index].strip)
-        unless declaration && %w[class module].include?(declaration[:kind])
-          index += 1
-          next
-        end
-
-        finish_index = ruby_block_finish_index(lines, index)
-        start_offset = line_start_offsets[index]
-        finish_offset = line_start_offsets[finish_index] + lines[finish_index].length
-        entries << {
-          path: "/declarations/#{declaration[:name]}",
-          name: declaration[:name],
-          kind: declaration[:kind],
-          merge_key: "#{declaration[:kind]}:#{declaration[:name]}",
-          text: lines[index..finish_index].join("\n").rstrip,
-          range: (start_offset...finish_offset)
-        }
-        index = finish_index + 1
-      end
-      entries
-    end
-
-    def declaration_closing_end_index(lines)
-      depth = 0
-      lines.each_with_index do |line, index|
-        stripped = line.strip
-        depth += 1 if declaration_for_line(stripped)
-        depth -= 1 if stripped == "end"
-        return index if depth.zero? && index.positive?
-      end
-      nil
-    end
-
-    def insert_declaration_body_blocks(destination_text, blocks, before_visibility: true, placement: :before_closing)
-      lines = destination_text.to_s.split("\n")
-      closing_index = declaration_closing_end_index(lines)
-      return destination_text unless closing_index
-
-      insertion_index = if placement == :after_opening
-        1
-      elsif before_visibility
-        direct_visibility_section_index(lines, closing_index) || closing_index
-      else
-        closing_index
-      end
-      insertion = []
-      insertion << "" unless insertion_index == 1 || lines[insertion_index - 1].to_s.strip.empty?
-      insertion.concat(blocks.join("\n\n").split("\n"))
-      insertion << "" if insertion_index != closing_index && !lines[insertion_index].to_s.strip.empty?
-      lines.insert(insertion_index, *insertion)
-      "#{lines.join("\n").sub(/\n+\z/, "")}\n".chomp
-    end
-
-    def direct_visibility_section_present?(text, visibility)
-      lines = text.to_s.split("\n")
-      closing_index = declaration_closing_end_index(lines)
-      return false unless closing_index
-
-      find_direct_visibility_section_index(lines, closing_index, visibility: visibility)
-    end
-
-    def direct_visibility_section_index(lines, closing_index)
-      find_direct_visibility_section_index(lines, closing_index, visibility: nil)
-    end
-
-    def find_direct_visibility_section_index(lines, closing_index, visibility:)
-      depth = 1
-      1.upto(closing_index - 1) do |index|
-        stripped = lines[index].strip
-        visibility_match = visibility ? stripped == visibility : %w[private protected].include?(stripped)
-        return index if depth == 1 && visibility_match
-
-        depth += 1 if declaration_for_line(stripped)
-        depth -= 1 if stripped == "end"
-      end
-      nil
-    end
-
-    def merge_ruby_hash_literals(template, destination)
-      destination_by_key = destination.pairs.to_h { |pair| [pair.key, pair] }
-      merged_pairs = template.pairs.map do |template_pair|
-        destination_pair = destination_by_key[template_pair.key]
-        if destination_pair.nil?
-          template_pair
-        elsif template_pair.value.is_a?(RubyHashNode) && destination_pair.value.is_a?(RubyHashNode)
-          RubyHashPair.new(
-            key: template_pair.key,
-            key_source: destination_pair.key_source,
-            delimiter: destination_pair.delimiter,
-            value: merge_ruby_hash_literals(template_pair.value, destination_pair.value)
-          )
-        else
-          destination_pair
-        end
-      end
-      template_keys = template.pairs.map(&:key).to_h { |key| [key, true] }
-      merged_pairs.concat(destination.pairs.reject { |pair| template_keys[pair.key] })
-      RubyHashNode.new(pairs: merged_pairs, inline: destination.inline, trailing_comma: destination.trailing_comma)
-    end
-
-    def render_ruby_hash_literal(node, base_indent)
-      return node.source unless node.is_a?(RubyHashNode)
-      return render_inline_ruby_hash_literal(node) if node.inline
-
-      child_indent = base_indent + 2
-      lines = node.pairs.each_with_index.map do |pair, index|
-        suffix = (index == node.pairs.length - 1 && !node.trailing_comma) ? "" : ","
-        "#{" " * child_indent}#{render_ruby_hash_key(pair)} #{render_ruby_hash_literal(pair.value,
-          child_indent)}#{suffix}"
-      end
-      "{\n#{lines.join("\n")}\n#{" " * base_indent}}"
-    end
-
-    def render_inline_ruby_hash_literal(node)
-      inner = node.pairs.map do |pair|
-        "#{render_ruby_hash_key(pair)} #{render_ruby_hash_literal(pair.value, 0)}"
-      end.join(", ")
-      inner = "#{inner}," if node.trailing_comma && !inner.empty?
-      "{#{inner}}"
-    end
-
-    def render_ruby_hash_key(pair)
-      delimiter = (pair.delimiter == "=>") ? "=>" : ":"
-      (delimiter == "=>") ? "#{pair.key_source} =>" : "#{pair.key_source}:"
     end
 
     def comment_line?(line)
@@ -3096,24 +2032,6 @@ module Ruby
         cursor += 1
       end
       lines.length - 1
-    end
-
-    def preceding_code_line_index(lines, start_index)
-      start_index.downto(0) do |index|
-        next if lines[index].strip.empty?
-
-        return index
-      end
-      nil
-    end
-
-    def next_code_line_index(lines, start_index)
-      start_index.upto(lines.length - 1) do |index|
-        next if lines[index].strip.empty?
-
-        return index
-      end
-      nil
     end
 
     def surfaces_for_owner(owner_name:, comment_entries:)
@@ -3192,7 +2110,6 @@ module Ruby
     module_function(
       :ruby_feature_profile,
       :available_ruby_backends,
-      :ruby_tslp_capability_profile,
       :ruby_backend_feature_profile,
       :ruby_plan_context,
       :parse_ruby,
@@ -3233,37 +2150,4 @@ TreeHaver::BackendRegistry.register_tag(
   result[:ok] && Array(result.dig(:analysis, :owners)).any? do |owner|
     owner[:owner_kind] == "require" && owner[:match_key] == "json"
   end
-end
-
-TreeHaver::BackendRegistry.register_tag(
-  :tslp_ruby_top_level_call_records,
-  category: :capability,
-  backend_name: :tslp_ruby_top_level_call_records
-) do
-  template = <<~RUBY
-    source "https://gem.coop"
-    gemspec
-    eval_gemfile "gemfiles/modular/style.gemfile"
-    gem "rake"
-  RUBY
-  destination = <<~RUBY
-    source "https://rubygems.org"
-    gem "rspec"
-    eval_gemfile "gemfiles/modular/style.gemfile"
-  RUBY
-  result = Ruby::Merge.merge_ruby(template, destination, "ruby")
-  result[:ok]
-end
-
-TreeHaver::BackendRegistry.register_tag(
-  :tslp_ruby_namespace_form_equivalence,
-  category: :capability,
-  backend_name: :tslp_ruby_namespace_form_equivalence
-) do
-  template = Ruby::Merge.parse_ruby("module Admin\n  class User\n  end\nend\n", "ruby")
-  destination = Ruby::Merge.parse_ruby("class Admin::User\nend\n", "ruby")
-  template[:ok] && destination[:ok] && Ruby::Merge.ruby_namespace_form_conflicts(
-    Ruby::Merge.send(:ruby_tslp_merge_context, template.fetch(:analysis), role: "template").fetch(:declarations),
-    Ruby::Merge.send(:ruby_tslp_merge_context, destination.fetch(:analysis), role: "destination").fetch(:declarations)
-  ).empty?
 end

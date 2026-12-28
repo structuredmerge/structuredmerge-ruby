@@ -79,7 +79,7 @@ RSpec.describe Ruby::Merge::Provider do
     expect(result.dig(:verification, :output_reparsed)).to be(true)
   end
 
-  it "returns byte-exact one-sided merge3 results and fails closed for unproven composites" do
+  it "merges three ways through the core walk" do
     skip_for(
       engine: "ruby",
       versions: "head",
@@ -92,7 +92,7 @@ RSpec.describe Ruby::Merge::Provider do
 
     expect(exact).to include(ok: true, operation: :merge3, output: theirs)
     expect(exact.dig(:verification, :base_participated)).to be(true)
-    expect(exact.dig(:verification, :byte_exact)).to be(true)
+    expect(exact.dig(:verification, :rust_core)).to be(true)
 
     composite = provider.merge3(
       base_source: base,
@@ -100,8 +100,7 @@ RSpec.describe Ruby::Merge::Provider do
       theirs_source: "class Demo\n  RIGHT = 2\nend\n",
       backend: :tslp
     )
-    expect(composite).to include(ok: false, operation: :merge3)
-    expect(composite.fetch(:diagnostics)).to include(hash_including(category: :unsupported_capability))
+    expect(composite).to include(ok: true, operation: :merge3, output: "class Demo\n  LEFT = 1\n  RIGHT = 2\nend\n")
   end
 
   it "reports malformed selected input instead of switching parser families" do
@@ -118,6 +117,7 @@ RSpec.describe Ruby::Merge::Provider do
     )
 
     expect(result).to include(ok: false, operation: :merge2)
+    expect(result.fetch(:source_role)).to eq(:incoming)
     expect(result.fetch(:diagnostics)).to include(hash_including(category: :parse_error))
   end
 end
