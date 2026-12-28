@@ -203,7 +203,7 @@ module Toml
       end
 
       def typed_core_provider
-        @typed_core_provider ||= TypedCoreProvider.new
+        TypedCoreProvider.new
       end
 
       def register_backend!
