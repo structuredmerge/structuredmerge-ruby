@@ -82,6 +82,7 @@ module Rbs
     autoload :ConflictResolver, "rbs/merge/conflict_resolver"
     autoload :FileAligner, "rbs/merge/file_aligner"
     autoload :SmartMerger, "rbs/merge/smart_merger"
+    autoload :TypedCoreProvider, "rbs/merge/typed_core_provider"
 
     # Backends module containing RBS gem backend for TreeHaver integration
     module Backends
@@ -141,6 +142,10 @@ module Rbs
 
       def merge_provider
         @merge_provider ||= Provider.new
+      end
+
+      def typed_core_provider
+        @typed_core_provider ||= TypedCoreProvider.new
       end
 
       def register_provider!(replace: false)
