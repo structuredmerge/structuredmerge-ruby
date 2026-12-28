@@ -263,9 +263,9 @@ RSpec.describe "ast-merge-git executable" do
   end
 
   it "runs the Prism Ruby provider through the installed Git-driver path" do
-    base = "VALUE = 0\n"
-    ours = "VALUE = 0\nOURS = 1\n"
-    theirs = "VALUE = 0\nTHEIRS = 2\n"
+    base = "class App\n  def shared; end\nend\n"
+    ours = "class App\n  def shared; end\n  def ours; end\nend\n"
+    theirs = "class App\n  def shared; end\n  def theirs; end\nend\n"
     path = configure_opaque_repository(
       extension: "rb",
       base: base,
@@ -288,7 +288,7 @@ RSpec.describe "ast-merge-git executable" do
     expect(baseline_status.exitstatus).to eq(1)
     expect(baseline_output).to include("<<<<<<< baseline-ours.json")
     expect(status.exitstatus).to eq(0), stderr
-    expect(repository.join(path).binread).to eq("VALUE = 0\nOURS = 1\nTHEIRS = 2\n")
+    expect(repository.join(path).binread).to eq("class App\n  def shared; end\n  def ours; end\n  def theirs; end\nend\n")
   end
 
   it "runs the exact RBS selector where baseline text merge conflicts" do
@@ -452,9 +452,9 @@ RSpec.describe "ast-merge-git executable" do
       reason: "Ruby head is permanently unsupported by " \
         "tree_sitter_language_pack's released-ABI-only native gem policy"
     )
-    base = "shared() { :; }\n"
-    ours = "#{base}ours() { :; }\n"
-    theirs = "#{base}theirs() { :; }\n"
+    base = "ours() { echo 1; }\ntheirs() { echo 2; }\n"
+    ours = "ours() { echo 10; }\ntheirs() { echo 2; }\n"
+    theirs = "ours() { echo 1; }\ntheirs() { echo 20; }\n"
     path = configure_opaque_repository(
       extension: "sh",
       base: base,
@@ -478,7 +478,7 @@ RSpec.describe "ast-merge-git executable" do
     expect(baseline_status.exitstatus).to eq(1)
     expect(baseline_output).to include("<<<<<<< baseline-ours.json")
     expect(status.exitstatus).to eq(0), stderr
-    expect(repository.join(path).binread).to eq("#{base}ours() { :; }\ntheirs() { :; }\n")
+    expect(repository.join(path).binread).to eq("ours() { echo 10; }\ntheirs() { echo 20; }\n")
   end
 
   it "runs the exact TypeScript selector where baseline text merge conflicts" do

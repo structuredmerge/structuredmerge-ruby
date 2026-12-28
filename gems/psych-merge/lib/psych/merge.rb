@@ -38,7 +38,7 @@ module Psych
     PACKAGE_NAME = "psych-merge"
     DESTINATION_WINS_ARRAY_POLICY = {
       surface: "array",
-      name: "destination_wins_array"
+      name: "destination_preferred_array"
     }.freeze
     BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: "psych", family: "native").freeze
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
