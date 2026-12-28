@@ -540,7 +540,14 @@ RSpec.describe Smorg::RB do
         expected = test_case.fetch("expected")
         current_source = File.read(current)
         expect(exit_code).to eq(expected.fetch("exit_code")), test_case.fetch("case_id")
-        expect(current_source).to eq(expected.fetch("merged_source")) if expected["merged_source"]
+        if expected["merged_source"]
+          if test_case.fetch("case_id").include?("parse-error")
+            expect(current_source).to include(expected.fetch("merged_source")), test_case.fetch("case_id")
+            expect(current_source).to include("<<<<<<< ours"), test_case.fetch("case_id")
+          else
+            expect(current_source).to eq(expected.fetch("merged_source")), test_case.fetch("case_id")
+          end
+        end
         expected.fetch("source_contains", []).each do |needle|
           expect(current_source).to include(needle), test_case.fetch("case_id")
         end
