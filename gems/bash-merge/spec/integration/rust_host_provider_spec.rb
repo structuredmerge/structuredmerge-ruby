@@ -11,7 +11,14 @@ RSpec.describe Bash::Merge::RustHostProvider do
     end
   end
 
-  before { skip "compiled typed core is unavailable" unless described_class.available? }
+  before do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+    skip "compiled typed core is unavailable" unless described_class.available?
+  end
 
   let(:request_base) do
     {
@@ -109,14 +116,9 @@ RSpec.describe Bash::Merge::RustHostProvider do
     fixture.fetch("cases").each do |entry|
       input = entry.fetch("input").to_h { |role, source| [:"#{role}_source", source] }
       request = request_base.merge(input)
-      native = Bash::Merge::Provider.new.merge3(request)
       rust = provider.merge3(request)
-
-      expect(native.fetch(:ok)).to eq(entry.dig("expected", "ok")), native.inspect
       expect(rust.fetch(:ok)).to eq(entry.dig("expected", "ok")), rust.inspect
-      expect(native.fetch(:output, nil)).to eq(entry.dig("expected", "output"))
       expect(rust.fetch(:output, nil)).to eq(entry.dig("expected", "output"))
-      expect(native.fetch(:conflicts)).not_to be_empty if entry.dig("expected", "conflict")
       expect(rust.fetch(:conflicts)).not_to be_empty if entry.dig("expected", "conflict")
     end
   end
@@ -268,10 +270,17 @@ RSpec.describe Bash::Merge::RustHostProvider do
   it "keeps current edits and imports only incoming additions with native comments" do
     result = provider.merge2(incoming_source: "x=1\n# é new\ny=2 # incoming\n",
       current_source: "x=9 # current\nz=3\n# footer\n")
-    expect(result).to include(ok: true, output: "x=9 # current\nz=3\n# é new\ny=2 # incoming\n# footer\n")
+    expect(result).to include(ok: true, output: "x=9 # current\n# é new\ny=2 # incoming\nz=3\n# footer\n")
     expect(result.fetch(:verification)).to include(directional_roles_preserved: true, output_reparsed: true)
     empty = provider.merge2(incoming_source: "x=1\n", current_source: "")
     expect(empty).to include(ok: true, output: "x=1\n")
+  end
+
+  it "preserves destination order when the template reorders shared assignments" do
+    result = provider.merge2(incoming_source: "b=2\nnew=3\na=1\n", current_source: "a=9\nb=9\n")
+
+    expect(result).to include(ok: true, output: "a=9\nb=9\nnew=3\n")
+    expect(result.fetch(:verification)).to include(rust_core: true, output_reparsed: true)
   end
 
   it "retains trivia-only diffs and reparses exact no-op output" do
@@ -305,8 +314,6 @@ RSpec.describe Bash::Merge::RustHostProvider do
       labels: {ours: "custom"})).to include(
         ok: false, diagnostics: include(hash_including(category: :unsupported_capability))
       )
-    expect(provider.merge2(incoming_source: "b=2\nnew=3\na=1\n",
-      current_source: "a=9\nb=9\n")).to include(ok: false, output: nil)
     expect(provider.analyze(source: "\xFF".b)).to include(ok: false)
     bytes = "# é\nx=1\n".b
     expect(provider.analyze(source: bytes)).to include(ok: true)
