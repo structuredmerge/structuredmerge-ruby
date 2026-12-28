@@ -72,7 +72,11 @@ RSpec.describe Json::Merge::Provider do
     )
   end
 
-  it "preserves the existing source-aware merge2 path" do
+  def conflict_codes(result)
+    result.fetch(:conflicts).map { |conflict| conflict.dig(:typed_record, :canonical, :code) }
+  end
+
+  it "merges template members into the current source through the core walk" do
     result = provider.merge2(
       incoming_source: "{\"incoming\": true}\n",
       current_source: "// retained\n{\"current\": true,}\n",
@@ -81,70 +85,54 @@ RSpec.describe Json::Merge::Provider do
 
     expect(result).to include(ok: true, operation: :merge2)
     expect(result.fetch(:output)).to include("// retained", '"incoming": true', '"current": true')
-    expect(result.dig(:verification, :output_reparsed)).to be(true)
+    expect(result.fetch(:provider)).to include(provider_id: "ruby.json", backend: :"kreuzberg-language-pack")
+    expect(result.fetch(:verification)).to include(output_reparsed: true, rust_core: true)
   end
 
-  it "reports invalid merge2 emitter output as a structured failure" do
-    allow(Json::Merge).to receive(:merge_json).and_return(ok: true, output: "{broken")
+  it "returns theirs exactly when only theirs changed" do
+    result = provider.merge3(base_source: base, ours_source: base, theirs_source: theirs, dialect: :json)
 
-    result = provider.merge2(
-      incoming_source: '{"incoming": true}',
-      current_source: '{"current": true}',
-      dialect: :json
-    )
+    expect(result).to include(ok: true, operation: :merge3, output: theirs, conflicts: [])
+    expect(result.fetch(:verification)).to include(base_participated: true, output_reparsed: true, rust_core: true)
+  end
 
-    expect(result).to include(ok: false, operation: :merge2)
-    expect(result.fetch(:diagnostics)).to contain_exactly(
-      hash_including(category: :render_failure, message: /emitter produced invalid output/)
+  it "keeps independent object additions from both sides" do
+    result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs, dialect: :json)
+
+    expect(result).to include(
+      ok: true, output: "{\n  \"shared\": true,\n  \"ours\": 1,\n  \"theirs\": 2\n}\n"
     )
   end
 
-  it "returns an exact revision when only theirs changed" do
-    result = provider.merge3(
-      base_source: base,
-      ours_source: base,
-      theirs_source: theirs,
-      dialect: :json
-    )
-
-    expect(result).to include(ok: true, operation: :merge3, output: theirs)
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_revision)
-    expect(result.dig(:verification, :base_participated)).to be(true)
-  end
-
-  it "synthesizes and verifies independent JSON object additions" do
-    result = provider.merge3(
-      base_source: base,
-      ours_source: ours,
-      theirs_source: theirs,
-      dialect: :json
-    )
-
-    expect(result).to include(ok: true, operation: :merge3)
-    expect(Json::Merge.json_value_for_source(result.fetch(:output))).to eq(
-      "shared" => true,
-      "ours" => 1,
-      "theirs" => 2
-    )
-    expect(result.dig(:render_report, :strategy)).to eq(:family_composite)
-    expect(result.dig(:verification, :semantic_match)).to be(true)
-  end
-
-  it "preserves JSONC comments while synthesizing independent additions" do
+  it "keeps one side's JSONC comment edit beside independent additions" do
     result = provider.merge3(
       base_source: "// base\n{\"shared\": true,}\n",
       ours_source: "// ours retained\n{\"shared\": true, \"ours\": 1,}\n",
-      theirs_source: "// theirs retained\n{\"shared\": true, \"theirs\": 2,}\n",
+      theirs_source: "// base\n{\"shared\": true, \"theirs\": 2,}\n",
       dialect: :jsonc
     )
 
-    expect(result).to include(ok: true, operation: :merge3)
-    expect(result.fetch(:output)).to include("// ours retained")
-    expect(result.fetch(:output)).to include('"ours": 1', '"theirs": 2')
-    expect(result.dig(:verification, :semantic_match)).to be(true)
+    expect(result).to include(
+      ok: true, output: "// ours retained\n{\"shared\": true, \"ours\": 1,\"theirs\": 2,}\n"
+    )
   end
 
-  it "falls back to exact owner replacement when two-way synthesis would restore a three-way deletion" do
+  it "conflicts when both sides change one comment differently" do
+    result = provider.merge3(
+      base_source: "// base\n{\"shared\": true}\n",
+      ours_source: "// ours\n{\"shared\": true}\n",
+      theirs_source: "// theirs\n{\"shared\": true}\n",
+      dialect: :jsonc
+    )
+
+    expect(result).to include(ok: false)
+    expect(result.fetch(:conflicted_output)).to eq(
+      "<<<<<<< ours\n// ours\n{\"shared\": true}\n||||||| base\n// base\n{\"shared\": true}\n" \
+      "=======\n// theirs\n{\"shared\": true}\n>>>>>>> theirs\n"
+    )
+  end
+
+  it "does not restore a member that one side deleted" do
     result = provider.merge3(
       base_source: "{\n  \"remove\": true,\n  \"value\": 0\n}\n",
       ours_source: "{\n  \"value\": 0\n}\n",
@@ -152,16 +140,10 @@ RSpec.describe Json::Merge::Provider do
       dialect: :json
     )
 
-    expect(result).to include(ok: true, operation: :merge3)
-    expect(result.fetch(:output)).to eq("{\n  \"value\": 1\n}\n")
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_owner_composite)
-    expect(result.fetch(:fallbacks)).to contain_exactly(
-      hash_including(from: :family_composite, to: :exact_owner_composite)
-    )
-    expect(result.dig(:verification, :semantic_match)).to be(true)
+    expect(result).to include(ok: true, output: "{\n  \"value\": 1\n}\n")
   end
 
-  it "aligns trailing commas when splicing a theirs edit beside an ours addition" do
+  it "keeps commas valid when theirs edits the member that ours adds after" do
     result = provider.merge3(
       base_source: "{\n  \"a\": 1,\n  \"b\": 2\n}\n",
       ours_source: "{\n  \"a\": 1,\n  \"b\": 2,\n  \"c\": 3\n}\n",
@@ -169,13 +151,10 @@ RSpec.describe Json::Merge::Provider do
       dialect: :json
     )
 
-    expect(result).to include(ok: true, operation: :merge3)
-    expect(result.fetch(:output)).to eq("{\n  \"a\": 1,\n  \"b\": 20,\n  \"c\": 3\n}\n")
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_owner_composite)
-    expect(result.dig(:verification, :semantic_match)).to be(true)
+    expect(result).to include(ok: true, output: "{\n  \"a\": 1,\n  \"b\": 20,\n  \"c\": 3\n}\n")
   end
 
-  it "emits the planned value when composite sources are not whole-line addressable" do
+  it "merges members that share one line without reformatting them" do
     result = provider.merge3(
       base_source: '{"a":1,"b":2}',
       ours_source: '{"a":1,"b":2,"c":3}',
@@ -183,14 +162,7 @@ RSpec.describe Json::Merge::Provider do
       dialect: :json
     )
 
-    expect(result).to include(ok: true, operation: :merge3)
-    expect(Json::Merge.json_value_for_source(result.fetch(:output))).to eq(
-      "a" => 1,
-      "b" => 20,
-      "c" => 3
-    )
-    expect(result.dig(:render_report, :strategy)).to eq(:planned_value_emission)
-    expect(result.dig(:verification, :semantic_match)).to be(true)
+    expect(result).to include(ok: true, output: '{"a":1,"b":20,"c":3}')
   end
 
   it "preserves JSON5 key, quote, comment, and trailing-comma syntax" do
@@ -201,75 +173,40 @@ RSpec.describe Json::Merge::Provider do
       dialect: :json5
     )
 
-    expect(result).to include(ok: true, operation: :merge3)
-    expect(result.fetch(:output)).to include(
-      "// ours retained",
-      "stable: 'base'",
-      "ours: 'left'",
-      "theirs: 'right'"
-    )
-    expect(result.dig(:verification, :semantic_match)).to be(true)
-  end
-
-  it "returns explicit full-file conflicts with source provenance" do
-    result = provider.merge3(
-      base_source: "{\"value\": 0}\n",
-      ours_source: "{\"value\": 1}\n",
-      theirs_source: "{\"value\": 2}\n",
-      dialect: :json
-    )
-
-    expect(result).to include(ok: false, operation: :merge3)
-    expect(result.fetch(:conflicted_output)).to include(
-      "<<<<<<< ours",
-      "||||||| base",
-      "=======",
-      ">>>>>>> theirs"
-    )
-    expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :edit_edit, path: "/value")
-    )
-    expect(result.fetch(:changes)).to contain_exactly(
-      path: "/value",
-      ours: :edited,
-      theirs: :edited
-    )
-    expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
-    expect(result.fetch(:fallbacks)).to contain_exactly(
-      hash_including(to: :full_file_conflict, reason: :owner_not_whole_line_addressable)
+    expect(result).to include(
+      ok: true, output: "{\n  // ours retained\n  stable: 'base',\n  ours: 'left',\n  theirs: 'right',\n}\n"
     )
   end
 
-  it "synthesizes explicit line boundaries for conflict sources without final newlines" do
+  it "conflicts on the whole line when an object holds everything on it" do
     result = provider.merge3(
-      base_source: '{"value":0}',
-      ours_source: '{"value":1}',
-      theirs_source: '{"value":2}',
-      dialect: :json
+      base_source: '{"value":0}', ours_source: '{"value":1}', theirs_source: '{"value":2}', dialect: :json
     )
 
-    expect(result).to include(ok: false, operation: :merge3)
-    expect(result.fetch(:conflicted_output)).to include(
-      "<<<<<<< ours\n{\"value\":1}\n||||||| base\n{\"value\":0}\n"
+    expect(result).to include(ok: false, output: nil)
+    expect(result.fetch(:conflicted_output)).to eq(
+      "<<<<<<< ours\n{\"value\":1}\n||||||| base\n{\"value\":0}\n=======\n{\"value\":2}\n>>>>>>> theirs\n"
     )
-    expect(result.dig(:render_report, :synthesized_fragments)).to include(
-      hash_including(reason: :conflict_line_boundary, conflict_side: :ours)
-    )
+    expect(conflict_codes(result)).to eq(["merge.edit_edit"])
   end
 
-  it "localizes conflicts to whole-line object-pair owners" do
+  it "localizes conflicts and honors the marker width and labels Git passes" do
+    source = "{\n  \"stable\": true,\n  \"value\": 0\n}\n"
     result = provider.merge3(
-      base_source: "{\n  \"stable\": true,\n  \"value\": 0\n}\n",
-      ours_source: "{\n  \"stable\": true,\n  \"value\": 1\n}\n",
-      theirs_source: "{\n  \"stable\": true,\n  \"value\": 2\n}\n",
-      dialect: :json
+      base_source: source,
+      ours_source: source.sub("0", "1"),
+      theirs_source: source.sub("0", "2"),
+      dialect: :json,
+      path_name: "config.json",
+      conflict_marker_size: "10",
+      labels: {ours: "HEAD", theirs: "topic"}
     )
 
-    expect(result).to include(ok: false, operation: :merge3)
-    expect(result.fetch(:conflicted_output)).to start_with("{\n  \"stable\": true,\n<<<<<<< ours\n")
-    expect(result.fetch(:conflicted_output)).to end_with(">>>>>>> theirs\n}\n")
-    expect(result.dig(:render_report, :strategy)).to eq(:owner_localized_conflict)
-    expect(result.dig(:render_report, :conflicts, 0, :metadata)).to include(path: "/value")
+    expect(result).to include(ok: false)
+    expect(result.fetch(:conflicted_output)).to eq(
+      "{\n  \"stable\": true,\n#{"<" * 10} HEAD\n  \"value\": 1\n#{"|" * 10} base\n  \"value\": 0\n" \
+      "#{"=" * 10}\n  \"value\": 2\n#{">" * 10} topic\n}\n"
+    )
   end
 
   it "localizes delete/edit conflicts with an explicit empty side" do
@@ -280,31 +217,21 @@ RSpec.describe Json::Merge::Provider do
       dialect: :json
     )
 
-    expect(result).to include(ok: false, operation: :merge3)
-    expect(result.fetch(:conflicted_output)).to include(
-      "<<<<<<< ours\n||||||| base\n  \"value\": 0,\n=======\n  \"value\": 2,\n>>>>>>> theirs\n"
+    expect(result).to include(ok: false)
+    expect(result.fetch(:conflicted_output)).to eq(
+      "{\n<<<<<<< ours\n||||||| base\n  \"value\": 0,\n=======\n  \"value\": 2,\n>>>>>>> theirs\n" \
+      "  \"stable\": true,\n  \"ours\": 1\n}\n"
     )
-    expect(result.fetch(:conflicted_output)).to include('"ours": 1')
-    expect(result.dig(:render_report, :strategy)).to eq(:synthesized_owner_localized_conflict)
-    expect(result.fetch(:fallbacks)).to contain_exactly(
-      hash_including(to: :synthesized_conflict_context, reason: :missing_side_owner)
-    )
-    expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :delete_edit, path: "/value")
-    )
+    expect(conflict_codes(result)).to eq(["merge.delete_edit"])
   end
 
-  it "identifies the source role for parse failures" do
-    result = provider.merge3(
-      base_source: base,
-      ours_source: "{broken",
-      theirs_source: theirs,
-      dialect: :json
-    )
+  it "merges input the parser rejects as text and warns about it" do
+    result = provider.merge3(base_source: base, ours_source: "{broken", theirs_source: theirs, dialect: :json)
 
-    expect(result).to include(ok: false, operation: :merge3, source_role: :ours)
-    expect(result.fetch(:diagnostics)).to contain_exactly(
-      hash_including(category: :parse_error, message: /ours parse error/)
+    expect(result).to include(ok: false)
+    expect(result.fetch(:conflicted_output)).to include("<<<<<<< ours\n{broken\n")
+    expect(result.fetch(:diagnostics)).to include(
+      hash_including(category: :parse_error, severity: :warning, blocking: false)
     )
   end
 end
@@ -329,8 +256,8 @@ RSpec.describe "Json::Merge provider conformance" do
         base: "// base\n{\n  \"obsolete\": true,\n  \"stable\": true,\n}\n",
         theirs: "// theirs\n{\n  \"stable\": true,\n}\n",
         stable: "// stable\n{\n  \"stable\": true,\n}\n",
-        ours_add: "// ours\n{\n  \"stable\": true,\n  \"ours\": 1,\n}\n",
-        theirs_add: "// theirs\n{\n  \"stable\": true,\n  \"theirs\": 2,\n}\n"
+        ours_add: "// stable\n{\n  \"stable\": true,\n  \"ours\": 1,\n}\n",
+        theirs_add: "// stable\n{\n  \"stable\": true,\n  \"theirs\": 2,\n}\n"
       }
     when :json5
       {
@@ -360,12 +287,8 @@ RSpec.describe "Json::Merge provider conformance" do
           theirs_source: sources.fetch(:theirs_add)
         }
       },
-      invalid_merge3: {
-        base_source: sources.fetch(:base),
-        ours_source: "{broken",
-        theirs_source: sources.fetch(:theirs),
-        source_role: :ours
-      },
+      # Core merges input its parser rejects as text, with a warning.
+      parse_failures: false,
       base_adversarial_merge3: {
         request: {
           base_source: sources.fetch(:base),
@@ -373,13 +296,6 @@ RSpec.describe "Json::Merge provider conformance" do
           theirs_source: sources.fetch(:theirs)
         },
         expected_value: Json::Merge.json_value_for_source(sources.fetch(:theirs), dialect: dialect)
-      },
-      synthesized_merge3: {
-        request: {
-          base_source: sources.fetch(:stable),
-          ours_source: sources.fetch(:ours_add),
-          theirs_source: sources.fetch(:theirs_add)
-        }
       },
       parse_output: lambda { |source|
         Json::Merge.json_value_for_source(source, dialect: dialect)
