@@ -32,7 +32,7 @@ RSpec.describe Markdown::Merge::Provider do
 end
 
 RSpec.describe "Markdown::Merge::Provider UTF-8 localized conflicts" do
-  it "keeps localized conflict byte ranges aligned after multi-byte UTF-8 sections" do
+  it "keeps conflicts aligned after multi-byte UTF-8 sections" do
     skip_for(
       engine: "ruby",
       versions: "head",
@@ -47,10 +47,9 @@ RSpec.describe "Markdown::Merge::Provider UTF-8 localized conflicts" do
     )
 
     expect(result).to include(ok: false)
-    expect(result.dig(:render_report, :strategy)).to eq(:section_localized_conflict)
     expect(result.fetch(:conflicted_output)).to eq(
-      "# Café\n\nIntro é\n\n<<<<<<< ours\n# Beta\n\nOurs body\n||||||| base\n" \
-      "# Beta\n\nBase body\n=======\n# Beta\n\nTheirs body\n>>>>>>> theirs\n"
+      "# Café\n\nIntro é\n\n# Beta\n\n<<<<<<< ours\nOurs body\n||||||| base\nBase body\n" \
+      "=======\nTheirs body\n>>>>>>> theirs\n"
     )
   end
 end

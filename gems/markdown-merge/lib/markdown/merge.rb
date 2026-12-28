@@ -64,6 +64,7 @@ module Markdown
     autoload :SmartMergerBase, "markdown/merge/smart_merger_base"
     autoload :TableMatchAlgorithm, "markdown/merge/table_match_algorithm"
     autoload :TableMatchRefiner, "markdown/merge/table_match_refiner"
+    autoload :TypedCoreProvider, "markdown/merge/typed_core_provider"
     autoload :WhitespaceNormalizer, "markdown/merge/whitespace_normalizer"
     autoload :WrapperSupport, "markdown/merge/wrapper_support"
 
@@ -92,6 +93,10 @@ module Markdown
     class << self
       def merge_provider
         @merge_provider ||= Provider.new
+      end
+
+      def typed_core_provider
+        TypedCoreProvider.new
       end
 
       def register_provider!(replace: false)
@@ -197,35 +202,24 @@ module Markdown
       }
     end
 
+    # Merges a template into a destination through the core walk, whichever
+    # backend is selected for analysis.
     def merge_markdown(template_source, destination_source, dialect, backend: nil)
-      template = parse_markdown(template_source, dialect, backend: backend)
-      return template unless template[:ok]
+      return unsupported_feature_result("Unsupported Markdown dialect #{dialect}.") unless dialect == "markdown"
 
-      destination = parse_markdown(destination_source, dialect, backend: backend)
-      return destination unless destination[:ok]
+      resolved_backend = resolve_backend(backend)
+      unless BACKEND_REFERENCES.key?(resolved_backend)
+        return unsupported_feature_result("Unsupported Markdown backend #{resolved_backend}.")
+      end
 
-      destination_sections = collect_markdown_sections(
-        destination.dig(:analysis, :normalized_source),
-        destination.dig(:analysis, :owners),
-        backend: backend
-      )
-      template_sections = collect_markdown_sections(
-        template.dig(:analysis, :normalized_source),
-        template.dig(:analysis, :owners),
-        backend: backend
-      )
-      destination_paths = destination_sections.to_h { |section| [section[:path], true] }
-      merged_sections = destination_sections.map { |section| section[:text] }.reject(&:empty?) +
-        template_sections
-          .reject { |section| destination_paths[section[:path]] || section[:text].empty? }
-          .map { |section| section[:text] }
+      result = typed_core_provider.merge2(incoming_source: template_source, current_source: destination_source)
+      diagnostics = result.fetch(:diagnostics).map do |diagnostic|
+        {severity: diagnostic.fetch(:severity).to_s, category: diagnostic.fetch(:category).to_s,
+         message: diagnostic.fetch(:message)}
+      end
+      return {ok: false, diagnostics: diagnostics, policies: []} unless result.fetch(:ok)
 
-      {
-        ok: true,
-        diagnostics: [],
-        output: "#{merged_sections.join("\n\n").strip}\n",
-        policies: []
-      }
+      {ok: true, diagnostics: diagnostics, output: result.fetch(:output), policies: []}
     end
 
     def markdown_embedded_families(analysis)
@@ -508,83 +502,6 @@ module Markdown
       owners
     end
 
-    def markdown_owner_start_indices(source)
-      starts = {}
-      lines = normalize_source(source).split("\n")
-      heading_index = 0
-      code_fence_index = 0
-      index = 0
-
-      while index < lines.length
-        line = lines[index]
-        if (heading = line.match(/^(#+)\s+(.+?)\s*#*\s*$/)) && heading[1].length.between?(1, 6)
-          starts["/heading/#{heading_index}"] = index
-          heading_index += 1
-          index += 1
-          next
-        end
-
-        if (fence = line.match(/^\s*(`{3,}|~{3,})\s*(.*?)\s*$/))
-          starts["/code_fence/#{code_fence_index}"] = index
-          code_fence_index += 1
-          marker = fence[1]
-          marker_char = marker[0]
-          marker_length = marker.length
-          index += 1
-          while index < lines.length
-            trimmed = lines[index].strip
-            break if trimmed.length >= marker_length &&
-              trimmed.start_with?(marker_char * marker_length) &&
-              trimmed.delete(marker_char).empty?
-
-            index += 1
-          end
-          index += 1
-          next
-        end
-
-        index += 1
-      end
-
-      starts
-    end
-
-    def collect_markdown_sections(source, owners, backend: nil)
-      lines = normalize_source(source).split("\n")
-      starts = markdown_owner_start_indices(source)
-      link_definitions = FileAnalysis.new(source, backend: backend || :auto).statements
-        .grep(LinkDefinitionNode)
-        .each_with_object({}) do |owner, definitions|
-          label = owner.signature.last
-          path = "/link_definition/#{label}"
-          definitions[path] ||= {
-            path: path,
-            owner_kind: "link_definition",
-            match_key: label,
-            start_line: owner.location.start_line
-          }
-        end
-      all_owners = owners + link_definitions.values
-      ordered = all_owners.filter_map do |owner|
-        start = if owner.key?(:start_line)
-          owner[:start_line] - 1
-        else
-          starts[owner[:path]]
-        end
-        next if start.nil?
-
-        {owner: owner, start: start}
-      end.sort_by { |entry| entry[:start] }
-
-      ordered.each_with_index.map do |entry, index|
-        finish = ordered[index + 1]&.dig(:start) || lines.length
-        {
-          path: entry.dig(:owner, :path),
-          text: lines[entry[:start]...finish].join("\n").strip
-        }
-      end
-    end
-
     def markdown_fence_ranges(source)
       ranges = {}
       code_fence_index = 0
@@ -720,8 +637,6 @@ module Markdown
       :normalize_source,
       :slugify,
       :collect_markdown_owners,
-      :markdown_owner_start_indices,
-      :collect_markdown_sections,
       :markdown_fence_ranges,
       :code_fence_family,
       :code_fence_dialect,

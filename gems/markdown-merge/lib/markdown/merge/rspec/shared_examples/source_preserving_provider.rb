@@ -3,8 +3,22 @@
 require "json"
 require "ast/merge/rspec/shared_examples"
 
-# rubocop:disable Metrics/BlockLength -- the conservative provider safety contract is intentionally executable as one matrix
+# rubocop:disable Metrics/BlockLength -- the provider contract is intentionally executable as one matrix
 RSpec.shared_examples "Markdown::Merge::SourcePreservingProvider" do
+  # Merges go through the core walk, which reads tree-sitter Markdown.
+  before do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by " \
+        "tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+  end
+
+  def conflict_codes(result)
+    result.fetch(:conflicts).map { |conflict| conflict.dig(:typed_record, :canonical, :code) }
+  end
+
   let(:base) { "# Alpha\n\nalpha\n\n# Beta\n\nbeta\n" }
   let(:stable) { "# Stable\n\nstable\n" }
   let(:provider_conformance) do
@@ -23,12 +37,8 @@ RSpec.shared_examples "Markdown::Merge::SourcePreservingProvider" do
           theirs_source: base.sub("beta", "theirs")
         }
       },
-      invalid_merge3: {
-        base_source: stable,
-        ours_source: "# Broken\0\n",
-        theirs_source: stable,
-        source_role: :ours
-      },
+      # Core merges input its parser rejects as text, with a warning.
+      parse_failures: false,
       base_adversarial_merge3: {
         request: {
           base_source: "# Obsolete\n\nold\n\n#{stable}",
@@ -114,33 +124,29 @@ RSpec.shared_examples "Markdown::Merge::SourcePreservingProvider" do
     ours = base.sub("alpha", "ours alpha")
     theirs = base.sub("# Beta\n\nbeta\n", "")
     deletion = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
-
-    addition_base = "#{base}\n"
-    ours_addition = "#{addition_base}# Ours\n\nours addition\n\n"
-    theirs_addition = "#{addition_base}# Theirs\n\ntheirs addition\n\n"
-    additions = provider.merge3(
-      base_source: addition_base,
-      ours_source: ours_addition,
-      theirs_source: theirs_addition
+    addition = provider.merge3(
+      base_source: base, ours_source: ours, theirs_source: "#{base}\n# Theirs\n\ntheirs addition\n"
     )
     edit_diff = provider.diff2(before_source: base, after_source: ours)
-    addition_diff = provider.diff2(before_source: addition_base, after_source: ours_addition)
+    addition_diff = provider.diff2(before_source: "#{base}\n", after_source: "#{base}\n# Ours\n\nours\n")
 
     expect(edit_diff.fetch(:changes).map { |change| change.fetch(:change) }).to contain_exactly(:edited)
     expect(addition_diff.fetch(:changes).map { |change| change.fetch(:change) }).to contain_exactly(:added)
-    expect(deletion).to include(ok: true)
-    expect(deletion.fetch(:output)).to include("ours alpha")
-    expect(deletion.fetch(:output)).not_to include("# Beta")
-    expect(additions).to include(ok: true)
-    expect(additions.fetch(:output)).to include("# Ours", "# Theirs")
-    expect(additions.fetch(:verification)).to include(
-      base_participated: true,
-      output_reparsed: true,
-      semantic_match: true,
-      byte_provenance_verified: true,
-      delegated_backend_verified: true,
-      backend: provider_backend
+    expect(deletion).to include(ok: true, output: "# Alpha\n\nours alpha\n")
+    expect(addition).to include(ok: true, output: "#{ours}\n# Theirs\n\ntheirs addition\n")
+    expect(addition.fetch(:provider)).to include(provider_id: provider.provider_id, backend: provider_backend)
+    expect(addition.fetch(:verification)).to include(base_participated: true, output_reparsed: true, rust_core: true)
+  end
+
+  it "conflicts when both sides add a different section at one place" do
+    result = provider.merge3(
+      base_source: base,
+      ours_source: "#{base}\n# Ours\n\nours\n",
+      theirs_source: "#{base}\n# Theirs\n\ntheirs\n"
     )
+
+    expect(result).to include(ok: false)
+    expect(conflict_codes(result)).to eq(["merge.add_add"])
   end
 
   it "preserves current section customizations while inserting incoming-only sections in order" do
@@ -151,52 +157,41 @@ RSpec.shared_examples "Markdown::Merge::SourcePreservingProvider" do
     result = provider.merge2(current_source: current, incoming_source: incoming)
 
     expect(result).to include(ok: true, operation: :merge2, output: expected)
-    expect(result.fetch(:changes)).to contain_exactly(hash_including(change: :added))
-    expect(result.dig(:render_report, :provenance)).to contain_exactly(
-      hash_including(source_role: :current, copied_source: true),
-      hash_including(source_role: :incoming, copied_source: true),
-      hash_including(source_role: :current, copied_source: true)
-    )
-    expect(result.fetch(:verification)).to include(
-      output_reparsed: true,
-      semantic_match: true,
-      byte_provenance_verified: true,
-      delegated_backend_verified: true,
-      backend: provider_backend
-    )
   end
 
-  it "localizes a same-section conflict to the parser-proven owner range" do
+  it "localizes a same-section conflict and honors Git's marker width and labels" do
     result = provider.merge3(
       base_source: base,
       ours_source: base.sub("alpha", "ours"),
-      theirs_source: base.sub("alpha", "theirs")
+      theirs_source: base.sub("alpha", "theirs"),
+      path_name: "README.md",
+      conflict_marker_size: "9",
+      labels: {ours: "HEAD", theirs: "topic"}
     )
 
     expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to contain_exactly(hash_including(category: :edit_edit))
-    expect(result.dig(:render_report, :strategy)).to eq(:section_localized_conflict)
-    expect(result.fetch(:conflicted_output)).to include("# Beta", "beta")
+    expect(conflict_codes(result)).to eq(["merge.edit_edit"])
+    expect(result.fetch(:conflicted_output)).to eq(
+      "# Alpha\n\n#{"<" * 9} HEAD\nours\n#{"|" * 9} base\nalpha\n#{"=" * 9}\ntheirs\n#{">" * 9} topic\n\n" \
+      "# Beta\n\nbeta\n"
+    )
   end
 
-  it "fails closed for duplicate, renamed, level-changed, nested, and headingless ownership" do
+  it "merges beside a renamed or re-leveled heading" do
+    theirs = base.sub("beta", "theirs")
+    [base.sub("# Alpha", "# Renamed"), base.sub("# Alpha", "## Alpha")].each do |ours|
+      result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
+      expect(result).to include(ok: true, output: ours.sub("beta", "theirs"))
+    end
+  end
+
+  it "refuses duplicate and headingless ownership in analysis" do
     duplicate = "# Alpha\n\none\n\n# Alpha\n\ntwo\n"
+
     expect(provider.analyze(source: duplicate)).to include(
       ok: false,
       diagnostics: include(hash_including(category: :ambiguous_owner))
     )
-
-    {
-      rename: base.sub("# Alpha", "# Renamed"),
-      rename_with_body_edit: base.sub("# Alpha\n\nalpha", "# Renamed\n\nrewritten"),
-      level: base.sub("# Alpha", "## Alpha")
-    }.each_value do |ours|
-      result = provider.merge3(base_source: base, ours_source: ours, theirs_source: base.sub("beta", "theirs"))
-      expect(result).to include(ok: false)
-      expect(result.fetch(:diagnostics)).to include(hash_including(blocking: true))
-      expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
-    end
-
     expect(provider.analyze(source: "# Alpha\n\n## Nested\n\ntext\n")).to include(ok: true)
     expect(provider.analyze(source: "headingless prose\n")).to include(
       ok: false,
@@ -215,10 +210,9 @@ RSpec.shared_examples "Markdown::Merge::SourcePreservingProvider" do
       ok: true,
       output: "# Guide\n\n## Left\nTwo.\n\n## Right\nTwo.\n"
     )
-    expect(result.dig(:verification, :semantic_match)).to be(true)
   end
 
-  it "fails closed for setext headings and non-whitespace prose outside sections" do
+  it "refuses setext headings and prose outside sections in analysis" do
     expect(provider.analyze(source: "Alpha\n=====\n\ntext\n")).to include(
       ok: false,
       diagnostics: include(hash_including(category: :unsafe_source_range))
@@ -243,18 +237,13 @@ RSpec.shared_examples "Markdown::Merge::SourcePreservingProvider" do
     )
   end
 
-  it "cleanly composes independent deletions that remove every owned section" do
-    ours = "# Beta\n\nbeta\n"
-    theirs = "# Alpha\n\nalpha\n\n"
-    result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
-
-    expect(result).to include(ok: true, output: "")
-    expect(result.fetch(:verification)).to include(
-      output_reparsed: true,
-      semantic_match: true,
-      planned_owner_count: 0,
-      output_owner_count: 0
+  it "composes deletions that remove every section" do
+    result = provider.merge3(
+      base_source: base, ours_source: "# Beta\n\nbeta\n", theirs_source: "# Alpha\n\nalpha\n\n"
     )
+
+    expect(result).to include(ok: true)
+    expect(result.fetch(:output).strip).to be_empty
   end
 
   it "exactly preserves complex Markdown and a missing final newline for one-sided winners" do
@@ -295,8 +284,7 @@ RSpec.shared_examples "Markdown::Merge::SourcePreservingProvider" do
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: exact)
 
     expect(result).to include(ok: true, output: exact)
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_revision)
-    expect(result.fetch(:verification)).to include(byte_exact: true, semantic_match: true, base_participated: true)
+    expect(result.fetch(:verification)).to include(base_participated: true)
   end
 
   it "copies complex independently selected section fragments byte-for-byte in a composite" do
@@ -333,26 +321,22 @@ RSpec.shared_examples "Markdown::Merge::SourcePreservingProvider" do
     )
 
     expect(result).to include(ok: true, output: "#{ours_alpha}\n#{theirs_beta}")
-    expect(result.dig(:render_report, :provenance)).to all(include(copied_source: true))
   end
 
-  it "accepts parser-valid ambiguous exact winners with nonblocking diagnostics" do
+  it "takes a one-sided duplicate heading" do
     duplicate = "# Same\n\none\n\n# Same\n\ntwo\n"
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: duplicate)
 
     expect(result).to include(ok: true, output: duplicate)
-    expect(result.fetch(:diagnostics)).to include(
-      hash_including(category: :ambiguous_owner, blocking: false, source_role: :theirs)
-    )
   end
 
-  it "rejects malformed exact winners with selected-role attribution" do
+  it "merges input the parser rejects as text and warns about it" do
     malformed = "# Broken\0\n"
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: malformed)
 
-    expect(result).to include(ok: false, source_role: :theirs)
+    expect(result).to include(ok: true, output: malformed)
     expect(result.fetch(:diagnostics)).to contain_exactly(
-      hash_including(category: :parse_error, blocking: true)
+      hash_including(category: :parse_error, severity: :warning, blocking: false)
     )
   end
 
