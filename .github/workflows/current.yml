@@ -581,13 +581,21 @@ jobs:
           set -euo pipefail
           lock=".structuredmerge/benchmark-fixtures.lock"
           repository="$(ruby -ryaml -e 'puts YAML.safe_load_file(ARGV.fetch(0)).fetch("repository")' "${lock}")"
-          tag="$(ruby -ryaml -e 'puts YAML.safe_load_file(ARGV.fetch(0)).fetch("tag")' "${lock}")"
+          tag="$(ruby -ryaml -e 'puts YAML.safe_load_file(ARGV.fetch(0))["tag"].to_s' "${lock}")"
+          branch="$(ruby -ryaml -e 'puts YAML.safe_load_file(ARGV.fetch(0))["branch"].to_s' "${lock}")"
           revision="$(ruby -ryaml -e 'puts YAML.safe_load_file(ARGV.fetch(0)).fetch("revision")' "${lock}")"
           git clone --filter=blob:none --no-checkout "${repository}" ../benchmark-fixtures
-          git -C ../benchmark-fixtures fetch --depth 1 origin "refs/tags/${tag}:refs/tags/${tag}"
-          git -C ../benchmark-fixtures checkout --detach "${revision}"
-          test "$(git -C ../benchmark-fixtures rev-parse HEAD)" = "${revision}"
-          test "$(git -C ../benchmark-fixtures rev-parse "refs/tags/${tag}^{commit}")" = "${revision}"
+          if [ -n "${tag}" ]; then
+            git -C ../benchmark-fixtures fetch --depth 1 origin "refs/tags/${tag}:refs/tags/${tag}"
+            git -C ../benchmark-fixtures checkout --detach "${revision}"
+            test "$(git -C ../benchmark-fixtures rev-parse HEAD)" = "${revision}"
+            test "$(git -C ../benchmark-fixtures rev-parse "refs/tags/${tag}^{commit}")" = "${revision}"
+          else
+            git -C ../benchmark-fixtures fetch origin "refs/heads/${branch}:refs/remotes/origin/${branch}"
+            git -C ../benchmark-fixtures checkout --detach "${revision}"
+            test "$(git -C ../benchmark-fixtures rev-parse HEAD)" = "${revision}"
+            [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || git -C ../benchmark-fixtures merge-base --is-ancestor "${revision}" "refs/remotes/origin/${branch}"
+          fi
       - name: Setup Ruby
         uses: appraisal-rb/setup-ruby-flash@1c8e0eda57156689b08781674fdca1d913f3c03f # v2.18
         env:
