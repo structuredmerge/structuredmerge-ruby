@@ -8,9 +8,9 @@ require_relative "merge/version"
 module Json
   module Merge
     PACKAGE_NAME = "json-merge"
-    DESTINATION_WINS_ARRAY_POLICY = {
+    DESTINATION_PREFERRED_ARRAY_POLICY = {
       surface: "array",
-      name: "destination_wins_array"
+      name: "destination_preferred_array"
     }.freeze
     TREE_SITTER_BACKEND = TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
@@ -40,8 +40,7 @@ module Json
     autoload :ObjectMatchRefiner, "json/merge/object_match_refiner"
     autoload :Provider, "json/merge/provider"
     autoload :RustHostProvider, "json/merge/rust_host_provider"
-    autoload :SourceLocator, "json/merge/source_locator"
-    autoload :ThreeWayDecision, "json/merge/three_way_decision"
+    autoload :TypedCoreProvider, "json/merge/typed_core_provider"
 
     class << self
       def register_backend!
@@ -72,7 +71,7 @@ module Json
       {
         family: "json",
         supported_dialects: %w[json jsonc json5],
-        supported_policies: [DESTINATION_WINS_ARRAY_POLICY]
+        supported_policies: [DESTINATION_PREFERRED_ARRAY_POLICY]
       }
     end
 
@@ -182,7 +181,7 @@ module Json
         return {ok: false, diagnostics: diagnostics}
       end
 
-      {ok: true, output: result.fetch(:output), diagnostics: [], policies: [DESTINATION_WINS_ARRAY_POLICY]}
+      {ok: true, output: result.fetch(:output), diagnostics: [], policies: [DESTINATION_PREFERRED_ARRAY_POLICY]}
     end
 
     def json_value_for_source(source, dialect: "json", backend: nil)
