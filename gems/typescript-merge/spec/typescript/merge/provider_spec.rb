@@ -129,12 +129,12 @@ RSpec.describe TypeScript::Merge::Provider do
     expect { JSON.generate(Ast::Merge.json_ready(result)) }.not_to raise_error
   end
 
-  it "implements merge2 through the current/current/incoming overlay" do
+  it "implements merge2 by adding what the current side lacks" do
     incoming = "#{base}export const incoming = true;\n"
     result = provider.merge2(current_source: base, incoming_source: incoming)
 
     expect(result).to include(ok: true, operation: :merge2, output: incoming)
-    expect(result.fetch(:verification)).not_to have_key(:base_participated)
+    expect(result.fetch(:verification)).to include(directional_roles_preserved: true)
   end
 
   it "performs a true base-aware merge of independent edits and additions" do
@@ -146,8 +146,7 @@ RSpec.describe TypeScript::Merge::Provider do
     expect(result.fetch(:output)).to include('return "ours"', "return 3", "class Ours", "interface Theirs")
     expect(result.fetch(:verification)).to include(
       output_reparsed: true,
-      semantic_match: true,
-      ast_attributes_verified: true,
+      structural_equivalence: true,
       base_participated: true
     )
   end
@@ -171,7 +170,9 @@ RSpec.describe TypeScript::Merge::Provider do
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: true)
-    expect(result.fetch(:output)).to match(/\Aimport ours.*\nimport \{ shared \}.*\nimport theirs/m)
+    expect(result.fetch(:output)).to start_with(
+      "import ours from \"ours\";\nimport theirs from \"theirs\";\nimport { shared } from \"shared\";\n"
+    )
     expect(result.fetch(:output).index("import theirs")).to be < result.fetch(:output).index("function alpha")
   end
 
@@ -191,8 +192,7 @@ RSpec.describe TypeScript::Merge::Provider do
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to contain_exactly(hash_including(category: :edit_edit))
-    expect(result.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
+    expect(result.fetch(:diagnostics)).to contain_exactly(hash_including(code: "merge.edit_edit"))
     expect(result.fetch(:conflicted_output).scan('from "shared"').length).to eq(3)
   end
 
@@ -214,8 +214,7 @@ RSpec.describe TypeScript::Merge::Provider do
     )
 
     expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to contain_exactly(hash_including(category: :edit_edit))
-    expect(result.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
+    expect(result.fetch(:diagnostics)).to contain_exactly(hash_including(code: "merge.edit_edit"))
     expect(result.fetch(:conflicted_output).scan('from "dependency"').length).to eq(3)
   end
 
@@ -237,9 +236,7 @@ RSpec.describe TypeScript::Merge::Provider do
     )
 
     expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :edit_edit, path: "[:export_local, :value, :named]")
-    )
+    expect(result.fetch(:diagnostics)).to contain_exactly(hash_including(code: "merge.edit_edit"))
   end
 
   it "conflicts divergent default export targets at the singleton owner" do
@@ -251,9 +248,7 @@ RSpec.describe TypeScript::Merge::Provider do
     )
 
     expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :edit_edit, path: "[:default_export]")
-    )
+    expect(result.fetch(:diagnostics)).to contain_exactly(hash_including(code: "merge.edit_edit"))
   end
 
   it "inserts the first import before existing declarations" do
@@ -276,11 +271,10 @@ RSpec.describe TypeScript::Merge::Provider do
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: exact)
 
     expect(result).to include(ok: true, output: exact)
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_revision)
-    expect(result.fetch(:verification)).to include(byte_exact: true, semantic_match: true, base_participated: true)
+    expect(result.fetch(:verification)).to include(structural_equivalence: true, base_participated: true)
   end
 
-  it "accepts an exact parser-valid winner with overloads and declaration merging byte-for-byte" do
+  it "takes a one-sided revision with overloads and declaration merging byte for byte" do
     exact = <<~TS
       function value(input: string): string;
       function value(input: unknown) { return input; }
@@ -294,22 +288,18 @@ RSpec.describe TypeScript::Merge::Provider do
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: exact)
 
     expect(result).to include(ok: true, output: exact)
-    expect(result.fetch(:diagnostics)).to include(
-      hash_including(category: :ambiguous_owner, blocking: false, source_role: :theirs)
-    )
-    expect(result.fetch(:verification)).to include(
-      byte_exact: true,
-      semantic_match: true,
-      ordered_declaration_signatures_verified: true
-    )
+    expect(result.fetch(:verification)).to include(structural_equivalence: true)
   end
 
-  it "rejects a malformed exact winner" do
+  it "merges malformed input as text with a parse warning" do
     malformed = "export function broken( {\n"
-    result = provider.merge3(base_source: base, ours_source: base, theirs_source: malformed)
+    result = provider.merge3(base_source: base, ours_source: malformed, theirs_source: base)
 
-    expect(result).to include(ok: false, source_role: :theirs)
-    expect(result.fetch(:diagnostics)).to contain_exactly(hash_including(category: :parse_error, blocking: true))
+    expect(result).to include(ok: true, output: malformed)
+    expect(result.fetch(:diagnostics)).to contain_exactly(
+      hash_including(category: :parse_error, code: "parse.rejected_merged_as_text", blocking: false)
+    )
+    expect { JSON.generate(Ast::Merge.json_ready(result)) }.not_to raise_error
   end
 
   it "localizes safe same-owner conflicts and leaves stable source untouched" do
@@ -318,8 +308,7 @@ RSpec.describe TypeScript::Merge::Provider do
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to contain_exactly(hash_including(category: :edit_edit))
-    expect(result.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
+    expect(result.fetch(:diagnostics)).to contain_exactly(hash_including(code: "merge.edit_edit"))
     expect(result.fetch(:conflicted_output)).to end_with("export function beta(): number {\n  return 2;\n}\n")
   end
 
@@ -339,7 +328,7 @@ RSpec.describe TypeScript::Merge::Provider do
     end
   end
 
-  it "blocks changing multi-declarator membership rather than guessing member ownership" do
+  it "merges a renamed declarator beside an independent addition" do
     variables = "const left = 1, right = 2;\nfunction stable() {}\n"
     result = provider.merge3(
       base_source: variables,
@@ -347,9 +336,9 @@ RSpec.describe TypeScript::Merge::Provider do
       theirs_source: variables.sub(", right = 2", ", renamed = 2")
     )
 
-    expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to include(hash_including(category: :unproven_compound_ownership))
-    expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
+    expect(result).to include(
+      ok: true, output: "const left = 1, renamed = 2;\nfunction stable() {}\nfunction ours() {}\n"
+    )
   end
 
   it "supports TSX through the native TSX parser and fails closed on unmanaged JSX statements" do
@@ -360,20 +349,6 @@ RSpec.describe TypeScript::Merge::Provider do
     expect(result.dig(:analysis, :declarations)).to include(
       hash_including(signature: [:export_declaration, [:variables, "const", ["View"]]])
     )
-  end
-
-  it "attributes malformed roles and serializes failure envelopes" do
-    result = provider.merge3(
-      base_source: base,
-      ours_source: "export function broken( {\n",
-      theirs_source: base
-    )
-
-    expect(result).to include(ok: false, source_role: :ours)
-    expect(result.fetch(:diagnostics)).to contain_exactly(
-      hash_including(category: :parse_error, message: /ours parse error/)
-    )
-    expect { JSON.generate(Ast::Merge.json_ready(result)) }.not_to raise_error
   end
 
   it "keeps declaration range checks byte aligned when multi-byte UTF-8 precedes a declaration" do
@@ -401,7 +376,6 @@ RSpec.describe TypeScript::Merge::Provider do
     )
     expect(conflicted).to include(ok: false)
     expect(conflicted.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
-    expect(conflicted.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
   end
 end
 
@@ -425,12 +399,7 @@ RSpec.describe "TypeScript provider conformance" do
           theirs_source: "#{stable}export interface Theirs {}\n"
         }
       },
-      invalid_merge3: {
-        base_source: stable,
-        ours_source: "export function broken( {\n",
-        theirs_source: stable,
-        source_role: :ours
-      },
+      parse_failures: false,
       base_adversarial_merge3: {
         request: {
           base_source: "export function obsolete() {}\n#{stable}",

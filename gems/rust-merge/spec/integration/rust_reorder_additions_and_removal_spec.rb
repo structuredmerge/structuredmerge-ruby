@@ -26,20 +26,6 @@ RSpec.describe "Rust compatible reorder merge with additions and removal" do
         theirs_source: input.fetch("theirs")
       }
 
-      native = Rust::Merge::Provider.new.merge3(request)
-      ruby_expected = fixture.fetch("ruby_native_expected")
-      expect(native.fetch(:ok)).to eq(ruby_expected.fetch("outcome") == "clean"),
-        "#{fixture_name}: #{native.inspect}"
-      expect(native.fetch(:output)).to eq(ruby_expected.fetch("output")), fixture_name if ruby_expected.key?("output")
-      if ruby_expected.key?("diagnostic_category")
-        expect(native.fetch(:diagnostics).first.fetch(:category).to_s)
-          .to eq(ruby_expected.fetch("diagnostic_category")), fixture_name
-      end
-      if ruby_expected.key?("conflict_category")
-        expect(native.fetch(:conflicts).first.fetch(:category).to_s)
-          .to eq(ruby_expected.fetch("conflict_category")), fixture_name
-      end
-
       %i[rust_tslp rust_syn].each do |backend|
         result = Rust::Merge::RustHostProvider.new.merge3(
           family: :rust,

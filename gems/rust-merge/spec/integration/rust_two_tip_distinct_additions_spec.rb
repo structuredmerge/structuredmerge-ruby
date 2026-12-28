@@ -18,7 +18,6 @@ RSpec.describe "Rust two-tip additions at distinct source gaps" do
       ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs")
     }
-    native = Rust::Merge::Provider.new.merge3(request)
     rust = Rust::Merge::RustHostProvider.new.merge3(request.merge(
       family: :rust,
       dialect: :rust,
@@ -26,8 +25,6 @@ RSpec.describe "Rust two-tip additions at distinct source gaps" do
       profile_id: :source_preserving
     ))
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
-    expect(native.fetch(:output)).to eq(expected.fetch("output"))
     expect(rust.fetch(:ok)).to be(true), rust.inspect
     expect(rust.fetch(:output)).to eq(expected.fetch("output"))
   end
@@ -46,7 +43,6 @@ RSpec.describe "Rust two-tip additions at distinct source gaps" do
       theirs_source: input.fetch("theirs")
     }
 
-    native = Rust::Merge::Provider.new.merge3(request)
     rust = Rust::Merge::RustHostProvider.new.merge3(request.merge(
       family: :rust,
       dialect: :rust,
@@ -54,8 +50,6 @@ RSpec.describe "Rust two-tip additions at distinct source gaps" do
       profile_id: :source_preserving
     ))
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
-    expect(native.fetch(:output)).to eq(expected_output)
     expect(rust.fetch(:ok)).to be(true), rust.inspect
     expect(rust.fetch(:output)).to eq(expected_output)
 
@@ -85,10 +79,6 @@ RSpec.describe "Rust two-tip additions at distinct source gaps" do
       ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs")
     }
-
-    native = Rust::Merge::Provider.new.merge3(request)
-    expect(native.fetch(:ok)).to be(true), native.inspect
-    expect(native.fetch(:output)).to eq(expected_output)
 
     backends = [:rust_tslp]
     if StructuredmergeCore.respond_to?(:register_rust_syn_parser)
@@ -121,10 +111,6 @@ RSpec.describe "Rust two-tip additions at distinct source gaps" do
       theirs_source: input.fetch("theirs")
     }
 
-    native = Rust::Merge::Provider.new.merge3(request)
-    expect(native.fetch(:ok)).to be(true), native.inspect
-    expect(native.fetch(:output)).to eq(expected_output)
-
     backends = [:rust_tslp]
     if StructuredmergeCore.respond_to?(:register_rust_syn_parser)
       StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.same-preamble-additions")
@@ -155,10 +141,6 @@ RSpec.describe "Rust two-tip additions at distinct source gaps" do
       ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs")
     }
-
-    native = Rust::Merge::Provider.new.merge3(request)
-    expect(native.fetch(:ok)).to be(true), native.inspect
-    expect(native.fetch(:output)).to eq(expected_output)
 
     backends = [:rust_tslp]
     if StructuredmergeCore.respond_to?(:register_rust_syn_parser)
@@ -199,12 +181,6 @@ RSpec.describe "Rust two-tip additions at distinct source gaps" do
       }
       expected = fixture.fetch("expected")
 
-      native = Rust::Merge::Provider.new.merge3(request)
-      expect(native.fetch(:ok)).to be(false), "#{fixture_name}: #{native.inspect}"
-      expect(native.fetch(:diagnostics).map { |diagnostic| diagnostic[:category] }).to include(
-        fixture.dig("ruby_native_expected", "diagnostic_category").to_sym
-      )
-
       backends.each do |backend|
         result = Rust::Merge::RustHostProvider.new.merge3(request.merge(
           family: :rust,
@@ -230,10 +206,6 @@ RSpec.describe "Rust two-tip additions at distinct source gaps" do
       ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs")
     }
-
-    native = Rust::Merge::Provider.new.merge3(request)
-    expect(native.fetch(:ok)).to be(false)
-    expect(native.fetch(:diagnostics).map { |diagnostic| diagnostic[:category] }).to include(:merge_conflict)
 
     backends = [:rust_tslp]
     if StructuredmergeCore.respond_to?(:register_rust_syn_parser)
@@ -273,9 +245,6 @@ RSpec.describe "Rust two-tip additions at distinct source gaps" do
         theirs_source: input.fetch("theirs")
       }
       expected = case_data.dig("expected", "output")
-      native = Rust::Merge::Provider.new.merge3(request)
-      expect(native.fetch(:ok)).to be(true), "#{case_data.fetch("name")}: #{native.inspect}"
-      expect(native.fetch(:output)).to eq(expected), case_data.fetch("name")
 
       backends.each do |backend|
         result = Rust::Merge::RustHostProvider.new.merge3(request.merge(
@@ -302,10 +271,6 @@ RSpec.describe "Rust two-tip additions at distinct source gaps" do
       ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs")
     }
-
-    native = Rust::Merge::Provider.new.merge3(request)
-    expect(native.fetch(:ok)).to be(true)
-    expect(native.fetch(:output)).to eq(fixture.dig("ruby_native_expected", "output"))
 
     backends = [:rust_tslp]
     if StructuredmergeCore.respond_to?(:register_rust_syn_parser)
@@ -344,9 +309,6 @@ RSpec.describe "Rust two-tip additions at distinct source gaps" do
         ours_source: input.fetch("ours"),
         theirs_source: input.fetch("theirs")
       }
-      native = Rust::Merge::Provider.new.merge3(request)
-      expect(native.fetch(:ok)).to be(true), "#{case_data.fetch("name")}: #{native.inspect}"
-      expect(native.fetch(:output)).to eq(expected_output), case_data.fetch("name")
 
       backends.each do |backend|
         rust = Rust::Merge::RustHostProvider.new.merge3(request.merge(

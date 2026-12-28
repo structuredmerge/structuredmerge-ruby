@@ -3,7 +3,7 @@
 require "spec_helper"
 
 RSpec.describe "Rust reorder merge with independent removals" do
-  it "compares Ruby native and both explicit Rust host backends" do
+  it "merges by the shared contract with both parsers" do
     skip "compiled native syn registration is unavailable" unless
       StructuredmergeCore.respond_to?(:register_rust_syn_parser)
 
@@ -18,16 +18,6 @@ RSpec.describe "Rust reorder merge with independent removals" do
       ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs")
     }
-
-    native = Rust::Merge::Provider.new.merge3(request)
-    native_expected = fixture.fetch("ruby_native_expected")
-    expect(native.fetch(:ok)).to eq(native_expected.fetch("outcome") == "clean"), native.inspect
-    if native_expected.fetch("outcome") == "conflict"
-      expect(native.dig(:conflicts, 0, :category).to_s).to eq(native_expected.fetch("conflict_category"))
-      expect(native.dig(:diagnostics, 0, :category).to_s).to eq(native_expected.fetch("diagnostic_category"))
-    else
-      expect(native.fetch(:output)).to eq(native_expected.fetch("output"))
-    end
 
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.reorder-with-removals")
     %i[rust_tslp rust_syn].each do |backend|

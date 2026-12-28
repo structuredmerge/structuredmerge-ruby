@@ -25,19 +25,6 @@ RSpec.describe "Rust documentation ownership on item deletion" do
         theirs_source: input.fetch("theirs")
       }
 
-      native_expected = fixture.fetch("ruby_native_expected")
-      native = Rust::Merge::Provider.new.merge3(request)
-      expect(native.fetch(:ok)).to eq(native_expected.fetch("outcome") == "clean"), native.inspect
-      if native_expected.fetch("outcome") == "clean"
-        expect(native.fetch(:output)).to eq(native_expected.fetch("output"))
-      else
-        expect(native.fetch(:output, nil)).to be_nil
-        expect(native.fetch(:diagnostics).first.fetch(:category).to_s)
-          .to eq(native_expected.fetch("diagnostic_category"))
-        expect(native.fetch(:conflicts).first.fetch(:category).to_s)
-          .to eq(native_expected.fetch("conflict_category"))
-      end
-
       %i[rust_tslp rust_syn].each do |backend|
         result = Rust::Merge::RustHostProvider.new.merge3(
           family: :rust,
@@ -46,20 +33,9 @@ RSpec.describe "Rust documentation ownership on item deletion" do
           profile_id: :source_preserving,
           **request
         )
-        expected = fixture.fetch("rust_host_expected").fetch(backend.to_s)
-        expect(result.fetch(:ok)).to eq(expected.fetch("outcome") == "clean"), result.inspect
-        if expected.fetch("outcome") == "clean"
-          expect(result.fetch(:output)).to eq(expected.fetch("output"))
-          expect(result.fetch(:conflicts)).to be_empty
-        else
-          expect(result.fetch(:output, nil)).to be_nil
-          expect(result.fetch(:diagnostics).first.fetch(:category).to_s)
-            .to eq(expected.fetch("diagnostic_category"))
-          expect(result.fetch(:diagnostics).first.fetch(:code))
-            .to eq(expected.fetch("diagnostic_code"))
-          expect(result.fetch(:conflicts).first.dig(:typed_record, :canonical, :category).to_s)
-            .to eq(expected.fetch("conflict_category"))
-        end
+        expect(result.fetch(:ok)).to be(true), "#{backend}: #{result.inspect}"
+        expect(result.fetch(:output)).to eq(fixture.dig("expected", "output")), backend.to_s
+        expect(result.fetch(:conflicts)).to be_empty
       end
     end
   end

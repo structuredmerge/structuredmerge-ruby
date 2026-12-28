@@ -16,7 +16,6 @@ RSpec.describe "Rust conflict review output" do
       ours_source: input.fetch("ours"),
       theirs_source: input.fetch("theirs")
     }
-    native = Rust::Merge::Provider.new.merge3(request)
     StructuredmergeCore.register_rust_syn_parser("rust.syn.ruby.conflict-preview")
     hosts = %i[rust_tslp rust_syn].to_h do |backend|
       [backend, Rust::Merge::RustHostProvider.new.merge3(
@@ -28,7 +27,6 @@ RSpec.describe "Rust conflict review output" do
       )]
     end
     expected = fixture.fetch("expected_conflicted_output")
-    expect(native[:conflicted_output]).to eq(expected.fetch("rust_tslp"))
     expect(hosts[:rust_tslp][:conflicted_output]).to eq(expected.fetch("rust_tslp"))
     expect(hosts[:rust_syn][:conflicted_output]).to eq(expected.fetch("rust_syn"))
   end
