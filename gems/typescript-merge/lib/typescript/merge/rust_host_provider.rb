@@ -44,19 +44,18 @@ module TypeScript
 
       def additional_fields = %i[path_name labels conflict_marker_size]
 
+      # Git passes its marker width and labels. A path is context, never a
+      # language selector, and only a three-way merge renders markers.
       def policy(operation, request)
-        # Git supplies neutral framing even to non-rendering providers. A path
-        # is context, never a language selector. This profile emits no markers:
-        # accept only empty labels and the default width, not custom requests.
-        labels = request.fetch(:labels, {})
-        width = request[:conflict_marker_size]
-        width = Integer(width, 10) if width.is_a?(String)
-        unless labels == {} && (width.nil? || (width.is_a?(Integer) && width == 7))
-          raise Ast::Merge::TypedCoreProvider::UnsupportedCapabilityError,
-            "Typed TypeScript does not support custom conflict markers or labels"
-        end
+        return super unless operation == :merge3
 
-        super
+        width = request[:conflict_marker_size]
+        labels = request.fetch(:labels, {})
+        core::OperationPolicyMerge3.new(value: core::ThreeWayMergePolicy.new(
+          render_policy: "source-preserving", fallback_policy: "none",
+          conflict_marker_size: width && Integer(width), labels: labels.to_h { |role, label| [role.to_s, label.to_s] },
+          extra: {}
+        ))
       end
     end
   end

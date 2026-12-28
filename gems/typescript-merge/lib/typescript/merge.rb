@@ -10,7 +10,7 @@ module TypeScript
 
     PACKAGE_NAME = "typescript-merge"
     TREE_SITTER_BACKEND = TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND
-    DESTINATION_WINS_ARRAY_POLICY = {surface: "array", name: "destination_wins_array"}.freeze
+    DESTINATION_PREFERRED_ARRAY_POLICY = {surface: "array", name: "destination_preferred_array"}.freeze
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
 
     autoload :NodeWrapper, "typescript/merge/node_wrapper"
@@ -41,7 +41,7 @@ module TypeScript
       {
         family: "typescript",
         supported_dialects: %w[typescript tsx],
-        supported_policies: [DESTINATION_WINS_ARRAY_POLICY]
+        supported_policies: [DESTINATION_PREFERRED_ARRAY_POLICY]
       }
     end
 
@@ -134,31 +134,20 @@ module TypeScript
     end
 
     def merge_type_script(template_source, destination_source, dialect)
-      template = parse_type_script(template_source, dialect)
-      return {ok: false, diagnostics: template[:diagnostics], policies: []} unless template[:ok]
-
-      destination = parse_type_script(destination_source, dialect)
-      unless destination[:ok]
-        return {
-          ok: false,
-          diagnostics: destination[:diagnostics].map do |diagnostic|
-            (diagnostic[:category] == "parse_error") ? diagnostic.merge(category: "destination_parse_error") : diagnostic
-          end,
-          policies: []
-        }
+      result = merge_provider.merge2(incoming_source: template_source, current_source: destination_source,
+        dialect: dialect)
+      if result.fetch(:ok)
+        return {ok: true, diagnostics: [], output: result.fetch(:output),
+                policies: [DESTINATION_PREFERRED_ARRAY_POLICY]}
       end
 
-      destination_declarations = destination.dig(:analysis, :declarations).to_h { |item| [item[:path], item] }
-      merged_declaration_texts = destination.dig(:analysis, :declarations).map { |item| item[:text] } +
-        template.dig(:analysis, :declarations).reject do |item|
-          destination_declarations[item[:path]]
-        end.map { |item| item[:text] }
-      import_block = destination.dig(:analysis, :imports).map { |item| item[:text] }.join
-      declaration_block = merged_declaration_texts.join("\n").rstrip
-      sections = [import_block.rstrip, declaration_block].reject(&:empty?)
-
-      {ok: true, diagnostics: [], output: "#{sections.join("\n\n").rstrip}\n",
-       policies: [DESTINATION_WINS_ARRAY_POLICY]}
+      diagnostics = result.fetch(:diagnostics).map do |diagnostic|
+        category = diagnostic.fetch(:category).to_s
+        rejected_current = diagnostic.dig(:typed_record, :canonical, :source_refs)&.any? { |ref| ref[:role] == :current }
+        category = "destination_parse_error" if category == "parse_error" && rejected_current
+        {severity: diagnostic.fetch(:severity).to_s, category: category, message: diagnostic.fetch(:message)}
+      end
+      {ok: false, diagnostics: diagnostics, policies: []}
     end
 
     def analyze_type_script_module(source, dialect: "typescript")
@@ -173,16 +162,14 @@ module TypeScript
           imports << {
             path: "/imports/#{imports.length}",
             owner_kind: "import",
-            match_key: legacy_import_key(signature),
-            text: "#{wrapper.source_text}\n"
+            match_key: legacy_import_key(signature)
           }
         else
           name = legacy_declaration_key(signature)
           declarations << {
             path: "/declarations/#{name}",
             owner_kind: "declaration",
-            match_key: name,
-            text: "#{wrapper.source_text}\n"
+            match_key: name
           }
         end
       end

@@ -56,13 +56,6 @@ module Rust
         value.freeze
       end
 
-      def membership_signature
-        return semantic_node(use_body) if compound_use?
-
-        signature
-      end
-
-      def compound? = compound_use?
       def start_byte = leading_comments.first&.start_byte || node.start_byte
       def end_byte = trailing_comments.last&.end_byte || node.end_byte
       def start_line = line_for_byte(start_byte)
