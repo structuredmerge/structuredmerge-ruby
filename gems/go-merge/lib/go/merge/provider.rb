@@ -23,8 +23,7 @@ module Go
           backends: [TREE_SITTER_BACKEND.id.to_sym],
           profiles: [DEFAULT_PROFILE],
           role: :workflow,
-          grouped_declaration_ownership: :whole_declaration_with_stable_member_identity,
-          source_preservation: %i[exact_source declaration_fragments line_provenance reparse semantic_verification]
+          source_preservation: %i[exact_source byte_spans reparse]
         }.freeze
       end
 

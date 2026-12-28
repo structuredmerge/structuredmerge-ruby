@@ -34,8 +34,7 @@ RSpec.describe Go::Merge::Provider do
       dialects: %i[go],
       backends: [:"kreuzberg-language-pack"],
       profiles: %i[source_preserving],
-      role: :workflow,
-      grouped_declaration_ownership: :whole_declaration_with_stable_member_identity
+      role: :workflow
     )
     expect(
       Ast::Merge.resolve_provider(
