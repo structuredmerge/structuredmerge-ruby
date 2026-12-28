@@ -31,6 +31,8 @@ module Ruby
     extend self
     include Ast::Merge::SourceRegionReportSupport
 
+    autoload :TypedCoreProvider, "ruby/merge/typed_core_provider"
+
     PACKAGE_NAME = "ruby-merge"
     TREE_SITTER_BACKEND = TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND
     DESTINATION_WINS_ARRAY_POLICY = {surface: "array", name: "destination_wins_array"}.freeze

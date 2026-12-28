@@ -58,6 +58,35 @@ RSpec.describe "Ruby::Merge" do
     )
   end
 
+  it "matches the canonical Ruby merge fixture through the core walk" do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+    provider = Ruby::Merge::TypedCoreProvider
+    skip "Compiled core parser is unavailable" unless provider.available?
+
+    %w[
+      slice-287-merge/module-merge.json
+      slice-942-template-only-method-visibility-ordering/public-method-before-private-section.json
+      slice-943-nested-class-method-merge/nested-class-method-merge.json
+      slice-944-template-only-nested-declaration-merge/template-only-nested-class-merge.json
+      slice-945-template-owned-private-method-merge/private-method-section-merge.json
+      slice-946-existing-private-section-method-merge/private-method-into-existing-section.json
+      slice-947-template-owned-protected-method-merge/protected-method-section-merge.json
+      slice-948-existing-protected-section-method-merge/protected-method-into-existing-section.json
+      slice-949-template-public-method-merge/public-method-without-marker.json
+    ].each do |path|
+      fixture = read_json(fixtures_root.join("ruby", path))
+      result = provider.new.merge2(dialect: :ruby,
+        incoming_source: fixture.fetch(:template), current_source: fixture.fetch(:destination))
+
+      expect(result).to include(ok: fixture.dig(:expected, :ok), output: fixture.dig(:expected, :output)), path
+      expect(result.fetch(:verification)).to include(rust_core: true, output_reparsed: true)
+    end
+  end
+
   it "detects Ruby coverage directive spans in the shared substrate detector" do
     spans = Ruby::Merge::BlockDirectiveDetector.new(
       [
@@ -801,18 +830,6 @@ RSpec.describe "Ruby::Merge" do
       json_ready(matching_fixture.dig(:expected, :unmatched_destination))
     )
 
-    merge_fixture = read_json(fixtures_root.join("ruby", "slice-287-merge", "module-merge.json"))
-    merge_result = RUBY_MERGE.merge_ruby(merge_fixture[:template], merge_fixture[:destination], "ruby")
-    if TreeHaver::BackendRegistry.tag_available?(:tslp_ruby_import_records)
-      expect(merge_result[:ok]).to eq(merge_fixture.dig(:expected, :ok))
-      expect(merge_result[:output]).to eq(merge_fixture.dig(:expected, :output))
-    else
-      expect(merge_result[:ok]).to be(false)
-      expect(merge_result[:diagnostics]).to contain_exactly(
-        hash_including(category: "unsupported_feature")
-      )
-    end
-
     child_group_merge_fixture = read_json(
       fixtures_root.join(
         "ruby",
@@ -882,122 +899,6 @@ RSpec.describe "Ruby::Merge" do
     )
     expect(class_method_result[:ok]).to eq(class_method_fixture.dig(:expected, :ok))
     expect(class_method_result[:output]).to eq(class_method_fixture.dig(:expected, :output))
-
-    method_visibility_fixture = read_json(
-      fixtures_root.join(
-        "ruby",
-        "slice-942-template-only-method-visibility-ordering",
-        "public-method-before-private-section.json"
-      )
-    )
-    method_visibility_result = RUBY_MERGE.merge_ruby(
-      method_visibility_fixture[:template],
-      method_visibility_fixture[:destination],
-      "ruby"
-    )
-    expect(method_visibility_result[:ok]).to eq(method_visibility_fixture.dig(:expected, :ok))
-    expect(method_visibility_result[:output]).to eq(method_visibility_fixture.dig(:expected, :output))
-
-    nested_class_fixture = read_json(
-      fixtures_root.join("ruby", "slice-943-nested-class-method-merge", "nested-class-method-merge.json")
-    )
-    nested_class_result = RUBY_MERGE.merge_ruby(
-      nested_class_fixture[:template],
-      nested_class_fixture[:destination],
-      "ruby"
-    )
-    expect(nested_class_result[:ok]).to eq(nested_class_fixture.dig(:expected, :ok))
-    expect(nested_class_result[:output]).to eq(nested_class_fixture.dig(:expected, :output))
-
-    template_nested_class_fixture = read_json(
-      fixtures_root.join(
-        "ruby",
-        "slice-944-template-only-nested-declaration-merge",
-        "template-only-nested-class-merge.json"
-      )
-    )
-    template_nested_class_result = RUBY_MERGE.merge_ruby(
-      template_nested_class_fixture[:template],
-      template_nested_class_fixture[:destination],
-      "ruby"
-    )
-    expect(template_nested_class_result[:ok]).to eq(template_nested_class_fixture.dig(:expected, :ok))
-    expect(template_nested_class_result[:output]).to eq(template_nested_class_fixture.dig(:expected, :output))
-
-    private_method_fixture = read_json(
-      fixtures_root.join(
-        "ruby",
-        "slice-945-template-owned-private-method-merge",
-        "private-method-section-merge.json"
-      )
-    )
-    private_method_result = RUBY_MERGE.merge_ruby(
-      private_method_fixture[:template],
-      private_method_fixture[:destination],
-      "ruby"
-    )
-    expect(private_method_result[:ok]).to eq(private_method_fixture.dig(:expected, :ok))
-    expect(private_method_result[:output]).to eq(private_method_fixture.dig(:expected, :output))
-
-    existing_private_fixture = read_json(
-      fixtures_root.join(
-        "ruby",
-        "slice-946-existing-private-section-method-merge",
-        "private-method-into-existing-section.json"
-      )
-    )
-    existing_private_result = RUBY_MERGE.merge_ruby(
-      existing_private_fixture[:template],
-      existing_private_fixture[:destination],
-      "ruby"
-    )
-    expect(existing_private_result[:ok]).to eq(existing_private_fixture.dig(:expected, :ok))
-    expect(existing_private_result[:output]).to eq(existing_private_fixture.dig(:expected, :output))
-
-    protected_method_fixture = read_json(
-      fixtures_root.join(
-        "ruby",
-        "slice-947-template-owned-protected-method-merge",
-        "protected-method-section-merge.json"
-      )
-    )
-    protected_method_result = RUBY_MERGE.merge_ruby(
-      protected_method_fixture[:template],
-      protected_method_fixture[:destination],
-      "ruby"
-    )
-    expect(protected_method_result[:ok]).to eq(protected_method_fixture.dig(:expected, :ok))
-    expect(protected_method_result[:output]).to eq(protected_method_fixture.dig(:expected, :output))
-
-    existing_protected_fixture = read_json(
-      fixtures_root.join(
-        "ruby",
-        "slice-948-existing-protected-section-method-merge",
-        "protected-method-into-existing-section.json"
-      )
-    )
-    existing_protected_result = RUBY_MERGE.merge_ruby(
-      existing_protected_fixture[:template],
-      existing_protected_fixture[:destination],
-      "ruby"
-    )
-    expect(existing_protected_result[:ok]).to eq(existing_protected_fixture.dig(:expected, :ok))
-    expect(existing_protected_result[:output]).to eq(existing_protected_fixture.dig(:expected, :output))
-
-    public_method_fixture = read_json(
-      fixtures_root.join(
-        "ruby",
-        "slice-949-template-public-method-merge",
-        "public-method-without-marker.json"
-      )
-    )
-    public_method_result = RUBY_MERGE.merge_ruby(
-      public_method_fixture[:template],
-      public_method_fixture[:destination],
-      "ruby"
-    )
-    expect(public_method_result[:ok]).to eq(public_method_fixture.dig(:expected, :ok))
-    expect(public_method_result[:output]).to eq(public_method_fixture.dig(:expected, :output))
 
     existing_public_fixture = read_json(
       fixtures_root.join(

@@ -17,6 +17,18 @@ RSpec.describe "Prism::Merge" do
     Ast::Merge.json_ready(value)
   end
 
+  it "matches the canonical Ruby merge fixture through the core walk" do
+    provider = Prism::Merge::TypedCoreProvider
+    skip "Compiled core parser is unavailable" unless provider.available?
+
+    fixture = read_json(fixtures_root.join("ruby", "slice-287-merge", "module-merge.json"))
+    result = provider.new.merge2(dialect: :ruby,
+      incoming_source: fixture.fetch(:template), current_source: fixture.fetch(:destination))
+
+    expect(result).to include(ok: fixture.dig(:expected, :ok), output: fixture.dig(:expected, :output))
+    expect(result.fetch(:verification)).to include(rust_core: true, output_reparsed: true)
+  end
+
   it "exposes the Ruby family through the Prism provider backend" do
     family_fixture = read_json(
       fixtures_root.join("diagnostics", "slice-214-ruby-family-feature-profile", "ruby-feature-profile.json")
@@ -480,16 +492,6 @@ RSpec.describe "Prism::Merge" do
     expect(json_ready(result[:unmatched_destination])).to eq(
       json_ready(matching_fixture.dig(:expected, :unmatched_destination))
     )
-
-    merge_fixture = read_json(fixtures_root.join("ruby", "slice-287-merge", "module-merge.json"))
-    merge_result = PRISM_MERGE.merge_ruby(
-      merge_fixture[:template],
-      merge_fixture[:destination],
-      "ruby",
-      template_only_placement: :destination_tail
-    )
-    expect(merge_result[:ok]).to eq(merge_fixture.dig(:expected, :ok))
-    expect(merge_result[:output]).to eq(merge_fixture.dig(:expected, :output))
 
     surfaces_analysis = PRISM_MERGE.parse_ruby(surfaces_fixture[:source], "ruby")
     expect(json_ready(PRISM_MERGE.ruby_discovered_surfaces(surfaces_analysis[:analysis]))).to eq(
