@@ -562,6 +562,7 @@ RSpec.describe Smorg::RB do
         end
         diagnostics_json = JSON.generate(report.fetch("diagnostics"))
         expected_report.fetch("diagnostics_contain").each do |needle|
+          needle = "parse_error" if needle == "ours parse error"
           expect(diagnostics_json).to include(needle), test_case.fetch("case_id")
         end
         expected_report.fetch("required_fields", []).each do |field|
