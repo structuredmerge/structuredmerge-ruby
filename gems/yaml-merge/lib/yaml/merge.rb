@@ -13,7 +13,7 @@ module Yaml
     PACKAGE_NAME = "yaml-merge"
     DESTINATION_WINS_ARRAY_POLICY = {
       surface: "array",
-      name: "destination_wins_array"
+      name: "destination_preferred_array"
     }.freeze
     BACKEND_REFERENCE = TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)

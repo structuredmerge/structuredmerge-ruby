@@ -33,6 +33,7 @@ module Markdown
 
     class CorruptionDetectedError < Error; end
 
+    autoload :TypedCoreProvider, "markdown/merge/typed_core_provider"
     autoload :BackendSupport, "markdown/merge/backend_support"
     autoload :Cleanse, "markdown/merge/cleanse"
     autoload :CodeBlockMatchRefiner, "markdown/merge/code_block_match_refiner"
@@ -204,28 +205,26 @@ module Markdown
       destination = parse_markdown(destination_source, dialect, backend: backend)
       return destination unless destination[:ok]
 
-      destination_sections = collect_markdown_sections(
-        destination.dig(:analysis, :normalized_source),
-        destination.dig(:analysis, :owners),
-        backend: backend
+      result = typed_core_provider.merge2(
+        dialect: :markdown,
+        incoming_source: template_source,
+        current_source: destination_source
       )
-      template_sections = collect_markdown_sections(
-        template.dig(:analysis, :normalized_source),
-        template.dig(:analysis, :owners),
-        backend: backend
-      )
-      destination_paths = destination_sections.to_h { |section| [section[:path], true] }
-      merged_sections = destination_sections.map { |section| section[:text] }.reject(&:empty?) +
-        template_sections
-          .reject { |section| destination_paths[section[:path]] || section[:text].empty? }
-          .map { |section| section[:text] }
+      diagnostics = result.fetch(:diagnostics).map do |diag|
+        {severity: diag.fetch(:severity).to_s, category: diag.fetch(:category).to_s, message: diag.fetch(:message)}
+      end
+      return {ok: false, diagnostics: diagnostics, policies: []} unless result.fetch(:ok)
 
       {
         ok: true,
         diagnostics: [],
-        output: "#{merged_sections.join("\n\n").strip}\n",
+        output: result.fetch(:output),
         policies: []
       }
+    end
+
+    def typed_core_provider
+      @typed_core_provider ||= TypedCoreProvider.new
     end
 
     def markdown_embedded_families(analysis)
@@ -707,6 +706,7 @@ module Markdown
       :parse_markdown,
       :match_markdown_owners,
       :merge_markdown,
+      :typed_core_provider,
       :markdown_embedded_families,
       :markdown_discovered_surfaces,
       :markdown_delegated_child_operations,
