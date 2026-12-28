@@ -245,26 +245,31 @@ module Ast
           end
         end
         if include_family.call("ruby")
-          provider = begin
-            require "prism-merge"
-            Prism::Merge.typed_core_provider
-          rescue LoadError
-            begin
-              require "ruby-merge"
-              Ruby::Merge::TypedCoreProvider.new
-            rescue LoadError
-              nil
-            end
-          end
+          provider = ruby_merge_provider
           if provider
             registry["ruby"] = lambda do |entry|
-              provider.merge2(dialect: :ruby, incoming_source: entry.fetch(:prepared_template_content),
+              dialect = (entry.dig(:classification, :file_type) == "gemfile") ? :gemfile : :ruby
+              provider.merge2(dialect: dialect, incoming_source: entry.fetch(:prepared_template_content),
                 current_source: entry.fetch(:destination_content))
             end
           end
         end
 
         registry
+      end
+
+      # Prism needs a core build that can host it. Without one, tree-sitter
+      # Ruby drives the same walk; without either there is no Ruby adapter.
+      def ruby_merge_provider
+        [["prism-merge", "Prism::Merge::TypedCoreProvider"], ["ruby-merge", "Ruby::Merge::TypedCoreProvider"]]
+          .each do |gem_name, provider_name|
+            require gem_name
+            provider = Object.const_get(provider_name)
+            return provider.new if provider.available?
+          rescue LoadError
+            next
+          end
+        nil
       end
 
       def report_template_directory_session(mode, entries, result = nil)
