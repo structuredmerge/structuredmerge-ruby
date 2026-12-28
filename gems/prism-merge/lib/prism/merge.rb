@@ -681,6 +681,8 @@ module Prism
       Ruby::Merge.match_ruby_owners(template, destination)
     end
 
+    # Merge a template into a destination. The core walk does it unless the
+    # call needs something the walk cannot express: see +core_expresses?+.
     def merge_ruby(
       template_source,
       destination_source,
@@ -689,7 +691,7 @@ module Prism
       preference: :destination,
       add_template_only_nodes: true,
       signature_generator: nil,
-      merge_template_requires: false,
+      merge_template_requires: nil,
       template_only_placement: :after_anchor,
       **options
     )
@@ -699,13 +701,22 @@ module Prism
       end
       return unsupported_feature_result("Unsupported Ruby dialect #{dialect}.") unless dialect == "ruby"
 
+      policies = Ruby::Merge.ruby_feature_profile.fetch(:supported_policies)
+      smart_options = options.merge(signature_generator: signature_generator,
+        merge_template_requires: merge_template_requires, template_only_placement: template_only_placement)
+      if core_expresses?(template_source, destination_source, preference, smart_options)
+        result = typed_core_provider.merge2(incoming_source: template_source, current_source: destination_source,
+          dialect: :ruby, preference: preference, add_template_only_nodes: add_template_only_nodes ? true : false)
+        return Ruby::Merge::CoreMerge.merge2_result(result, policies: policies)
+      end
+
       merger = SmartMerger.new(
         template_source,
         destination_source,
         preference: preference,
         add_template_only_nodes: add_template_only_nodes,
         signature_generator: signature_generator,
-        merge_template_requires: merge_template_requires,
+        merge_template_requires: merge_template_requires || false,
         template_only_placement: template_only_placement,
         **options
       )
@@ -713,7 +724,7 @@ module Prism
         ok: true,
         diagnostics: [],
         output: merger.merge.to_s,
-        policies: Ruby::Merge.ruby_feature_profile.fetch(:supported_policies)
+        policies: policies
       }
     rescue Prism::Merge::ParseError => e
       {
@@ -727,6 +738,21 @@ module Prism
         ],
         policies: []
       }
+    end
+
+    # Whether the core walk can do what a +merge_ruby+ call asks. It pairs by
+    # its own identities, adds template +require+ calls where the template has
+    # them, and knows no freeze blocks, node types or per-type preferences.
+    def core_expresses?(template_source, destination_source, preference, options)
+      return false unless %w[destination template].include?(preference.to_s)
+      return false if options[:merge_template_requires] == false
+      return false unless options[:template_only_placement].to_s == "after_anchor"
+
+      token = options[:freeze_token] || "prism-merge"
+      return false if [template_source, destination_source].any? { |source| source.match?(/#{Regexp.escape(token)}:freeze/i) }
+
+      expressed = %i[merge_template_requires template_only_placement freeze_token method_move_policy]
+      options.except(*expressed).compact.empty?
     end
 
     def ruby_dsl_signature_generator(require_aliases: nil)

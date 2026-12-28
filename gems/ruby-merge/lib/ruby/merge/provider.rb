@@ -65,61 +65,21 @@ module Ruby
       end
 
       def merge2(request)
-        merged = Ruby::Merge.merge_ruby(
-          request.fetch(:incoming_source),
-          request.fetch(:current_source),
-          "ruby",
-          backend: request[:backend]
-        )
-        return substrate_failure(:merge2, merged, request) unless merged[:ok]
-
-        output = merged.fetch(:output)
-        verified = parse_source(output, request)
-        return parse_failure(:merge2, :output, verified, request, category: :render_failure) unless verified[:ok]
-
-        result(
-          :merge2,
-          request,
-          output: output,
-          render_report: {strategy: :ruby_substrate, synthesis: :family_emission},
-          verification: {output_reparsed: true}
-        )
+        core_result(:merge2, request, :incoming_source, :current_source, *TypedCoreProvider::MERGE2_FIELDS)
       end
 
       def merge3(request)
-        parsed = %i[base ours theirs].to_h do |role|
-          result = parse_source(request.fetch(:"#{role}_source"), request)
-          return parse_failure(:merge3, role, result, request) unless result[:ok]
-
-          [role, result]
-        end
-        winner = exact_revision_role(request)
-        unless winner
-          return failure(
-            :merge3,
-            request,
-            category: :unsupported_capability,
-            message: "ruby-merge has not proven composite three-way merging for tree-sitter runtimes.",
-            verification: {base_participated: true}
-          )
-        end
-
-        output = request.fetch(:"#{winner}_source")
-        result(
-          :merge3,
-          request,
-          output: output,
-          render_report: {strategy: :exact_revision, source_role: winner},
-          verification: {
-            base_participated: true,
-            output_reparsed: parsed.fetch(winner)[:ok],
-            byte_exact: true,
-            source_role: winner
-          }
-        )
+        core_result(:merge3, request, :base_source, :ours_source, :theirs_source, *TypedCoreProvider::MERGE3_FIELDS)
       end
 
       private
+
+      # The core walk decides every merge. It parses with its own tree-sitter runtime,
+      # so the requested backend serves analysis and diffs only.
+      def core_result(operation, request, *fields)
+        merged = Ruby::Merge.typed_core_provider.public_send(operation, request.slice(*fields).merge(dialect: :ruby))
+        CoreMerge.provider_result(operation, merged, envelope(request))
+      end
 
       def parse_source(source, request)
         Ruby::Merge.parse_ruby(source, "ruby", backend: request[:backend])
@@ -150,15 +110,6 @@ module Ruby
         end.freeze
       end
 
-      def exact_revision_role(request)
-        base = request.fetch(:base_source)
-        ours = request.fetch(:ours_source)
-        theirs = request.fetch(:theirs_source)
-        return :ours if ours == theirs || base == theirs
-
-        :theirs if base == ours
-      end
-
       def parse_failure(operation, role, parsed, request, category: :parse_error)
         diagnostic = Array(parsed[:diagnostics]).first || {}
         failure(
@@ -168,16 +119,6 @@ module Ruby
           message: "#{role} parse error: #{diagnostic[:message] || "Ruby parse failed"}",
           source_role: role,
           verification: (operation == :merge3) ? {base_participated: true} : {}
-        )
-      end
-
-      def substrate_failure(operation, merged, request)
-        diagnostic = Array(merged[:diagnostics]).first || {}
-        failure(
-          operation,
-          request,
-          category: (diagnostic[:category] || :merge_failure).to_sym,
-          message: diagnostic[:message] || "Ruby substrate merge failed."
         )
       end
 
