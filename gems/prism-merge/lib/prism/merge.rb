@@ -710,34 +710,17 @@ module Prism
         return Ruby::Merge::CoreMerge.merge2_result(result, policies: policies)
       end
 
-      merger = SmartMerger.new(
-        template_source,
-        destination_source,
-        preference: preference,
-        add_template_only_nodes: add_template_only_nodes,
-        signature_generator: signature_generator,
-        merge_template_requires: merge_template_requires || false,
-        template_only_placement: template_only_placement,
-        **options
-      )
-      {
-        ok: true,
-        diagnostics: [],
-        output: merger.merge.to_s,
-        policies: policies
-      }
+      merge_ruby_sections(template_source, destination_source, policies, preference: preference,
+        add_template_only_nodes: add_template_only_nodes, **smart_options,
+        merge_template_requires: merge_template_requires || false)
+    end
+
+    def merge_ruby_sections(template_source, destination_source, policies, **options)
+      merger = SmartMerger.new(template_source, destination_source, **options)
+      {ok: true, diagnostics: [], output: merger.merge.to_s, policies: policies}
     rescue Prism::Merge::ParseError => e
-      {
-        ok: false,
-        diagnostics: [
-          {
-            severity: "error",
-            category: e.is_a?(Prism::Merge::DestinationParseError) ? "destination_parse_error" : "parse_error",
-            message: e.message
-          }
-        ],
-        policies: []
-      }
+      category = e.is_a?(Prism::Merge::DestinationParseError) ? "destination_parse_error" : "parse_error"
+      {ok: false, diagnostics: [{severity: "error", category: category, message: e.message}], policies: []}
     end
 
     # Whether the core walk can do what a +merge_ruby+ call asks. It pairs by

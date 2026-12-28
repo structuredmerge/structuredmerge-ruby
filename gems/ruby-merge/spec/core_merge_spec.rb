@@ -141,9 +141,9 @@ RSpec.describe "Ruby::Merge.merge_ruby" do
   end
 
   it "rejects a dialect or backend the walk does not have" do
-    [merge("", "", backend: "prism"), Ruby::Merge.merge_ruby("", "", "crystal")].each do |result|
-      expect(result).to include(ok: false, diagnostics: [hash_including(category: "unsupported_feature")])
-    end
+    expect([merge("", "", backend: "prism"), Ruby::Merge.merge_ruby("", "", "crystal")]).to all(
+      include(ok: false, diagnostics: [hash_including(category: "unsupported_feature")])
+    )
   end
 
   it "passes the merge options of each operation to core" do
