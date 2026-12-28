@@ -12,7 +12,10 @@ module Go
 
     PACKAGE_NAME = "go-merge"
     TREE_SITTER_BACKEND = TreeHaver::KREUZBERG_LANGUAGE_PACK_BACKEND
-    DESTINATION_WINS_ARRAY_POLICY = {surface: "array", name: "destination_wins_array"}.freeze
+    DESTINATION_PREFERRED_ARRAY_POLICY = {surface: "array", name: "destination_preferred_array"}.freeze
+    # The Go grammar needs a package clause, so snippets borrow this one.
+    SNIPPET_PACKAGE = "package structuredmergesnippet\n\n"
+    UTF8_BOM = "\uFEFF"
     BACKEND_REGISTRY = Struct.new(:registered, :mutex).new(false, Mutex.new)
 
     autoload :NodeWrapper, "go/merge/node_wrapper"
@@ -34,7 +37,7 @@ module Go
     end
 
     def go_feature_profile
-      {family: "go", supported_dialects: ["go"], supported_policies: [DESTINATION_WINS_ARRAY_POLICY]}
+      {family: "go", supported_dialects: ["go"], supported_policies: [DESTINATION_PREFERRED_ARRAY_POLICY]}
     end
 
     def available_go_backends
@@ -122,35 +125,49 @@ module Go
       Ast::Merge.register_provider(rust_host_provider, replace: replace)
     end
 
-    # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity -- legacy merge result assembly remains one compatibility boundary
     def merge_go(template_source, destination_source, dialect)
-      template = parse_go(template_source, dialect)
-      return {ok: false, diagnostics: template[:diagnostics], policies: []} unless template[:ok]
+      return unsupported_feature_result("Unsupported Go dialect #{dialect}.") unless dialect == "go"
 
-      destination = parse_go(destination_source, dialect)
-      unless destination[:ok]
-        return {
-          ok: false,
-          diagnostics: destination[:diagnostics].map do |diagnostic|
-            (diagnostic[:category] == "parse_error") ? diagnostic.merge(category: "destination_parse_error") : diagnostic
-          end,
-          policies: []
-        }
-      end
+      sources = [template_source, destination_source]
+      return core_merge_go(*sources) unless sources.all? { |source| go_snippet?(source) }
 
-      destination_declarations = destination.dig(:analysis, :declarations).to_h { |item| [item[:path], item] }
-      template_additions = template.dig(:analysis, :declarations).reject do |item|
-        destination_declarations[item[:path]]
-      end
-      merged_declaration_texts = destination.dig(:analysis, :declarations).map { |item| item[:text] } +
-        template_additions.map { |item| item[:text] }
-      import_block = destination.dig(:analysis, :imports).map { |item| item[:text] }.join
-      declaration_block = merged_declaration_texts.join("\n").rstrip
-      sections = [import_block.rstrip, declaration_block].reject(&:empty?)
-      {ok: true, diagnostics: [], output: "#{sections.join("\n\n").rstrip}\n",
-       policies: [DESTINATION_WINS_ARRAY_POLICY]}
+      bom = destination_source.start_with?(UTF8_BOM) ? UTF8_BOM : ""
+      result = core_merge_go(*sources.map { |source| "#{SNIPPET_PACKAGE}#{source.delete_prefix(UTF8_BOM)}" })
+      return result unless result.fetch(:ok)
+
+      output = result.fetch(:output)
+      raise Ast::Merge::Error, "Core changed the synthetic Go package" unless output.start_with?(SNIPPET_PACKAGE)
+
+      result.merge(output: "#{bom}#{output.delete_prefix(SNIPPET_PACKAGE)}")
     end
-    # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
+
+    def core_merge_go(template_source, destination_source)
+      template_merge_result(
+        rust_host_provider.merge2(dialect: :go, incoming_source: template_source, current_source: destination_source)
+      )
+    end
+    private_class_method :core_merge_go
+
+    def template_merge_result(result)
+      diagnostics = result.fetch(:diagnostics).map do |diagnostic|
+        current = diagnostic.dig(:typed_record, :canonical, :source_refs)&.any? { |ref| ref[:role] == :current }
+        category = diagnostic.fetch(:category).to_s
+        category = "destination_parse_error" if category == "parse_error" && current
+        {severity: diagnostic.fetch(:severity).to_s, category: category, message: diagnostic.fetch(:message)}
+      end
+      return {ok: false, diagnostics: diagnostics, policies: []} unless result.fetch(:ok)
+
+      {ok: true, diagnostics: [], output: result.fetch(:output), policies: [DESTINATION_PREFERRED_ARRAY_POLICY]}
+    end
+    private_class_method :template_merge_result
+
+    # A complete file opens with a package clause. Sources that do not parse go
+    # to the core unwrapped so its diagnostics match the original bytes.
+    def go_snippet?(source)
+      analysis = FileAnalysis.new(source.delete_prefix(UTF8_BOM), require_package: false)
+      analysis.errors.empty? && analysis.declarations.none? { |wrapper| wrapper.node.type == "package_clause" }
+    end
+    private_class_method :go_snippet?
 
     # rubocop:disable Metrics/AbcSize, Metrics/MethodLength -- one AST pass builds the legacy owner projection
     def analyze_go_module(source)

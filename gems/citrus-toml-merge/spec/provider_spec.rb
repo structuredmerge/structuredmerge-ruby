@@ -12,6 +12,10 @@ RSpec.describe Citrus::Toml::Merge::Provider do
   let(:ours) { "# retained\nalpha = 'ours'\nbeta = 1\nours_only = [1, 2]\n" }
   let(:theirs) { "# retained\nalpha = \"base\"\nbeta = 2_000\ntheirs_only = { enabled = true }\n" }
 
+  def conflict_codes(result)
+    result.fetch(:conflicts).map { |conflict| conflict.dig(:typed_record, :canonical, :code) }
+  end
+
   it "advertises and auto-registers the exact Citrus TOML backend selector" do
     expect(provider).to have_attributes(provider_id: "ruby.toml.citrus", family: "toml")
     expect(provider.capabilities).to include(
@@ -44,7 +48,7 @@ RSpec.describe Citrus::Toml::Merge::Provider do
     expect { JSON.generate(result) }.not_to raise_error
   end
 
-  it "merges nested tables through the shared TOML substrate" do
+  it "merges nested tables through the core walk" do
     fixture = JSON.parse(
       File.read(
         File.expand_path(
@@ -60,7 +64,7 @@ RSpec.describe Citrus::Toml::Merge::Provider do
     )
 
     expect(result).to include(ok: true, output: fixture.dig(:expected, :output))
-    expect(result.dig(:verification, :backend)).to eq("citrus")
+    expect(result.dig(:provider, :backend)).to eq(:citrus)
   end
 
   it "preserves dotted keys, inline tables, arrays, and comments without duplicating parser-owned gaps" do
@@ -87,9 +91,6 @@ RSpec.describe Citrus::Toml::Merge::Provider do
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: winner)
 
     expect(result).to include(ok: true, output: winner)
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_revision)
-    expect(result.dig(:verification, :byte_exact)).to be(true)
-    expect(result.dig(:verification, :source_role)).to eq(:theirs)
   end
 
   it "preserves ours layout and imports exact independent edits and additions in theirs order" do
@@ -99,17 +100,8 @@ RSpec.describe Citrus::Toml::Merge::Provider do
       ok: true,
       output: "# retained\nalpha = 'ours'\nbeta = 2_000\nours_only = [1, 2]\ntheirs_only = { enabled = true }\n"
     )
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_mapping_entry_composite)
-    expect(result.dig(:verification, :semantic_match)).to be(true)
-    expect(result.dig(:verification, :ast_attributes_match)).to be(true)
-    expect(result.dig(:verification, :entry_sources)).to eq(
-      [
-        {key: "alpha", source_role: :ours, source_lines: [2, 2]},
-        {key: "beta", source_role: :theirs, source_lines: [3, 3]},
-        {key: "ours_only", source_role: :ours, source_lines: [4, 4]},
-        {key: "theirs_only", source_role: :theirs, source_lines: [4, 4]}
-      ]
-    )
+    expect(result.fetch(:provider)).to include(provider_id: provider.provider_id)
+    expect(result.fetch(:verification)).to include(output_reparsed: true, base_participated: true, rust_core: true)
   end
 
   it "preserves temporal values and alternate numeric spellings as exact entry fragments" do
@@ -123,7 +115,6 @@ RSpec.describe Citrus::Toml::Merge::Provider do
       ok: true,
       output: "stable = true\npublished = 1979-05-27T07:32:00Z\nmask = 0xDEAD_BEEF\n"
     )
-    expect(result.dig(:verification, :source_match)).to be(true)
     expect { JSON.generate(result) }.not_to raise_error
   end
 
@@ -140,20 +131,7 @@ RSpec.describe Citrus::Toml::Merge::Provider do
     )
   end
 
-  it "synthesizes only a separator newline when appending after no-final-newline" do
-    result = provider.merge3(
-      base_source: "stable = true\n",
-      ours_source: "stable = true\nours = 1",
-      theirs_source: "stable = true\ntheirs = 2\n"
-    )
-
-    expect(result).to include(ok: true, output: "stable = true\nours = 1\ntheirs = 2\n")
-    expect(result.dig(:render_report, :synthesized_fragments)).to contain_exactly(
-      hash_including(reason: :mapping_entry_separator)
-    )
-  end
-
-  it "localizes edit/edit and delete/edit conflicts with proven pair ownership" do
+  it "localizes edit/edit and delete/edit conflicts" do
     stable = "stable = true\n# value docs\nvalue = 'base'\ntail = true\n"
     left = "stable = true\n# left docs\nvalue = 'ours'\ntail = true\n"
     right = "stable = true\n# right docs\nvalue = 'theirs'\ntail = true\n"
@@ -166,16 +144,14 @@ RSpec.describe Citrus::Toml::Merge::Provider do
 
     expect(edit).to include(ok: false)
     expect(edit.fetch(:conflicted_output)).to start_with("stable = true\n<<<<<<< ours\n")
-    expect(edit.fetch(:conflicts)).to contain_exactly(hash_including(category: :edit_edit, path: "/value"))
-    expect(edit.dig(:render_report, :strategy)).to eq(:mapping_entry_localized_conflict)
+    expect(conflict_codes(edit)).to eq(%w[merge.edit_edit merge.edit_edit])
     expect(deletion).to include(ok: false)
-    expect(deletion.fetch(:conflicts)).to include(hash_including(category: :delete_edit, path: "/value"))
-    expect(deletion.dig(:render_report, :strategy)).to eq(:mapping_entry_localized_conflict)
+    expect(conflict_codes(deletion)).to eq(["merge.delete_edit"])
     expect(deletion.fetch(:conflicted_output)).to start_with("stable = true\n<<<<<<< ours\n")
     expect { JSON.generate(deletion) }.not_to raise_error
   end
 
-  it "uses a full-file conflict for independently changed unmanaged comments" do
+  it "keeps comment and value conflicts separate" do
     result = provider.merge3(
       base_source: "# heading\nvalue = 'base'\n",
       ours_source: "# ours heading\nvalue = 'ours'\n",
@@ -183,37 +159,60 @@ RSpec.describe Citrus::Toml::Merge::Provider do
     )
 
     expect(result).to include(ok: false)
-    expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
-    expect(result.fetch(:fallbacks)).to include(hash_including(reason: :unmanaged_source_change))
+    expect(result.fetch(:conflicted_output)).to eq(<<~TOML)
+      <<<<<<< ours
+      # ours heading
+      ||||||| base
+      # heading
+      =======
+      # theirs heading
+      >>>>>>> theirs
+      <<<<<<< ours
+      value = 'ours'
+      ||||||| base
+      value = 'base'
+      =======
+      value = 'theirs'
+      >>>>>>> theirs
+    TOML
   end
 
-  it "blocks composite duplicate dotted table and array-of-table structures with source roles" do
-    unsafe_sources = {
-      duplicate_key: "alpha = 1\nalpha = 2\n",
-      dotted_key: "alpha.beta = 1\n",
-      table: "[alpha]\nbeta = 1\n",
-      array_of_tables: "[[alpha]]\nbeta = 1\n"
-    }
+  it "renders conflicts with the requested marker width and labels" do
+    result = provider.merge3(
+      base_source: "value = 1\n", ours_source: "value = 2\n", theirs_source: "value = 3\n",
+      conflict_marker_size: "9", labels: {ours: "HEAD", theirs: "topic"}
+    )
 
-    unsafe_sources.each do |category, source|
-      result = provider.merge3(base_source: base, ours_source: source, theirs_source: ours)
+    expect(result.fetch(:conflicted_output)).to eq(
+      "#{"<" * 9} HEAD\nvalue = 2\n#{"|" * 9} base\nvalue = 1\n" \
+      "#{"=" * 9}\nvalue = 3\n#{">" * 9} topic\n"
+    )
+  end
 
-      expect(result).to include(ok: false, source_role: :ours), category.to_s
-      expect(result.fetch(:diagnostics)).to include(
-        hash_including(category: category, source_role: :ours, blocking: true)
-      ), category.to_s
+  it "merges independent edits inside tables and arrays of tables" do
+    ["[alpha]\nleft = 1\nright = 1\n", "[[alpha]]\nleft = 1\nright = 1\n"].each do |source|
+      result = provider.merge3(
+        base_source: source,
+        ours_source: source.sub("left = 1", "left = 2"),
+        theirs_source: source.sub("right = 1", "right = 2")
+      )
+
+      expect(result).to include(ok: true, output: source.gsub("= 1", "= 2"))
     end
   end
 
-  it "allows a structurally unsafe exact one-sided valid winner" do
+  it "refuses to merge a duplicate key" do
+    result = provider.merge3(base_source: base, ours_source: "alpha = 1\nalpha = 2\n", theirs_source: ours)
+
+    expect(result).to include(ok: false)
+    expect(result.fetch(:diagnostics)).to include(hash_including(code: "toml.conflicting_definition"))
+  end
+
+  it "takes a one-sided table change" do
     table = "[alpha]\nbeta = 1\n"
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: table)
 
-    expect(result).to include(ok: true, output: table)
-    expect(result.dig(:verification, :byte_exact)).to be(true)
-    expect(result.fetch(:diagnostics)).to include(
-      hash_including(category: :table, source_role: :theirs, blocking: false)
-    )
+    expect(result).to include(ok: true, output: table, diagnostics: [])
   end
 
   it "attributes parse and structural errors to the exact source role" do

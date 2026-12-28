@@ -1944,7 +1944,7 @@ RSpec.describe Ast::Merge do
 
     policies = [
       {surface: "fallback", name: "trailing_comma_destination_fallback"},
-      {surface: "array", name: "destination_wins_array"}
+      {surface: "array", name: "destination_preferred_array"}
     ]
 
     expect(policy_fixture[:surfaces]).to eq(%w[fallback array])
@@ -1958,7 +1958,7 @@ RSpec.describe Ast::Merge do
     feature_profile = {
       family: "example",
       supported_dialects: %w[alpha beta],
-      supported_policies: [{surface: "array", name: "destination_wins_array"}]
+      supported_policies: [{surface: "array", name: "destination_preferred_array"}]
     }
 
     expect(json_ready(feature_profile)).to eq(json_ready(fixture[:feature_profile]))
@@ -3002,7 +3002,7 @@ RSpec.describe Ast::Merge do
       {
         backend: "kreuzberg-language-pack",
         supports_dialects: false,
-        supported_policies: [{surface: "array", name: "destination_wins_array"}]
+        supported_policies: [{surface: "array", name: "destination_preferred_array"}]
       },
       &execute_from(named_suite_entry_fixture[:executions])
     )
@@ -3015,7 +3015,7 @@ RSpec.describe Ast::Merge do
       {
         backend: "kreuzberg-language-pack",
         supports_dialects: false,
-        supported_policies: [{surface: "array", name: "destination_wins_array"}]
+        supported_policies: [{surface: "array", name: "destination_preferred_array"}]
       },
       &execute_from(named_suite_runner_fixture[:executions])
     )
@@ -3041,7 +3041,7 @@ RSpec.describe Ast::Merge do
       {
         backend: "kreuzberg-language-pack",
         supports_dialects: false,
-        supported_policies: [{surface: "array", name: "destination_wins_array"}]
+        supported_policies: [{surface: "array", name: "destination_preferred_array"}]
       },
       &execute_from(named_suite_results_fixture[:executions])
     )
@@ -3060,7 +3060,7 @@ RSpec.describe Ast::Merge do
       {
         backend: "kreuzberg-language-pack",
         supports_dialects: false,
-        supported_policies: [{surface: "array", name: "destination_wins_array"}]
+        supported_policies: [{surface: "array", name: "destination_preferred_array"}]
       },
       &execute_from(named_suite_report_fixture[:executions])
     )

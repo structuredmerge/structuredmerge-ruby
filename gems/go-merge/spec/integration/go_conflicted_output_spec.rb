@@ -3,7 +3,7 @@
 require "spec_helper"
 
 RSpec.describe "Go membership edit shared fixture" do
-  it "keeps the native conflict review while the Rust host merges cleanly" do
+  it "merges a deletion beside an independent edit" do
     skip "compiled typed core is unavailable" unless Go::Merge::RustHostProvider.available?
     fixture_ids = %w[go_merge3_membership_edit_conflict]
 
@@ -22,12 +22,8 @@ RSpec.describe "Go membership edit shared fixture" do
         ours_source: input.fetch("ours"),
         theirs_source: input.fetch("theirs")
       }
-      native = Go::Merge::Provider.new.merge3(request)
       rust = Go::Merge::RustHostProvider.new.merge3(request)
 
-      expect(native.fetch(:conflicted_output)).to eq(
-        fixture.dig("expected_conflicted_output", "ruby_native")
-      )
       expect(rust.fetch(:ok)).to be(true), rust.inspect
       expect(rust.fetch(:output)).to eq(fixture.dig("rust_host_expected", "output"))
     end

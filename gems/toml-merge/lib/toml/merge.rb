@@ -37,9 +37,9 @@ module Toml
   # @see ConflictResolver Resolves content conflicts
   module Merge
     PACKAGE_NAME = "toml-merge"
-    DESTINATION_WINS_ARRAY_POLICY = {
+    DESTINATION_PREFERRED_ARRAY_POLICY = {
       surface: "array",
-      name: "destination_wins_array"
+      name: "destination_preferred_array"
     }.freeze
     TREE_SITTER_BACKEND_REFERENCE = TreeHaver::BackendReference.new(id: "kreuzberg-language-pack",
       family: "tree-sitter").freeze
@@ -110,13 +110,14 @@ module Toml
     autoload :SmartMerger, "toml/merge/smart_merger"
     autoload :SourcePreservingProvider, "toml/merge/source_preserving_provider"
     autoload :TableMatchRefiner, "toml/merge/table_match_refiner"
+    autoload :TypedCoreProvider, "toml/merge/typed_core_provider"
 
     class << self
       def toml_feature_profile
         {
           family: "toml",
           supported_dialects: ["toml"],
-          supported_policies: [DESTINATION_WINS_ARRAY_POLICY]
+          supported_policies: [DESTINATION_PREFERRED_ARRAY_POLICY]
         }
       end
 
@@ -196,58 +197,13 @@ module Toml
           candidate.id == requested
         end
 
-        output = TreeHaver.with_backend(requested) do
-          SmartMerger.new(
-            template_source,
-            destination_source,
-            preference: :destination,
-            add_template_only_nodes: true
-          ).merge_result.to_toml
-        end
-
-        {
-          ok: true,
-          diagnostics: [],
-          output: output,
-          policies: [DESTINATION_WINS_ARRAY_POLICY]
-        }
-      rescue TemplateParseError => e
-        {ok: false, diagnostics: [diagnostic("error", "template_parse_error", e.message)], policies: []}
-      rescue DestinationParseError => e
-        {ok: false, diagnostics: [diagnostic("error", "destination_parse_error", e.message)], policies: []}
-      rescue => e
-        {ok: false, diagnostics: [diagnostic("error", "merge_error", e.message)], policies: []}
+        template_merge_result(
+          typed_core_provider.merge2(dialect: :toml, incoming_source: template_source, current_source: destination_source)
+        )
       end
 
-      def merge_toml_with_parser(template_source, destination_source, dialect)
-        return unsupported_feature_merge_result("Unsupported TOML dialect #{dialect}.") unless dialect == "toml"
-        raise ArgumentError, "merge_toml_with_parser requires a parser block" unless block_given?
-
-        template_parse = yield(template_source, dialect)
-        return provider_parse_failure(:template_parse_error, template_parse) unless template_parse[:ok]
-
-        destination_parse = yield(destination_source, dialect)
-        return provider_parse_failure(:destination_parse_error, destination_parse) unless destination_parse[:ok]
-
-        output = SmartMerger.new(
-          template_source,
-          destination_source,
-          preference: :destination,
-          add_template_only_nodes: true
-        ).merge_result.to_toml
-
-        {
-          ok: true,
-          diagnostics: [],
-          output: output,
-          policies: [DESTINATION_WINS_ARRAY_POLICY]
-        }
-      rescue TemplateParseError => e
-        {ok: false, diagnostics: [diagnostic("error", "template_parse_error", e.message)], policies: []}
-      rescue DestinationParseError => e
-        {ok: false, diagnostics: [diagnostic("error", "destination_parse_error", e.message)], policies: []}
-      rescue => e
-        {ok: false, diagnostics: [diagnostic("error", "merge_error", e.message)], policies: []}
+      def typed_core_provider
+        @typed_core_provider ||= TypedCoreProvider.new
       end
 
       def register_backend!
@@ -269,6 +225,18 @@ module Toml
         grammar_finder.register! if grammar_finder.available?
       end
 
+      def template_merge_result(result)
+        diagnostics = result.fetch(:diagnostics).map do |diagnostic|
+          current = diagnostic.dig(:typed_record, :canonical, :source_refs)&.any? { |ref| ref[:role] == :current }
+          category = diagnostic.fetch(:category).to_s
+          category = "destination_parse_error" if category == "parse_error" && current
+          {severity: diagnostic.fetch(:severity).to_s, category: category, message: diagnostic.fetch(:message)}
+        end
+        return {ok: false, diagnostics: diagnostics, policies: []} unless result.fetch(:ok)
+
+        {ok: true, diagnostics: [], output: result.fetch(:output), policies: [DESTINATION_PREFERRED_ARRAY_POLICY]}
+      end
+
       def requested_toml_backend_id(backend)
         return backend.to_s unless backend.to_s.empty?
 
@@ -286,13 +254,6 @@ module Toml
 
       def parse_error_result(message)
         {ok: false, diagnostics: [diagnostic("error", "parse_error", message)], policies: []}
-      end
-
-      def provider_parse_failure(category, parse_result)
-        diagnostics = Array(parse_result[:diagnostics])
-        message = diagnostics.map { |diagnostic| diagnostic[:message] || diagnostic["message"] }.compact.join("; ")
-        message = "provider parse failed" if message.empty?
-        {ok: false, diagnostics: [diagnostic("error", category.to_s, message)], policies: []}
       end
 
       def normalize_toml_source(source)

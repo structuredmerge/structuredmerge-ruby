@@ -1785,6 +1785,46 @@ RSpec.describe Ast::Template do
     expect(result[:output]).to include("def template_added")
   end
 
+  it "falls back to tree-sitter Ruby when the installed core cannot host Prism" do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+    require "prism-merge"
+    allow(Prism::Merge::TypedCoreProvider).to receive(:available?).and_return(false)
+
+    result = described_class.default_family_merge_adapter_registry(["ruby"]).fetch("ruby").call(
+      prepared_template_content: "def added\nend\n", destination_content: "def kept\nend\n"
+    )
+
+    expect(result).to include(ok: true, output: include("def added", "def kept"))
+    expect(result.dig(:provider, :provider_id)).to eq("rust.ruby.tslp")
+  end
+
+  it "offers no Ruby adapter when the installed core supports neither Ruby parser" do
+    require "prism-merge"
+    require "ruby-merge"
+    allow(Prism::Merge::TypedCoreProvider).to receive(:available?).and_return(false)
+    allow(Ruby::Merge::TypedCoreProvider).to receive(:available?).and_return(false)
+
+    expect(described_class.default_family_merge_adapter_registry(["ruby"])).to be_empty
+  end
+
+  it "merges Gemfile singletons with the Gemfile dialect" do
+    registry = described_class.default_family_merge_adapter_registry(["ruby"])
+    entry = {
+      prepared_template_content: "source \"https://rubygems.org\"\n\ngemspec\n\ngem \"rake\"\n",
+      destination_content: "source \"https://gem.coop\"\n\ngemspec path: \"gems/demo\"\n"
+    }
+
+    gemfile = registry.fetch("ruby").call(**entry, classification: {family: "ruby", file_type: "gemfile"})
+    expect(gemfile[:ok]).to be(true)
+    expect(gemfile[:output]).to eq(
+      "source \"https://gem.coop\"\n\ngemspec path: \"gems/demo\"\n\ngem \"rake\"\n"
+    )
+  end
+
   it "prefers the native Markly adapter for Markdown template sessions" do
     registry = described_class.default_family_merge_adapter_registry(["markdown"])
     result = registry.fetch("markdown").call(

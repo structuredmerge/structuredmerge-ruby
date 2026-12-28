@@ -23,6 +23,10 @@ RSpec.describe Go::Merge::Provider do
     GO
   end
 
+  def conflict_codes(result)
+    result.fetch(:conflicts).map { |conflict| conflict.dig(:typed_record, :canonical, :code) }
+  end
+
   it "auto-registers ruby.go with the native source-preserving selector" do
     expect(provider).to have_attributes(provider_id: "ruby.go", family: "go")
     expect(provider.capabilities).to include(
@@ -30,8 +34,7 @@ RSpec.describe Go::Merge::Provider do
       dialects: %i[go],
       backends: [:"kreuzberg-language-pack"],
       profiles: %i[source_preserving],
-      role: :workflow,
-      grouped_declaration_ownership: :whole_declaration_with_stable_member_identity
+      role: :workflow
     )
     expect(
       Ast::Merge.resolve_provider(
@@ -131,13 +134,12 @@ RSpec.describe Go::Merge::Provider do
     expect { JSON.generate(Ast::Merge.json_ready(result)) }.not_to raise_error
   end
 
-  it "implements merge2 as the documented current/current/incoming overlay" do
-    incoming = "#{base}func Incoming() {}\n"
-    result = provider.merge2(current_source: base, incoming_source: incoming)
+  it "merges template declarations into the current source, which wins what both have" do
+    current = base.sub("return 2", "return 3")
+    result = provider.merge2(current_source: current, incoming_source: "#{base}func Incoming() {}\n")
 
-    expect(result).to include(ok: true, operation: :merge2, output: incoming)
-    expect(result.dig(:verification, :semantic_match)).to be(true)
-    expect(result.fetch(:verification)).not_to have_key(:base_participated)
+    expect(result).to include(ok: true, operation: :merge2, output: "#{current}func Incoming() {}\n")
+    expect(result.fetch(:verification)).to include(output_reparsed: true, directional_roles_preserved: true)
   end
 
   it "performs a true base-aware merge of independent top-level edits" do
@@ -146,13 +148,8 @@ RSpec.describe Go::Merge::Provider do
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: true, output: ours.sub("return 2", "return 3"))
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_declaration_composite)
-    expect(result.fetch(:verification)).to include(
-      output_reparsed: true,
-      semantic_match: true,
-      ast_attributes_verified: true,
-      base_participated: true
-    )
+    expect(result.fetch(:provider)).to include(provider_id: "ruby.go", backend: :"kreuzberg-language-pack")
+    expect(result.fetch(:verification)).to include(output_reparsed: true, base_participated: true, rust_core: true)
   end
 
   it "honors an adversarial base deletion rather than substituting a two-way overlay" do
@@ -175,7 +172,7 @@ RSpec.describe Go::Merge::Provider do
 
     expect(result).to include(ok: true)
     expect(result.fetch(:output)).to start_with(
-      "package demo\n\nimport \"fmt\"\nimport \"os\"\nimport alias \"example.com/x\"\n"
+      "package demo\n\nimport \"fmt\"\nimport \"os\"\n\nimport alias \"example.com/x\"\n"
     )
     expect(result.dig(:verification, :output_reparsed)).to be(true)
   end
@@ -258,11 +255,10 @@ RSpec.describe Go::Merge::Provider do
     result = provider.merge3(base_source: base, ours_source: base, theirs_source: exact)
 
     expect(result).to include(ok: true, output: exact)
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_revision)
-    expect(result.fetch(:verification)).to include(byte_exact: true, semantic_match: true, base_participated: true)
+    expect(result.fetch(:verification)).to include(output_reparsed: true, base_participated: true)
   end
 
-  it "keeps a grouped exact winner byte-exact without an exact-only diagnostic" do
+  it "keeps a grouped exact winner byte-exact without diagnostics" do
     exact = <<~GO
       package demo
 
@@ -280,7 +276,6 @@ RSpec.describe Go::Merge::Provider do
 
     expect(result).to include(ok: true, output: exact)
     expect(result.fetch(:diagnostics)).to be_empty
-    expect(result.dig(:verification, :byte_exact)).to be(true)
   end
 
   it "merges independent function edits around an unchanged grouped import" do
@@ -347,7 +342,7 @@ RSpec.describe Go::Merge::Provider do
     expect(result.fetch(:output)).to include("// shared dependency used by Value", "func Ours() {}\n")
   end
 
-  it "localizes divergent edits to the unchanged-membership group owner" do
+  it "merges edits to different members of one group" do
     grouped = "package demo\n\nvar (\n  Left = 1\n  Right = 2\n)\n\nfunc Stable() {}\n"
     result = provider.merge3(
       base_source: grouped,
@@ -355,15 +350,10 @@ RSpec.describe Go::Merge::Provider do
       theirs_source: grouped.sub("Right = 2", "Right = 20")
     )
 
-    expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :edit_edit, path: include(":var_group"))
-    )
-    expect(result.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
-    expect(result.fetch(:conflicted_output)).to end_with("func Stable() {}\n")
+    expect(result).to include(ok: true, output: grouped.sub("Left = 1", "Left = 10").sub("Right = 2", "Right = 20"))
   end
 
-  it "blocks the full file with an explicit category when grouped membership changes" do
+  it "merges a one-sided change of group membership" do
     grouped = "package demo\n\nvar (\n  Left = 1\n  Right = 2\n)\n"
     changed_memberships = [
       grouped.sub("  Right = 2\n", ""),
@@ -378,10 +368,7 @@ RSpec.describe Go::Merge::Provider do
         theirs_source: theirs
       )
 
-      expect(result).to include(ok: false)
-      expect(result.fetch(:conflicts)).to include(hash_including(category: :unproven_grouped_ownership))
-      expect(result.fetch(:fallbacks)).to include(hash_including(reason: :grouped_member_identity_changed))
-      expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
+      expect(result).to include(ok: true, output: "#{theirs}func Ours() {}\n")
     end
   end
 
@@ -490,32 +477,46 @@ RSpec.describe Go::Merge::Provider do
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to contain_exactly(hash_including(category: :edit_edit))
-    expect(result.fetch(:conflicted_output)).to start_with("package demo\n\n<<<<<<< ours\n")
+    expect(conflict_codes(result)).to eq(["merge.edit_edit"])
+    expect(result.fetch(:conflicted_output)).to include(
+      "<<<<<<< ours\n  return \"ours\"\n||||||| base\n  return \"alpha\"\n=======\n  return \"theirs\"\n>>>>>>> theirs\n"
+    )
     expect(result.fetch(:conflicted_output)).to end_with("func Beta() int {\n  return 2\n}\n")
   end
 
-  it "fully conflicts an edit/delete because absent source cannot prove a localized replacement" do
+  it "conflicts when one side deletes what the other edits" do
     ours = base.lines.first(2).join + base.lines.drop(6).join
     theirs = base.sub('return "alpha"', 'return "theirs"')
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to include(hash_including(category: :delete_edit))
-    expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
+    expect(conflict_codes(result)).to eq(["merge.delete_edit"])
+    expect(result.fetch(:conflicted_output)).to end_with("func Beta() int {\n  return 2\n}\n")
   end
 
-  it "conflicts unmanaged standalone comments or layout changes in a composite" do
+  it "renders conflicts with the requested marker width and labels" do
+    result = provider.merge3(
+      base_source: base,
+      ours_source: base.sub("return 2", "return 3"),
+      theirs_source: base.sub("return 2", "return 4"),
+      conflict_marker_size: "9",
+      labels: {ours: "HEAD", theirs: "topic"}
+    )
+
+    expect(result).to include(ok: false)
+    expect(result.fetch(:conflicted_output)).to include("#{"<" * 9} HEAD\n", "#{">" * 9} topic\n")
+  end
+
+  it "merges a standalone comment edit beside a declaration edit" do
     unmanaged = base.sub("package demo\n\n", "package demo\n\n// standalone\n\n")
     ours = unmanaged.sub("// standalone", "// changed standalone")
     theirs = unmanaged.sub("return 2", "return 3")
     result = provider.merge3(base_source: unmanaged, ours_source: ours, theirs_source: theirs)
 
-    expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to include(hash_including(category: :unmanaged_source_change))
+    expect(result).to include(ok: true, output: ours.sub("return 2", "return 3"))
   end
 
-  it "rejects duplicate identities rather than auto-merging ambiguous declarations" do
+  it "keeps a repeated declaration that only one side adds" do
     duplicate = "#{base}func Beta() int { return 4 }\n"
     result = provider.merge3(
       base_source: base,
@@ -523,19 +524,14 @@ RSpec.describe Go::Merge::Provider do
       theirs_source: base.sub('return "alpha"', 'return "theirs"')
     )
 
-    expect(result).to include(ok: false, source_role: :ours)
-    expect(result.fetch(:conflicts)).to include(hash_including(category: :ambiguous_owner))
+    expect(result).to include(ok: true, output: duplicate.sub('return "alpha"', 'return "theirs"'))
   end
 
-  it "rejects package identity divergence as an unowned file boundary" do
-    result = provider.merge3(
-      base_source: base,
-      ours_source: base.sub("package demo", "package left"),
-      theirs_source: base.sub("return 2", "return 3")
-    )
+  it "takes a one-sided package rename" do
+    ours = base.sub("package demo", "package left")
+    result = provider.merge3(base_source: base, ours_source: ours, theirs_source: base.sub("return 2", "return 3"))
 
-    expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to include(hash_including(category: :package_identity_change))
+    expect(result).to include(ok: true, output: ours.sub("return 2", "return 3"))
   end
 
   it "attributes malformed roles and keeps failures JSON serializable" do
@@ -577,24 +573,21 @@ RSpec.describe Go::Merge::Provider do
     )
     expect(conflicted).to include(ok: false)
     expect(conflicted.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
-    expect(conflicted.dig(:render_report, :strategy)).to eq(:declaration_localized_conflict)
     expect(conflicted.fetch(:conflicted_output)).to eq(<<~GO)
       package main
-      <<<<<<< ours
       // é
+      <<<<<<< ours
       func f() { println(2) }
       ||||||| base
-      // é
       func f() { println(1) }
       =======
-      // é
       func f() { println(3) }
       >>>>>>> theirs
       func g() { println(1) }
     GO
   end
 
-  it "fails closed with unsafe_source_range when two declarations share a single line" do
+  it "merges independent edits to two declarations on one line" do
     skip_for(
       engine: "ruby",
       versions: "head",
@@ -608,9 +601,7 @@ RSpec.describe Go::Merge::Provider do
       theirs_source: shared_line.sub("2", "20")
     )
 
-    expect(result).to include(ok: false, source_role: :base)
-    expect(result.fetch(:diagnostics).first).to include(category: :unsafe_source_range, blocking: true)
-    expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
+    expect(result).to include(ok: true, output: shared_line.sub("1", "10").sub("2", "20"))
   end
 end
 
