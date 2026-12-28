@@ -15,15 +15,6 @@ RSpec.describe "Go documented owner deletion" do
 
   before { skip "compiled Rust host unavailable" unless Go::Merge::RustHostProvider.available? }
 
-  it "fails closed in the native Ruby provider" do
-    expected = fixture.fetch("ruby_native_expected")
-    result = Go::Merge::Provider.new.merge3(request)
-
-    expect(result.fetch(:ok)).to be(false), result.inspect
-    expect(result[:output]).to be_nil
-    expect(result.fetch(:diagnostics).first.fetch(:category).to_s).to eq(expected.fetch("diagnostic_category"))
-  end
-
   it "merges cleanly in the Rust host by deleting the Doc comment with its owner" do
     result = Go::Merge::RustHostProvider.new.merge3(request)
 

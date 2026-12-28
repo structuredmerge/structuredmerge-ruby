@@ -66,31 +66,24 @@ RSpec.describe Go::Merge::RustHostProvider do
     expect(result.fetch(:ok)).to be(true), result.inspect
   end
 
-  it "preserves native merge3 output for independent function edits" do
+  it "merges independent function edits" do
     request = request_base.merge(
       base_source: base_source,
       ours_source: ours_source,
       theirs_source: theirs_source
     )
 
-    native = Go::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
+    expect(rust.fetch(:output)).to eq(ours_source.sub("right() int { return 1 }", "right() int { return 2 }"))
   end
 
-  it "records the intentional current-preferred policy difference from native merge2" do
-    request = request_base.merge(incoming_source: ours_source, current_source: base_source)
-    native = Go::Merge::Provider.new.merge2(request)
-    rust = provider.merge2(request)
+  it "prefers the current source in merge2" do
+    result = provider.merge2(request_base.merge(incoming_source: ours_source, current_source: base_source))
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
-    expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(native.fetch(:output)).to eq(ours_source)
-    expect(rust.fetch(:output)).to eq(base_source)
-    expect(rust.fetch(:verification)).to include(directional_roles_preserved: true, output_reparsed: true)
+    expect(result).to include(ok: true, output: base_source)
+    expect(result.fetch(:verification)).to include(directional_roles_preserved: true, output_reparsed: true)
   end
 
   it "reports edits when declaration identity is unchanged" do
@@ -144,7 +137,7 @@ RSpec.describe Go::Merge::RustHostProvider do
     expect(result.fetch(:conflicts)).not_to be_empty
   end
 
-  it "matches native behavior for independently edited reordered declarations" do
+  it "merges independently edited reordered declarations" do
     reordered_ours = base_source.sub(
       "func left() int { return 1 }\n\nfunc right() int { return 1 }",
       "func right() int { return 1 }\n\nfunc left() int { return 2 }"
@@ -158,58 +151,49 @@ RSpec.describe Go::Merge::RustHostProvider do
       ours_source: reordered_ours,
       theirs_source: reordered_theirs
     )
-    native = Go::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
+    expect(rust.fetch(:output)).to eq(
+      "package main\n\nfunc right() int { return 3 }\n\nfunc left() int { return 2 }\n"
+    )
   end
 
-  it "preserves native comment and layout ownership for independent edits" do
+  it "preserves comment and layout ownership for independent edits" do
     base = "package main\n\n// left documentation\nfunc left() int { return 1 }\n\n// right documentation\nfunc right() int { return 1 }\n"
     ours = base.sub("func left() int { return 1 }", "func left() int { return 2 }")
     theirs = base.sub("func right() int { return 1 }", "func right() int { return 2 }")
     request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    native = Go::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(true), native.inspect
     expect(rust.fetch(:ok)).to be(true), rust.inspect
-    expect(rust.fetch(:output)).to eq(native.fetch(:output))
-    expect(rust.fetch(:output)).to include("// left documentation", "// right documentation")
+    expect(rust.fetch(:output)).to eq(ours.sub("right() int { return 1 }", "right() int { return 2 }"))
   end
 
-  it "keeps the native conflict but merges a one-sided owner addition cleanly in the Rust host" do
+  it "merges a one-sided owner addition" do
     base = "package main\n\nfunc left() int { return 1 }\n\nfunc right() int { return 1 }\n"
     ours = base.sub("func left() int { return 1 }", "func left() int { return 2 }")
     theirs = base.sub("func right() int { return 1 }\n",
       "func right() int { return 1 }\n\nfunc added() int { return 3 }\n")
     request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    native = Go::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(false), native.inspect
-    expect(native.fetch(:conflicts)).not_to be_empty
     expect(rust.fetch(:ok)).to be(true), rust.inspect
     expect(rust.fetch(:output)).to eq(
       "package main\n\nfunc left() int { return 2 }\n\nfunc right() int { return 1 }\n\nfunc added() int { return 3 }\n"
     )
   end
 
-  it "keeps the native conflict but merges a one-sided owner deletion with an independent edit in the Rust host" do
+  it "merges a one-sided owner deletion with an independent edit" do
     base = "package main\n\nfunc left() int { return 1 }\n\nfunc right() int { return 1 }\n"
     ours = base.sub("func left() int { return 1 }\n\n", "")
     theirs = base.sub("func right() int { return 1 }", "func right() int { return 2 }")
     request = request_base.merge(base_source: base, ours_source: ours, theirs_source: theirs)
 
-    native = Go::Merge::Provider.new.merge3(request)
     rust = provider.merge3(request)
 
-    expect(native.fetch(:ok)).to be(false), native.inspect
-    expect(native.fetch(:conflicts)).not_to be_empty
     expect(rust.fetch(:ok)).to be(true), rust.inspect
     expect(rust.fetch(:output)).to eq("package main\n\nfunc right() int { return 2 }\n")
   end
@@ -249,11 +233,10 @@ RSpec.describe Go::Merge::RustHostProvider do
     end
   end
 
-  it "merges an independent owner edit with an added owner exactly like the native provider" do
+  it "merges an independent owner edit with an added owner" do
     request = {base_source: base_source, ours_source: ours_source, theirs_source: base_source + "func added() {}\n"}
-    native = Go::Merge::Provider.new.merge3(request)
     result = provider.merge3(request)
-    expect(result).to include(ok: true, output: native.fetch(:output))
+    expect(result).to include(ok: true, output: "#{ours_source}func added() {}\n")
     expect(JSON.generate(result)).not_to include("#<StructuredmergeCore::")
   end
 
@@ -273,17 +256,15 @@ RSpec.describe Go::Merge::RustHostProvider do
     expect(JSON.generate(result)).to eq(JSON.generate(provider.merge3(request)))
   end
 
-  it "rejects unsupported selectors and marker policies while accepting neutral Git framing" do
+  it "rejects unsupported selectors and accepts Git framing" do
     expect(provider.analyze(source: base_source, dialect: :bash)).to include(ok: false)
     expect(provider.analyze(source: base_source, comments: true)).to include(ok: false)
     request = {base_source: base_source, ours_source: base_source, theirs_source: base_source}
     expect(provider.merge3(request.merge(path_name: "file.go", labels: {},
       conflict_marker_size: "7"))).to include(ok: true)
-    expect(provider.merge3(request.merge(conflict_marker_size: 8))).to include(
-      ok: false, diagnostics: include(hash_including(category: :unsupported_capability))
-    )
-    expect(provider.merge3(request.merge(labels: {ours: "custom"}))).to include(
-      ok: false, diagnostics: include(hash_including(category: :unsupported_capability))
+    expect(provider.merge3(request.merge(conflict_marker_size: 8, labels: {ours: "custom"}))).to include(ok: true)
+    expect(provider.merge3(request.merge(conflict_marker_size: "wide"))).to include(
+      ok: false, diagnostics: include(hash_including(category: :invalid_request))
     )
     expect(provider.analyze(source: "\xFF".b)).to include(ok: false)
     bytes = base_source.b
@@ -328,39 +309,24 @@ RSpec.describe "Go shared conflict fixture" do
     input = fixture.fetch("input")
     request = {family: :go, dialect: :go, backend: :rust_tslp, profile_id: :source_preserving,
                base_source: input.fetch("base"), ours_source: input.fetch("ours"), theirs_source: input.fetch("theirs")}
-    native = Go::Merge::Provider.new.merge3(request)
     rust = Go::Merge::RustHostProvider.new.merge3(request)
 
-    expect(native.fetch(:ok)).to be(false)
     expect(rust.fetch(:ok)).to be(false)
-    expect(native[:output]).to be_nil
     expect(rust[:output]).to be_nil
-    expect(native.fetch(:conflicts).length).to eq(fixture.dig("assertions", 2, "value"))
     expect(rust.fetch(:conflicts).length).to eq(fixture.dig("assertions", 2, "value"))
-    expect(native.fetch(:conflicted_output)).to eq(
-      fixture.dig("expected_conflicted_output", "ruby_native")
-    )
     package, comment, base_owner, unchanged_owner = input.fetch("base").lines
     ours_owner = input.fetch("ours").lines.fetch(2)
     theirs_owner = input.fetch("theirs").lines.fetch(2)
-    case rust.dig(:render_report, "strategy")
-    when "localized-conflict-review"
-      expect(rust.fetch(:conflicted_output)).to eq(fixture.dig("expected_conflicted_output", "ruby_native"))
-    when "scoped-conflict-review"
-      expect(rust.fetch(:conflicted_output)).to eq([
-        package, comment, "<<<<<<< ours\n", ours_owner, "||||||| base\n", base_owner,
-        "=======\n", theirs_owner, ">>>>>>> theirs\n", unchanged_owner
-      ].join)
-    else
-      raise "Unexpected Go conflict rendering strategy: #{rust[:render_report].inspect}"
-    end
-    expect(native.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
+    expect(rust.fetch(:conflicted_output)).to eq([
+      package, comment, "<<<<<<< ours\n", ours_owner, "||||||| base\n", base_owner,
+      "=======\n", theirs_owner, ">>>>>>> theirs\n", unchanged_owner
+    ].join)
     expect(rust.fetch(:diagnostics).first).to include(category: :merge_conflict, blocking: true)
   end
 end
 
 RSpec.describe "Go shared comment ownership fixture" do
-  it "matches native and Rust host output" do
+  it "keeps each comment with its owner" do
     skip "compiled typed core is unavailable" unless Go::Merge::RustHostProvider.available?
     fixture_path = File.expand_path("../../../../../fixtures/polyglot/typed-core/go_merge3_comment_ownership.json",
       __dir__)
@@ -368,10 +334,8 @@ RSpec.describe "Go shared comment ownership fixture" do
     input = fixture.fetch("input")
     request = {family: :go, dialect: :go, backend: :rust_tslp, profile_id: :source_preserving,
                base_source: input.fetch("base"), ours_source: input.fetch("ours"), theirs_source: input.fetch("theirs")}
-    native = Go::Merge::Provider.new.merge3(request)
     rust = Go::Merge::RustHostProvider.new.merge3(request)
     expected = fixture.dig("assertions", 1, "value")
-    expect(native.fetch(:output)).to eq(expected)
     expect(rust.fetch(:output)).to eq(expected)
   end
 end

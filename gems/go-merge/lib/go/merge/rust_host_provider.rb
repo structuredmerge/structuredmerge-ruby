@@ -27,19 +27,17 @@ module Go
 
       def additional_fields = %i[path_name labels conflict_marker_size]
 
-      def policy(operation, request)
-        # Git supplies neutral framing even to non-rendering providers. A path
-        # is context, never a language selector. This profile emits no markers:
-        # accept only empty labels and the default width, not custom requests.
-        labels = request.fetch(:labels, {})
+      def merge3_policy(request)
         width = request[:conflict_marker_size]
-        width = Integer(width, 10) if width.is_a?(String)
-        unless labels == {} && (width.nil? || (width.is_a?(Integer) && width == 7))
-          raise Ast::Merge::TypedCoreProvider::UnsupportedCapabilityError,
-            "Typed Go does not support custom conflict markers or labels"
-        end
+        width = Integer(width, 10) if width.is_a?(String) # Git argv is textual.
+        core::ThreeWayMergePolicy.new(render_policy: "source-preserving", fallback_policy: "none",
+          labels: request.fetch(:labels, {}).transform_keys(&:to_s), conflict_marker_size: width, extra: {})
+      end
 
-        super
+      def policy(operation, request)
+        return super unless operation == :merge3
+
+        core::OperationPolicyMerge3.new(value: merge3_policy(request))
       end
     end
   end
