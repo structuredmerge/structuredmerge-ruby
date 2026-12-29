@@ -8,6 +8,15 @@ require "ast/merge/rspec/shared_examples"
 RSpec.describe Psych::Merge::Provider do
   subject(:provider) { described_class.new }
 
+  before do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by " \
+        "tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+  end
+
   let(:base) { "# retained\nalpha: base\nbeta: base\n" }
   let(:ours) { "# retained\nalpha: ours\nbeta: base\nours_only: left\n" }
   let(:theirs) { "# retained\nalpha: base\nbeta: theirs\ntheirs_only: right\n" }
@@ -51,66 +60,32 @@ RSpec.describe Psych::Merge::Provider do
     expect(result.dig(:verification, :source_parsed)).to be(true)
   end
 
-  it "returns exact winner bytes only after validating the selected revision" do
-    winner = "---\r\nalpha: \"theirs\" # exact\r\n"
-    result = provider.merge3(base_source: base, ours_source: base, theirs_source: winner)
-
-    expect(result).to include(ok: true, output: winner)
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_revision)
-    expect(result.dig(:verification, :byte_exact)).to be(true)
-    expect(result.dig(:verification, :source_role)).to eq(:theirs)
+  def conflict_codes(result)
+    result.fetch(:conflicts).map { |conflict| conflict.dig(:typed_record, :canonical, :code) }
   end
 
-  it "keeps non-winning diagnostics nonblocking for an exact valid winner" do
-    duplicate = "alpha: 1\nalpha: 2\n"
-    result = provider.merge3(base_source: duplicate, ours_source: duplicate, theirs_source: "alpha: 3\n")
+  it "returns the only changed side byte for byte" do
+    [
+      "---\r\nalpha: \"theirs\" # exact\r\n",
+      "defaults: &defaults\n  enabled: true\ncopy: *defaults\n",
+      "alpha: 1\nalpha: 2\n"
+    ].each do |winner|
+      result = provider.merge3(base_source: base, ours_source: base, theirs_source: winner)
 
-    expect(result).to include(ok: true, output: "alpha: 3\n")
-    expect(result.fetch(:diagnostics)).to include(
-      hash_including(category: :duplicate_key, source_role: :base, blocking: false)
-    )
+      expect(result).to include(ok: true, output: winner)
+      expect(result.fetch(:provider)).to include(provider_id: "ruby.yaml.psych", backend: :psych)
+      expect(result.fetch(:verification)).to include(base_participated: true, rust_core: true)
+    end
   end
 
-  it "permits composite-unsafe YAML when an exact side wins byte-for-byte" do
-    anchored = "defaults: &defaults\n  enabled: true\ncopy: *defaults\n"
-    result = provider.merge3(base_source: base, ours_source: base, theirs_source: anchored)
-
-    expect(result).to include(ok: true, output: anchored)
-    expect(result.dig(:verification, :byte_exact)).to be(true)
-    expect(result.fetch(:diagnostics)).to include(
-      hash_including(category: :anchor, source_role: :theirs, blocking: false)
-    )
-  end
-
-  it "rejects an invalid exact winner" do
-    invalid = "alpha: [\n"
-    result = provider.merge3(base_source: base, ours_source: invalid, theirs_source: invalid)
-
-    expect(result).to include(ok: false, source_role: :ours)
-    expect(result.fetch(:diagnostics)).to include(
-      hash_including(category: :parse_error, source_role: :ours, blocking: true)
-    )
-  end
-
-  it "preserves ours layout and comments while importing exact theirs entries in order" do
+  it "preserves ours layout and comments while importing theirs entries in order" do
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(
       ok: true,
       output: "# retained\nalpha: ours\nbeta: theirs\nours_only: left\ntheirs_only: right\n"
     )
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_mapping_entry_composite)
-    expect(result.dig(:render_report, :synthesized_fragments)).to be_empty
-    expect(result.dig(:verification, :semantic_match)).to be(true)
-    expect(result.dig(:verification, :ast_attributes_match)).to be(true)
-    expect(result.dig(:verification, :entry_sources)).to eq(
-      [
-        {key: "alpha", source_role: :ours, source_lines: [2, 2]},
-        {key: "beta", source_role: :theirs, source_lines: [3, 3]},
-        {key: "ours_only", source_role: :ours, source_lines: [4, 4]},
-        {key: "theirs_only", source_role: :theirs, source_lines: [4, 4]}
-      ]
-    )
+    expect(result.dig(:verification, :output_reparsed)).to be(true)
   end
 
   it "preserves exact nested value fragments and scalar styles" do
@@ -120,8 +95,6 @@ RSpec.describe Psych::Merge::Provider do
     result = provider.merge3(base_source: stable, ours_source: left, theirs_source: right)
 
     expect(result).to include(ok: true, output: "left:\n  value: ours\nright: \"theirs\"\n")
-    expect(result.dig(:verification, :source_match)).to be(true)
-    expect(result.dig(:verification, :ast_attributes_match)).to be(true)
   end
 
   it "combines base-aware add edit and delete decisions" do
@@ -137,48 +110,37 @@ RSpec.describe Psych::Merge::Provider do
     )
   end
 
-  it "synthesizes only a newline separator for a no-final-newline append" do
-    result = provider.merge3(
-      base_source: "stable: true\n",
-      ours_source: "stable: true\nours: 1",
-      theirs_source: "stable: true\ntheirs: 2\n"
-    )
-
-    expect(result).to include(ok: true, output: "stable: true\nours: 1\ntheirs: 2\n")
-    expect(result.dig(:render_report, :synthesized_fragments)).to contain_exactly(
-      hash_including(reason: :mapping_entry_separator)
-    )
-  end
-
-  it "localizes divergent same-key conflicts when comment ownership is provable" do
+  it "keeps comment and value conflicts separate and uses Git's labels" do
     stable = "stable: true\n# value docs\nvalue: base\ntail: true\n"
     left = "stable: true\n# left docs\nvalue: ours\ntail: true\n"
     right = "stable: true\n# right docs\nvalue: theirs\ntail: true\n"
-    result = provider.merge3(base_source: stable, ours_source: left, theirs_source: right)
-
-    expect(result).to include(ok: false)
-    expect(result.fetch(:conflicted_output)).to start_with("stable: true\n<<<<<<< ours\n")
-    expect(result.fetch(:conflicted_output)).to include("# left docs\nvalue: ours\n")
-    expect(result.fetch(:conflicted_output)).to end_with(">>>>>>> theirs\ntail: true\n")
-    expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :edit_edit, path: "/value")
-    )
-    expect(result.dig(:render_report, :strategy)).to eq(:mapping_entry_localized_conflict)
-  end
-
-  it "uses a full-file conflict when leading comment ownership is not provable" do
     result = provider.merge3(
-      base_source: "# heading\nvalue: base\n",
-      ours_source: "# ours heading\nvalue: ours\n",
-      theirs_source: "# theirs heading\nvalue: theirs\n"
+      base_source: stable, ours_source: left, theirs_source: right, labels: {ours: "HEAD", theirs: "topic"}
     )
 
     expect(result).to include(ok: false)
-    expect(result.dig(:render_report, :strategy)).to eq(:full_file_conflict)
-    expect(result.fetch(:fallbacks)).to include(hash_including(reason: :unmanaged_source_change))
+    expect(result.fetch(:conflicted_output)).to eq(<<~YAML)
+      stable: true
+      <<<<<<< HEAD
+      # left docs
+      ||||||| base
+      # value docs
+      =======
+      # right docs
+      >>>>>>> topic
+      <<<<<<< HEAD
+      value: ours
+      ||||||| base
+      value: base
+      =======
+      value: theirs
+      >>>>>>> topic
+      tail: true
+    YAML
+    expect(conflict_codes(result)).to eq(%w[merge.edit_edit merge.edit_edit])
   end
 
-  it "reports divergent deletion and edit as a public JSON-safe conflict" do
+  it "reports divergent deletion and edit as a JSON-safe conflict" do
     result = provider.merge3(
       base_source: "stable: true\nvalue: base\n",
       ours_source: "stable: true\n",
@@ -186,55 +148,74 @@ RSpec.describe Psych::Merge::Provider do
     )
 
     expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to include(hash_including(category: :delete_edit, path: "/value"))
+    expect(conflict_codes(result)).to eq(["merge.delete_edit"])
     expect { JSON.generate(result) }.not_to raise_error
   end
 
-  it "rejects unsafe YAML features for composite merges with source roles" do
-    unsafe_sources = {
-      alias: "defaults: &defaults\n  enabled: true\ncopy: *defaults\n",
-      merge_key: "base: &base\n  enabled: true\ncopy:\n  <<: *base\n",
+  it "merges edits beside anchors, documents and layout changes" do
+    anchored = "defaults: &defaults\n  enabled: 1\ncopy: *defaults\nz: 1\n"
+    documents = "---\na: 1\n---\nb: 1\n"
+
+    expect(
+      provider.merge3(
+        base_source: anchored,
+        ours_source: anchored.sub("enabled: 1", "enabled: 2"),
+        theirs_source: anchored.sub("z: 1", "z: 2")
+      )
+    ).to include(ok: true, output: anchored.sub("enabled: 1", "enabled: 2").sub("z: 1", "z: 2"))
+    expect(
+      provider.merge3(
+        base_source: documents,
+        ours_source: documents.sub("a: 1", "a: 2"),
+        theirs_source: documents.sub("b: 1", "b: 2")
+      )
+    ).to include(ok: true, output: documents.tr("1", "2"))
+    expect(
+      provider.merge3(
+        base_source: "# heading\nalpha: base\nbeta: base\n",
+        ours_source: "# heading\n\nalpha: ours\nbeta: base\n",
+        theirs_source: "# heading\nalpha: base\nbeta: theirs\n"
+      )
+    ).to include(ok: true, output: "# heading\n\nalpha: ours\nbeta: theirs\n")
+  end
+
+  it "refuses unsafe YAML in analysis" do
+    {
+      anchor: "defaults: &defaults\n  enabled: true\ncopy: *defaults\n",
       duplicate_key: "alpha: 1\nalpha: 2\n",
       multiple_documents: "---\nalpha: 1\n---\nbeta: 2\n",
       non_mapping_root: "- alpha\n- beta\n",
       directive: "%YAML 1.2\n---\nalpha: 1\n",
       flow_collection: "alpha: {nested: true}\n",
-      complex_key: "? [alpha, beta]\n: value\n"
-    }
+      structural_error: "? [alpha, beta]\n: value\n",
+      parse_error: "alpha: [\n"
+    }.each do |category, source|
+      result = provider.analyze(source: source)
 
-    unsafe_sources.each do |category, source|
-      result = provider.merge3(base_source: base, ours_source: source, theirs_source: ours)
-
-      expect(result).to include(ok: false, source_role: :ours), category.to_s
-      expect(result.fetch(:diagnostics)).to include(hash_including(source_role: :ours)), category.to_s
+      expect(result).to include(ok: false, source_role: :source), category.to_s
+      expect(result.fetch(:diagnostics)).to include(hash_including(category: category)), category.to_s
     end
   end
 
-  it "rejects independently changed unmanaged layout and comments" do
-    result = provider.merge3(
-      base_source: "# heading\nalpha: base\nbeta: base\n",
-      ours_source: "# heading\n\nalpha: ours\nbeta: base\n",
-      theirs_source: "# heading\nalpha: base\nbeta: theirs\n"
-    )
-
-    expect(result).to include(ok: false)
-    expect(result.fetch(:conflicts)).to contain_exactly(
-      hash_including(category: :unmanaged_source_change, path: "<document>")
-    )
-  end
-
-  it "rejects unsafe merge2 input and attributes the source role" do
+  it "rejects merge2 input the parser refuses" do
     result = provider.merge2(current_source: "alpha: 1\n", incoming_source: "alpha: [\n")
 
-    expect(result).to include(ok: false, source_role: :incoming)
-    expect(result.fetch(:diagnostics)).to include(
-      hash_including(category: :parse_error, source_role: :incoming)
-    )
+    expect(result).to include(ok: false)
+    expect(result.fetch(:diagnostics)).to include(hash_including(category: :parse_error, blocking: true))
   end
 end
 
 RSpec.describe "Psych::Merge provider conformance" do
   subject(:provider) { Psych::Merge.merge_provider }
+
+  before do
+    skip_for(
+      engine: "ruby",
+      versions: "head",
+      reason: "Ruby head is permanently unsupported by " \
+        "tree_sitter_language_pack's released-ABI-only native gem policy"
+    )
+  end
 
   def parsed_mapping(source)
     Psych.safe_load(source, aliases: false).to_a
@@ -255,12 +236,8 @@ RSpec.describe "Psych::Merge provider conformance" do
         merge2: {current_source: ours_add, incoming_source: theirs_add},
         merge3: {base_source: stable, ours_source: ours_add, theirs_source: theirs_add}
       },
-      invalid_merge3: {
-        base_source: stable,
-        ours_source: "broken: [\n",
-        theirs_source: theirs_add,
-        source_role: :ours
-      },
+      # Core merges input its parser rejects as text, with a warning.
+      parse_failures: false,
       base_adversarial_merge3: {
         request: {
           base_source: "obsolete: true\nstable: true\n",

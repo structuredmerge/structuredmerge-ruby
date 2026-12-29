@@ -16,7 +16,7 @@ module Yaml
 
       def analyze_role(role, source)
         analysis = TreeHaver.with_backend(backend_id) { FileAnalysis.new(source) }
-        return invalid_analysis(role, source, analysis) unless analysis.valid?
+        return invalid_analysis(role, analysis) unless analysis.valid?
 
         documents = analysis.documents
         issues = []
@@ -29,16 +29,15 @@ module Yaml
         parsed = Yaml::Merge.parse_yaml(source, "yaml", backend: backend_id)
         unless parsed[:ok]
           diagnostic = parsed.fetch(:diagnostics).first || {}
-          return invalid_document(role, source, diagnostic[:category] || :parse_error, diagnostic[:message])
+          return invalid_document(role, diagnostic[:category] || :parse_error, diagnostic[:message])
         end
 
-        entries = root&.mapping? ? mapping_entries(analysis, root, parsed.dig(:analysis, :document), source, role) : []
+        entries = root&.mapping? ? mapping_entries(analysis, root, parsed.dig(:analysis, :document), role) : []
         duplicate = entries.group_by(&:key).find { |_key, matches| matches.length > 1 }
         issues << issue(:duplicate_key, "Duplicate YAML key #{duplicate.first}", key: duplicate.first) if duplicate
 
         Document.new(
           role: role,
-          source: source,
           analysis: analysis,
           entries: entries.freeze,
           by_key: entries.to_h { |entry| [entry.key, entry] }.freeze,
@@ -46,14 +45,14 @@ module Yaml
           document_attributes: document ? node_attributes(document) : {}
         )
       rescue TreeHaver::Error => e
-        invalid_document(role, source, :parse_error, e.message)
+        invalid_document(role, :parse_error, e.message)
       rescue => e
-        invalid_document(role, source, :structural_error, e.message)
+        invalid_document(role, :structural_error, e.message)
       end
 
-      def invalid_analysis(role, source, analysis)
+      def invalid_analysis(role, analysis)
         message = analysis.errors.map(&:to_s).join("; ")
-        invalid_document(role, source, :parse_error, message.empty? ? "YAML parse failed" : message)
+        invalid_document(role, :parse_error, message.empty? ? "YAML parse failed" : message)
       end
 
       def node_issues(root)
@@ -75,41 +74,35 @@ module Yaml
         node.children.each { |child| walk_nodes(child, &block) }
       end
 
-      def mapping_entries(analysis, root, semantic_document, source, role)
+      def mapping_entries(analysis, root, semantic_document, role)
         root.mapping_pairs.filter_map.with_index do |pair, index|
           key = pair.key_name
-          next invalid_top_level_entry(pair, source, role, index) unless key
+          next invalid_top_level_entry(pair, role, index) unless key
 
-          build_entry(analysis, pair, key, semantic_document[key], source, role, index)
+          build_entry(analysis, pair, key, semantic_document[key], role, index)
         end
       end
 
-      def invalid_top_level_entry(pair, source, role, index)
+      def invalid_top_level_entry(pair, role, index)
         Entry.new(
           key: "<complex-key-#{index}>",
           start_line: pair.start_line,
           end_line: pair.end_line,
-          fragment: source_lines(source, pair.start_line, pair.end_line),
           semantic: nil,
           attributes: node_attributes(pair.value_node),
-          role: role,
-          ownership_provable: false
+          role: role
         )
       end
 
-      def build_entry(analysis, pair, key, semantic, source, role, index)
+      def build_entry(analysis, pair, key, semantic, role, index)
         key_line = pair.start_line
-        value_end = pair.end_line
-        leading_start = owned_leading_start(analysis, pair, index, key_line)
         Entry.new(
           key: key,
-          start_line: leading_start,
-          end_line: value_end,
-          fragment: source_lines(source, leading_start, value_end),
+          start_line: owned_leading_start(analysis, pair, index, key_line),
+          end_line: pair.end_line,
           semantic: semantic,
           attributes: node_attributes(pair.value_node),
-          role: role,
-          ownership_provable: ownership_provable?(analysis, pair, index, key_line, leading_start)
+          role: role
         )
       end
 
@@ -121,14 +114,6 @@ module Yaml
         return key_line if region.metadata[:floating]
 
         region.start_line
-      end
-
-      def ownership_provable?(analysis, pair, index, key_line, leading_start)
-        return true if leading_start == key_line
-        return false if index.zero?
-
-        region = analysis.comment_attachment_for(pair)&.leading_region
-        region && !region.metadata[:floating] && region.start_line == leading_start
       end
 
       def node_attributes(node)

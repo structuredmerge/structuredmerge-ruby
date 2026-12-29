@@ -59,25 +59,48 @@ RSpec.describe Yaml::Merge::Provider do
     ).to equal(Yaml::Merge.merge_provider)
   end
 
-  it "uses the same substrate provider engine as parser-specific YAML providers" do
+  it "shares its analysis engine with parser-specific YAML providers" do
     expect(described_class.superclass).to equal(Yaml::Merge::SourcePreservingProvider)
   end
 
-  it "preserves exact source fragments for independent three-way additions" do
+  it "keeps independent three-way additions and a one-sided deletion" do
     result = provider.merge3(base_source: base, ours_source: ours, theirs_source: theirs)
 
     expect(result).to include(ok: true, output: "stable: true\nours: left\ntheirs: right\n")
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_mapping_entry_composite)
-    expect(result.dig(:verification, :semantic_match)).to be(true)
-    expect(result.dig(:verification, :base_participated)).to be(true)
+    expect(result.fetch(:provider)).to include(provider_id: "ruby.yaml", backend: backend)
+    expect(result.fetch(:verification)).to include(base_participated: true, output_reparsed: true, rust_core: true)
   end
 
-  it "preserves comments and blank gaps during an exact merge2 replay" do
-    source = "# retained\n\nstable: true # inline\n"
-    result = provider.merge2(incoming_source: source, current_source: source)
+  it "renders conflicts with the marker width and labels Git passes" do
+    result = provider.merge3(
+      base_source: "stable: true\nvalue: 0\n",
+      ours_source: "stable: true\nvalue: 1\n",
+      theirs_source: "stable: true\nvalue: 2\n",
+      backend: backend,
+      path_name: "config.yml",
+      conflict_marker_size: "9",
+      labels: {ours: "HEAD", theirs: "topic"}
+    )
 
-    expect(result).to include(ok: true, output: source)
-    expect(result.dig(:verification, :source_match)).to be(true)
+    expect(result).to include(ok: false)
+    expect(result.fetch(:conflicted_output)).to eq(
+      "stable: true\n#{"<" * 9} HEAD\nvalue: 1\n#{"|" * 9} base\nvalue: 0\n#{"=" * 9}\nvalue: 2\n#{">" * 9} topic\n"
+    )
+  end
+
+  it "merges input the parser rejects as text and warns about it" do
+    result = provider.merge3(base_source: base, ours_source: "broken: [\n", theirs_source: theirs)
+
+    expect(result).to include(ok: false)
+    expect(result.fetch(:diagnostics)).to include(
+      hash_including(category: :parse_error, severity: :warning, blocking: false)
+    )
+  end
+
+  it "preserves comments and blank gaps when merging a source with itself" do
+    source = "# retained\n\nstable: true # inline\n"
+
+    expect(provider.merge2(incoming_source: source, current_source: source)).to include(ok: true, output: source)
   end
 
   it "does not report mapping order or formatting as a semantic diff" do
@@ -114,10 +137,6 @@ RSpec.describe Yaml::Merge::Provider do
     result = provider.merge2(incoming_source: incoming, current_source: current)
 
     expect(result).to include(ok: true, output: expected)
-    expect(result.dig(:render_report, :strategy)).to eq(:recursive_mapping_composite)
-    expect(result.dig(:render_report, :synthesized_fragments)).to be_empty
-    expect(result.dig(:verification, :semantic_match)).to be(true)
-    expect(result.dig(:verification, :source_match)).to be(true)
   end
 end
 
@@ -141,12 +160,8 @@ RSpec.describe "Yaml::Merge workflow provider conformance" do
           theirs_source: "#{stable}theirs: right\n"
         }
       },
-      invalid_merge3: {
-        base_source: stable,
-        ours_source: "broken: [\n",
-        theirs_source: "stable: true\n",
-        source_role: :ours
-      },
+      # Core merges input its parser rejects as text, with a warning.
+      parse_failures: false,
       base_adversarial_merge3: {
         request: {
           base_source: stable,

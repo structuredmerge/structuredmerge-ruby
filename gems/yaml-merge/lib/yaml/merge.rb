@@ -11,7 +11,7 @@ module Yaml
   # rubocop:disable Metrics/ModuleLength -- the public YAML facade owns this structural boundary
   module Merge
     PACKAGE_NAME = "yaml-merge"
-    DESTINATION_WINS_ARRAY_POLICY = {
+    DESTINATION_PREFERRED_ARRAY_POLICY = {
       surface: "array",
       name: "destination_preferred_array"
     }.freeze
@@ -36,17 +36,13 @@ module Yaml
 
     class Error < Ast::Merge::Error; end
     class ParseError < Ast::Merge::ParseError; end
-    class TemplateParseError < ParseError; end
-    class DestinationParseError < ParseError; end
 
     autoload :DebugLogger, "yaml/merge/debug_logger"
-    autoload :Emitter, "yaml/merge/emitter"
     autoload :FileAnalysis, "yaml/merge/file_analysis"
-    autoload :MergeResult, "yaml/merge/merge_result"
     autoload :NodeWrapper, "yaml/merge/node_wrapper"
-    autoload :SmartMerger, "yaml/merge/smart_merger"
     autoload :SourcePreservingProvider, "yaml/merge/source_preserving_provider"
     autoload :Provider, "yaml/merge/provider"
+    autoload :TypedCoreProvider, "yaml/merge/typed_core_provider"
 
     module_function
 
@@ -67,7 +63,7 @@ module Yaml
       {
         family: "yaml",
         supported_dialects: ["yaml"],
-        supported_policies: [DESTINATION_WINS_ARRAY_POLICY]
+        supported_policies: [DESTINATION_PREFERRED_ARRAY_POLICY]
       }
     end
 
@@ -164,85 +160,33 @@ module Yaml
     end
 
     def merge_yaml(template_source, destination_source, dialect, backend: nil)
-      requested = backend.to_s.empty? ? nil : backend.to_s
-      unless yaml_backend_available_for_analysis?(requested)
-        diagnostic_backend = requested || TreeHaver.current_backend_id || "tree-sitter"
-        return unsupported_feature_merge_result("Unsupported YAML backend #{diagnostic_backend}.")
+      requested = backend.to_s
+      unless requested.empty? || [BACKEND_REFERENCE.id, "rust_tslp"].include?(requested)
+        return unsupported_feature_merge_result("Unsupported YAML backend #{requested}.")
       end
+      return unsupported_feature_merge_result("Unsupported YAML dialect #{dialect}.") unless dialect == "yaml"
 
-      merge_yaml_with_parser(template_source, destination_source, dialect,
-        backend: requested) do |source, parse_dialect|
-        parse_yaml(source, parse_dialect, backend: requested)
+      yaml_merge_result(
+        typed_core_provider.merge2(incoming_source: template_source, current_source: destination_source)
+      )
+    end
+
+    def typed_core_provider
+      TypedCoreProvider.new
+    end
+
+    def yaml_merge_result(result)
+      diagnostics = result.fetch(:diagnostics).map do |diagnostic|
+        current = diagnostic.dig(:typed_record, :canonical, :source_refs)&.any? { |ref| ref[:role] == :current }
+        category = diagnostic.fetch(:category).to_s
+        category = "destination_parse_error" if category == "parse_error" && current
+        {severity: diagnostic.fetch(:severity).to_s, category: category, message: diagnostic.fetch(:message)}
       end
-    end
+      return {ok: false, diagnostics: diagnostics, policies: []} unless result.fetch(:ok)
 
-    def merge_yaml_with_parser(template_source, destination_source, dialect, backend: nil)
-      template = yield(template_source, dialect)
-      return parser_failure_result(template, :template) unless template[:ok]
-
-      destination = yield(destination_source, dialect)
-      return parser_failure_result(destination, :destination) unless destination[:ok]
-
-      return parse_error_merge_result("YAML documents must parse to a mapping root.") unless
-        yaml_parse_results_valid?(template, destination)
-
-      yaml_merge_result(template_source, destination_source, backend)
-    rescue => e
-      parser_exception_result(e)
-    end
-
-    def parser_exception_result(error)
-      {
-        ok: false,
-        diagnostics: [{severity: "error", category: "destination_parse_error", message: error.message}],
-        policies: []
-      }
-    end
-    private_class_method :parser_exception_result
-
-    def parser_failure_result(result, role)
-      diagnostics = result[:diagnostics]
-      if role == :destination
-        diagnostics = diagnostics.map do |diagnostic|
-          (diagnostic[:category] == "parse_error") ? diagnostic.merge(category: "destination_parse_error") : diagnostic
-        end
-      end
-
-      {ok: false, diagnostics: diagnostics, policies: []}
-    end
-    private_class_method :parser_failure_result
-
-    def yaml_documents?(template_document, destination_document)
-      template_document.is_a?(Hash) && destination_document.is_a?(Hash)
-    end
-    private_class_method :yaml_documents?
-
-    def yaml_parse_results_valid?(template, destination)
-      yaml_documents?(template.dig(:analysis, :document), destination.dig(:analysis, :document))
-    end
-    private_class_method :yaml_parse_results_valid?
-
-    def yaml_merge_result(template_source, destination_source, backend)
-      {
-        ok: true,
-        diagnostics: [],
-        output: yaml_merge_output(template_source, destination_source, backend),
-        policies: [DESTINATION_WINS_ARRAY_POLICY]
-      }
+      {ok: true, diagnostics: [], output: result.fetch(:output), policies: [DESTINATION_PREFERRED_ARRAY_POLICY]}
     end
     private_class_method :yaml_merge_result
-
-    def yaml_merge_output(template_source, destination_source, backend)
-      with_tree_sitter_backend(backend) do
-        SmartMerger.new(
-          template_source,
-          destination_source,
-          add_template_only_nodes: true,
-          merge_sequences: false
-        ).merge_result.to_yaml
-      end
-    end
-    private_class_method :yaml_merge_output
 
     def resolve_backend(backend)
       return backend.to_s unless backend.to_s.empty?
@@ -536,30 +480,6 @@ module Yaml
     end
     private_class_method :collect_yaml_sequence_owners
 
-    def merge_yaml_mappings(template, destination)
-      ordered_merge_keys(template, destination).each_with_object({}) do |key, merged|
-        merged[key] = merge_yaml_mapping_value(template, destination, key)
-      end
-    end
-    private_class_method :merge_yaml_mappings
-
-    def merge_yaml_mapping_value(template, destination, key)
-      return destination[key] unless template.key?(key)
-      return template[key] unless destination.key?(key)
-      if template[key].is_a?(Hash) && destination[key].is_a?(Hash)
-        return merge_yaml_mappings(template[key],
-          destination[key])
-      end
-
-      destination[key]
-    end
-    private_class_method :merge_yaml_mapping_value
-
-    def ordered_merge_keys(template, destination)
-      template.keys + destination.keys.reject { |key| template.key?(key) }
-    end
-    private_class_method :ordered_merge_keys
-
     def parse_error_result(message)
       {ok: false, diagnostics: [{severity: "error", category: "parse_error", message: message}], policies: []}
     end
@@ -576,11 +496,6 @@ module Yaml
        policies: []}
     end
     private_class_method :unsupported_feature_merge_result
-
-    def parse_error_merge_result(message)
-      {ok: false, diagnostics: [{severity: "error", category: "parse_error", message: message}], policies: []}
-    end
-    private_class_method :parse_error_merge_result
 
     def unsupported_feature_result(message)
       {ok: false, diagnostic: {severity: "error", category: "unsupported_feature", message: message}}

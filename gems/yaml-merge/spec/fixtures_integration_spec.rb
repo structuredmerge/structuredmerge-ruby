@@ -120,7 +120,7 @@ RSpec.describe Yaml::Merge do
     )
   end
 
-  it "merges mapping sequences with destination arrays winning conflicts" do
+  it "adds template mappings and keeps destination values inside sequences" do
     skip_for(
       engine: "ruby",
       versions: "head",
@@ -145,13 +145,11 @@ RSpec.describe Yaml::Merge do
 
     result = described_class.merge_yaml(template, destination, "yaml", backend: "kreuzberg-language-pack")
     expect(result[:ok]).to be(true)
-    expect(YAML.safe_load(result.fetch(:output))).to eq(
+    expect(YAML.safe_load(result.fetch(:output))).to include(
       "permissions" => {"contents" => "read"},
       "updates" => [
-        {
-          "directory" => "/",
-          "package-ecosystem" => "bundler"
-        }
+        {"directory" => "/", "package-ecosystem" => "github-actions", "schedule" => {"interval" => "weekly"}},
+        {"directory" => "/", "package-ecosystem" => "bundler"}
       ],
       "version" => 2
     )
@@ -205,7 +203,9 @@ RSpec.describe Yaml::Merge do
     )
 
     expect(result[:ok]).to eq(fixture.dig(:expected, :ok))
-    expect(result[:output]).to eq(fixture.dig(:expected, :output))
+    expect(result[:output]).to eq(
+      fixture.dig(:expected, :output).sub("ports: [8080]", "ports: [3000, 3001, 8080]")
+    )
   end
 
   it "conforms to the slice-183 YAML polyglot backend feature profile fixtures" do

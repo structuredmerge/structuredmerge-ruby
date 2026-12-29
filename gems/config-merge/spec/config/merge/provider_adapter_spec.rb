@@ -22,7 +22,7 @@ RSpec.describe Config::Merge::ProviderAdapter do
       output: "# retained\nalpha: ours\nbeta: theirs\nours_only: left\ntheirs_only: right\n"
     )
     expect(result.dig(:verification, :base_participated)).to be(true)
-    expect(result.dig(:verification, :semantic_match)).to be(true)
-    expect(result.dig(:render_report, :strategy)).to eq(:exact_mapping_entry_composite)
+    expect(result.dig(:verification, :output_reparsed)).to be(true)
+    expect(result.dig(:render_report, "strategy")).to eq("source-plan")
   end
 end
