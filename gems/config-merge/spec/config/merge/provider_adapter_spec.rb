@@ -23,6 +23,6 @@ RSpec.describe Config::Merge::ProviderAdapter do
     )
     expect(result.dig(:verification, :base_participated)).to be(true)
     expect(result.dig(:verification, :output_reparsed)).to be(true)
-    expect(result.dig(:render_report, :strategy)).to eq("source-plan")
+    expect(result.dig(:render_report, "strategy")).to eq("source-plan")
   end
 end
