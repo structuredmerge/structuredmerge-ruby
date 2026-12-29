@@ -55,7 +55,7 @@ duel "toml merge: 20 tables with one rewritten" do
 end
 
 duel "yaml merge: 60 services with one overridden" do
-  Yaml::Merge::SmartMerger.new(@yaml_template, @yaml_destination).merge
+  Yaml::Merge.merge_yaml(@yaml_template, @yaml_destination, "yaml")
 end
 
 duel "markdown merge: 30 changelog sections with one rewritten" do
