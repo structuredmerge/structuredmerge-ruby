@@ -251,7 +251,12 @@ module Smorg
         ]
       end
 
-      plain_result = merge_plain_fallback(other_source, current_source)
+      plain_result = merge_plain_fallback(
+        other_source,
+        current_source,
+        ancestor_source: ancestor_source,
+        marker_size: marker_size
+      )
       if plain_result[:ok] && plain_result[:output]
         return [
           merge_fallback_result(result, plain_result),
@@ -283,8 +288,18 @@ module Smorg
       end
     end
 
-    def merge_plain_fallback(other_source, current_source)
-      Plain::Merge.merge_text(other_source, current_source)
+    def merge_plain_fallback(other_source, current_source, ancestor_source: nil, marker_size: nil)
+      if ancestor_source
+        request = {
+          base_source: ancestor_source,
+          ours_source: current_source,
+          theirs_source: other_source
+        }
+        request[:conflict_marker_size] = marker_size if marker_size
+        Plain::Merge::Provider.new.merge3(request)
+      else
+        Plain::Merge.merge_text(other_source, current_source)
+      end
     rescue => e
       {
         ok: false,

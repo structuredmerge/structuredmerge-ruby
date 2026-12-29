@@ -105,7 +105,7 @@ module Ast
           envelope: {diagnostics: [{category: :provider_failure, severity: :error, blocking: true, message: e.message}]})
       end
 
-      def additional_fields = []
+      def additional_fields = %i[path_name labels conflict_marker_size]
       def parser_backends = [:rust_tslp]
       def default_parser_backend = parser_backends.first
 
@@ -123,7 +123,7 @@ module Ast
       def parser_language(dialect) = (dialect == "json") ? "json" : "json5"
       def owner_path(owner) = owner.fetch("path")
 
-      def policy(operation, _request)
+      def policy(operation, request)
         case operation
         when :analyze
           core::OperationPolicyAnalyze.new(value: core::AnalyzePolicy.new(extra: {}))
@@ -132,7 +132,7 @@ module Ast
         when :merge2
           core::OperationPolicyMerge2.new(value: merge2_policy)
         when :merge3
-          core::OperationPolicyMerge3.new(value: merge3_policy)
+          core::OperationPolicyMerge3.new(value: merge3_policy(request))
         end
       end
 
@@ -145,8 +145,16 @@ module Ast
           extra: {})
       end
 
-      def merge3_policy
-        core::ThreeWayMergePolicy.new(render_policy: "source-preserving", fallback_policy: "none", extra: {})
+      def merge3_policy(request = {})
+        width = request[:conflict_marker_size]
+        labels = request.fetch(:labels, {}).to_h { |role, label| [role.to_s, label.to_s] }
+        core::ThreeWayMergePolicy.new(
+          render_policy: "source-preserving",
+          fallback_policy: "none",
+          conflict_marker_size: width && Integer(width),
+          labels: labels,
+          extra: {}
+        )
       end
 
       # Only open metadata values are encoded by the generated binding; never
