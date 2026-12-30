@@ -105,7 +105,7 @@ module Ast
           envelope: {diagnostics: [{category: :provider_failure, severity: :error, blocking: true, message: e.message}]})
       end
 
-      def additional_fields = %i[path_name labels conflict_marker_size]
+      def additional_fields = %i[path_name labels conflict_marker_size preference add_template_only_nodes]
       def parser_backends = [:rust_tslp]
       def default_parser_backend = parser_backends.first
 
@@ -130,7 +130,7 @@ module Ast
         when :diff2
           core::OperationPolicyDiff2.new(value: diff2_policy)
         when :merge2
-          core::OperationPolicyMerge2.new(value: merge2_policy)
+          core::OperationPolicyMerge2.new(value: merge2_policy(request))
         when :merge3
           core::OperationPolicyMerge3.new(value: merge3_policy(request))
         end
@@ -140,9 +140,18 @@ module Ast
         core::DiffPolicy.new(comparison_profile: "exact-source-owners", equivalence: ["exact-source"], extra: {})
       end
 
-      def merge2_policy
-        core::DirectionalMergePolicy.new(directional_merge: "template-into-current", render_policy: "source-preserving",
-          extra: {})
+      def merge2_policy(request = {})
+        options = {}
+        options[:preference] = request[:preference].to_s unless request[:preference].nil?
+        unless request[:add_template_only_nodes].nil?
+          options[:add_template_only_nodes] = request[:add_template_only_nodes]
+        end
+        core::DirectionalMergePolicy.new(
+          directional_merge: "template-into-current",
+          render_policy: "source-preserving",
+          **options,
+          extra: {}
+        )
       end
 
       def merge3_policy(request = {})

@@ -318,4 +318,17 @@ RSpec.describe Yaml::Merge do
     expect(merge_result[:ok]).to be(true)
     expect(merge_result[:output]).to eq(fixture.dig(:expected, :output))
   end
+
+  it "forwards preference and add_template_only_nodes to the core walk" do
+    template = "a: 1\nb: 2\n"
+    destination = "a: 9\nc: 3\n"
+    result = described_class.merge_yaml(
+      template,
+      destination,
+      "yaml",
+      preference: :template,
+      add_template_only_nodes: false
+    )
+    expect(result).to include(ok: true, output: "a: 1\nc: 3\n")
+  end
 end

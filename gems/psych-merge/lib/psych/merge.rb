@@ -171,9 +171,9 @@ module Psych
 
       # Merges a template into a destination through the core walk.
       #
-      # The walk always prefers the destination and adds what it lacks, comments
-      # included. An explicit policy that asks for anything else, and a
-      # destination with no document to walk, still need SmartMerger.
+      # The walk supports preference (:destination / :template) and
+      # add_template_only_nodes. Explicit comment_merge_policy or
+      # add_template_only_sequence_items overrides still use SmartMerger.
       def merge_yaml(
         template_source,
         destination_source,
@@ -191,10 +191,17 @@ module Psych
         end
         return unsupported_feature_merge_result("Unsupported YAML dialect #{dialect}.") unless dialect == "yaml"
 
-        core_policy = comment_merge_policy.nil? && preference.to_sym == :destination &&
-          add_template_only_nodes && add_template_only_sequence_items.nil?
-        if core_policy && destination_source.match?(/^[ \t]*[^#\s]/)
-          return Yaml::Merge.merge_yaml(template_source, destination_source, dialect)
+        core_policy = comment_merge_policy.nil? &&
+          %i[destination template].include?(preference.to_sym) &&
+          add_template_only_sequence_items.nil?
+        if core_policy
+          return Yaml::Merge.merge_yaml(
+            template_source,
+            destination_source,
+            dialect,
+            preference: preference,
+            add_template_only_nodes: add_template_only_nodes
+          )
         end
 
         output = SmartMerger.new(
