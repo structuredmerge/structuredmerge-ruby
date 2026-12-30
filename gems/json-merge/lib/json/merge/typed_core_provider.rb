@@ -15,6 +15,7 @@ module Json
       private
 
       def package_version = Json::Merge::Version::VERSION
+      def additional_fields = [*super, :preference, :add_template_only_nodes]
     end
   end
 end

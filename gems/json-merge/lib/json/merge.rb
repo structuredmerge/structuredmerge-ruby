@@ -162,15 +162,29 @@ module Json
       Ast::Merge::OwnerSelection.match_by_path(template, destination)
     end
 
-    def merge_json(template_source, destination_source, dialect, backend: nil)
+    def merge_json(
+      template_source,
+      destination_source,
+      dialect,
+      backend: nil,
+      preference: nil,
+      add_template_only_nodes: nil
+    )
       dialect = normalize_json_dialect(dialect)
       requested = backend.to_s
       unless requested.empty? || [TREE_SITTER_BACKEND.id, "rust_tslp"].include?(requested)
         return unsupported_feature_result("Unsupported JSON backend #{requested}.")
       end
 
-      result = rust_host_provider.merge2(incoming_source: template_source, current_source: destination_source,
-        dialect: dialect, backend: :rust_tslp)
+      request = {
+        incoming_source: template_source,
+        current_source: destination_source,
+        dialect: dialect,
+        backend: :rust_tslp
+      }
+      request[:preference] = preference unless preference.nil?
+      request[:add_template_only_nodes] = add_template_only_nodes unless add_template_only_nodes.nil?
+      result = rust_host_provider.merge2(request)
       unless result.fetch(:ok)
         diagnostics = result.fetch(:diagnostics).map do |diagnostic|
           current = diagnostic.dig(:typed_record, :canonical, :source_refs)&.any? { |ref| ref[:role] == :current }

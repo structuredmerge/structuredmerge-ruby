@@ -159,16 +159,24 @@ module Yaml
       Ast::Merge::OwnerSelection.match_by_path(template, destination)
     end
 
-    def merge_yaml(template_source, destination_source, dialect, backend: nil)
+    def merge_yaml(
+      template_source,
+      destination_source,
+      dialect,
+      backend: nil,
+      preference: nil,
+      add_template_only_nodes: nil
+    )
       requested = backend.to_s
       unless requested.empty? || [BACKEND_REFERENCE.id, "rust_tslp"].include?(requested)
         return unsupported_feature_merge_result("Unsupported YAML backend #{requested}.")
       end
       return unsupported_feature_merge_result("Unsupported YAML dialect #{dialect}.") unless dialect == "yaml"
 
-      yaml_merge_result(
-        typed_core_provider.merge2(incoming_source: template_source, current_source: destination_source)
-      )
+      request = {incoming_source: template_source, current_source: destination_source}
+      request[:preference] = preference unless preference.nil?
+      request[:add_template_only_nodes] = add_template_only_nodes unless add_template_only_nodes.nil?
+      yaml_merge_result(typed_core_provider.merge2(request))
     end
 
     def typed_core_provider

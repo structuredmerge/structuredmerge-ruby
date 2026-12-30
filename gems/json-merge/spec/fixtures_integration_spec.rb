@@ -243,6 +243,19 @@ RSpec.describe Json::Merge do
     ).to eq(json_ready([{severity: "error", category: "destination_parse_error"}]))
   end
 
+  it "forwards preference and add_template_only_nodes to the core walk" do
+    template = "{\n  \"a\": 1,\n  \"b\": 2\n}\n"
+    destination = "{\n  \"a\": 9,\n  \"c\": 3\n}\n"
+    result = described_class.merge_json(
+      template,
+      destination,
+      "json",
+      preference: :template,
+      add_template_only_nodes: false
+    )
+    expect(result).to include(ok: true, output: "{\n  \"a\": 1,\n  \"c\": 3\n}\n")
+  end
+
   it "records emitter source provenance line metadata for raw source rendering" do
     emitter = described_class::Emitter.new
     emitter.emit_raw_lines(
