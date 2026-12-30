@@ -19,6 +19,6 @@ RSpec.describe "Go documented owner deletion" do
     result = Go::Merge::RustHostProvider.new.merge3(request)
 
     expect(result.fetch(:ok)).to be(true), result.inspect
-    expect(result.fetch(:output)).to eq(fixture.dig("rust_host_expected", "output"))
+    expect(result.fetch(:output)).to eq(fixture.dig("expected", "output"))
   end
 end

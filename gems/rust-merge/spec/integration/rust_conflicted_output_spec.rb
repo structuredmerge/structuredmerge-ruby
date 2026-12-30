@@ -27,7 +27,7 @@ RSpec.describe "Rust conflict review output" do
       )]
     end
     expected = fixture.fetch("expected_conflicted_output")
-    expect(hosts[:rust_tslp][:conflicted_output]).to eq(expected.fetch("rust_tslp"))
-    expect(hosts[:rust_syn][:conflicted_output]).to eq(expected.fetch("rust_syn"))
+    expect(hosts[:rust_tslp][:conflicted_output]).to eq(expected)
+    expect(hosts[:rust_syn][:conflicted_output]).to eq(expected)
   end
 end

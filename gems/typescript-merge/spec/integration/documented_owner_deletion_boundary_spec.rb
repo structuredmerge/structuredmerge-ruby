@@ -18,6 +18,6 @@ RSpec.describe "TypeScript documented owner deletion" do
   it "deletes the JSDoc with its owner beside an independent edit" do
     result = TypeScript::Merge::RustHostProvider.new.merge3(request)
 
-    expect(result).to include(ok: true, output: fixture.dig("rust_host_expected", "output"), conflicts: [])
+    expect(result).to include(ok: true, output: fixture.dig("expected", "output"), conflicts: [])
   end
 end
