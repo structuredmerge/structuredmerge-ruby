@@ -18,6 +18,7 @@ module Yaml
 
       def package_version = Yaml::Merge::Version::VERSION
       def parser_language(_dialect) = "yaml"
+      def additional_fields = [*super, :preference, :add_template_only_nodes]
     end
   end
 end
