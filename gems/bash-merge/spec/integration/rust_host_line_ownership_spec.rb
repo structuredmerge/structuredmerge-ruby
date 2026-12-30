@@ -18,7 +18,7 @@ RSpec.describe "Bash Rust line ownership parity" do
     )
     fixture = JSON.parse(File.read(fixture_path))
     input = fixture.fetch("input")
-    expected = fixture.dig("ruby_native_expected", "output")
+    expected = fixture.dig("expected", "output")
     request = {
       family: :bash,
       dialect: :bash,

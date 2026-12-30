@@ -68,7 +68,7 @@ RSpec.describe TypeScript::Merge::RustHostProvider, "oxc_parser backend" do
       result = provider.merge3(request(backend, payload))
 
       expect(result.fetch(:ok)).to be(true), "#{backend}: #{result.inspect}"
-      expect(result.fetch(:output)).to eq(fixture.dig("rust_host_expected", "output"))
+      expect(result.fetch(:output)).to eq(fixture.dig("expected", "output"))
     end
   end
 end

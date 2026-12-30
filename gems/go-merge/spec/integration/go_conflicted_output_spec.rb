@@ -25,7 +25,7 @@ RSpec.describe "Go membership edit shared fixture" do
       rust = Go::Merge::RustHostProvider.new.merge3(request)
 
       expect(rust.fetch(:ok)).to be(true), rust.inspect
-      expect(rust.fetch(:output)).to eq(fixture.dig("rust_host_expected", "output"))
+      expect(rust.fetch(:output)).to eq(fixture.dig("expected", "output"))
     end
   end
 end
