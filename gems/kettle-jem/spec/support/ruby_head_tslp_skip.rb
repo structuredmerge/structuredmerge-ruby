@@ -22,6 +22,7 @@ RUBY_HEAD_TSLP_SPEC_FILES = %w[
   spec/integration/shim_profile_spec.rb
   spec/integration/structural_merge_template_spec.rb
   spec/integration/template_bootstrap_spec.rb
+  spec/kettle/jem_template_markdown_merge_spec.rb
   spec/release_packaging_spec.rb
   spec/require_boundary_spec.rb
   spec/self_test_task_spec.rb
