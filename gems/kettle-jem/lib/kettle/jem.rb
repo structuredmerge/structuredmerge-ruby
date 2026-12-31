@@ -543,7 +543,8 @@ module Kettle
       json5: "Json::Merge::TypedCoreProvider",
       rbs: "Rbs::Merge::TypedCoreProvider",
       bash: "Bash::Merge::RustHostProvider",
-      markdown: "Markdown::Merge::TypedCoreProvider"
+      markdown: "Markdown::Merge::TypedCoreProvider",
+      dotenv: "Dotenv::Merge::TypedCoreProvider"
     }.freeze
     REMEMBERED_EXTRA_FILE_TYPES = %i[gitignore ruby gemfile rakefile appraisals].freeze
     UNREMEMBERED_MARKDOWN_PATHS = %w[CHANGELOG.md README.md].freeze
@@ -8357,8 +8358,6 @@ module Kettle
           template_content = remove_existing_dependency_conflict_docs(template_content, destination_content)
         end
         merge_result = merge_template_through_core(file_type, recipe, template_content, destination_content, remembered_template)
-      when :dotenv
-        merge_result = merge_dotenv_template_source(template_content, destination_content, recipe)
       else
         return template_content
       end
@@ -10195,7 +10194,7 @@ module Kettle
     def merge_ruby_template_source(file_type, recipe, template_content, destination_content, facts: nil, remembered_template: nil)
       if remembered_template &&
           Prism::Merge::TypedCoreProvider.available? &&
-          freeze_marker_blocks(destination_content, freeze_token: ruby_merge_freeze_token(recipe)).empty?
+          !ruby_freeze_marker?(destination_content, freeze_token: ruby_merge_freeze_token(recipe))
         dialect = (file_type == :gemfile) ? :gemfile : :ruby
         result = Prism::Merge::TypedCoreProvider.new.merge3(
           dialect: dialect,
@@ -10249,6 +10248,13 @@ module Kettle
     # default token (Prism::Merge defaults to "prism-merge").
     def ruby_merge_freeze_token(recipe)
       recipe.dig(:template_preference, :freeze_token) || "kettle-jem"
+    end
+
+    def ruby_freeze_marker?(content, freeze_token:)
+      token = Regexp.escape(freeze_token.to_s.strip)
+      return false if token.empty?
+
+      content.to_s.match?(/^\s*#\s*#{token}:freeze\b/i)
     end
 
     def prism_ruby_merge_options(recipe)
@@ -11799,30 +11805,6 @@ module Kettle
       # is better told that its file is broken.
       ok = result.fetch(:ok) && diagnostics.none? { |diagnostic| diagnostic.fetch(:category).to_s == "parse_error" }
       {ok: ok, output: result[:output], diagnostics: diagnostics}
-    end
-
-    def dotenv_merge_options(recipe)
-      options = {
-        preference: (recipe.dig(:template_preference, :preference) || "destination").to_sym,
-        add_template_only_nodes: true,
-        freeze_token: recipe.dig(:template_preference, :freeze_token) || "kettle-jem"
-      }
-      if !recipe.dig(:template_preference, :add_template_only_nodes).nil?
-        configured = DecisionPolicy.value_to_boolean(recipe.dig(:template_preference, :add_template_only_nodes))
-        options[:add_template_only_nodes] = configured unless configured.nil?
-      end
-      options
-    end
-
-    def merge_dotenv_template_source(template_content, destination_content, recipe)
-      output = Dotenv::Merge::SmartMerger.new(
-        template_content,
-        destination_content,
-        **dotenv_merge_options(recipe)
-      ).merge
-      {ok: true, output: output, diagnostics: []}
-    rescue Dotenv::Merge::Error => e
-      {ok: false, output: destination_content, diagnostics: [{kind: "dotenv_merge_failed", message: e.message}]}
     end
 
     def merge_appraisal_blocks_with_prism(template_block, destination_block)
@@ -13840,6 +13822,11 @@ module Kettle
     # committed; legacy ignores of it are dropped on every template run.
     GITIGNORE_FORBIDDEN_RULES = %w[Gemfile.lock /Gemfile.lock **/Gemfile.lock].freeze
 
+    def gitignore_rule_key(line)
+      # Preserve leading spaces (significant in .gitignore); strip line endings and unescaped trailing spaces.
+      line.sub(/\r?\n\z/, "").sub(/(?<!\\)[ \t]+\z/, "")
+    end
+
     def merge_gitignore_template_source(template_content, destination_content, remembered_template: nil)
       # Git ignore files have no parser-backed AST. Treat each non-comment line
       # as a rule node, retain destination order and comments, and append only
@@ -13847,36 +13834,36 @@ module Kettle
       # prior template is remembered, keep project deletions out and drop rules
       # the template itself retired.
       remembered_rules = if remembered_template
-        remembered_template.lines.map(&:strip).reject { |line| line.empty? || line.start_with?("#") }.to_set
+        remembered_template.lines.map { |line| gitignore_rule_key(line) }.reject { |key| key.empty? || key.lstrip.start_with?("#") }.to_set
       end
-      template_rules = template_content.lines.map(&:strip).reject { |line| line.empty? || line.start_with?("#") }.to_set
+      template_rules = template_content.lines.map { |line| gitignore_rule_key(line) }.reject { |key| key.empty? || key.lstrip.start_with?("#") }.to_set
       retired_rules = remembered_rules ? (remembered_rules - template_rules) : Set.new
 
       destination_content = destination_content.lines.reject do |line|
-        stripped = line.strip
-        GITIGNORE_FORBIDDEN_RULES.include?(stripped) || retired_rules.include?(stripped)
+        key = gitignore_rule_key(line)
+        GITIGNORE_FORBIDDEN_RULES.include?(key.strip) || retired_rules.include?(key)
       end.join
-      destination_rules = destination_content.lines.map(&:strip).reject { |line| line.empty? || line.start_with?("#") }.to_set
+      destination_rules = destination_content.lines.map { |line| gitignore_rule_key(line) }.reject { |key| key.empty? || key.lstrip.start_with?("#") }.to_set
       additions = []
       pending_comments = []
 
       template_content.lines.each do |line|
-        stripped = line.strip
-        if stripped.empty?
+        key = gitignore_rule_key(line)
+        if key.strip.empty?
           pending_comments << line unless pending_comments.empty?
           next
         end
-        if stripped.start_with?("#")
+        if key.lstrip.start_with?("#")
           pending_comments << line
           next
         end
-        next if destination_rules.include?(stripped)
-        next if GITIGNORE_FORBIDDEN_RULES.include?(stripped)
-        next if remembered_rules&.include?(stripped)
+        next if destination_rules.include?(key)
+        next if GITIGNORE_FORBIDDEN_RULES.include?(key.strip)
+        next if remembered_rules&.include?(key)
 
         additions.concat(pending_comments)
         additions << line
-        destination_rules << stripped
+        destination_rules << key
         pending_comments = []
       end
 

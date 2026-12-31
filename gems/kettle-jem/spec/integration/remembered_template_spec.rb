@@ -201,5 +201,23 @@ RSpec.describe Kettle::Jem do
       expect(merged).to include("def c")
       expect(merged).not_to include("def b")
     end
+
+    it "remembers the template of .env files without shell-quoting errors or repeated keys" do
+      configure(".env", "preference: destination")
+      write(".env", "export MSG=it's mine\n")
+
+      v1 = "# App\nMSG=it's default\nDROP_ME=1\n"
+      v2 = "# App\nMSG=it's default\nDROP_ME=1\nNEW_VAR=it's new\n"
+      first = apply(".env", v1)
+      expect(first).to eq("export MSG=it's mine\nDROP_ME=1\n")
+
+      # Project removes DROP_ME; next run adds NEW_VAR and keeps DROP_ME out.
+      write(".env", "export MSG=it's mine\n")
+      merged = apply(".env", v2)
+      expect(merged).to include("export MSG=it's mine")
+      expect(merged).to include("NEW_VAR=it's new")
+      expect(merged).not_to include("DROP_ME")
+      expect(merged.scan(/\bMSG=/).length).to eq(1)
+    end
   end
 end
