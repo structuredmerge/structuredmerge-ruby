@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `.gitignore.example` ignores `gemfiles/**/*.gemfile.lock` at any depth. The rule was anchored to the repository root, so at a monorepo root it never matched `gems/*/gemfiles/`, and release tooling committed the stray lockfiles.
+
 ### Security
 
 ## [8.1.0] - 2026-12-24

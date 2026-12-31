@@ -122,6 +122,8 @@ Validate entries after editing with:
 
 ## Fixed
 
+- kettle-jem-template-20261231-001 - `.gitignore` now ignores `gemfiles/**/*.gemfile.lock` at any depth, so lockfiles written beside modular gemfiles in monorepo subgems are not accidentally committed.
+
 - kettle-jem-template-20261223-001 - Ignore Combustion internal application test logs.
 
 - kettle-jem-template-20261222-001 - `.gitignore` now ignores `Gemfile.local.lock` unanchored at any depth so local-path Bundler lockfiles in standalone gems and monorepo subgems are not accidentally committed.
