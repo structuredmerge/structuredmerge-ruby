@@ -477,8 +477,8 @@ matrix:
 
 ### Remembered Templates
 
-Templating is meant to be repeated. For YAML, TOML and JSON files with
-`strategy: merge`, kettle-jem saves the template it merged under
+Templating is meant to be repeated. For YAML, TOML, JSON, RBS
+and Bash files with `strategy: merge`, kettle-jem saves the template it merged under
 `applied_templates` in `.structuredmerge/kettle-jem.lock`. Commit that file.
 The next run compares the new template with the saved one:
 

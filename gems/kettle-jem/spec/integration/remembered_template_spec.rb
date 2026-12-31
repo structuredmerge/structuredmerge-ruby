@@ -32,7 +32,7 @@ RSpec.describe Kettle::Jem do
 
     def read(path) = File.read(File.join(@root, path))
 
-    def configure(target)
+    def configure(target, option = "preference: template")
       write(".structuredmerge/kettle-jem.yml", <<~YAML)
         templates:
           root: template
@@ -42,7 +42,7 @@ RSpec.describe Kettle::Jem do
         files:
           #{target}:
             strategy: merge
-            preference: template
+            #{option}
       YAML
     end
 
@@ -81,6 +81,27 @@ RSpec.describe Kettle::Jem do
         # A value the project never touched follows the template.
         write(target, file.call(%w[ruby mine], 2))
         expect(apply(target, file.call(%w[ruby jruby], 3))).to eq(file.call(%w[ruby mine], 3))
+      end
+    end
+
+    {
+      "bin/tool.bash" => ["A=1\nB=1\n", "A=2\n", "A=2\nB=1\n", "A=1\nB=1\n# New.\nC=3\n", "A=2\n# New.\nC=3\n"],
+      "sig/example.rbs" => [
+        "class A\n  def a: () -> void\n  def b: () -> void\nend\n",
+        "class A\n  def a: () -> String\nend\n",
+        "class A\n  def a: () -> String\n  def b: () -> void\nend\n",
+        "class A\n  def a: () -> void\n  def b: () -> void\n  def c: () -> void\nend\n",
+        "class A\n  def a: () -> String\n  def c: () -> void\nend\n"
+      ]
+    }.each do |target, (template, mine, first, newer, merged)|
+      it "remembers the template of #{target}" do
+        configure(target, target.end_with?(".bash") ? "file_type: bash" : "preference: destination")
+        write(target, mine)
+
+        expect(apply(target, template)).to eq(first)
+        write(target, mine)
+        expect(apply(target, template)).to eq(mine)
+        expect(apply(target, newer)).to eq(merged)
       end
     end
 

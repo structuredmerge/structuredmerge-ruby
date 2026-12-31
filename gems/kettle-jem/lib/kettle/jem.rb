@@ -540,7 +540,9 @@ module Kettle
       toml: "Toml::Merge::TypedCoreProvider",
       json: "Json::Merge::TypedCoreProvider",
       jsonc: "Json::Merge::TypedCoreProvider",
-      json5: "Json::Merge::TypedCoreProvider"
+      json5: "Json::Merge::TypedCoreProvider",
+      rbs: "Rbs::Merge::TypedCoreProvider",
+      bash: "Bash::Merge::RustHostProvider"
     }.freeze
     EVENT_TYPES = %w[
       run_start
@@ -8341,10 +8343,6 @@ module Kettle
         end
       when :dotenv
         merge_result = merge_dotenv_template_source(template_content, destination_content, recipe)
-      when :rbs
-        merge_result = merge_rbs_template_source(template_content, destination_content, recipe)
-      when :bash
-        merge_result = merge_bash_template_source(template_content, destination_content, recipe)
       else
         return template_content
       end
@@ -11758,10 +11756,10 @@ module Kettle
           incoming_source: template_content,
           current_source: destination_content,
           add_template_only_items: false,
-          **((file_type == :toml) ? {} : {
+          **(%i[yaml json jsonc json5].include?(file_type) ? {
             preference: recipe.dig(:template_preference, :preference) || "destination",
             add_template_only_nodes: add_nodes.nil? || add_nodes
-          })
+          } : {})
         )
       end
       diagnostics = result.fetch(:diagnostics)
@@ -11793,67 +11791,6 @@ module Kettle
       {ok: true, output: output, diagnostics: []}
     rescue Dotenv::Merge::Error => e
       {ok: false, output: destination_content, diagnostics: [{kind: "dotenv_merge_failed", message: e.message}]}
-    end
-
-    def rbs_merge_options(recipe)
-      options = {
-        preference: (recipe.dig(:template_preference, :preference) || "destination").to_sym,
-        add_template_only_nodes: true,
-        freeze_token: recipe.dig(:template_preference, :freeze_token) || "kettle-jem"
-      }
-      if !recipe.dig(:template_preference, :add_template_only_nodes).nil?
-        configured = DecisionPolicy.value_to_boolean(recipe.dig(:template_preference, :add_template_only_nodes))
-        options[:add_template_only_nodes] = configured unless configured.nil?
-      end
-      options
-    end
-
-    def merge_rbs_template_source(template_content, destination_content, recipe)
-      output = Rbs::Merge::SmartMerger.new(
-        template_content,
-        destination_content,
-        **rbs_merge_options(recipe)
-      ).merge
-      {ok: true, output: output, diagnostics: []}
-    rescue Rbs::Merge::Error => e
-      {ok: false, output: destination_content, diagnostics: [{kind: "rbs_merge_failed", message: e.message}]}
-    end
-
-    def bash_merge_options(recipe)
-      options = {
-        preference: (recipe.dig(:template_preference, :preference) || "destination").to_sym,
-        add_template_only_nodes: true,
-        freeze_token: recipe.dig(:template_preference, :freeze_token) || "kettle-jem"
-      }
-      if !recipe.dig(:template_preference, :add_template_only_nodes).nil?
-        configured = DecisionPolicy.value_to_boolean(recipe.dig(:template_preference, :add_template_only_nodes))
-        options[:add_template_only_nodes] = configured unless configured.nil?
-      end
-      options
-    end
-
-    def merge_bash_template_source(template_content, destination_content, recipe)
-      availability = Bash::Merge.availability(source: template_content.to_s)
-      unless availability.available?
-        return {
-          ok: false,
-          output: destination_content,
-          diagnostics: [{
-            kind: "bash_merge_unavailable",
-            message: "bash structural merge is unavailable because TreeHaver node parser support for Bash is not available",
-            details: availability.diagnostics
-          }]
-        }
-      end
-
-      output = Bash::Merge::SmartMerger.new(
-        template_content,
-        destination_content,
-        **bash_merge_options(recipe)
-      ).merge
-      {ok: true, output: output, diagnostics: []}
-    rescue Bash::Merge::Error => e
-      {ok: false, output: destination_content, diagnostics: [{kind: "bash_merge_failed", message: e.message}]}
     end
 
     def merge_appraisal_blocks_with_prism(template_block, destination_block)
@@ -18297,10 +18234,9 @@ module Kettle
     def merge_rbs_signature_sources(template_content, destination_content)
       return ensure_trailing_newline(template_content) if destination_content.to_s.strip.empty?
 
-      result = merge_rbs_template_source(
-        ensure_trailing_newline(template_content),
-        ensure_trailing_newline(destination_content),
-        {template_preference: {preference: "destination"}}
+      result = Rbs::Merge::TypedCoreProvider.new.merge2(
+        incoming_source: ensure_trailing_newline(template_content),
+        current_source: ensure_trailing_newline(destination_content)
       )
       result.fetch(:ok) ? result.fetch(:output) : ensure_trailing_newline(destination_content)
     end
