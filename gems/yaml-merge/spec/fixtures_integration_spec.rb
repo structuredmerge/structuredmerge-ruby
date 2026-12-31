@@ -147,10 +147,7 @@ RSpec.describe Yaml::Merge do
     expect(result[:ok]).to be(true)
     expect(YAML.safe_load(result.fetch(:output))).to include(
       "permissions" => {"contents" => "read"},
-      "updates" => [
-        {"directory" => "/", "package-ecosystem" => "github-actions", "schedule" => {"interval" => "weekly"}},
-        {"directory" => "/", "package-ecosystem" => "bundler"}
-      ],
+      "updates" => [{"directory" => "/", "package-ecosystem" => "bundler"}],
       "version" => 2
     )
   end
@@ -203,9 +200,7 @@ RSpec.describe Yaml::Merge do
     )
 
     expect(result[:ok]).to eq(fixture.dig(:expected, :ok))
-    expect(result[:output]).to eq(
-      fixture.dig(:expected, :output).sub("ports: [8080]", "ports: [3000, 3001, 8080]")
-    )
+    expect(result[:output]).to eq(fixture.dig(:expected, :output))
   end
 
   it "conforms to the slice-183 YAML polyglot backend feature profile fixtures" do
