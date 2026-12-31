@@ -35,6 +35,11 @@
 #   preference:
 #     template    - template wins when both sides define the same node/value
 #     destination - destination wins when both sides define the same node/value
+#     YAML, TOML, JSON, RBS and Bash files remember the template they
+#     were last merged with (applied_templates in
+#     .structuredmerge/kettle-jem.lock). For them this
+#     decides the first run only. Later runs bring what is new in the template,
+#     and this project's own changes and removals stand.
 #   add_template_only_nodes:
 #     true  - add nodes/entries that exist only in the template
 #     false - do not add template-only nodes

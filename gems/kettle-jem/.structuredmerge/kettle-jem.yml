@@ -145,7 +145,6 @@ repository:
     except:
       - heads
       - style
-      - templating
     env:
       K_JEM_TEMPLATING: "true"
       STRUCTUREDMERGE_DEV: "${{ github.workspace }}/gems"

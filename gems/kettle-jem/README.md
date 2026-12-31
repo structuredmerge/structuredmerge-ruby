@@ -475,6 +475,20 @@ matrix:
   ruby: ["3.2", "3.3", "3.4"]
 ```
 
+### Remembered Templates
+
+Templating is meant to be repeated. For YAML, TOML, JSON, RBS
+and Bash files with `strategy: merge`, kettle-jem saves the template it merged under
+`applied_templates` in `.structuredmerge/kettle-jem.lock`. Commit that file.
+The next run compares the new template with the saved one:
+
+- New template content is added, and content the template dropped is removed.
+- Your additions, changes and removals stay as they are.
+- Running again with the same template changes nothing.
+
+The first run has no saved template and cannot tell a missing list item from
+one you removed. It leaves your lists alone and saves the template.
+
 ### Per-File Overrides
 
 Override merge behavior for specific files in `.kettle-jem.yml`:

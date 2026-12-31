@@ -66,9 +66,6 @@ jobs:
         working-directory: gems/kettle-jem
     - name: Monorepo member prelude
       uses: "./.github/actions/member-ci"
-      with:
-        fixtures: 'false'
-        typed-core: 'false'
     - name: Update templating bootstrap dependencies
       env:
         BUNDLE_GEMFILE: "${{ github.workspace }}/gems/kettle-jem/Gemfile"
@@ -84,3 +81,7 @@ jobs:
     - name: Templating self-test for ${{ matrix.ruby }} via ${{ matrix.exec_cmd }}
       run: bundle exec appraisal ${{ matrix.appraisal }} bundle exec ${{ matrix.exec_cmd
         }}
+    needs:
+    - ci-prelude
+  ci-prelude:
+    uses: "./.github/workflows/typed-core.yml"

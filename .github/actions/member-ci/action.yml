@@ -39,6 +39,8 @@ runs:
     - name: Install member dependencies
       shell: bash
       working-directory: ${{ env.STRUCTUREDMERGE_CI_GEM_DIR }}
+      env:
+        TYPED_CORE: ${{ inputs.typed-core }}
       run: |
         # Jobs point BUNDLE_GEMFILE at an Appraisal gemfile (`bundle exec appraisal` needs that bundle installed),
         # while specs that spawn subprocesses use the member's own Gemfile; install both.
@@ -48,6 +50,20 @@ runs:
           gemfiles=("${BUNDLE_GEMFILE}" "${gemfiles[@]}")
         fi
         for gemfile in "${gemfiles[@]}"; do
+          # Point any checked-in lockfile at the pre-built native core artifact instead of
+          # fetching and compiling the published ruby-platform gem from RubyGems.
+          if [[ "${TYPED_CORE}" == "true" && -f "${gemfile}.lock" ]]; then
+            ruby -e '
+              spec = Gem::Specification.find_by_name("structuredmerge-core")
+              ver = (spec.platform == Gem::Platform::RUBY) ? spec.version.to_s : "#{spec.version}-#{spec.platform}"
+              path = ARGV.fetch(0)
+              out = File.readlines(path).filter_map do |line|
+                next nil if line.match?(/\A  structuredmerge-core \(/)
+                line.match?(/\A    structuredmerge-core \(/) ? "    structuredmerge-core (#{ver})\n" : line
+              end
+              File.write(path, out.join)
+            ' "${gemfile}.lock"
+          fi
           for attempt in 1 2 3; do
             if BUNDLE_GEMFILE="${gemfile}" bundle install --jobs 4 --retry 8; then
               break
@@ -57,4 +73,11 @@ runs:
             fi
             sleep "$((attempt * 5))"
           done
+          if [[ "${TYPED_CORE}" == "true" && -n "${STRUCTUREDMERGE_CORE_INSTALLED_DIR:-}" ]]; then
+            BUNDLE_GEMFILE="${gemfile}" bundle exec ruby -e '
+              expected = ENV.fetch("STRUCTUREDMERGE_CORE_INSTALLED_DIR")
+              actual = Gem.loaded_specs.fetch("structuredmerge-core").full_gem_path
+              abort "expected structuredmerge-core at #{expected}, got #{actual}" unless actual == expected
+            '
+          fi
         done
