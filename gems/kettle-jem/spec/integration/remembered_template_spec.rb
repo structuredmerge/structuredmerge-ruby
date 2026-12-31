@@ -159,5 +159,47 @@ RSpec.describe Kettle::Jem do
 
       expect(lock.dig("template_state", "config_defaults")).to eq("patterns" => ["old"])
     end
+
+    it "remembers the template of .gitignore" do
+      configure(".gitignore", "preference: destination")
+      write(".gitignore", "*.log\n")
+
+      # First run adds template rules not in destination.
+      expect(apply(".gitignore", "*.log\n.env\n/pkg/\n")).to eq("*.log\n\n.env\n/pkg/\n")
+      # Project removes .env and keeps a custom rule.
+      write(".gitignore", "*.log\n/pkg/\ncustom/\n")
+      # Next run adds new rule /tmp/ and retires /pkg/, while keeping .env removed.
+      expect(apply(".gitignore", "*.log\n.env\n/tmp/\n")).to eq("*.log\ncustom/\n\n/tmp/\n")
+    end
+
+    it "remembers the template of Markdown files" do
+      configure("CONTRIBUTING.md", "preference: destination")
+      write("CONTRIBUTING.md", "# Contributing\n\n## Setup\n\nCustom setup.\n")
+
+      v1 = "# Contributing\n\n## Setup\n\nDefault setup.\n\n## Tests\n\nRun rspec.\n"
+      v2 = "# Contributing\n\n## Setup\n\nDefault setup.\n\n## Tests\n\nRun rspec.\n\n## Release\n\nTag it.\n"
+      apply("CONTRIBUTING.md", v1)
+      # Project removes the Tests section.
+      write("CONTRIBUTING.md", "# Contributing\n\n## Setup\n\nCustom setup.\n")
+      merged = apply("CONTRIBUTING.md", v2)
+      expect(merged).to include("Custom setup.")
+      expect(merged).to include("## Release")
+      expect(merged).not_to include("## Tests")
+    end
+
+    it "remembers the template of Ruby files" do
+      configure("lib/helper.rb", "preference: destination")
+      write("lib/helper.rb", "def a\n  :mine\nend\n")
+
+      v1 = "def a\n  1\nend\n\ndef b\n  2\nend\n"
+      v2 = "def a\n  1\nend\n\ndef b\n  2\nend\n\ndef c\n  3\nend\n"
+      apply("lib/helper.rb", v1)
+      # Project removes b and keeps its own a.
+      write("lib/helper.rb", "def a\n  :mine\nend\n")
+      merged = apply("lib/helper.rb", v2)
+      expect(merged).to include(":mine")
+      expect(merged).to include("def c")
+      expect(merged).not_to include("def b")
+    end
   end
 end
