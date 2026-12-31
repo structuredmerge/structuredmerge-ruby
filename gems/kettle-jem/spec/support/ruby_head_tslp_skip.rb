@@ -18,6 +18,7 @@ RUBY_HEAD_TSLP_SPEC_FILES = %w[
   spec/integration/native_manifest_spec.rb
   spec/integration/readme_changelog_template_spec.rb
   spec/integration/recipe_planning_spec.rb
+  spec/integration/remembered_template_spec.rb
   spec/integration/shim_profile_spec.rb
   spec/integration/structural_merge_template_spec.rb
   spec/integration/template_bootstrap_spec.rb

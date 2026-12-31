@@ -534,8 +534,14 @@ module Kettle
     SUPPORTED_TEMPLATE_FILE_TYPES = %i[ruby gemfile appraisals gemspec rakefile yaml toml markdown json jsonc json5 dotenv rbs bash text].freeze
     SUPPORTED_RUBY_METHOD_MOVE_POLICIES = %w[destination_order].freeze
     DEFAULT_RUBY_METHOD_MOVE_POLICY = "destination_order"
-    SUPPORTED_YAML_COMMENT_MERGE_POLICIES = %w[preserve_destination template_fallback_when_missing template_documentation].freeze
-    DEFAULT_TEMPLATE_YAML_COMMENT_MERGE_POLICY = "template_fallback_when_missing"
+    # The file types merged by the core walk, which remember their template.
+    CORE_TEMPLATE_PROVIDERS = {
+      yaml: "Yaml::Merge::TypedCoreProvider",
+      toml: "Toml::Merge::TypedCoreProvider",
+      json: "Json::Merge::TypedCoreProvider",
+      jsonc: "Json::Merge::TypedCoreProvider",
+      json5: "Json::Merge::TypedCoreProvider"
+    }.freeze
     EVENT_TYPES = %w[
       run_start
       phase_start
@@ -2273,9 +2279,13 @@ module Kettle
       TEMPLATE_STATE_KEY = "template_state"
       FILES_KEY = "files"
       MAINTENANCE_CHANGELOG_SUBKEY = "maintenance_changelog"
-      # Template defaults for the growing config lists last applied to this
-      # project; the base of the three-way list merge on the next run.
+      # Config list defaults recorded before templates were remembered. Read
+      # once, by the first run that has no remembered template.
       CONFIG_DEFAULTS_SUBKEY = "config_defaults"
+      # The templates last merged into this project, as they were merged, by
+      # destination path: the bases of the three-way merges on the next run.
+      # Each is a list of its lines, so that a change of one line reads as one.
+      APPLIED_TEMPLATES_KEY = "applied_templates"
 
       module_function
 
@@ -2339,6 +2349,16 @@ module Kettle
         value.is_a?(Hash) ? value : {}
       end
 
+      def applied_templates(lock)
+        value = lock.is_a?(Hash) ? lock[APPLIED_TEMPLATES_KEY] : nil
+        value.is_a?(Hash) ? value : {}
+      end
+
+      def applied_template(project_root:, relative_path:)
+        lines = applied_templates(load(project_root: project_root))[relative_path.to_s]
+        lines.join("\n") if lines.is_a?(Array)
+      end
+
       def file_record(lock, relative_path)
         record = files(lock)[relative_path.to_s]
         record.is_a?(Hash) ? record : {}
@@ -2375,12 +2395,14 @@ module Kettle
         true
       end
 
-      def build_lock(template_state:, file_records:)
-        {
+      def build_lock(template_state:, file_records:, applied_templates: {})
+        lock = {
           "version" => VERSION,
           TEMPLATE_STATE_KEY => template_state,
           FILES_KEY => file_records.sort.to_h
         }
+        lock[APPLIED_TEMPLATES_KEY] = applied_templates.sort.to_h unless applied_templates.empty?
+        lock
       end
     end
 
@@ -5089,7 +5111,6 @@ module Kettle
         "applied_at" => Time.now.utc.strftime("%Y-%m-%d"),
         TemplateChecksums::CHANGELOG_REPLAY_SUBKEY => changelog_replay,
         TemplateLock::MAINTENANCE_CHANGELOG_SUBKEY => maintenance_changelog,
-        TemplateLock::CONFIG_DEFAULTS_SUBKEY => kettle_config_template_list_defaults(project_root).then { |defaults| defaults.empty? ? nil : defaults },
         TemplateChecksums::CHECKSUMS_SUBKEY => TemplateChecksums.compute(
           template_root: template_root_path(project_root, config: kettle_jem_config(project_root))
         )
@@ -5097,7 +5118,11 @@ module Kettle
       file_records = checksum_file_records(project_root, report, existing_state)
       TemplateLock.write(
         project_root: project_root,
-        lock: TemplateLock.build_lock(template_state: template_state, file_records: file_records)
+        lock: TemplateLock.build_lock(
+          template_state: template_state,
+          file_records: file_records,
+          applied_templates: applied_templates(project_root, report, existing_state)
+        )
       )
       TemplateLock.remove_legacy(project_root)
       TemplateChecksums.remove_from_config(config_path: config_path)
@@ -5119,6 +5144,31 @@ module Kettle
         changed_files: changed_files,
         metadata_only: true
       }
+    end
+
+    # What the next run merges against. A file this run did not merge keeps the
+    # template it was last merged with.
+    def applied_templates(project_root, report, existing_state)
+      existing = TemplateLock.applied_templates(existing_state).select do |relative_path, _template|
+        File.exist?(File.join(project_root, relative_path))
+      end
+      merged = report.fetch(:recipe_reports, []).to_h { |recipe_report| [recipe_report[:recipe_name].to_s, recipe_report] }
+      report.fetch(:recipe_pack, {}).fetch(:recipes, []).each_with_object(existing) do |recipe, templates|
+        recipe_report = merged[recipe.fetch(:name).to_s]
+        next unless recipe_report && remembers_template?(recipe)
+        # A file skipped by its own checksum may be behind the template.
+        next if recipe_report[:checksum_skipped] && recipe_report.dig(:metadata, :checksum_match, :input_match) != true
+        next unless File.exist?(File.join(project_root, recipe.fetch(:target_path)))
+
+        template = template_to_apply(project_root, recipe, facts: report[:facts])
+        templates[recipe.fetch(:target_path).to_s] = template.split("\n", -1)
+      end
+    end
+
+    def remembers_template?(recipe)
+      recipe.fetch(:primitive).to_s == "supplied_template_source_application" &&
+        ["", "merge"].include?(recipe.dig(:template_preference, :strategy).to_s) &&
+        CORE_TEMPLATE_PROVIDERS.key?(template_file_type(recipe))
     end
 
     def checksum_file_records(project_root, report, existing_state)
@@ -7182,22 +7232,13 @@ module Kettle
       strategy = recipe.dig(:template_preference, :strategy).to_s
       return original if Ast::Template::Strategies.keep_destination?(strategy)
 
-      content = recipe_template_content(project_root, recipe, template_contents: template_contents)
-      return finalize_github_workflow_template(content, facts, workflow: github_workflow_recipe_name(recipe)) if strategy == "raw_copy" && github_workflow_template_recipe?(recipe)
-      return finalize_template_source_content(recipe, content, facts: facts) if strategy == "raw_copy"
-
-      resolved = recipe.fetch(:resolved_template_content) do
-        resolve_template_tokens(
-          content,
-          recipe.fetch(:template_tokens, {}),
-          scan_unresolved: unresolved_template_scan?(recipe)
-        )
+      if strategy == "raw_copy"
+        content = recipe_template_content(project_root, recipe, template_contents: template_contents)
+        return finalize_github_workflow_template(content, facts, workflow: github_workflow_recipe_name(recipe)) if github_workflow_template_recipe?(recipe)
+        return finalize_template_source_content(recipe, content, facts: facts)
       end
-    rescue ArgumentError => e
-      raise ArgumentError, "#{recipe.fetch(:target_path)}: #{e.message}"
-    else
-      resolved = prepare_readme_template(resolved, recipe[:readme_style]) if recipe.fetch(:target_path) == "README.md"
-      resolved = prepare_github_workflow_template(resolved, recipe, facts)
+
+      resolved = template_to_apply(project_root, recipe, facts: facts, template_contents: template_contents)
       if recipe.fetch(:target_path) == "README.md" && (strategy.empty? || strategy == "merge")
         merged_readme = with_readme_timing("readme.merge_template") do
           merge_readme_template(
@@ -7227,8 +7268,11 @@ module Kettle
         end
       end
       if strategy.empty? || strategy == "merge"
-        merged = merge_config_template_source(recipe, resolved, original, facts: facts, env: env, project_root: project_root)
-        merged = merge_kettle_config_default_lists(merged, resolved, project_root: project_root) if recipe.fetch(:target_path) == KETTLE_CONFIG_PATH
+        remembered = TemplateLock.applied_template(project_root: project_root, relative_path: recipe.fetch(:target_path)) if remembers_template?(recipe)
+        merged = merge_config_template_source(recipe, resolved, original, facts: facts, env: env, project_root: project_root, remembered_template: remembered)
+        if recipe.fetch(:target_path) == KETTLE_CONFIG_PATH && remembered.nil?
+          merged = merge_kettle_config_default_lists(merged, resolved, project_root: project_root)
+        end
         merged = preserve_mise_project_settings(recipe, merged, original, project_root: project_root, facts: facts) if template_file_type(recipe) == :toml
         return finalize_template_source_content(recipe, sync_kettle_config_env_overrides(merged, env, project_root: project_root)) if recipe.fetch(:target_path) == KETTLE_CONFIG_PATH
 
@@ -7275,6 +7319,23 @@ module Kettle
       end
 
       finalize_template_source_content(recipe, resolved, facts: facts)
+    end
+
+    # The template of a recipe as it is merged into the project: its tokens
+    # resolved, and prepared for the file it becomes.
+    def template_to_apply(project_root, recipe, facts: nil, template_contents: nil)
+      resolved = recipe.fetch(:resolved_template_content) do
+        resolve_template_tokens(
+          recipe_template_content(project_root, recipe, template_contents: template_contents),
+          recipe.fetch(:template_tokens, {}),
+          scan_unresolved: unresolved_template_scan?(recipe)
+        )
+      end
+    rescue ArgumentError => e
+      raise ArgumentError, "#{recipe.fetch(:target_path)}: #{e.message}"
+    else
+      resolved = prepare_readme_template(resolved, recipe[:readme_style]) if recipe.fetch(:target_path) == "README.md"
+      prepare_github_workflow_template(resolved, recipe, facts)
     end
 
     def finalize_template_source_content(recipe, content, facts: nil)
@@ -8230,7 +8291,7 @@ module Kettle
       ensure_trailing_newline(lines.join("\n").gsub(/\n{3,}/, "\n\n").strip)
     end
 
-    def merge_config_template_source(recipe, template_content, destination_content, facts: nil, env: ENV, project_root: nil)
+    def merge_config_template_source(recipe, template_content, destination_content, facts: nil, env: ENV, project_root: nil, remembered_template: nil)
       file_type = template_file_type(recipe)
       trivial_outcome = Ast::Template::Strategies.trivial_merge_outcome(template_content, destination_content)
       if trivial_outcome == :empty_destination
@@ -8263,20 +8324,11 @@ module Kettle
           destination_content
         end
         merge_result = merge_ruby_template_source(file_type, recipe, template_content, merge_destination, facts: facts)
-      when :yaml
-        if recipe.fetch(:target_path).to_s == KETTLE_CONFIG_PATH
+      when *CORE_TEMPLATE_PROVIDERS.keys
+        if recipe.fetch(:target_path).to_s == KETTLE_CONFIG_PATH && remembered_template.nil?
           template_content = remove_existing_dependency_conflict_docs(template_content, destination_content)
         end
-        merge_result = Ast::Template::MergeDispatch.dispatch(
-          :yaml,
-          template_content,
-          destination_content,
-          **yaml_merge_options(recipe)
-        )
-      when :toml
-        merge_result = Ast::Template::MergeDispatch.dispatch(:toml, template_content, destination_content)
-      when :json, :jsonc, :json5
-        merge_result = merge_json_template_source(template_content, destination_content, recipe, file_type)
+        merge_result = merge_template_through_core(file_type, recipe, template_content, destination_content, remembered_template)
       when :markdown
         return merge_changelog_template_source(template_content, destination_content, facts: facts) if recipe.fetch(:target_path) == "CHANGELOG.md"
 
@@ -11680,46 +11732,43 @@ module Kettle
       lines.join("\n")
     end
 
-    def yaml_merge_options(recipe)
-      options = {
-        preference: (recipe.dig(:template_preference, :preference) || "destination").to_sym,
-        add_template_only_nodes: true,
-        freeze_token: recipe.dig(:template_preference, :freeze_token) || "kettle-jem"
-      }
-      if !recipe.dig(:template_preference, :add_template_only_nodes).nil?
-        configured = DecisionPolicy.value_to_boolean(recipe.dig(:template_preference, :add_template_only_nodes))
-        options[:add_template_only_nodes] = configured unless configured.nil?
+    # Brings a template into a project's file.
+    #
+    # With the template the file was last merged with, only what is new in the
+    # template since then reaches the file: what the project added, changed or
+    # removed stays as the project has it, and a repeated run changes nothing.
+    #
+    # Without one, an item missing from a list cannot be told from an item the
+    # project removed, so the project's lists are left alone.
+    def merge_template_through_core(file_type, recipe, template_content, destination_content, remembered_template)
+      provider = Object.const_get(CORE_TEMPLATE_PROVIDERS.fetch(file_type)).new
+      result = if remembered_template
+        provider.merge3(
+          dialect: file_type,
+          base_source: remembered_template,
+          ours_source: destination_content,
+          theirs_source: template_content,
+          concurrent_additions: :keep_both,
+          conflict_resolution: :ours
+        )
+      else
+        add_nodes = DecisionPolicy.value_to_boolean(recipe.dig(:template_preference, :add_template_only_nodes))
+        provider.merge2(
+          dialect: file_type,
+          incoming_source: template_content,
+          current_source: destination_content,
+          add_template_only_items: false,
+          **((file_type == :toml) ? {} : {
+            preference: recipe.dig(:template_preference, :preference) || "destination",
+            add_template_only_nodes: add_nodes.nil? || add_nodes
+          })
+        )
       end
-      policy = recipe.dig(:template_preference, :comment_merge_policy).to_s
-      policy = DEFAULT_TEMPLATE_YAML_COMMENT_MERGE_POLICY if policy.empty? && recipe.fetch(:primitive) == "supplied_template_source_application"
-      options[:comment_merge_policy] = policy.to_sym unless policy.empty?
-
-      options
-    end
-
-    def json_merge_options(recipe)
-      options = {
-        preference: (recipe.dig(:template_preference, :preference) || "destination").to_sym,
-        add_template_only_nodes: true,
-        freeze_token: recipe.dig(:template_preference, :freeze_token) || "kettle-jem"
-      }
-      if !recipe.dig(:template_preference, :add_template_only_nodes).nil?
-        configured = DecisionPolicy.value_to_boolean(recipe.dig(:template_preference, :add_template_only_nodes))
-        options[:add_template_only_nodes] = configured unless configured.nil?
-      end
-      options
-    end
-
-    def merge_json_template_source(template_content, destination_content, recipe, file_type)
-      output = Json::Merge::SmartMerger.new(
-        template_content,
-        destination_content,
-        dialect: file_type,
-        **json_merge_options(recipe)
-      ).merge
-      {ok: true, output: output, diagnostics: []}
-    rescue Json::Merge::Error => e
-      {ok: false, output: destination_content, diagnostics: [{kind: "#{file_type}_merge_failed", message: e.message}]}
+      diagnostics = result.fetch(:diagnostics)
+      # Text the parser rejects could still be merged by its lines. A project
+      # is better told that its file is broken.
+      ok = result.fetch(:ok) && diagnostics.none? { |diagnostic| diagnostic.fetch(:category).to_s == "parse_error" }
+      {ok: ok, output: result[:output], diagnostics: diagnostics}
     end
 
     def dotenv_merge_options(recipe)
@@ -14356,16 +14405,6 @@ module Kettle
       {}
     end
 
-    def kettle_config_template_list_defaults(project_root)
-      config = kettle_jem_config(project_root)
-      templates = config["templates"].is_a?(Hash) ? config["templates"] : {}
-      relative = (templates["profile"].to_s == "shim") ? "shim/.structuredmerge/kettle-jem.yml.example" : ".structuredmerge/kettle-jem.yml.example"
-      path = File.join(template_root_path(project_root, config: config), relative)
-      File.file?(path) ? kettle_config_default_lists(File.read(path)) : {}
-    rescue SystemCallError
-      {}
-    end
-
     def merge_kettle_config_default_lists(content, template_content, project_root:)
       base_lists = TemplateLock.load(project_root: project_root).dig(TemplateLock::TEMPLATE_STATE_KEY, TemplateLock::CONFIG_DEFAULTS_SUBKEY)
       base_lists = {} unless base_lists.is_a?(Hash)
@@ -15455,6 +15494,7 @@ module Kettle
     # Pre-flight: plugins are loaded from the destination config at the start of a run, so a plugin the
     # template newly ships (kettle-sponsors) would otherwise only take effect one run after the template
     # merge adds it to the config. Ensure the defaults are listed before planning so they run the first time.
+    # A default the last applied template already listed is not new: the project removed it.
     def ensure_default_plugin_config!(project_root)
       path = kettle_jem_config_path(project_root)
       return [] unless File.file?(path)
@@ -15464,7 +15504,9 @@ module Kettle
       return [] unless config.is_a?(Hash)
 
       configured = PluginLoader.normalize_plugin_names(plugin_names_from_config(config))
-      missing = DEFAULT_PLUGINS - configured
+      remembered = TemplateLock.applied_template(project_root: project_root, relative_path: KETTLE_CONFIG_PATH)
+      offered = remembered ? plugin_names_from_config(YAML.safe_load(remembered, aliases: false).to_h) : []
+      missing = DEFAULT_PLUGINS - configured - PluginLoader.normalize_plugin_names(offered)
       return [] if missing.empty?
       # A mapping-style `plugins:` toggles by name; leave an explicit opt-out (false) alone.
       return [] if config["plugins"].is_a?(Hash)
@@ -21402,7 +21444,7 @@ module Kettle
       return preference unless strategy_config
 
       preference[:strategy] = strategy_config.fetch(:strategy).to_s
-      %i[file_type preference freeze_token method_move_policy max_recursion_depth comment_merge_policy].each do |key|
+      %i[file_type preference freeze_token method_move_policy max_recursion_depth].each do |key|
         preference[key] = strategy_config.fetch(key).to_s if strategy_config.key?(key)
       end
       preference[:add_template_only_nodes] = strategy_config.fetch(:add_template_only_nodes) if strategy_config.key?(:add_template_only_nodes)
@@ -21531,12 +21573,6 @@ module Kettle
           raise ArgumentError, "unknown kettle-jem Ruby method_move_policy: #{policy}" unless SUPPORTED_RUBY_METHOD_MOVE_POLICIES.include?(policy)
 
           result[:method_move_policy] = policy
-        end
-        if entry.key?("comment_merge_policy") || defaults.key?("comment_merge_policy")
-          policy = (entry.key?("comment_merge_policy") ? entry["comment_merge_policy"] : defaults["comment_merge_policy"]).to_s.strip.downcase.tr("-", "_")
-          raise ArgumentError, "unknown kettle-jem YAML comment_merge_policy: #{policy}" unless SUPPORTED_YAML_COMMENT_MERGE_POLICIES.include?(policy)
-
-          result[:comment_merge_policy] = policy
         end
       end
       result

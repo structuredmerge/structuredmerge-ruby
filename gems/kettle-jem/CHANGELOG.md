@@ -20,11 +20,19 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Templating remembers the last template it merged into a file, under `applied_templates` in `.structuredmerge/kettle-jem.lock`, for YAML, TOML and JSON files with `strategy: merge`. The next run merges three ways and brings only what is new in the template. What the project added, changed or removed stays, and a repeated run changes nothing.
+
 ### Changed
+
+- **BREAKING**: With a remembered template, a value the project changed stands under `preference: template` too. `preference` decides only the first run, which has no remembered template. That run leaves the items of a list the project already has as they are, because a missing item cannot be told from a removed one.
+- YAML and JSON templates are merged by the core walk instead of `SmartMerger`. JSON5 files keep their own quotes and layout.
+- Growing config lists are covered by the remembered template. `config_defaults` in the lock is read once, by the first run without one, and no longer written.
 
 ### Deprecated
 
 ### Removed
+
+- **BREAKING**: The `comment_merge_policy` option. A comment the project removed is remembered like anything else.
 
 ### Fixed
 

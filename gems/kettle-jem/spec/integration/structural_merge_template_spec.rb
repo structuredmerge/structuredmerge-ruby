@@ -12,7 +12,7 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
     merged = described_class.send(:merge_config_template_source, recipe, template, destination)
     expect(merged.scan("# Direct dependency ownership decisions.").length).to eq(1)
     expect(merged).to include("dependency_conflicts:", "other: value")
-    expect(described_class.send(:merge_config_template_source, recipe, template, merged)).to eq(merged)
+    expect(described_class.send(:merge_config_template_source, recipe, template, merged, remembered_template: template)).to eq(merged)
     without_docs = "name: example\nother: value\n"
     fresh = described_class.send(:merge_config_template_source, recipe, template, without_docs)
     expect(fresh.scan("# Direct dependency ownership decisions.").length).to eq(1)
@@ -205,7 +205,13 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
       plan = described_class.plan_project(root, env: {})
       report = plan.fetch(:recipe_reports).find { |entry| entry.fetch(:relative_path) == "config/settings.json5" }
 
-      expect(report.fetch(:final_content)).to include('"shared": false', '"template-only": \'added\'')
+      expect(report.fetch(:final_content)).to eq(<<~JSON5)
+        {
+          // Local configuration must survive
+          shared: false,
+          'template-only': 'added',
+        }
+      JSON5
     end
   end
 
@@ -2277,55 +2283,6 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
       expect(final_content).to include("# Apply templates during setup.")
       expect(final_content).to include("# Template entries to apply.")
       expect(File.read(File.join(root, ".structuredmerge", "kettle-jem.yml"))).to eq(final_content)
-    end
-  end
-
-  it "allows YAML template recipes to keep git-style destination comment policy" do
-    tmp_root = File.expand_path("../tmp", __dir__)
-    FileUtils.mkdir_p(tmp_root)
-    Dir.mktmpdir("kettle-jem-yaml-template-comment-policy", tmp_root) do |root|
-      write_tree(root, {
-        "example.gemspec" => <<~RUBY,
-          Gem::Specification.new do |spec|
-            spec.name = "example"
-            spec.summary = "Example gem"
-          end
-        RUBY
-        ".kettle-jem.yml" => <<~YAML,
-          templates:
-            root: template
-            apply: true
-            entries:
-              - config/settings.yml
-          files:
-            config:
-              settings.yml:
-                strategy: merge
-                file_type: yaml
-                comment_merge_policy: preserve_destination
-        YAML
-        "config/settings.yml" => <<~YAML,
-          project:
-            name: example
-        YAML
-        "template/config/settings.yml.example" => <<~YAML
-          # project settings
-          project:
-            # Project display name.
-            name: example
-        YAML
-      })
-
-      apply = described_class.apply_project(root, env: {})
-      report = apply.fetch(:recipe_reports).find do |candidate|
-        candidate.fetch(:recipe_name) == "template_source_application_config_settings_yml"
-      end
-      final_content = report.fetch(:final_content)
-
-      expect(final_content).not_to include("# project settings")
-      expect(final_content).not_to include("# Project display name.")
-      expect(final_content).to include("project:")
-      expect(final_content).to include("  name: example")
     end
   end
 
