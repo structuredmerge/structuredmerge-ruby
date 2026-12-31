@@ -131,5 +131,33 @@ RSpec.describe Kettle::Jem do
       expect { described_class.apply_project(@root, env: {}) }.to raise_error(ArgumentError, /settings\.yml/)
       expect(read("settings.yml")).to eq("engines: [\n")
     end
+
+    it "does not restore a remembered file the project emptied" do
+      configure("settings.yml")
+      apply("settings.yml", "a: 1\nb: 2\n")
+      write("settings.yml", "")
+
+      expect(apply("settings.yml", "a: 1\nb: 2\nc: 3\n")).to eq("c: 3\n")
+    end
+
+    it "respects add_template_only_nodes: false across repeated template revisions" do
+      configure("settings.yml", "preference: destination\n    add_template_only_nodes: false")
+      write("settings.yml", "a: 1\n")
+
+      expect(apply("settings.yml", "a: 1\nb: 2\n")).to eq("a: 1\n")
+      expect(apply("settings.yml", "a: 1\nb: 2\nc: 3\n")).to eq("a: 1\n")
+    end
+
+    it "retains legacy config_defaults until the config template is recorded" do
+      configure("settings.yml")
+      write(".structuredmerge/kettle-jem.lock", YAML.dump(
+        "version" => 1,
+        "template_state" => {"config_defaults" => {"patterns" => ["old"]}},
+        "files" => {}
+      ))
+      apply("settings.yml", yaml(%w[ruby]))
+
+      expect(lock.dig("template_state", "config_defaults")).to eq("patterns" => ["old"])
+    end
   end
 end

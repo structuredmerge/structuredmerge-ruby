@@ -5108,11 +5108,14 @@ module Kettle
       elsif existing_replay.is_a?(Hash)
         existing_replay
       end
+      applied = applied_templates(project_root, report, existing_state)
+      config_defaults = applied.key?(KETTLE_CONFIG_PATH) ? nil : existing_state.dig(TemplateLock::TEMPLATE_STATE_KEY, TemplateLock::CONFIG_DEFAULTS_SUBKEY)
       template_state = {
         "version" => VERSION,
         "applied_at" => Time.now.utc.strftime("%Y-%m-%d"),
         TemplateChecksums::CHANGELOG_REPLAY_SUBKEY => changelog_replay,
         TemplateLock::MAINTENANCE_CHANGELOG_SUBKEY => maintenance_changelog,
+        TemplateLock::CONFIG_DEFAULTS_SUBKEY => config_defaults,
         TemplateChecksums::CHECKSUMS_SUBKEY => TemplateChecksums.compute(
           template_root: template_root_path(project_root, config: kettle_jem_config(project_root))
         )
@@ -5123,7 +5126,7 @@ module Kettle
         lock: TemplateLock.build_lock(
           template_state: template_state,
           file_records: file_records,
-          applied_templates: applied_templates(project_root, report, existing_state)
+          applied_templates: applied
         )
       )
       TemplateLock.remove_legacy(project_root)
@@ -5158,6 +5161,11 @@ module Kettle
       report.fetch(:recipe_pack, {}).fetch(:recipes, []).each_with_object(existing) do |recipe, templates|
         recipe_report = merged[recipe.fetch(:name).to_s]
         next unless recipe_report && remembers_template?(recipe)
+        # An interactive keep/skip declines a change; keep the previous base.
+        decision = recipe_report.dig(:metadata, :decision_evaluation)
+        next if decision &&
+          !DECISION_NO_WRITE_ACTIONS.include?(decision[:default_action]) &&
+          DECISION_NO_WRITE_ACTIONS.include?(decision[:selected_action])
         # A file skipped by its own checksum may be behind the template.
         next if recipe_report[:checksum_skipped] && recipe_report.dig(:metadata, :checksum_match, :input_match) != true
         next unless File.exist?(File.join(project_root, recipe.fetch(:target_path)))
@@ -5170,6 +5178,7 @@ module Kettle
     def remembers_template?(recipe)
       recipe.fetch(:primitive).to_s == "supplied_template_source_application" &&
         ["", "merge"].include?(recipe.dig(:template_preference, :strategy).to_s) &&
+        DecisionPolicy.value_to_boolean(recipe.dig(:template_preference, :add_template_only_nodes)) != false &&
         CORE_TEMPLATE_PROVIDERS.key?(template_file_type(recipe))
     end
 
@@ -8296,7 +8305,7 @@ module Kettle
     def merge_config_template_source(recipe, template_content, destination_content, facts: nil, env: ENV, project_root: nil, remembered_template: nil)
       file_type = template_file_type(recipe)
       trivial_outcome = Ast::Template::Strategies.trivial_merge_outcome(template_content, destination_content)
-      if trivial_outcome == :empty_destination
+      if trivial_outcome == :empty_destination && remembered_template.nil?
         if file_type == :gemfile
           return finalize_gemfile_template_source(recipe, template_content, destination_content, facts: facts, template_content: template_content)
         end
