@@ -19,7 +19,7 @@ module Rbs
 
       def package_version = Rbs::Merge::Version::VERSION
       def parser_language(_dialect) = "rbs"
-      def additional_fields = MERGE3_FIELDS
+      def additional_fields = [*MERGE3_FIELDS, :add_template_only_items]
 
       def policy(operation, request)
         options = request.slice(*MERGE3_FIELDS).compact

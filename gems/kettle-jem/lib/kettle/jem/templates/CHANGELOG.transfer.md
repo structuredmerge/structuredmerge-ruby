@@ -39,8 +39,8 @@ Validate entries after editing with:
 
 ## Added
 
-- kettle-jem-template-20261231-001 - Templating now remembers the last template it merged into YAML, TOML and
-  JSON files (under `applied_templates` in `.structuredmerge/kettle-jem.lock`). Later runs add only what is new in
+- kettle-jem-template-20261231-001 - Templating now remembers the last template it merged into YAML, TOML,
+  JSON, RBS and Bash files (under `applied_templates` in `.structuredmerge/kettle-jem.lock`). Later runs add only what is new in
   the template and keep the project's own additions, changes and removals. The first run records the template and
   leaves existing lists as they are. The `comment_merge_policy` option was removed.
 

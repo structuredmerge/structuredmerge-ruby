@@ -293,16 +293,11 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
           bundle check || bundle install
         BASH
       })
-      availability = Bash::Merge::Availability.new(
-        grammar_path: nil,
-        node_parser: false,
-        diagnostics: [{kind: "bash_node_parser_unavailable", message: "missing node adapter"}]
-      )
-      allow(Bash::Merge).to receive(:availability).and_return(availability)
+      allow(Bash::Merge::RustHostProvider).to receive(:available?).and_return(false)
 
       expect do
         described_class.plan_project(root, env: {})
-      end.to raise_error(ArgumentError, /failed to merge bash template scripts\/setup: bash structural merge is unavailable/)
+      end.to raise_error(ArgumentError, /failed to merge bash template scripts\/setup: Requested parser backend rust_tslp is unavailable/)
     end
   end
 
