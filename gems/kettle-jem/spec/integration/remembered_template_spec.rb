@@ -165,11 +165,11 @@ RSpec.describe Kettle::Jem do
       write(".gitignore", "*.log\n")
 
       # First run adds template rules not in destination.
-      expect(apply(".gitignore", "*.log\n.env\n/pkg/\n")).to eq("*.log\n\n.env\n/pkg/\n")
+      expect(apply(".gitignore", "*.log\n.env\n/pkg/\n")).to eq("*.log\n.env\n/pkg/\n")
       # Project removes .env and keeps a custom rule.
       write(".gitignore", "*.log\n/pkg/\ncustom/\n")
       # Next run adds new rule /tmp/ and retires /pkg/, while keeping .env removed.
-      expect(apply(".gitignore", "*.log\n.env\n/tmp/\n")).to eq("*.log\ncustom/\n\n/tmp/\n")
+      expect(apply(".gitignore", "*.log\n.env\n/tmp/\n")).to eq("*.log\ncustom/\n/tmp/\n")
     end
 
     it "remembers the template of Markdown files" do

@@ -2692,25 +2692,40 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
     end
   end
 
-  it "drops legacy gitignore rules that ignore the main Gemfile.lock" do
-    destination = <<~GITIGNORE
-      *.gem
-      Gemfile.lock
-      /Gemfile.lock
-      **/Gemfile.lock
-      /gemfiles/*.gemfile.lock
-      Appraisal.*.gemfile.lock
-    GITIGNORE
-    template = <<~GITIGNORE
-      # Build artifacts
-      /pkg/
-    GITIGNORE
+  it "drops legacy gitignore rules that ignore the main Gemfile.lock while preserving leading and escaped spaces" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-gitignore-forbidden-slice", tmp_root) do |root|
+      write_tree(root, {
+        "example.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "example"
+            spec.summary = "Example gem"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML,
+          templates:
+            root: template
+            apply: true
+            entries:
+              - .gitignore
+        YAML
+        ".gitignore" => "*.gem\nGemfile.lock\n/Gemfile.lock\n**/Gemfile.lock\n Gemfile.lock\nfoo\\ \n/gemfiles/*.gemfile.lock\nAppraisal.*.gemfile.lock\n",
+        "template/.gitignore.example" => <<~GITIGNORE
+          # Build artifacts
+          /pkg/
+        GITIGNORE
+      })
 
-    merged = described_class.send(:merge_gitignore_template_source, template, destination)
+      described_class.apply_project(root, env: {})
+      merged = File.read(File.join(root, ".gitignore"))
 
-    expect(merged.lines.map(&:strip)).not_to include("Gemfile.lock", "/Gemfile.lock", "**/Gemfile.lock")
-    expect(merged).to include("/gemfiles/*.gemfile.lock\n", "Appraisal.*.gemfile.lock\n", "*.gem\n", "/pkg/\n")
-    expect(described_class.send(:merge_gitignore_template_source, template, merged)).to eq(merged)
+      expect(merged.lines.map(&:chomp)).not_to include("Gemfile.lock", "/Gemfile.lock", "**/Gemfile.lock")
+      expect(merged).to include(" Gemfile.lock\n", "foo\\ \n", "/gemfiles/*.gemfile.lock\n", "Appraisal.*.gemfile.lock\n", "*.gem\n", "/pkg/\n")
+
+      second = described_class.apply_project(root, env: {})
+      expect(second.fetch(:changed_files)).not_to include(".gitignore")
+    end
   end
 
   it "uses Bundler's built-in HTTPS source for GitHub shorthand dependencies in the packaged Gemfile" do

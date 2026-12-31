@@ -544,9 +544,10 @@ module Kettle
       rbs: "Rbs::Merge::TypedCoreProvider",
       bash: "Bash::Merge::RustHostProvider",
       markdown: "Markdown::Merge::TypedCoreProvider",
-      dotenv: "Dotenv::Merge::TypedCoreProvider"
+      dotenv: "Dotenv::Merge::TypedCoreProvider",
+      gitignore: "Plain::Merge::GitignoreTypedCoreProvider"
     }.freeze
-    REMEMBERED_EXTRA_FILE_TYPES = %i[gitignore ruby gemfile rakefile appraisals].freeze
+    REMEMBERED_EXTRA_FILE_TYPES = %i[ruby gemfile rakefile appraisals].freeze
     UNREMEMBERED_MARKDOWN_PATHS = %w[CHANGELOG.md README.md].freeze
     EVENT_TYPES = %w[
       run_start
@@ -2821,6 +2822,7 @@ module Kettle
       require "bash/merge"
       require "json/merge"
       require "dotenv/merge"
+      require "plain/merge"
       require "rbs/merge"
       require "citrus-toml-merge"
       require "psych-merge"
@@ -2835,6 +2837,7 @@ module Kettle
     # and surface as a misleading "No parser registered" abort.
     TSLP_PREFETCH_LANGUAGES = %w[
       bash
+      gitignore
       go
       html
       json
@@ -8332,8 +8335,6 @@ module Kettle
       end
 
       case file_type
-      when :gitignore
-        return merge_gitignore_template_source(template_content, destination_content, remembered_template: remembered_template)
       when :gemspec
         return merge_gemspec_template_source(template_content, destination_content, facts: facts, env: env)
       when :ruby, :gemfile, :rakefile, :appraisals
@@ -8368,6 +8369,7 @@ module Kettle
           return finalize_gemfile_template_source(recipe, output, destination_content, facts: facts, template_content: template_content)
         end
         return merge_appraisals_template_policy(output, facts: facts, target_path: recipe.fetch(:target_path)) if file_type == :appraisals
+        return strip_forbidden_gitignore_rules(output) if file_type == :gitignore
 
         output = finalize_github_workflow_template(prune_github_workflow_matrix_by_min_ruby(output, facts), facts, workflow: github_workflow_recipe_name(recipe)) if github_workflow_template_recipe?(recipe)
         output = normalize_simplecov_template_source(output) if recipe.fetch(:target_path).to_s == ".simplecov"
@@ -13822,57 +13824,13 @@ module Kettle
     # committed; legacy ignores of it are dropped on every template run.
     GITIGNORE_FORBIDDEN_RULES = %w[Gemfile.lock /Gemfile.lock **/Gemfile.lock].freeze
 
-    def gitignore_rule_key(line)
-      # Preserve leading spaces (significant in .gitignore); strip line endings and unescaped trailing spaces.
-      line.sub(/\r?\n\z/, "").sub(/(?<!\\)[ \t]+\z/, "")
-    end
-
-    def merge_gitignore_template_source(template_content, destination_content, remembered_template: nil)
-      # Git ignore files have no parser-backed AST. Treat each non-comment line
-      # as a rule node, retain destination order and comments, and append only
-      # template rules that the destination does not already declare. When a
-      # prior template is remembered, keep project deletions out and drop rules
-      # the template itself retired.
-      remembered_rules = if remembered_template
-        remembered_template.lines.map { |line| gitignore_rule_key(line) }.reject { |key| key.empty? || key.lstrip.start_with?("#") }.to_set
-      end
-      template_rules = template_content.lines.map { |line| gitignore_rule_key(line) }.reject { |key| key.empty? || key.lstrip.start_with?("#") }.to_set
-      retired_rules = remembered_rules ? (remembered_rules - template_rules) : Set.new
-
-      destination_content = destination_content.lines.reject do |line|
-        key = gitignore_rule_key(line)
-        GITIGNORE_FORBIDDEN_RULES.include?(key.strip) || retired_rules.include?(key)
+    def strip_forbidden_gitignore_rules(content)
+      # Preserve leading spaces and escaped trailing spaces (both significant in
+      # .gitignore); strip only line endings and unescaped trailing spaces/tabs.
+      content.lines.reject do |line|
+        normalized = line.sub(/\r?\n\z/, "").sub(/(?<!\\)((?:\\\\)*)[ \t]+\z/, '\1')
+        GITIGNORE_FORBIDDEN_RULES.include?(normalized)
       end.join
-      destination_rules = destination_content.lines.map { |line| gitignore_rule_key(line) }.reject { |key| key.empty? || key.lstrip.start_with?("#") }.to_set
-      additions = []
-      pending_comments = []
-
-      template_content.lines.each do |line|
-        key = gitignore_rule_key(line)
-        if key.strip.empty?
-          pending_comments << line unless pending_comments.empty?
-          next
-        end
-        if key.lstrip.start_with?("#")
-          pending_comments << line
-          next
-        end
-        next if destination_rules.include?(key)
-        next if GITIGNORE_FORBIDDEN_RULES.include?(key.strip)
-        next if remembered_rules&.include?(key)
-
-        additions.concat(pending_comments)
-        additions << line
-        destination_rules << key
-        pending_comments = []
-      end
-
-      return destination_content if additions.empty?
-
-      output = destination_content.dup
-      output << "\n" unless output.empty? || output.end_with?("\n\n")
-      output << additions.join
-      ensure_trailing_newline(output)
     end
 
     def apply_kettle_config_bootstrap(project_root, recipe, env: ENV, template_contents: nil)
