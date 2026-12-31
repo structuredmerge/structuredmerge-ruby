@@ -15,7 +15,7 @@ module Ruby
       CORE_PROFILE = "kernel.ruby.statements.v1"
       PACKAGE = "ruby-merge"
       MERGE2_FIELDS = %i[preference add_template_only_nodes].freeze
-      MERGE3_FIELDS = %i[concurrent_additions labels conflict_marker_size].freeze
+      MERGE3_FIELDS = %i[concurrent_additions conflict_resolution labels conflict_marker_size].freeze
 
       private
 
@@ -51,6 +51,7 @@ module Ruby
             raise UnsupportedCapabilityError, "concurrent_additions must be conflict or keep_both"
           end
         end
+        options[:conflict_resolution] = options[:conflict_resolution].to_s if options.key?(:conflict_resolution)
         options[:labels] = options[:labels].to_h { |role, label| [role.to_s, label] } if options.key?(:labels)
         # Git passes the marker width as text.
         options[:conflict_marker_size] = Integer(options[:conflict_marker_size]) if options.key?(:conflict_marker_size)

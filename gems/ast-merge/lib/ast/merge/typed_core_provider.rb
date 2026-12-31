@@ -105,7 +105,10 @@ module Ast
           envelope: {diagnostics: [{category: :provider_failure, severity: :error, blocking: true, message: e.message}]})
       end
 
-      def additional_fields = %i[path_name labels conflict_marker_size]
+      def additional_fields
+        %i[path_name labels conflict_marker_size concurrent_additions conflict_resolution add_template_only_items]
+      end
+
       def parser_backends = [:rust_tslp]
       def default_parser_backend = parser_backends.first
 
@@ -146,6 +149,9 @@ module Ast
         unless request[:add_template_only_nodes].nil?
           options[:add_template_only_nodes] = request[:add_template_only_nodes]
         end
+        unless request[:add_template_only_items].nil?
+          options[:add_template_only_items] = request[:add_template_only_items]
+        end
         core::DirectionalMergePolicy.new(
           directional_merge: "template-into-current",
           render_policy: "source-preserving",
@@ -157,11 +163,13 @@ module Ast
       def merge3_policy(request = {})
         width = request[:conflict_marker_size]
         labels = request.fetch(:labels, {}).to_h { |role, label| [role.to_s, label.to_s] }
+        choices = request.slice(:concurrent_additions, :conflict_resolution).compact.transform_values(&:to_s)
         core::ThreeWayMergePolicy.new(
           render_policy: "source-preserving",
           fallback_policy: "none",
-          conflict_marker_size: width && Integer(width),
+          conflict_marker_size: width && Integer(width.to_s, 10), # Git argv is textual.
           labels: labels,
+          **choices,
           extra: {}
         )
       end
