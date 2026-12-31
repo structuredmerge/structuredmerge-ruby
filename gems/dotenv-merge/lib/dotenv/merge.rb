@@ -71,6 +71,7 @@ module Dotenv
     autoload :MergeResult, "dotenv/merge/merge_result"
     autoload :Provider, "dotenv/merge/provider"
     autoload :SmartMerger, "dotenv/merge/smart_merger"
+    autoload :TypedCoreProvider, "dotenv/merge/typed_core_provider"
 
     module_function
 
