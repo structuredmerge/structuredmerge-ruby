@@ -14,6 +14,7 @@ module Plain
       position: 0.15
     }.freeze
 
+    autoload :GitignoreTypedCoreProvider, "plain/merge/gitignore_typed_core_provider"
     autoload :Provider, "plain/merge/provider"
     autoload :TypedCoreProvider, "plain/merge/typed_core_provider"
 
