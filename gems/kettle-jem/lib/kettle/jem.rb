@@ -542,8 +542,11 @@ module Kettle
       jsonc: "Json::Merge::TypedCoreProvider",
       json5: "Json::Merge::TypedCoreProvider",
       rbs: "Rbs::Merge::TypedCoreProvider",
-      bash: "Bash::Merge::RustHostProvider"
+      bash: "Bash::Merge::RustHostProvider",
+      markdown: "Markdown::Merge::TypedCoreProvider"
     }.freeze
+    REMEMBERED_EXTRA_FILE_TYPES = %i[gitignore ruby gemfile rakefile appraisals].freeze
+    UNREMEMBERED_MARKDOWN_PATHS = %w[CHANGELOG.md README.md].freeze
     EVENT_TYPES = %w[
       run_start
       phase_start
@@ -5176,10 +5179,14 @@ module Kettle
     end
 
     def remembers_template?(recipe)
-      recipe.fetch(:primitive).to_s == "supplied_template_source_application" &&
-        ["", "merge"].include?(recipe.dig(:template_preference, :strategy).to_s) &&
-        DecisionPolicy.value_to_boolean(recipe.dig(:template_preference, :add_template_only_nodes)) != false &&
-        CORE_TEMPLATE_PROVIDERS.key?(template_file_type(recipe))
+      return false unless recipe.fetch(:primitive).to_s == "supplied_template_source_application"
+      return false unless ["", "merge"].include?(recipe.dig(:template_preference, :strategy).to_s)
+      return false if DecisionPolicy.value_to_boolean(recipe.dig(:template_preference, :add_template_only_nodes)) == false
+
+      file_type = template_file_type(recipe)
+      return false if file_type == :markdown && UNREMEMBERED_MARKDOWN_PATHS.include?(recipe.fetch(:target_path).to_s)
+
+      CORE_TEMPLATE_PROVIDERS.key?(file_type) || REMEMBERED_EXTRA_FILE_TYPES.include?(file_type)
     end
 
     def checksum_file_records(project_root, report, existing_state)
@@ -8325,7 +8332,7 @@ module Kettle
 
       case file_type
       when :gitignore
-        return merge_gitignore_template_source(template_content, destination_content)
+        return merge_gitignore_template_source(template_content, destination_content, remembered_template: remembered_template)
       when :gemspec
         return merge_gemspec_template_source(template_content, destination_content, facts: facts, env: env)
       when :ruby, :gemfile, :rakefile, :appraisals
@@ -8334,22 +8341,22 @@ module Kettle
         else
           destination_content
         end
-        merge_result = merge_ruby_template_source(file_type, recipe, template_content, merge_destination, facts: facts)
+        merge_result = merge_ruby_template_source(file_type, recipe, template_content, merge_destination, facts: facts, remembered_template: remembered_template)
+      when :markdown
+        return merge_changelog_template_source(template_content, destination_content, facts: facts) if recipe.fetch(:target_path) == "CHANGELOG.md"
+
+        merge_result = merge_template_through_core(:markdown, recipe, template_content, destination_content, remembered_template)
+        # A successful structural merge can still produce no document (for
+        # example, a license containing only unheaded prose). Never replace a
+        # nonempty destination with that empty result when no base is remembered.
+        if remembered_template.nil? && merge_result[:ok] && merge_result.fetch(:output).strip.empty? && !destination_content.strip.empty?
+          return destination_content
+        end
       when *CORE_TEMPLATE_PROVIDERS.keys
         if recipe.fetch(:target_path).to_s == KETTLE_CONFIG_PATH && remembered_template.nil?
           template_content = remove_existing_dependency_conflict_docs(template_content, destination_content)
         end
         merge_result = merge_template_through_core(file_type, recipe, template_content, destination_content, remembered_template)
-      when :markdown
-        return merge_changelog_template_source(template_content, destination_content, facts: facts) if recipe.fetch(:target_path) == "CHANGELOG.md"
-
-        merge_result = Ast::Template::MergeDispatch.dispatch(:markdown, template_content, destination_content)
-        # A successful structural merge can still produce no document (for
-        # example, a license containing only unheaded prose). Never replace a
-        # nonempty destination with that empty result.
-        if merge_result[:ok] && merge_result.fetch(:output).strip.empty? && !destination_content.strip.empty?
-          return destination_content
-        end
       when :dotenv
         merge_result = merge_dotenv_template_source(template_content, destination_content, recipe)
       else
@@ -10185,7 +10192,23 @@ module Kettle
       options
     end
 
-    def merge_ruby_template_source(file_type, recipe, template_content, destination_content, facts: nil)
+    def merge_ruby_template_source(file_type, recipe, template_content, destination_content, facts: nil, remembered_template: nil)
+      if remembered_template &&
+          Prism::Merge::TypedCoreProvider.available? &&
+          freeze_marker_blocks(destination_content, freeze_token: ruby_merge_freeze_token(recipe)).empty?
+        dialect = (file_type == :gemfile) ? :gemfile : :ruby
+        result = Prism::Merge::TypedCoreProvider.new.merge3(
+          dialect: dialect,
+          base_source: remembered_template,
+          ours_source: destination_content,
+          theirs_source: template_content,
+          concurrent_additions: :keep_both,
+          conflict_resolution: :ours
+        )
+        diagnostics = result.fetch(:diagnostics)
+        ok = result.fetch(:ok) && diagnostics.none? { |diagnostic| diagnostic.fetch(:category).to_s == "parse_error" }
+        return {ok: ok, output: result[:output], diagnostics: diagnostics}
+      end
       return merge_prism_gemfile_template_source(template_content, destination_content, recipe) if file_type == :gemfile
 
       template_preference = recipe.fetch(:template_preference, {})
@@ -13817,12 +13840,21 @@ module Kettle
     # committed; legacy ignores of it are dropped on every template run.
     GITIGNORE_FORBIDDEN_RULES = %w[Gemfile.lock /Gemfile.lock **/Gemfile.lock].freeze
 
-    def merge_gitignore_template_source(template_content, destination_content)
+    def merge_gitignore_template_source(template_content, destination_content, remembered_template: nil)
       # Git ignore files have no parser-backed AST. Treat each non-comment line
       # as a rule node, retain destination order and comments, and append only
-      # template rules that the destination does not already declare.
+      # template rules that the destination does not already declare. When a
+      # prior template is remembered, keep project deletions out and drop rules
+      # the template itself retired.
+      remembered_rules = if remembered_template
+        remembered_template.lines.map(&:strip).reject { |line| line.empty? || line.start_with?("#") }.to_set
+      end
+      template_rules = template_content.lines.map(&:strip).reject { |line| line.empty? || line.start_with?("#") }.to_set
+      retired_rules = remembered_rules ? (remembered_rules - template_rules) : Set.new
+
       destination_content = destination_content.lines.reject do |line|
-        GITIGNORE_FORBIDDEN_RULES.include?(line.strip)
+        stripped = line.strip
+        GITIGNORE_FORBIDDEN_RULES.include?(stripped) || retired_rules.include?(stripped)
       end.join
       destination_rules = destination_content.lines.map(&:strip).reject { |line| line.empty? || line.start_with?("#") }.to_set
       additions = []
@@ -13840,6 +13872,7 @@ module Kettle
         end
         next if destination_rules.include?(stripped)
         next if GITIGNORE_FORBIDDEN_RULES.include?(stripped)
+        next if remembered_rules&.include?(stripped)
 
         additions.concat(pending_comments)
         additions << line
