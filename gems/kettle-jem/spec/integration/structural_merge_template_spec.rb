@@ -2692,6 +2692,25 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
     end
   end
 
+  it "ignores modular gemfile lockfiles in standalone gems and monorepo members" do
+    Dir.mktmpdir("kettle-jem-gitignore-modular-locks") do |root|
+      system("git", "init", "--quiet", root, exception: true)
+      FileUtils.cp(File.join(described_class::PACKAGED_TEMPLATE_ROOT, ".gitignore.example"), File.join(root, ".gitignore"))
+      modular_locks = %w[
+        gemfiles/modular/templating_local.gemfile.lock
+        gems/example/gemfiles/modular/templating_local.gemfile.lock
+      ]
+      committed_locks = %w[Gemfile.lock gems/example/Gemfile.lock]
+      write_tree(root, (modular_locks + committed_locks).to_h { |path| [path, "GEM\n"] })
+
+      # The pathspec kettle-family uses to stage lockfiles.
+      stageable, status = Open3.capture2("git", "-C", root, "ls-files", "--others", "--exclude-standard", "--", "*.lock", "**/*.lock")
+
+      expect(status).to be_success
+      expect(stageable.lines(chomp: true)).to match_array(committed_locks)
+    end
+  end
+
   it "drops legacy gitignore rules that ignore the main Gemfile.lock while preserving leading and escaped spaces" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
