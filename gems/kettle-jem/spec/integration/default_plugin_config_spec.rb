@@ -20,6 +20,20 @@ RSpec.describe Kettle::Jem, "default plugin pre-flight" do
     end
   end
 
+  it "keeps a default plugin out that the project removed from an applied template" do
+    Dir.mktmpdir("kettle-jem-default-plugins-removed") do |root|
+      write_tree(root, {
+        ".structuredmerge/kettle-jem.yml" => "plugins:\n  - kettle-drift\n",
+        ".structuredmerge/kettle-jem.lock" => YAML.dump(
+          "applied_templates" => {".structuredmerge/kettle-jem.yml" => ["plugins:", "  - kettle-drift", "  - kettle-sponsors", ""]}
+        )
+      })
+
+      expect(described_class.send(:ensure_default_plugin_config!, root)).to be_empty
+      expect(YAML.safe_load_file(config_path(root)).fetch("plugins")).to eq(%w[kettle-drift])
+    end
+  end
+
   it "creates the plugins list when the destination config has none" do
     Dir.mktmpdir("kettle-jem-default-plugins-none") do |root|
       write_tree(root, ".structuredmerge/kettle-jem.yml" => "defaults:\n  preference: template\n")

@@ -39,6 +39,11 @@ Validate entries after editing with:
 
 ## Added
 
+- kettle-jem-template-20261231-001 - Templating now remembers the last template it merged into YAML, TOML,
+  JSON, RBS and Bash files (under `applied_templates` in `.structuredmerge/kettle-jem.lock`). Later runs add only what is new in
+  the template and keep the project's own additions, changes and removals. The first run records the template and
+  leaves existing lists as they are. The `comment_merge_policy` option was removed.
+
 - kettle-jem-template-20261214-001 - Templating now adds new template defaults to `patterns` and `license_eye.dependency_licenses` in `.structuredmerge/kettle-jem.yml`, keeps project-added items, and drops only items the template itself removed (tracked under `config_defaults` in `.structuredmerge/kettle-jem.lock`). Empty `.github/FUNDING.yml` platform values (`open_collective`, `ko_fi`, `liberapay`, `buy_me_a_coffee`) are filled from configured funding values; existing values are never overwritten.
 
 - kettle-jem-template-20261206-002 - New optional `templates.include` / `templates.exclude` config keys layer durable per-project deviations over the template profile's default entries; both are re-applied on every templating run. Typical use: monorepos that lint at the root can exclude member RuboCop configs (`exclude: [.rubocop, .rubocop.yml, .rubocop_rspec.yml]`) without the profile sync restoring them.
@@ -122,7 +127,7 @@ Validate entries after editing with:
 
 ## Fixed
 
-- kettle-jem-template-20261231-001 - `.gitignore` now ignores `gemfiles/**/*.gemfile.lock` at any depth, so lockfiles written beside modular gemfiles in monorepo subgems are not accidentally committed.
+- kettle-jem-template-20261231-002 - `.gitignore` now ignores `gemfiles/**/*.gemfile.lock` at any depth, so lockfiles written beside modular gemfiles in monorepo subgems are not accidentally committed.
 
 - kettle-jem-template-20261223-001 - Ignore Combustion internal application test logs.
 

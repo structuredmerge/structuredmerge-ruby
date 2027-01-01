@@ -13,13 +13,13 @@ module Rbs
       CORE_PROVIDER = "kernel.rbs"
       CORE_PROFILE = "kernel.rbs.declarations.v1"
       PACKAGE = "rbs-merge"
-      MERGE3_FIELDS = %i[concurrent_additions labels conflict_marker_size].freeze
+      MERGE3_FIELDS = %i[concurrent_additions conflict_resolution labels conflict_marker_size].freeze
 
       private
 
       def package_version = Rbs::Merge::Version::VERSION
       def parser_language(_dialect) = "rbs"
-      def additional_fields = MERGE3_FIELDS
+      def additional_fields = [*MERGE3_FIELDS, :add_template_only_items]
 
       def policy(operation, request)
         options = request.slice(*MERGE3_FIELDS).compact
@@ -39,6 +39,7 @@ module Rbs
             raise UnsupportedCapabilityError, "concurrent_additions must be conflict or keep_both"
           end
         end
+        options[:conflict_resolution] = options[:conflict_resolution].to_s if options.key?(:conflict_resolution)
         options[:labels] = options[:labels].to_h { |role, label| [role.to_s, label] } if options.key?(:labels)
         # Git passes the marker width as text.
         options[:conflict_marker_size] = Integer(options[:conflict_marker_size]) if options.key?(:conflict_marker_size)

@@ -239,14 +239,15 @@ RSpec.describe Kettle::Jem, "GitHub workflow templating" do
           generated: true
         YAML
       })
-      allow(Psych::Merge).to receive(:merge_yaml).and_return(
-        ok: false,
-        diagnostics: [{
-          severity: "error",
-          category: "unsupported_feature",
-          message: "undefined method '[]' for an instance of TreeSitterLanguagePack::ProcessResult"
-        }],
-        policies: []
+      allow(Yaml::Merge::TypedCoreProvider).to receive(:new).and_return(
+        instance_double(Yaml::Merge::TypedCoreProvider, merge2: {
+          ok: false,
+          diagnostics: [{
+            severity: "error",
+            category: "unsupported_feature",
+            message: "undefined method '[]' for an instance of TreeSitterLanguagePack::ProcessResult"
+          }]
+        })
       )
 
       expect do

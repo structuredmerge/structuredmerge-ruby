@@ -12,7 +12,7 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
     merged = described_class.send(:merge_config_template_source, recipe, template, destination)
     expect(merged.scan("# Direct dependency ownership decisions.").length).to eq(1)
     expect(merged).to include("dependency_conflicts:", "other: value")
-    expect(described_class.send(:merge_config_template_source, recipe, template, merged)).to eq(merged)
+    expect(described_class.send(:merge_config_template_source, recipe, template, merged, remembered_template: template)).to eq(merged)
     without_docs = "name: example\nother: value\n"
     fresh = described_class.send(:merge_config_template_source, recipe, template, without_docs)
     expect(fresh.scan("# Direct dependency ownership decisions.").length).to eq(1)
@@ -205,7 +205,13 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
       plan = described_class.plan_project(root, env: {})
       report = plan.fetch(:recipe_reports).find { |entry| entry.fetch(:relative_path) == "config/settings.json5" }
 
-      expect(report.fetch(:final_content)).to include('"shared": false', '"template-only": \'added\'')
+      expect(report.fetch(:final_content)).to eq(<<~JSON5)
+        {
+          // Local configuration must survive
+          shared: false,
+          'template-only': 'added',
+        }
+      JSON5
     end
   end
 
@@ -287,16 +293,11 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
           bundle check || bundle install
         BASH
       })
-      availability = Bash::Merge::Availability.new(
-        grammar_path: nil,
-        node_parser: false,
-        diagnostics: [{kind: "bash_node_parser_unavailable", message: "missing node adapter"}]
-      )
-      allow(Bash::Merge).to receive(:availability).and_return(availability)
+      allow(Bash::Merge::RustHostProvider).to receive(:available?).and_return(false)
 
       expect do
         described_class.plan_project(root, env: {})
-      end.to raise_error(ArgumentError, /failed to merge bash template scripts\/setup: bash structural merge is unavailable/)
+      end.to raise_error(ArgumentError, /failed to merge bash template scripts\/setup: Requested parser backend rust_tslp is unavailable/)
     end
   end
 
@@ -2280,55 +2281,6 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
     end
   end
 
-  it "allows YAML template recipes to keep git-style destination comment policy" do
-    tmp_root = File.expand_path("../tmp", __dir__)
-    FileUtils.mkdir_p(tmp_root)
-    Dir.mktmpdir("kettle-jem-yaml-template-comment-policy", tmp_root) do |root|
-      write_tree(root, {
-        "example.gemspec" => <<~RUBY,
-          Gem::Specification.new do |spec|
-            spec.name = "example"
-            spec.summary = "Example gem"
-          end
-        RUBY
-        ".kettle-jem.yml" => <<~YAML,
-          templates:
-            root: template
-            apply: true
-            entries:
-              - config/settings.yml
-          files:
-            config:
-              settings.yml:
-                strategy: merge
-                file_type: yaml
-                comment_merge_policy: preserve_destination
-        YAML
-        "config/settings.yml" => <<~YAML,
-          project:
-            name: example
-        YAML
-        "template/config/settings.yml.example" => <<~YAML
-          # project settings
-          project:
-            # Project display name.
-            name: example
-        YAML
-      })
-
-      apply = described_class.apply_project(root, env: {})
-      report = apply.fetch(:recipe_reports).find do |candidate|
-        candidate.fetch(:recipe_name) == "template_source_application_config_settings_yml"
-      end
-      final_content = report.fetch(:final_content)
-
-      expect(final_content).not_to include("# project settings")
-      expect(final_content).not_to include("# Project display name.")
-      expect(final_content).to include("project:")
-      expect(final_content).to include("  name: example")
-    end
-  end
-
   it "merges Ruby-family template applications with destination declarations and DSL calls" do
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
@@ -2759,25 +2711,40 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
     end
   end
 
-  it "drops legacy gitignore rules that ignore the main Gemfile.lock" do
-    destination = <<~GITIGNORE
-      *.gem
-      Gemfile.lock
-      /Gemfile.lock
-      **/Gemfile.lock
-      /gemfiles/*.gemfile.lock
-      Appraisal.*.gemfile.lock
-    GITIGNORE
-    template = <<~GITIGNORE
-      # Build artifacts
-      /pkg/
-    GITIGNORE
+  it "drops legacy gitignore rules that ignore the main Gemfile.lock while preserving leading and escaped spaces" do
+    tmp_root = File.expand_path("../tmp", __dir__)
+    FileUtils.mkdir_p(tmp_root)
+    Dir.mktmpdir("kettle-jem-gitignore-forbidden-slice", tmp_root) do |root|
+      write_tree(root, {
+        "example.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "example"
+            spec.summary = "Example gem"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML,
+          templates:
+            root: template
+            apply: true
+            entries:
+              - .gitignore
+        YAML
+        ".gitignore" => "*.gem\nGemfile.lock\n/Gemfile.lock\n**/Gemfile.lock\n Gemfile.lock\nfoo\\ \n/gemfiles/*.gemfile.lock\nAppraisal.*.gemfile.lock\n",
+        "template/.gitignore.example" => <<~GITIGNORE
+          # Build artifacts
+          /pkg/
+        GITIGNORE
+      })
 
-    merged = described_class.send(:merge_gitignore_template_source, template, destination)
+      described_class.apply_project(root, env: {})
+      merged = File.read(File.join(root, ".gitignore"))
 
-    expect(merged.lines.map(&:strip)).not_to include("Gemfile.lock", "/Gemfile.lock", "**/Gemfile.lock")
-    expect(merged).to include("/gemfiles/*.gemfile.lock\n", "Appraisal.*.gemfile.lock\n", "*.gem\n", "/pkg/\n")
-    expect(described_class.send(:merge_gitignore_template_source, template, merged)).to eq(merged)
+      expect(merged.lines.map(&:chomp)).not_to include("Gemfile.lock", "/Gemfile.lock", "**/Gemfile.lock")
+      expect(merged).to include(" Gemfile.lock\n", "foo\\ \n", "/gemfiles/*.gemfile.lock\n", "Appraisal.*.gemfile.lock\n", "*.gem\n", "/pkg/\n")
+
+      second = described_class.apply_project(root, env: {})
+      expect(second.fetch(:changed_files)).not_to include(".gitignore")
+    end
   end
 
   it "uses Bundler's built-in HTTPS source for GitHub shorthand dependencies in the packaged Gemfile" do
