@@ -139,6 +139,8 @@ repository:
   # from released gems are provided by the root's reusable workflow and composite action.
   ci_prelude:
     job: ./.github/workflows/typed-core.yml
+    paths:
+      - .structuredmerge/core-revision
     step: ./.github/actions/member-ci
     # Workflows that already pass without the typed core or fixtures do not pay for the core job.
     # They still get the env below (needed to resolve unreleased lockstep siblings).

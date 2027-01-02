@@ -13825,12 +13825,20 @@ module Kettle
     GITIGNORE_FORBIDDEN_RULES = %w[Gemfile.lock /Gemfile.lock **/Gemfile.lock].freeze
 
     def strip_forbidden_gitignore_rules(content)
-      # Preserve leading spaces and escaped trailing spaces (both significant in
-      # .gitignore); strip only line endings and unescaped trailing spaces/tabs.
-      content.lines.reject do |line|
-        normalized = line.sub(/\r?\n\z/, "").sub(/(?<!\\)((?:\\\\)*)[ \t]+\z/, '\1')
-        GITIGNORE_FORBIDDEN_RULES.include?(normalized)
-      end.join
+      provider = Plain::Merge::GitignoreTypedCoreProvider
+      if provider.respond_to?(:structural_deletion_available?) && provider.structural_deletion_available?
+        return provider.new.delete_patterns(content) { |pattern| forbidden_gitignore_pattern?(pattern) }
+      end
+
+      # Released core versions without structural edits still use the line policy.
+      content.lines.reject { |line| forbidden_gitignore_pattern?(line.sub(/\r?\n\z/, "")) }.join
+    end
+
+    def forbidden_gitignore_pattern?(pattern)
+      # Tabs are literal in Git, but kettle-jem also removes tab-suffixed
+      # variants of the three lockfile rules. Leading and escaped spaces stay.
+      normalized = pattern.sub(/(?<!\\)((?:\\\\)*)[ \t]+\z/, '\1')
+      GITIGNORE_FORBIDDEN_RULES.include?(normalized)
     end
 
     def apply_kettle_config_bootstrap(project_root, recipe, env: ENV, template_contents: nil)

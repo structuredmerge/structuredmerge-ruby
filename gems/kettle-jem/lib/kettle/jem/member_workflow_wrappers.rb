@@ -55,7 +55,8 @@ module Kettle
         doc = Psych.safe_load(content, aliases: true) || {}
         doc["name"] = "#{doc["name"] || File.basename(wrapper, ".*")} [#{member}]"
         scope_triggers!(doc, member_dir, wrapper, prelude)
-        doc["defaults"] = (doc["defaults"] || {}).merge("run" => ((doc.dig("defaults", "run") || {}).merge("working-directory" => member_dir)))
+        run_defaults = doc.dig("defaults", "run") || {}
+        doc["defaults"] = (doc["defaults"] || {}).merge("run" => run_defaults.merge("working-directory" => member_dir))
         rewrite!(doc["jobs"], member_dir)
         rewrite!(doc["env"], member_dir)
         apply_prelude!(doc, prelude) if prelude.is_a?(Hash) && !prelude.empty?
@@ -94,7 +95,8 @@ module Kettle
       def prelude_paths(prelude)
         return [] unless prelude.is_a?(Hash)
 
-        [prelude["job"], prelude["step"] && "#{prelude["step"]}/**"].compact.map { |path| path.to_s.delete_prefix("./") }
+        paths = [prelude["job"], prelude["step"] && "#{prelude["step"]}/**"] + Array(prelude["paths"])
+        paths.compact.map { |path| path.to_s.delete_prefix("./") }.uniq
       end
 
       # `except:` lists workflows (basenames without extension) that must not get the typed core, such as ruby-head
