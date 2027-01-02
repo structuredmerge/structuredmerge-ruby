@@ -80,20 +80,28 @@ module TreeHaver
         end
 
         def register_language_parser(language)
+          register_parser(language, cached_only: false)
+        end
+
+        def register_cached_language_parser(language)
+          register_parser(language, cached_only: true)
+        end
+
+        private
+
+        def register_parser(language, cached_only:)
           return unless available?
 
           # Cache only registrations made by this adapter, never adopt a foreign
           # duplicate ID. An external removal therefore fails closed on parse.
           REGISTRATION_MUTEX.synchronize do
             @registrations ||= {}
-            key = [::StructuredmergeCore, language.to_s]
-            @registrations[key] ||= ::StructuredmergeCore.register_language_pack_parser(
-              "tree_haver.rust_tslp.#{language}", language.to_s
-            ).id
+            key = [::StructuredmergeCore, language.to_s, cached_only]
+            method = cached_only ? :register_cached_language_pack_parser : :register_language_pack_parser
+            namespace = cached_only ? "tree_haver.rust_tslp.cached" : "tree_haver.rust_tslp"
+            @registrations[key] ||= ::StructuredmergeCore.public_send(method, "#{namespace}.#{language}", language.to_s).id
           end
         end
-
-        private
 
         def remember_language_failure(language, reason)
           return if reason.to_s.empty?

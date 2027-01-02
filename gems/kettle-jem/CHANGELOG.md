@@ -37,6 +37,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `.gitignore` templating accepts a final rule without a newline with the updated core. Lockfile cleanup uses structural edits and preserves comments, blank lines, and unrelated patterns, including escaped whitespace.
+
 - `.gitignore.example` ignores `gemfiles/**/*.gemfile.lock` at any depth. The rule was anchored to the repository root, so at a monorepo root it never matched `gems/*/gemfiles/`, and release tooling committed the stray lockfiles.
 
 ### Security

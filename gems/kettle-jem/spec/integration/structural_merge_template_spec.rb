@@ -2653,6 +2653,7 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
   end
 
   it "retains destination gitignore rules while adding new template rules" do
+    skip_for(engine: "ruby", versions: "head", reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy")
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
     Dir.mktmpdir("kettle-jem-gitignore-merge-slice", tmp_root) do |root|
@@ -2711,7 +2712,57 @@ RSpec.describe Kettle::Jem, "structural merge template behavior" do
     end
   end
 
+  it "deletes only forbidden gitignore patterns through CRISPR, including tabs and EOF" do
+    skip_for(engine: "ruby", versions: "head", reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy")
+    require "plain/merge"
+    provider = Plain::Merge::GitignoreTypedCoreProvider
+    skip "requires profile-driven edits in structuredmerge-core" unless provider.structural_deletion_available?
+
+    retained = "# Bundlér\r\n\r\n Gemfile.lock\r\nGemfile.lock\\ \r\nGemfile.lock\\\t\r\n!Gemfile.lock\r\n/vendor/"
+    source = "# Bundlér\r\nGemfile.lock\t  \r\nGemfile.lock\t\r\n/Gemfile.lock  \r\n" +
+      retained.delete_prefix("# Bundlér\r\n")
+    expect(StructuredmergeCore).to receive(:execute_structural_edits).twice.and_call_original
+    expect(described_class.send(:strip_forbidden_gitignore_rules, source)).to eq(retained)
+    expect(described_class.send(:strip_forbidden_gitignore_rules, "keep/\n**/Gemfile.lock\t")).to eq("keep/\n")
+    expect(described_class.send(:strip_forbidden_gitignore_rules, retained)).to eq(retained)
+  end
+
+  it "cuts over the template merge for an existing gitignore without a final newline" do
+    skip_for(engine: "ruby", versions: "head", reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy")
+    require "plain/merge"
+    provider = Plain::Merge::GitignoreTypedCoreProvider
+    skip "requires profile-driven edits in structuredmerge-core" unless provider.structural_deletion_available?
+
+    Dir.mktmpdir("kettle-jem-gitignore-crispr") do |root|
+      write_tree(root, {
+        "example.gemspec" => <<~RUBY,
+          Gem::Specification.new do |spec|
+            spec.name = "example"
+            spec.summary = "Example gem"
+          end
+        RUBY
+        ".kettle-jem.yml" => <<~YAML,
+          templates:
+            root: template
+            apply: true
+            entries:
+              - .gitignore
+        YAML
+        ".gitignore" => "# Bundlér\nGemfile.lock\t",
+        "template/.gitignore.example" => "/pkg/"
+      })
+
+      expect(StructuredmergeCore).to receive(:execute_structural_edits).once.and_call_original
+      described_class.apply_project(root, env: {})
+      path = File.join(root, ".gitignore")
+      expect(File.read(path)).to eq("/pkg/\n# Bundlér\n")
+      result = described_class.apply_project(root, env: {})
+      expect(result.fetch(:changed_files)).not_to include(".gitignore")
+    end
+  end
+
   it "drops legacy gitignore rules that ignore the main Gemfile.lock while preserving leading and escaped spaces" do
+    skip_for(engine: "ruby", versions: "head", reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy")
     tmp_root = File.expand_path("../tmp", __dir__)
     FileUtils.mkdir_p(tmp_root)
     Dir.mktmpdir("kettle-jem-gitignore-forbidden-slice", tmp_root) do |root|

@@ -127,6 +127,8 @@ Validate entries after editing with:
 
 ## Fixed
 
+- kettle-jem-template-20270102-001 - With the updated core, templates can merge a `.gitignore` whose last rule has no newline. Lockfile cleanup keeps comments, blank lines, and unrelated rules.
+
 - kettle-jem-template-20261231-002 - `.gitignore` now ignores `gemfiles/**/*.gemfile.lock` at any depth, so lockfiles written beside modular gemfiles in monorepo subgems are not accidentally committed.
 
 - kettle-jem-template-20261223-001 - Ignore Combustion internal application test logs.
