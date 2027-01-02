@@ -94,7 +94,8 @@ module Kettle
       def prelude_paths(prelude)
         return [] unless prelude.is_a?(Hash)
 
-        [prelude["job"], prelude["step"] && "#{prelude["step"]}/**"].compact.map { |path| path.to_s.delete_prefix("./") }
+        paths = [prelude["job"], prelude["step"] && "#{prelude["step"]}/**"] + Array(prelude["paths"])
+        paths.compact.map { |path| path.to_s.delete_prefix("./") }.uniq
       end
 
       # `except:` lists workflows (basenames without extension) that must not get the typed core, such as ruby-head

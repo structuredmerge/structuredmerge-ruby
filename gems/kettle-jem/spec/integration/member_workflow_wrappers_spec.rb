@@ -68,7 +68,12 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
 
   describe "ci_prelude" do
     let(:prelude) do
-      {"job" => "./.github/workflows/typed-core.yml", "step" => "./.github/actions/member-ci", "env" => {"STRUCTUREDMERGE_DEV" => "${{ github.workspace }}/gems"}}
+      {
+        "job" => "./.github/workflows/typed-core.yml",
+        "step" => "./.github/actions/member-ci",
+        "paths" => [".structuredmerge/core-revision"],
+        "env" => {"STRUCTUREDMERGE_DEV" => "${{ github.workspace }}/gems"}
+      }
     end
     let(:source) do
       "name: CI\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: ruby/setup-ruby@v1\n        with:\n          bundler-cache: true\n      - run: bundle exec rake\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo no ruby\n"
@@ -85,7 +90,7 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
     end
 
     it "re-runs the wrapper when the prelude's root files change" do
-      expect(doc.dig("on", "push", "paths")).to include("gems/kettle-jem/**", ".github/workflows/typed-core.yml", ".github/actions/member-ci/**")
+      expect(doc.dig("on", "push", "paths")).to include("gems/kettle-jem/**", ".github/workflows/typed-core.yml", ".github/actions/member-ci/**", ".structuredmerge/core-revision")
     end
 
     it "merges the prelude env into the jobs that get the prelude only" do
@@ -111,6 +116,7 @@ RSpec.describe Kettle::Jem::MemberWorkflowWrappers do
       expect(steps[2]).to eq("name" => "Monorepo member prelude", "uses" => "./.github/actions/member-ci", "with" => {"fixtures" => "false", "typed-core" => "false"})
       expect(reduced.dig("jobs", "test")).not_to have_key("needs")
       expect(reduced.fetch("jobs")).not_to have_key("ci-prelude")
+      expect(reduced.dig("on", "push", "paths")).not_to include(".structuredmerge/core-revision")
     end
 
     it "skips JRuby and TruffleRuby jobs, which cannot install the native typed core" do

@@ -1,4 +1,4 @@
-# Reusable: builds the pre-publication typed core export from structuredmerge/structuredmerge main and
+# Reusable: builds the pre-publication typed core export from the caller's .structuredmerge/core-revision and
 # uploads it as the `structuredmerge-core-head` artifact of the CALLING run. current.yml builds the same
 # thing inline; the member workflow wrappers (kettle-jem--*.yml) call this instead, because artifacts do
 # not cross workflow runs. The export is cached by kernel revision, so only the first caller per kernel
@@ -23,16 +23,28 @@ jobs:
       CARGO_PROFILE_TEST_DEBUG: "0"
       CARGO_TARGET_DIR: ${{ github.workspace }}/kernel/tmp/typed-core-target
     steps:
-      - name: Resolve kernel HEAD
+      - name: Checkout Ruby core pin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: native-ruby
+          sparse-checkout: .structuredmerge/core-revision
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Read pinned kernel revision
         id: kernel
-        run: echo "sha=$(git ls-remote https://github.com/structuredmerge/structuredmerge.git refs/heads/main | cut -f1)" >> "$GITHUB_OUTPUT"
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision="$(cat native-ruby/.structuredmerge/core-revision)"
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$revision" >> "$GITHUB_OUTPUT"
       - name: Restore cached core export
         id: cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: core-export
           key: structuredmerge-core-export-${{ steps.kernel.outputs.sha }}
-      - name: Checkout kernel HEAD
+      - name: Checkout pinned kernel
         if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,6 +79,11 @@ jobs:
           git -C ../.. rev-parse HEAD > ../../tmp/core-export/kernel-revision.txt
           mkdir -p "${GITHUB_WORKSPACE}/core-export"
           cp -R ../../tmp/core-export/. "${GITHUB_WORKSPACE}/core-export/"
+      - name: Verify exported kernel revision
+        shell: bash
+        env:
+          EXPECTED_KERNEL_REVISION: ${{ steps.kernel.outputs.sha }}
+        run: test "$(cat core-export/kernel-revision.txt)" = "$EXPECTED_KERNEL_REVISION"
       - name: Upload typed core export
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
