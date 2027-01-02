@@ -55,7 +55,8 @@ module Kettle
         doc = Psych.safe_load(content, aliases: true) || {}
         doc["name"] = "#{doc["name"] || File.basename(wrapper, ".*")} [#{member}]"
         scope_triggers!(doc, member_dir, wrapper, prelude)
-        doc["defaults"] = (doc["defaults"] || {}).merge("run" => ((doc.dig("defaults", "run") || {}).merge("working-directory" => member_dir)))
+        run_defaults = doc.dig("defaults", "run") || {}
+        doc["defaults"] = (doc["defaults"] || {}).merge("run" => run_defaults.merge("working-directory" => member_dir))
         rewrite!(doc["jobs"], member_dir)
         rewrite!(doc["env"], member_dir)
         apply_prelude!(doc, prelude) if prelude.is_a?(Hash) && !prelude.empty?
